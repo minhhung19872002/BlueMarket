@@ -35,8 +35,8 @@ public sealed class CreateShopByAdminValidator : AbstractValidator<CreateShopByA
         RuleFor(x => x.OwnerEmail).Must(e => Identifiers.NormaliseEmail(e) is not null).When(x => !string.IsNullOrWhiteSpace(x.OwnerEmail))
             .WithMessage("Email không hợp lệ.");
         RuleFor(x => x.LegalName).NotEmpty().WithMessage("Vui lòng nhập tên pháp lý (tên doanh nghiệp / hộ kinh doanh).").MaximumLength(200);
-        RuleFor(x => x.TaxCode).Matches(@"^\d{10}(-\d{3})?$").When(x => !string.IsNullOrWhiteSpace(x.TaxCode))
-            .WithMessage("Mã số thuế gồm 10 số hoặc 10 số + \"-\" + 3 số.");
+        RuleFor(x => x.TaxCode).Must(t => System.Text.RegularExpressions.Regex.IsMatch(t!.Trim(), @"^\d{10}(-\d{3})?$"))
+            .When(x => !string.IsNullOrWhiteSpace(x.TaxCode)).WithMessage("Mã số thuế gồm 10 số hoặc 10 số + \"-\" + 3 số.");
         RuleFor(x => x.TaxCode).NotEmpty().When(x => x.Type != ShopType.Personal).WithMessage("Doanh nghiệp cần mã số thuế.");
         RuleFor(x => x.Warehouse).NotNull().WithMessage("Vui lòng nhập địa chỉ kho / cửa hàng chính.");
         RuleFor(x => x.Warehouse.ContactName).NotEmpty().When(x => x.Warehouse is not null).WithMessage("Vui lòng nhập người liên hệ.");
