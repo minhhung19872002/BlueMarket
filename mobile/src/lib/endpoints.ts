@@ -1,7 +1,8 @@
 import { api, command } from './api';
 import type {
   Address, AppNotification, AuthResult, Cart, CategoryNode, CategoryPage, CheckoutQuote, CheckoutRequest, CheckoutResult, MyGiftVouchers, OrderDetail,
-  OrderSummary, OrderTab, PagedResult, ProductCard, ProductPage, SearchResult, TopCategoryProduct, WalletVoucher,
+  OrderSummary, OrderTab, PagedResult, ProductCard, ProductPage, SearchResult, TopCategoryProduct, UnionMember, UnionMemberAddress, UnionOfficerInfo,
+  WalletVoucher,
 } from './types';
 
 const enc = encodeURIComponent;
@@ -49,8 +50,19 @@ export const checkout = {
   quote: (r: CheckoutRequest) => api<CheckoutQuote>('/checkout/quote', { body: r }),
   place: (key: string, checkoutRequest: CheckoutRequest, expectedGrandTotal: number, giftTicket: string | null) =>
     api<CheckoutResult>('/checkout', { body: { checkout: checkoutRequest, expectedGrandTotal, walletPin: null, giftTicket }, headers: { 'Idempotency-Key': key } }),
-  giftOtp: () => command<{ maskedPhone: string; expiresInSeconds: number }>('/account/gift-vouchers/otp', { body: { forMemberId: null } }),
-  giftVerify: (code: string) => api<{ ticket: string }>('/account/gift-vouchers/otp/verify', { body: { forMemberId: null, code } }),
+  // forMemberId: UC53, the code goes to the member being bought for (their consent to use their vouchers)
+  giftOtp: (forMemberId: string | null = null) =>
+    command<{ maskedPhone: string; expiresInSeconds: number }>('/account/gift-vouchers/otp', { body: { forMemberId } }),
+  giftVerify: (code: string, forMemberId: string | null = null) =>
+    api<{ ticket: string }>('/account/gift-vouchers/otp/verify', { body: { forMemberId, code } }),
+};
+
+// UC53: a union officer finds a member of their organisation to buy for
+export const union = {
+  me: () => api<UnionOfficerInfo>('/union/me'),
+  members: (keyword: string, page: number) =>
+    api<PagedResult<UnionMember>>(`/union/members?page=${page}&pageSize=20${keyword ? `&keyword=${enc(keyword)}` : ''}`),
+  addresses: (memberId: string) => api<UnionMemberAddress[]>(`/union/members/${memberId}/addresses`),
 };
 
 export const account = {

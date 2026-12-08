@@ -5,6 +5,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { financeApi, type BankAccount, type Earning, type LedgerLine, type Withdrawal } from '../api/finance'
 import { ApiError } from '../api/http'
 import { formatPrice } from '../lib/money'
+import GiftSettlementPanel from '../components/GiftSettlementPanel'
 import { addDaysIso, formatDateTime, vnDayBoundsIso, vnTodayIso } from '../lib/datetime'
 
 const errorText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.fieldErrors[0]?.message ?? e.message : fallback)
@@ -73,7 +74,7 @@ const FinancePage = ({ shopId }: { shopId: string }) => {
             : financeApi.transactions(shopId, page),
     // Keep the previous page only within the same tab: rows of another tab have other fields (the table would crash on them)
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === tab ? previous : undefined),
-    enabled: tab !== 'reports',
+    enabled: tab !== 'reports' && tab !== 'gift',
   })
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['finance', shopId] })
 
@@ -169,8 +170,11 @@ const FinancePage = ({ shopId }: { shopId: string }) => {
           { key: 'withdrawals', label: 'Lịch sử rút tiền' },
           { key: 'transactions', label: 'Biến động số dư' },
           { key: 'reports', label: 'Đối soát & hoá đơn' },
+          { key: 'gift', label: 'Phiếu quà tặng Công đoàn' },
         ]} />
-        {tab === 'reports' ? (
+        {tab === 'gift' ? (
+          <GiftSettlementPanel shopId={shopId} />
+        ) : tab === 'reports' ? (
           <Space wrap>
             <DatePicker.RangePicker value={period} onChange={(v) => v?.[0] && v[1] && setPeriod([v[0], v[1]])} format="DD/MM/YYYY" allowClear={false} />
             <Button onClick={() => report('Xlsx')} data-testid="report-xlsx">Tải Excel đối soát</Button>

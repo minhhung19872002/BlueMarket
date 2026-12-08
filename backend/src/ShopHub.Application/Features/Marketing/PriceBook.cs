@@ -31,6 +31,15 @@ public record EffectivePrice(Guid SkuId, long Price, long BasePrice, PriceProgra
 /// </summary>
 public sealed class PriceBook(IApplicationDbContext db)
 {
+    /// <summary>The tag shown beside a price that comes from a programme.</summary>
+    public static string? Label(PriceProgramKind? kind) => kind switch
+    {
+        null => null,
+        PriceProgramKind.Discount => "Giảm giá",
+        PriceProgramKind.TetPrice => "Giá Chợ Tết",
+        _ => "Flash Sale",
+    };
+
     public async Task<Dictionary<Guid, EffectivePrice>> ForSkusAsync(IReadOnlyCollection<Guid> skuIds, DateTimeOffset at, CancellationToken ct)
     {
         if (skuIds.Count == 0) return [];
@@ -38,7 +47,7 @@ public sealed class PriceBook(IApplicationDbContext db)
         var basePrices = await db.Skus.AsNoTracking().IgnoreQueryFilters().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Price, ct);
         var programs = await db.PricePrograms.AsNoTracking()
             .Where(p => p.IsActive && ids.Contains(p.SkuId) && p.StartAt <= at && p.EndAt > at).ToListAsync(ct);
-        var flashIds = programs.Where(p => p.Kind != PriceProgramKind.Discount).Select(p => p.RefId).ToList();
+        var flashIds = programs.Where(p => p.Kind is PriceProgramKind.ShopFlash or PriceProgramKind.PlatformFlash).Select(p => p.RefId).ToList();
         var flash = await (from i in db.FlashSaleItems.AsNoTracking()
                            join s in db.FlashSaleSlots.AsNoTracking() on i.SlotId equals s.Id
                            where flashIds.Contains(i.Id) && i.Status == FlashItemStatus.Approved && s.Status == FlashSlotStatus.Open
@@ -52,25 +61,33 @@ public sealed class PriceBook(IApplicationDbContext db)
         foreach (var skuId in ids)
         {
             if (!basePrices.TryGetValue(skuId, out var basePrice)) continue;
-            var program = programs.FirstOrDefault(p => p.SkuId == skuId);
-            if (program is null || program.Price >= basePrice)
+            // At most one discount / flash programme runs at a time (ex_price_programs_sku_period); the Chợ Tết price (UC09)
+            // runs beside it for the whole programme period. The buyer gets the lowest price that can still be had.
+            var normal = new EffectivePrice(skuId, basePrice, basePrice, null, null, null, null);
+            var best = normal;
+            FlashInfo? soldOutFlash = null;
+            foreach (var program in programs.Where(p => p.SkuId == skuId && p.Price < basePrice))
             {
-                result[skuId] = new EffectivePrice(skuId, basePrice, basePrice, null, null, null, null);
-                continue;
+                EffectivePrice? candidate = null;
+                if (program.Kind == PriceProgramKind.Discount)
+                {
+                    var discount = discounts.GetValueOrDefault((program.RefId, skuId));
+                    // Every unit at the discount price is gone: the normal price applies again, as for a sold-out flash item
+                    if (discount is not { Left: 0 })
+                        candidate = new EffectivePrice(skuId, program.Price, basePrice, program.Kind, program.RefId, null, program.EndAt, discount);
+                }
+                else if (program.Kind == PriceProgramKind.TetPrice)
+                    candidate = new EffectivePrice(skuId, program.Price, basePrice, program.Kind, program.RefId, null, program.EndAt);
+                else
+                {
+                    var info = flash.GetValueOrDefault(program.RefId);
+                    if (info is { Left: > 0 }) candidate = new EffectivePrice(skuId, program.Price, basePrice, program.Kind, program.RefId, info, program.EndAt);
+                    else soldOutFlash = info;
+                }
+                if (candidate is not null && candidate.Price < best.Price) best = candidate;
             }
-            if (program.Kind == PriceProgramKind.Discount)
-            {
-                var discount = discounts.GetValueOrDefault((program.RefId, skuId));
-                // Every unit at the discount price is gone: the normal price applies again, as for a sold-out flash item
-                result[skuId] = discount is { Left: 0 }
-                    ? new EffectivePrice(skuId, basePrice, basePrice, null, null, null, null)
-                    : new EffectivePrice(skuId, program.Price, basePrice, program.Kind, program.RefId, null, program.EndAt, discount);
-                continue;
-            }
-            var info = flash.GetValueOrDefault(program.RefId);
-            result[skuId] = info is { Left: > 0 }
-                ? new EffectivePrice(skuId, program.Price, basePrice, program.Kind, program.RefId, info, program.EndAt)
-                : new EffectivePrice(skuId, basePrice, basePrice, null, null, info, null);
+            // A sold-out flash item still shows its bar ("đã bán hết") when nothing else gives the price
+            result[skuId] = best.Kind is null && soldOutFlash is not null ? normal with { Flash = soldOutFlash } : best;
         }
         return result;
     }
@@ -144,7 +161,7 @@ public sealed class FlashSaleQuota(IApplicationDbContext db, IFlashSaleCounter c
         if (skuIds.Count == 0) return;
         var items = await (from p in db.PricePrograms.AsNoTracking()
                            join i in db.FlashSaleItems.AsNoTracking() on p.RefId equals i.Id
-                           where p.IsActive && p.Kind != PriceProgramKind.Discount && skuIds.Contains(p.SkuId) && p.StartAt <= at && p.EndAt > at
+                           where p.IsActive && (p.Kind == PriceProgramKind.ShopFlash || p.Kind == PriceProgramKind.PlatformFlash) && skuIds.Contains(p.SkuId) && p.StartAt <= at && p.EndAt > at
                                  && i.Sold < i.Quota
                            select i.Id).ToListAsync(ct);
         foreach (var itemId in items)

@@ -262,12 +262,12 @@ public sealed class PostgresProductSearch(ShopHubDbContext db, IClock clock)
             return (p => p.MinPrice, p => p.MaxPrice);
         return (p => p.Skus.Where(s => s.IsActive).Select(s => (long?)(db.PricePrograms
                     .Where(pp => pp.SkuId == s.Id && pp.IsActive && pp.StartAt <= now && pp.EndAt > now && pp.Price < s.Price
-                        && (pp.Kind == PriceProgramKind.Discount || db.FlashSaleItems.Any(i => i.Id == pp.RefId && i.Status == FlashItemStatus.Approved
+                        && (pp.Kind == PriceProgramKind.Discount || pp.Kind == PriceProgramKind.TetPrice || db.FlashSaleItems.Any(i => i.Id == pp.RefId && i.Status == FlashItemStatus.Approved
                             && i.Sold < i.Quota && db.FlashSaleSlots.Any(sl => sl.Id == i.SlotId && sl.Status == FlashSlotStatus.Open))))
                     .Select(pp => (long?)pp.Price).Min() ?? s.Price)).Min() ?? p.MinPrice,
                 p => p.Skus.Where(s => s.IsActive).Select(s => (long?)(db.PricePrograms
                     .Where(pp => pp.SkuId == s.Id && pp.IsActive && pp.StartAt <= now && pp.EndAt > now && pp.Price < s.Price
-                        && (pp.Kind == PriceProgramKind.Discount || db.FlashSaleItems.Any(i => i.Id == pp.RefId && i.Status == FlashItemStatus.Approved
+                        && (pp.Kind == PriceProgramKind.Discount || pp.Kind == PriceProgramKind.TetPrice || db.FlashSaleItems.Any(i => i.Id == pp.RefId && i.Status == FlashItemStatus.Approved
                             && i.Sold < i.Quota && db.FlashSaleSlots.Any(sl => sl.Id == i.SlotId && sl.Status == FlashSlotStatus.Open))))
                     .Select(pp => (long?)pp.Price).Min() ?? s.Price)).Max() ?? p.MaxPrice);
     }

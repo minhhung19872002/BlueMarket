@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { union } from '@/lib/endpoints';
 import { biometricAvailable, useAuth } from '@/lib/auth';
 import { session } from '@/lib/session';
 import { colors, space } from '@/lib/theme';
@@ -23,6 +24,8 @@ export default function Me() {
   const { status, signOut } = useAuth();
   const signedIn = status === 'signedIn';
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<AuthUser>('/account/me'), enabled: signedIn });
+  // UC53: "Mua hộ đoàn viên" only for union officers
+  const officer = useQuery({ queryKey: ['union-me'], queryFn: union.me, enabled: signedIn, staleTime: 300_000 });
   const [canBio, setCanBio] = useState(false);
   const [bio, setBio] = useState(false);
   useEffect(() => {
@@ -41,6 +44,7 @@ export default function Me() {
         <View style={{ marginTop: space.sm }}>
           <Item icon="receipt-outline" label="Đơn mua" onPress={() => router.push('/don-hang')} />
           <Item icon="gift-outline" label="Kho voucher & phiếu quà tặng Công đoàn" onPress={() => router.push('/kho-voucher')} />
+          {officer.data?.isOfficer && <Item icon="people-outline" label="Mua hộ, nhận hộ đoàn viên" onPress={() => router.push('/mua-ho')} />}
           <Item icon="qr-code-outline" label="Quét mã QR sản phẩm" onPress={() => router.push('/quet-qr')} />
           <Item icon="camera-outline" label="Tìm sản phẩm bằng hình ảnh" onPress={() => router.push('/tim-kiem-anh')} />
           {canBio && (

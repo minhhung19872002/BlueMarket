@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using ShopHub.Domain.Shops;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ShopHub.Application.Features.Finance;
@@ -178,6 +179,38 @@ public class GiftVoucherTests(ApiFactory factory)
         var stats = (await (await admin.GetAsync($"/api/admin/gift/stats?batchId={batchId}")).ReadEnvelopeAsync()).Data;
         stats.GetProperty("vouchers").GetInt32().Should().Be(1);
         stats.GetProperty("remaining").GetInt64().Should().Be(200_000);
+
+        // 7.1 seller side: staff with FINANCE.VIEW see their shop's gift-voucher takings and the settlements TLĐ made
+        var accountant = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            db.ShopStaff.Add(new ShopStaff(store.ShopId, accountant.Id, ShopStaffRole.Manager, [ShopPermissions.FinanceView]));
+            await db.SaveChangesAsync();
+        });
+        var period = $"from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}";
+        var mine = (await (await accountant.Client.GetAsync($"/api/seller/shops/{store.ShopId}/finance/gift-vouchers?{period}")).ReadEnvelopeAsync()).Data;
+        mine.GetProperty("spent").GetInt64().Should().Be(total);
+        mine.GetProperty("refunded").GetInt64().Should().Be(total);
+        mine.GetProperty("orders").GetInt32().Should().Be(1);
+        mine.GetProperty("settlementId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+        (await outsider.Client.GetAsync($"/api/seller/shops/{store.ShopId}/finance/gift-vouchers?{period}")).IsSuccessStatusCode.Should().BeFalse();
+
+        // A settlement period TLĐ closed last week (periods are made for finished days only)
+        var lastWeek = (From: today.AddDays(-7), To: today.AddDays(-1));
+        await factory.WithDbAsync(async db =>
+        {
+            db.GiftSettlements.Add(new GiftSettlement(store.ShopId, lastWeek.From, lastWeek.To, 450_000, 50_000, 3, member.Id, DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        });
+        var periods = (await (await accountant.Client.GetAsync($"/api/seller/shops/{store.ShopId}/finance/gift-vouchers/settlements")).ReadEnvelopeAsync()).Data;
+        var settlement = periods.GetProperty("items").EnumerateArray().Single();
+        settlement.GetProperty("isPaid").GetBoolean().Should().BeFalse();
+        (await admin.PostAsJsonAsync($"/api/admin/gift/settlements/{settlement.Str("id")}/paid", new { reference = "UNC-0001" })).EnsureSuccessStatusCode();
+        var paid = (await (await accountant.Client.GetAsync($"/api/seller/shops/{store.ShopId}/finance/gift-vouchers/settlements?isPaid=true")).ReadEnvelopeAsync()).Data;
+        paid.GetProperty("items")[0].Str("paymentReference").Should().Be("UNC-0001");
+        settlement.GetProperty("net").GetInt64().Should().Be(400_000);
+        (await (await accountant.Client.GetAsync($"/api/seller/shops/{store.ShopId}/finance/gift-vouchers?from={lastWeek.From:yyyy-MM-dd}&to={lastWeek.To:yyyy-MM-dd}"))
+            .ReadEnvelopeAsync()).Data.GetProperty("settlementPaid").GetBoolean().Should().BeTrue();
 
         // Revoking the batch voids the voucher: the method is no longer available
         (await admin.PostAsJsonAsync($"/api/admin/gift/batches/{batchId}/revoke", new { reason = "Phát nhầm" })).StatusCode.Should().Be(HttpStatusCode.OK);

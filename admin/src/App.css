@@ -622,3 +622,10 @@ body {
   border: 1px solid var(--ant-color-border, #d9d9d9);
   vertical-align: middle;
 }
+
+/* UC02 permission matrix: one tick per line inside a cell */
+.perm-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

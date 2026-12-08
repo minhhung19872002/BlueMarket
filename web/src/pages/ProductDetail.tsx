@@ -213,7 +213,7 @@ const ProductView = ({ product }: { product: ProductPage }) => {
           {/* A deal on a middle SKU leaves the range unchanged: nothing to strike then */}
           {struckDeal && <PriceText className="price-original" text={struckDeal} />}
           <PriceText className="price-current" testId="pd-price" text={priceRange(Math.min(...dealPrices), Math.max(...dealPrices))} />
-          <span className="price-discount">{flash ? 'Flash Sale' : 'Giảm giá'}</span>
+          <span className="price-discount">{flash ? 'Flash Sale' : (product.skus.map((x) => dealOf(x.id)?.label).find(Boolean) ?? 'Giảm giá')}</span>
         </>
       ) : (
         <>

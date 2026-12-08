@@ -59,6 +59,7 @@ function Shell() {
       <Stack.Screen name="don-hang/index" options={{ title: 'Đơn mua' }} />
       <Stack.Screen name="don-hang/[code]" options={{ title: 'Chi tiết đơn hàng' }} />
       <Stack.Screen name="kho-voucher" options={{ title: 'Kho voucher' }} />
+      <Stack.Screen name="mua-ho" options={{ title: 'Mua hộ đoàn viên' }} />
     </Stack>
   );
 }

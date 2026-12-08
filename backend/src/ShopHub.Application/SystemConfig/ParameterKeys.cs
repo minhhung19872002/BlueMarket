@@ -36,6 +36,9 @@ public static class ParameterKeys
     // SMS package bought for the contract (SPEC 7.2: ≥ 600.000 tin / 12 tháng) and the alert threshold
     public const string SmsPackageQuota = "SMS.PACKAGE_QUOTA";
     public const string SmsPackageStart = "SMS.PACKAGE_START";
+    // UC09: the period the "giá ưu đãi Chợ Tết" of every SKU applies (Vietnam calendar days, inclusive)
+    public const string ProgramTetStart = "PROGRAM.TET_START";
+    public const string ProgramTetEnd = "PROGRAM.TET_END";
     public const string SmsCallbackIps = "SMS.CALLBACK_IPS";
 
     // ATTT cấp độ 2 (QĐ 742/QĐ-BTTTT) — màn hình "Chính sách bảo mật"
@@ -267,6 +270,11 @@ public static class ParameterCatalog
             "Gói SMS (số tin)", "Tổng số tin của gói SMS đã mua; màn hình Giám sát SMS hiển thị số còn lại."),
         new(ParameterKeys.SmsPackageStart, "2026-12-01", ParameterDataType.String, ParameterGroups.Auth,
             "Ngày bắt đầu gói SMS (yyyy-MM-dd)", "Tin gửi từ ngày này được tính vào gói."),
+        // TODO-CONFIRM (Q14): the dates of the Chợ Tết 2027 programme (Tết Đinh Mùi falls on 06/02/2027)
+        new(ParameterKeys.ProgramTetStart, "2026-12-15", ParameterDataType.String, ParameterGroups.Product,
+            "Ngày bắt đầu Chợ Tết (yyyy-MM-dd)", "Từ ngày này (giờ Việt Nam) giá ưu đãi Chợ Tết của sản phẩm được áp dụng."),
+        new(ParameterKeys.ProgramTetEnd, "2027-02-05", ParameterDataType.String, ParameterGroups.Product,
+            "Ngày kết thúc Chợ Tết (yyyy-MM-dd)", "Hết ngày này giá ưu đãi Chợ Tết thôi áp dụng, sản phẩm về giá bán thường."),
         new(ParameterKeys.SmsCallbackIps, "", ParameterDataType.String, ParameterGroups.Auth,
             "IP được gửi báo cáo trạng thái tin", "Danh sách IP của nhà cung cấp SMS, cách nhau dấu phẩy; bỏ trống: chỉ kiểm tra mã xác thực."),
         new(ParameterKeys.SecurityPasswordMinLength, "8", ParameterDataType.Int, ParameterGroups.Security,

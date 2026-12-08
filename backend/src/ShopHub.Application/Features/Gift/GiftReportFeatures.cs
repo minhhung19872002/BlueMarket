@@ -39,11 +39,13 @@ public sealed class GiftShopReportHandler(IApplicationDbContext db) : IRequestHa
     }
 
     /// <summary>Spends and refunds of the period by shop (Vietnam days), the matching settlement if one was made.</summary>
-    public static async Task<List<GiftShopRowDto>> RowsAsync(IApplicationDbContext db, DateOnly from, DateOnly to, CancellationToken ct)
+    public static async Task<List<GiftShopRowDto>> RowsAsync(IApplicationDbContext db, DateOnly from, DateOnly to, CancellationToken ct, Guid? shopId = null)
     {
         var start = VietnamTime.StartOf(from);
         var end = VietnamTime.StartOf(to.AddDays(1));
-        var sums = await db.GiftVoucherTransactions.AsNoTracking().Where(t => t.CreatedAt >= start && t.CreatedAt < end)
+        var transactions = db.GiftVoucherTransactions.AsNoTracking().Where(t => t.CreatedAt >= start && t.CreatedAt < end);
+        if (shopId is { } only) transactions = transactions.Where(t => t.ShopId == only);
+        var sums = await transactions
             .GroupBy(t => new { t.ShopId, t.Kind })
             .Select(g => new { g.Key.ShopId, g.Key.Kind, Amount = g.Sum(t => t.Amount), Orders = g.Select(t => t.OrderId).Distinct().Count() })
             .ToListAsync(ct);
@@ -237,5 +239,52 @@ public sealed class GiftStatsHandler(IApplicationDbContext db, IClock clock) : I
             perOwner.Count(o => profiles.GetValueOrDefault(o.OwnerId)?.Status == UserStatus.Active),
             perOwner.Sum(o => o.Used), spentByOwner.Values.Sum(), perOwner.Sum(o => o.Live), perOwner.Sum(o => o.Expired),
             byProvince, byUnion, topShops, days);
+    }
+}
+
+// ---------- 7.1 phía người bán: shop xem tiền nhận qua phiếu quà tặng và các kỳ TLĐ đã đối soát cho mình ----------
+
+public record SellerGiftSummaryDto(DateOnly From, DateOnly To, long Spent, long Refunded, long Net, int Orders, Guid? SettlementId, bool? SettlementPaid);
+
+public record SellerGiftSummaryQuery(Guid ShopId, DateOnly From, DateOnly To) : IRequest<SellerGiftSummaryDto>;
+
+public sealed class SellerGiftSummaryValidator : AbstractValidator<SellerGiftSummaryQuery>
+{
+    public SellerGiftSummaryValidator() =>
+        RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("Ngày kết thúc phải sau ngày bắt đầu.")
+            .Must((x, to) => to.DayNumber - x.From.DayNumber <= 366).WithMessage("Kỳ xem tối đa 1 năm.");
+}
+
+public sealed class SellerGiftSummaryHandler(IApplicationDbContext db, Seller.SellerAccess access) : IRequestHandler<SellerGiftSummaryQuery, SellerGiftSummaryDto>
+{
+    public async Task<SellerGiftSummaryDto> Handle(SellerGiftSummaryQuery q, CancellationToken ct)
+    {
+        await access.RequireAsync(q.ShopId, Security.ShopPermissions.FinanceView, ct);
+        var row = (await GiftShopReportHandler.RowsAsync(db, q.From, q.To, ct, q.ShopId)).FirstOrDefault();
+        if (row is not null)
+            return new SellerGiftSummaryDto(q.From, q.To, row.Spent, row.Refunded, row.Net, row.Orders, row.SettlementId, row.SettlementPaid);
+        // No voucher movement in the period, but TLĐ may still have closed a settlement for exactly these days
+        var settlement = await db.GiftSettlements.AsNoTracking()
+            .Where(x => x.ShopId == q.ShopId && x.PeriodFrom == q.From && x.PeriodTo == q.To)
+            .Select(x => new { x.Id, x.IsPaid }).FirstOrDefaultAsync(ct);
+        return new SellerGiftSummaryDto(q.From, q.To, 0, 0, 0, 0, settlement?.Id, settlement?.IsPaid);
+    }
+}
+
+public record SellerGiftSettlementListQuery(Guid ShopId, bool? IsPaid, int Page = 1, int PageSize = PagingLimits.DefaultPageSize)
+    : IRequest<PagedResult<GiftSettlementDto>>, IPagedRequest;
+
+public sealed class SellerGiftSettlementListValidator : AbstractValidator<SellerGiftSettlementListQuery>
+{
+    public SellerGiftSettlementListValidator() => this.ApplyPagingRules();
+}
+
+public sealed class SellerGiftSettlementListHandler(IApplicationDbContext db, Seller.SellerAccess access)
+    : IRequestHandler<SellerGiftSettlementListQuery, PagedResult<GiftSettlementDto>>
+{
+    public async Task<PagedResult<GiftSettlementDto>> Handle(SellerGiftSettlementListQuery q, CancellationToken ct)
+    {
+        await access.RequireAsync(q.ShopId, Security.ShopPermissions.FinanceView, ct);
+        return await new GiftSettlementListHandler(db).Handle(new GiftSettlementListQuery(q.IsPaid, q.ShopId, q.Page, q.PageSize), ct);
     }
 }

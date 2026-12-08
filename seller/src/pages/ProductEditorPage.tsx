@@ -10,6 +10,7 @@ import {
 import { logisticsApi } from '../api/logistics'
 import { masterDataApi } from '../api/masterData'
 import { productQrApi, saveBlob } from '../api/productQr'
+import TetPriceCard from '../components/TetPriceCard'
 import { ApiError } from '../api/http'
 
 interface MediaItem {
@@ -485,6 +486,8 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
           </Col>
         </Row>
       </Card>
+
+      {!isNew && id && <TetPriceCard shopId={shopId} productId={id} />}
 
       <Card title="Vận chuyển">
         <Space wrap>

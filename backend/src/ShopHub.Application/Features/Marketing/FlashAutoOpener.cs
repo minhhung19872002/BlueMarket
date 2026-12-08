@@ -93,7 +93,7 @@ public sealed class FlashAutoOpener(IApplicationDbContext db, ISystemParameters 
                 var c = candidates[(offset + k) % candidates.Count];
                 var sku = c.Sku!;
                 // One SKU, one price programme at a time (exclusion constraint): skip a SKU already in a programme then
-                if (await db.PricePrograms.AnyAsync(pp => pp.SkuId == sku.Id && pp.IsActive && pp.StartAt < slot.EndAt && pp.EndAt > slot.StartAt, ct))
+                if (await db.PricePrograms.AnyAsync(pp => pp.SkuId == sku.Id && pp.IsActive && pp.Kind != PriceProgramKind.TetPrice && pp.StartAt < slot.EndAt && pp.EndAt > slot.StartAt, ct))
                     continue;
                 var off = 10 + (int)((hourIndex + k) * 17 % 41);
                 var item = new FlashSaleItem(slot.Id, sku.Id, c.Id, c.ShopId, Math.Max(1_000, sku.Price * (100 - off) / 100 / 1_000 * 1_000),

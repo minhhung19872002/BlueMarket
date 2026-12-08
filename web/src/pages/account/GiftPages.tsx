@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { giftApi, unionApi, type MyGiftVoucher } from '../../api/gift';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { giftApi, unionApi, type MyGiftVoucher, type UnionMember } from '../../api/gift';
+import { cartApi, checkoutApi } from '../../api/commerce';
+import { CART_KEY } from '../../context/CartContext';
+import { placeProxyBatch, tickedLines, type BatchMember, type BatchResult } from '../../lib/proxyBatch';
 import { formatPrice } from '../../lib/money';
 import { formatDate, formatDateTime } from '../../lib/datetime';
 import { usePageTitle } from '../../lib/pageTitle';
@@ -93,6 +96,42 @@ export const UnionBuyPage = () => {
     placeholderData: keepPreviousData,
   });
   const orders = useQuery({ queryKey: ['union-orders'], queryFn: () => unionApi.orders(1), enabled: me.data?.isOfficer === true });
+  // UC53 "đặt hộ gộp": the members ticked across pages, each getting one COD order of the lines ticked in the cart
+  const queryClient = useQueryClient();
+  const [picked, setPicked] = useState<Record<string, UnionMember>>({});
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchError, setBatchError] = useState<string | null>(null);
+  const [batchResults, setBatchResults] = useState<BatchResult[]>([]);
+  const pickedList = Object.values(picked);
+  const togglePick = (m: UnionMember) =>
+    setPicked((cur) => { const next = { ...cur }; if (next[m.userId]) delete next[m.userId]; else next[m.userId] = m; return next; });
+  const runBatch = async () => {
+    setBatchError(null);
+    setBatchResults([]);
+    const lines = tickedLines(await cartApi.get());
+    if (lines.length === 0) { setBatchError('Giỏ hàng chưa có sản phẩm nào được chọn. Hãy thêm và tick sản phẩm cần mua cho mỗi đoàn viên.'); return; }
+    if (!window.confirm(`Đặt ${pickedList.length} đơn (mỗi đoàn viên một đơn, thanh toán khi nhận hàng) với các sản phẩm đang chọn trong giỏ?`)) return;
+    setProxy(null);
+    setBatchRunning(true);
+    try {
+      await placeProxyBatch(pickedList.map((m) => ({ userId: m.userId, fullName: m.fullName })), lines, `union-batch-${Date.now()}`, {
+        cart: cartApi.get,
+        add: cartApi.add,
+        update: cartApi.update,
+        quote: checkoutApi.quote,
+        place: (key, request, total) => checkoutApi.place(key, request, total),
+        // Ship to the member's own default address when they have one, else to the officer ("nhận hộ")
+        addressFor: async (m: BatchMember) => {
+          const addresses = await unionApi.addresses(m.userId);
+          return (addresses.find((a) => a.isDefault) ?? addresses[0])?.id ?? null;
+        },
+      }, setBatchResults);
+    } finally {
+      setBatchRunning(false);
+      void queryClient.invalidateQueries({ queryKey: CART_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['union-orders'] });
+    }
+  };
 
   if (me.data && !me.data.isOfficer)
     return (
@@ -120,10 +159,11 @@ export const UnionBuyPage = () => {
         {(data) => (
           <>
             <table className="account-table">
-              <thead><tr><th>Đoàn viên</th><th>Đơn vị</th><th>Phiếu quà tặng</th><th /></tr></thead>
+              <thead><tr><th aria-label="Chọn để đặt gộp" /><th>Đoàn viên</th><th>Đơn vị</th><th>Phiếu quà tặng</th><th /></tr></thead>
               <tbody>
                 {data.items.map((m) => (
                   <tr key={m.userId} data-testid="union-member">
+                    <td><input type="checkbox" checked={!!picked[m.userId]} onChange={() => togglePick(m)} aria-label={`Chọn ${m.fullName} để đặt gộp`} data-testid="union-pick" /></td>
                     <td>{m.fullName}<br /><small>{m.maskedPhone}{m.memberCode && ` · ${m.memberCode}`}</small></td>
                     <td>{m.unionName}</td>
                     <td>{m.giftCount > 0 ? `${formatPrice(m.giftBalance)} (${m.giftCount} phiếu)` : 'Không có'}</td>
@@ -147,6 +187,30 @@ export const UnionBuyPage = () => {
           </>
         )}
       </QueryState>
+
+      {pickedList.length > 0 && (
+        <div className="account-message union-batch" role="region" aria-label="Đặt hộ gộp" data-testid="union-batch">
+          <p>
+            Đã chọn <strong>{pickedList.length}</strong> đoàn viên: {pickedList.map((m) => m.fullName).join(', ')}.
+            Mỗi người sẽ có một đơn riêng gồm các sản phẩm đang được chọn trong <Link to="/gio-hang">giỏ hàng</Link>, thanh toán khi nhận hàng.
+            Muốn dùng phiếu quà tặng của đoàn viên thì mua hộ từng người (cần OTP của chính họ).
+          </p>
+          <button type="button" className="account-btn" disabled={batchRunning} onClick={() => void runBatch()} data-testid="union-batch-place">
+            {batchRunning ? `Đang đặt ${batchResults.length + 1}/${pickedList.length}…` : `Đặt hộ gộp ${pickedList.length} đơn`}
+          </button>{' '}
+          <button type="button" className="account-link-btn" disabled={batchRunning} onClick={() => { setPicked({}); setBatchResults([]); }}>Bỏ chọn</button>
+          {batchError && <p className="account-error" role="alert">{batchError}</p>}
+          {batchResults.length > 0 && (
+            <ul data-testid="union-batch-results">
+              {batchResults.map((r) => (
+                <li key={r.member.userId}>
+                  {r.member.fullName}: {r.ok ? <>đã đặt {r.codes.join(', ')} ({formatPrice(r.total)})</> : <span className="account-error">{r.error}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <h3 className="account-subtitle">Đơn đã đặt hộ</h3>
       <QueryState query={orders} isEmpty={(d) => d.items.length === 0} emptyText={<p className="account-empty">Chưa có đơn mua hộ.</p>}>

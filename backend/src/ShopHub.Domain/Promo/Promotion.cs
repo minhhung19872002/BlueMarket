@@ -192,6 +192,7 @@ public enum PriceProgramKind
     Discount,       // shop discount programme
     ShopFlash,      // shop flash sale
     PlatformFlash,  // platform flash sale (registered by the shop, approved by the platform)
+    TetPrice,       // UC09 "giá ưu đãi Chợ Tết": the SKU's own price for the programme period (RefId = the SKU)
 }
 
 /// <summary>
@@ -226,6 +227,16 @@ public class PriceProgram : Entity
     public bool IsActive { get; private set; }
 
     public void Deactivate() => IsActive = false;
+
+    /// <summary>A Chợ Tết price is edited in place: a new price and / or the programme period the platform set.</summary>
+    public void Reset(long price, DateTimeOffset startAt, DateTimeOffset endAt)
+    {
+        if (endAt <= startAt) throw new BusinessRuleException("Thời gian kết thúc phải sau thời gian bắt đầu.");
+        Price = price;
+        StartAt = startAt.ToUniversalTime();
+        EndAt = endAt.ToUniversalTime();
+        IsActive = true;
+    }
 }
 
 public enum FlashSaleOwner

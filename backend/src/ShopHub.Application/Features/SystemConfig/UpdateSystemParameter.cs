@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.SystemConfig;
+using ShopHub.Domain.Common;
 using ShopHub.Domain.SystemConfig;
 
 namespace ShopHub.Application.Features.SystemConfig;
@@ -44,6 +45,12 @@ public sealed class UpdateSystemParameterHandler(
         if (error is not null) throw new ValidationException([new ValidationFailure("value", error)]);
 
         parameter.SetValue(request.Value);
+        // UC09: the Chợ Tết prices follow the programme dates (checked here, so a start after the end is refused)
+        if (key is ParameterKeys.ProgramTetStart or ParameterKeys.ProgramTetEnd)
+        {
+            try { await Seller.TetPeriod.ApplyAsync(db, new PendingParameters(parameters, key, request.Value), outbox, ct); }
+            catch (BusinessRuleException ex) { throw new ValidationException([new ValidationFailure("value", ex.Message)]); }
+        }
         outbox.Enqueue(OutboxTypes.SystemParameterChanged, new SystemParameterChangedPayload(key));
 
         try
@@ -62,4 +69,13 @@ public sealed class UpdateSystemParameterHandler(
         return new SystemParameterDto(parameter.Key, parameter.Value, parameter.DataType.ToString(), parameter.Group,
             parameter.Name, parameter.Description, parameter.Version, parameter.UpdatedAt, parameter.Id);
     }
+}
+
+/// <summary>The parameters as they will be once the value being saved is committed.</summary>
+internal sealed class PendingParameters(ISystemParameters inner, string key, string value) : ISystemParameters
+{
+    public Task<string> GetStringAsync(string k, CancellationToken ct = default) => k == key ? Task.FromResult(value) : inner.GetStringAsync(k, ct);
+    public Task<long> GetIntAsync(string k, CancellationToken ct = default) => inner.GetIntAsync(k, ct);
+    public Task<bool> GetBoolAsync(string k, CancellationToken ct = default) => inner.GetBoolAsync(k, ct);
+    public void Invalidate(string? k = null) => inner.Invalidate(k);
 }

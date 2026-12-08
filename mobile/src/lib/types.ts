@@ -61,6 +61,8 @@ export interface CheckoutRequest {
   useCoins: boolean;
   paymentMethod: PaymentMethod;
   giftVoucherIds?: string[] | null;
+  // UC53: the member a union officer buys for
+  proxyForUserId?: string | null;
 }
 
 export interface CheckoutQuote {
@@ -86,6 +88,7 @@ export interface CheckoutQuote {
   problems: string[];
   canPlace: boolean;
   gift: { ownerName: string; maskedPhone: string | null; usable: number; covered: number; missing: number } | null;
+  proxyFor?: { userId: string; fullName: string; maskedPhone: string | null; memberCode: string | null; unionName: string | null } | null;
 }
 
 export interface CheckoutResult {
@@ -168,4 +171,13 @@ export interface WalletVoucher {
   voucher: { id: string; code: string; name: string; shopName: string | null; minOrder: number; endAt: string };
   claimed: boolean;
   problem: string | null;
+}
+
+// UC53: mua hộ, nhận hộ (union officers)
+export interface UnionOfficerInfo { isOfficer: boolean; unionName: string | null; memberCount: number }
+export interface UnionMember {
+  userId: string; fullName: string; maskedPhone: string | null; memberCode: string | null; unionName: string | null; giftBalance: number; giftCount: number;
+}
+export interface UnionMemberAddress {
+  id: string; receiverName: string; maskedPhone: string | null; street: string; wardName: string | null; provinceName: string | null; isDefault: boolean;
 }

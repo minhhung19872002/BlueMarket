@@ -146,8 +146,16 @@ tài khoản khác mở `/tai-khoan/mua-ho` sẽ thấy thông báo "Chức năn
 8. Theo dõi ở mục *Đơn đã đặt hộ* cuối trang `/tai-khoan/mua-ho` (mã đơn, đoàn viên, ngày đặt, tổng tiền), hoặc tra hành trình
    vận chuyển ở `/tra-cuu-van-don`.
 
-Lưu ý: chỉ tìm được đoàn viên trong đơn vị mình quản lý. Mỗi lần đặt là một đoàn viên — **chưa có** đặt gộp nhiều đoàn viên trong
-một lần; ứng dụng di động **chưa có** chức năng mua hộ (dùng website).
+Lưu ý: chỉ tìm được đoàn viên trong đơn vị mình quản lý.
+
+**Đặt hộ gộp nhiều đoàn viên**: chọn sẵn sản phẩm trong giỏ (tick các dòng cần mua cho *mỗi* người), rồi ở `/tai-khoan/mua-ho` tick
+ô đầu dòng của từng đoàn viên (chọn được qua nhiều trang tìm kiếm) → *Đặt hộ gộp N đơn*. Mỗi đoàn viên một đơn riêng, giao tới địa chỉ
+mặc định của đoàn viên (không có thì giao tới địa chỉ của bạn — nhận hộ), thanh toán khi nhận hàng; kết quả từng người hiện ngay bên dưới,
+người nào lỗi (hết hàng, vượt giới hạn…) không làm dừng người khác. Muốn trả bằng phiếu quà tặng thì mua hộ từng người (cần OTP của họ).
+
+**Trên app di động**: *Tôi* → *Mua hộ, nhận hộ đoàn viên* (chỉ hiện với cán bộ công đoàn) → tìm và chạm đoàn viên → thêm sản phẩm
+vào giỏ → *Thanh toán*: khối *Mua hộ, nhận hộ cho đoàn viên* cho chọn địa chỉ của đoàn viên hoặc của bạn, OTP phiếu quà tặng gửi tới
+SĐT của đoàn viên như trên web.
 
 ## 9. Theo dõi đơn hàng (UC44–UC49)
 

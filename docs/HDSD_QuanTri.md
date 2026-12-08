@@ -39,8 +39,11 @@ sửa, xoá. Vai trò hệ thống mặc định không xoá được.
    (lý do bắt buộc, cắt mọi phiên) / *Mở khoá*, *Tắt xác thực 2 lớp*.
 4. *Chi tiết* → *Đặt lại mật khẩu*: sinh mật khẩu tạm, cắt mọi phiên.
 
-Không tự gán vai trò cho chính mình hoặc gán vai trò toàn quyền nếu bạn không có quyền đó. Màn hình **ma trận chức năng × hành động
-(Xem/Thêm/Sửa/Xoá/Duyệt/In/Xuất) chưa có** — quyền được chọn theo danh sách trong form vai trò.
+Không tự gán vai trò cho chính mình hoặc gán vai trò toàn quyền nếu bạn không có quyền đó.
+
+**Phân quyền cho nhóm quyền** (trong form vai trò) là một **ma trận**: mỗi dòng là một phân hệ, các cột là hành động
+*Xem* · *Thêm / Sửa / Xoá* · *Duyệt* · *Khoá* · *Khác*. Tick từng ô, hoặc tick ô đầu dòng (cả phân hệ), ô đầu cột (một hành động
+ở mọi phân hệ), ô góc (toàn bộ). In / xuất Excel đi cùng quyền *Xem* của màn hình tương ứng (Q35).
 
 ![Vai trò](images/03-vai-tro.jpg)
 

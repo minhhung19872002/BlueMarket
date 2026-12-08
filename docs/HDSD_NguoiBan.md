@@ -85,7 +85,10 @@ Mã hàng, Hàng Việt Nam, Mã vạch, Bảo hành, Tồn tối thiểu; ảnh
 **Mã QR sản phẩm**: trong trang sửa sản phẩm, khối *Thông tin thương mại* → *Tải mã QR* (PNG). In hàng loạt: ở `/seller/san-pham`
 tick nhiều sản phẩm (tối đa 500) → *In mã QR* (PDF A4). Người mua quét bằng app để mở đúng sản phẩm.
 
-Giá ưu đãi Chợ Tết riêng (ngoài giá bán / giá gốc) **chưa có** — đang chờ Ban tổ chức xác nhận.
+**Giá ưu đãi Chợ Tết**: sau khi lưu sản phẩm, khối *Giá ưu đãi Chợ Tết* trong trang sửa sản phẩm cho nhập giá riêng từng phân loại
+(phải thấp hơn giá bán; để trống = không có) → *Lưu giá Chợ Tết*. Giá chỉ áp dụng trong thời gian chương trình do Ban tổ chức cấu hình
+(hiện ở đầu khối); người mua thấy nhãn *Giá Chợ Tết*, giá niêm yết gạch ngang. Nếu cùng lúc có giảm giá / Flash Sale rẻ hơn thì
+người mua được giá rẻ hơn.
 
 ### 3.4 Khách hàng / nhà cung cấp (UC10)
 
@@ -171,9 +174,10 @@ phiếu xuất đã duyệt `PX<mã đơn>` (không trừ tồn lần hai). Lọ
 ## 8. Đơn thanh toán bằng phiếu quà tặng Công đoàn
 
 Người mua có thể trả đơn bằng **phiếu quà tặng Công đoàn** (do TLĐ chi trả). Bạn xử lý đơn như mọi đơn khác ở `/seller/don-hang`.
-Giá trị phiếu đã dùng được Ban tổ chức **đối soát với từng cửa hàng theo kỳ** và đánh dấu đã thanh toán; Kênh Người Bán hiện
-**chưa có màn hình xem đối soát phiếu quà tặng** — liên hệ Ban tổ chức để nhận bảng đối soát (Excel). Tab *Đối soát & hoá đơn*
-ở `/seller/tai-chinh` là đối soát doanh thu / phí của sàn, không phải đối soát phiếu quà tặng.
+Giá trị phiếu đã dùng được Ban tổ chức **đối soát với từng cửa hàng theo kỳ** và đánh dấu đã thanh toán. Xem ở `/seller/tai-chinh`
+→ tab **Phiếu quà tặng Công đoàn** (cần quyền Tài chính): chọn kỳ để xem khách đã trả bằng phiếu, đã hoàn (huỷ / trả hàng),
+thực nhận và số đơn; bảng *Các kỳ đối soát với Ban tổ chức* liệt kê từng kỳ, số phải thanh toán cho shop, trạng thái
+*Chờ thanh toán* / *Đã thanh toán* và số chứng từ chuyển khoản. Tab *Đối soát & hoá đơn* là đối soát doanh thu / phí của sàn.
 
 Một số đợt phiếu chỉ áp dụng cho danh sách cửa hàng nhất định; khi đó chỉ shop trong danh sách nhận được thanh toán bằng phiếu.
 

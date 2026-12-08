@@ -83,6 +83,19 @@ public sealed class SellerFinanceController : ApiControllerBase
     [ProducesResponseType<ApiResponse<ShopFinanceSummaryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Summary(Guid shopId, CancellationToken ct) => OkData(await Sender.Send(new ShopFinanceSummaryQuery(shopId), ct));
 
+    /// <summary>7.1: money the shop took through Công đoàn gift vouchers in a period, and whether TLĐ settled it.</summary>
+    [HttpGet("gift-vouchers")]
+    [ProducesResponseType<ApiResponse<Application.Features.Gift.SellerGiftSummaryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GiftSummary(Guid shopId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken ct) =>
+        OkData(await Sender.Send(new Application.Features.Gift.SellerGiftSummaryQuery(shopId, from, to), ct));
+
+    /// <summary>7.1: the gift-voucher settlement periods TLĐ made for this shop, paid or not.</summary>
+    [HttpGet("gift-vouchers/settlements")]
+    [ProducesResponseType<ApiResponse<PagedResult<Application.Features.Gift.GiftSettlementDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GiftSettlements(Guid shopId, [FromQuery] bool? isPaid, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        CancellationToken ct = default) =>
+        OkData(await Sender.Send(new Application.Features.Gift.SellerGiftSettlementListQuery(shopId, isPaid, page, pageSize), ct));
+
     /// <summary>"Chờ giải ngân": completed orders not released yet, each with its breakdown and earliest release time.</summary>
     [HttpGet("pending")]
     [ProducesResponseType<ApiResponse<PagedResult<EarningDto>>>(StatusCodes.Status200OK)]

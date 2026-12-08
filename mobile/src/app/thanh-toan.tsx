@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { account, checkout } from '@/lib/endpoints';
+import { account, checkout, union } from '@/lib/endpoints';
+import { proxyMember, useProxyMember } from '@/lib/proxyMember';
 import { formatDate, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
@@ -21,27 +22,33 @@ export default function CheckoutScreen() {
   // One key per screen: a double tap or a retry after a timeout never places twice
   const [key] = useState(newKey);
 
+  // UC53: buying for a member — their addresses are offered too, their vouchers and their phone receive the OTP
+  const proxy = useProxyMember();
+  const forMemberId = proxy?.userId ?? null;
   const addresses = useQuery({ queryKey: ['addresses'], queryFn: account.addresses });
+  const memberAddresses = useQuery({ queryKey: ['union-member-addresses', forMemberId], queryFn: () => union.addresses(forMemberId!), enabled: !!forMemberId });
   const request: CheckoutRequest = useMemo(() => ({
     addressId, shops: [], platformVoucherCode: null, freeshipVoucherCode: null, useCoins: false, paymentMethod: method ?? 'Cod', giftVoucherIds: null,
-  }), [addressId, method]);
+    proxyForUserId: forMemberId,
+  }), [addressId, method, forMemberId]);
   const quote = useQuery({ queryKey: ['quote', request], queryFn: () => checkout.quote(request), placeholderData: (prev) => prev });
 
   const sendOtp = useMutation({
-    mutationFn: checkout.giftOtp,
+    mutationFn: () => checkout.giftOtp(forMemberId),
     onSuccess: (r) => setOtpPhone(r.data.maskedPhone),
     onError: (e) => Alert.alert('Mã OTP', errorMessage(e)),
   });
   const place = useMutation({
     mutationFn: async () => {
       const q = quote.data!;
-      const ticket = q.paymentMethod === 'GiftVoucher' ? (await checkout.giftVerify(otp)).ticket : null;
+      const ticket = q.paymentMethod === 'GiftVoucher' ? (await checkout.giftVerify(otp, forMemberId)).ticket : null;
       return checkout.place(key, { ...request, paymentMethod: q.paymentMethod }, q.grandTotal, ticket);
     },
     onSuccess: (r) => {
       void queryClient.invalidateQueries({ queryKey: ['cart'] });
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
       const codes = r.orders.map((o) => o.code).join(', ');
+      if (forMemberId) proxyMember.set(null);
       Alert.alert('Đặt hàng thành công', `Mã đơn: ${codes}`, [{ text: 'Xem đơn mua', onPress: () => router.replace('/don-hang') }]);
     },
     onError: (e) => { Alert.alert('Chưa đặt được hàng', errorMessage(e)); void quote.refetch(); },
@@ -55,8 +62,26 @@ export default function CheckoutScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView>
+        {q.proxyFor && (
+          <View style={[ui.card, { backgroundColor: colors.primarySoft }]} testID="checkout-proxy">
+            <Text style={ui.title}>Mua hộ, nhận hộ cho đoàn viên</Text>
+            <Text>{[q.proxyFor.fullName, q.proxyFor.maskedPhone, q.proxyFor.memberCode && `Mã ĐV ${q.proxyFor.memberCode}`, q.proxyFor.unionName].filter(Boolean).join(' · ')}</Text>
+            {(memberAddresses.data ?? []).map((a) => {
+              const on = (addressId ?? q.address?.id) === a.id;
+              return (
+                <Pressable key={a.id} onPress={() => setAddressId(a.id)} style={[s.choice, on && s.choiceOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                  <Text style={{ fontWeight: '600' }}>Giao tới đoàn viên: {a.receiverName}{a.maskedPhone ? ` · ${a.maskedPhone}` : ''}</Text>
+                  <Text style={ui.muted}>{[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')}</Text>
+                </Pressable>
+              );
+            })}
+            <Button title="Mua cho chính tôi" variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); setOtp(''); setOtpPhone(null); }}
+              style={{ marginTop: space.md }} testID="proxy-clear" />
+          </View>
+        )}
+
         <View style={ui.card}>
-          <Text style={ui.title}>Địa chỉ nhận hàng</Text>
+          <Text style={ui.title}>{q.proxyFor ? 'Hoặc nhận hộ tại địa chỉ của tôi' : 'Địa chỉ nhận hàng'}</Text>
           {(addresses.data ?? []).map((a) => {
             const on = (addressId ?? q.address?.id) === a.id;
             return (

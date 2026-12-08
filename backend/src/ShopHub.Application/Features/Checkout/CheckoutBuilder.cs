@@ -387,7 +387,7 @@ public sealed class CheckoutBuilder(
                 var p = priced?.Lines.First(x => x.Line.SkuId == l.Sku.Id);
                 var price = offers.Prices.GetValueOrDefault(l.Sku.Id);
                 var label = price?.AddOnPromotionId is not null ? "Mua kèm"
-                    : price?.Kind is Domain.Promo.PriceProgramKind.Discount ? "Giảm giá" : price?.Kind is not null ? "Flash Sale" : null;
+                    : Marketing.PriceBook.Label(price?.Kind);
                 return new QuoteLineDto(l.Sku.Id, l.Product.Id, l.Product.Name, l.Image, l.Variant, UnitPrice(l), Math.Max(l.Sku.OriginalPrice, l.Sku.Price),
                     l.Item.Quantity, UnitPrice(l) * l.Item.Quantity, p?.ShopDiscount ?? 0, p?.PlatformDiscount ?? 0, p?.CoinDiscount ?? 0, p?.ComboDiscount ?? 0,
                     label);

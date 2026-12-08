@@ -93,7 +93,7 @@ public sealed class ProductDealsHandler(IApplicationDbContext db, PriceBook pric
         var skuIds = await db.Skus.AsNoTracking().Where(s => s.ProductId == product.Id && s.IsActive).Select(s => s.Id).ToListAsync(ct);
         var effective = await prices.ForSkusAsync(skuIds, now, ct);
         var skus = effective.Values.Select(e => new SkuDealDto(e.SkuId, e.Price, e.BasePrice,
-            e.Kind switch { PriceProgramKind.Discount => "Giảm giá", null => null, _ => "Flash Sale" }, e.EndsAt)).ToList();
+            PriceBook.Label(e.Kind), e.EndsAt)).ToList();
 
         var flash = effective.Values.Where(e => e.IsPromo && e.Flash is not null).Select(e => e.Flash!).FirstOrDefault();
         ProductFlashDto? flashDto = null;

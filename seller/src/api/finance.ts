@@ -91,3 +91,35 @@ export const financeApi = {
   report: (shopId: string, from: string, to: string, format: 'Xlsx' | 'Pdf') => download(`${base(shopId)}/report?${range(from, to)}&format=${format}`),
   feeInvoice: (shopId: string, from: string, to: string) => download(`${base(shopId)}/fee-invoice?${range(from, to)}`),
 }
+
+// Spec 7.1, seller side: money taken through Công đoàn gift vouchers and the settlement periods TLĐ closed for the shop
+export interface GiftSummary {
+  from: string
+  to: string
+  spent: number
+  refunded: number
+  net: number
+  orders: number
+  settlementId: string | null
+  settlementPaid: boolean | null
+}
+
+export interface GiftSettlement {
+  id: string
+  periodFrom: string
+  periodTo: string
+  spent: number
+  refunded: number
+  net: number
+  orders: number
+  isPaid: boolean
+  paidAt: string | null
+  paymentReference: string | null
+  createdAt: string
+}
+
+export const giftFinanceApi = {
+  summary: (shopId: string, from: string, to: string) => apiRequest<GiftSummary>(`${base(shopId)}/gift-vouchers?${range(from, to)}`),
+  settlements: (shopId: string, page: number) =>
+    apiRequest<PagedResult<GiftSettlement>>(`${base(shopId)}/gift-vouchers/settlements?page=${page}&pageSize=20`),
+}

@@ -423,6 +423,20 @@ public sealed class SellerController : ApiControllerBase
     public async Task<IActionResult> QuickSku(Guid shopId, Guid skuId, [FromBody] QuickSkuRequest body, CancellationToken ct) =>
         OkData(await Sender.Send(new UpdateSkuQuickCommand(shopId, skuId, body.Price, body.OriginalPrice, body.Stock), ct), "Đã cập nhật.");
 
+    /// <summary>UC09: the "giá ưu đãi Chợ Tết" of each variant and the programme period it applies in.</summary>
+    [HttpGet("shops/{shopId:guid}/products/{productId:guid}/tet-prices")]
+    [ProducesResponseType<ApiResponse<TetPricesDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> TetPrices(Guid shopId, Guid productId, CancellationToken ct) =>
+        OkData(await Sender.Send(new GetTetPricesQuery(shopId, productId), ct));
+
+    public record TetPricesRequest(IReadOnlyList<TetPriceInput> Skus);
+
+    /// <summary>UC09: sets (or, with 0 / null, removes) the Chợ Tết price of the given variants.</summary>
+    [HttpPut("shops/{shopId:guid}/products/{productId:guid}/tet-prices")]
+    [ProducesResponseType<ApiResponse<TetPricesDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetTetPrices(Guid shopId, Guid productId, [FromBody] TetPricesRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SetTetPricesCommand(shopId, productId, body.Skus ?? []), ct), "Đã lưu giá ưu đãi Chợ Tết.");
+
     public record AdjustRequest(int Delta, string? Note);
 
     /// <summary>Relative stock change (+ received, − damaged/lost). Never below what is reserved for orders.</summary>

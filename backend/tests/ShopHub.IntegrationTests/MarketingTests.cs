@@ -162,6 +162,77 @@ public class MarketingTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_tet_price_applies_in_the_programme_period_beside_a_discount_and_follows_the_period_set_by_the_platform()
+    {
+        var store = await StoreAsync();
+        var sku = store.Shop.Skus[Kettle];
+        var product = store.Shop.Products[Kettle];
+        var admin = await factory.CreateUserAsync(Permissions.SystemParameterUpdate);
+        var tetUrl = $"/api/seller/shops/{store.Shop.ShopId}/products/{product}/tet-prices";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        async Task SetPeriodAsync(DateOnly from, DateOnly to)
+        {
+            // End first when moving forward so the period never turns upside down in between
+            foreach (var (key, day) in new[] { (ParameterKeys.ProgramTetEnd, to), (ParameterKeys.ProgramTetStart, from) })
+            {
+                var put = await admin.Client.PutAsJsonAsync($"/api/admin/system-parameters/{key}", new { value = day.ToString("yyyy-MM-dd") });
+                put.StatusCode.Should().Be(HttpStatusCode.OK, await put.Content.ReadAsStringAsync());
+            }
+        }
+        await SetPeriodAsync(today.AddDays(-1), today.AddDays(30));
+        try
+        {
+            // Not below the selling price → refused per variant
+            var bad = await store.Staff.Client.PutAsJsonAsync(tetUrl, new { skus = new[] { new { skuId = sku, tetPrice = 200_000 } } });
+            bad.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            var set = await store.Staff.Client.PutAsJsonAsync(tetUrl, new { skus = new[] { new { skuId = sku, tetPrice = 180_000 } } });
+            set.StatusCode.Should().Be(HttpStatusCode.OK, await set.Content.ReadAsStringAsync());
+            var tet = (await (await store.Staff.Client.GetAsync(tetUrl)).ReadEnvelopeAsync()).Data;
+            tet.GetProperty("skus").EnumerateArray().Single(s => s.Str("skuId") == sku.ToString()).GetProperty("tetPrice").GetInt64().Should().Be(180_000);
+
+            var b = await BuyerAsync();
+            await AddAsync(b, sku, 1);
+            var line = (await (await b.User.Client.GetAsync("/api/cart")).ReadEnvelopeAsync()).Data.GetProperty("shops")[0].GetProperty("lines")[0];
+            line.GetProperty("price").GetInt64().Should().Be(180_000);
+            line.Str("priceLabel").Should().Be("Giá Chợ Tết");
+            (await QuoteAsync(b, store.Shop.ShopId)).GetProperty("subtotal").GetInt64().Should().Be(180_000);
+
+            // A shop discount may run beside it (no overlap refusal); the cheaper price wins
+            var promo = await store.Staff.Client.PostAsJsonAsync(Url(store, "promotions"), new
+            {
+                type = "Discount", name = "Giảm sâu", startAt = DateTimeOffset.UtcNow.AddMinutes(-1), endAt = DateTimeOffset.UtcNow.AddDays(3),
+                skus = new[] { new { skuId = sku, price = 150_000 } },
+            });
+            promo.StatusCode.Should().Be(HttpStatusCode.OK, await promo.Content.ReadAsStringAsync());
+            (await QuoteAsync(b, store.Shop.ShopId)).GetProperty("subtotal").GetInt64().Should().Be(150_000);
+
+            // The platform moves the programme to next month: the Chợ Tết price follows and no longer applies today
+            await SetPeriodAsync(today.AddDays(40), today.AddDays(60));
+            var program = await factory.WithDbAsync(db => db.PricePrograms.AsNoTracking().SingleAsync(p => p.SkuId == sku && p.Kind == PriceProgramKind.TetPrice));
+            program.StartAt.Should().BeAfter(DateTimeOffset.UtcNow.AddDays(38));
+            await factory.WithDbAsync(async db =>
+            {
+                foreach (var p in await db.PricePrograms.Where(p => p.SkuId == sku && p.Kind == PriceProgramKind.Discount).ToListAsync()) p.Deactivate();
+                await db.SaveChangesAsync();
+            });
+            (await QuoteAsync(b, store.Shop.ShopId)).GetProperty("subtotal").GetInt64().Should().Be(200_000);
+
+            // An upside-down period is refused
+            var upside = await admin.Client.PutAsJsonAsync($"/api/admin/system-parameters/{ParameterKeys.ProgramTetStart}",
+                new { value = today.AddDays(90).ToString("yyyy-MM-dd") });
+            upside.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+            // 0 removes it
+            (await store.Staff.Client.PutAsJsonAsync(tetUrl, new { skus = new[] { new { skuId = sku, tetPrice = 0 } } })).EnsureSuccessStatusCode();
+            (await factory.WithDbAsync(db => db.PricePrograms.AnyAsync(p => p.SkuId == sku && p.Kind == PriceProgramKind.TetPrice && p.IsActive))).Should().BeFalse();
+        }
+        finally
+        {
+            await SetPeriodAsync(new DateOnly(2026, 12, 15), new DateOnly(2027, 2, 5));
+        }
+    }
+
+    [Fact]
     public async Task A_discount_price_reaches_cart_checkout_and_order_and_a_sku_cannot_be_in_two_price_programmes_at_once()
     {
         var store = await StoreAsync();

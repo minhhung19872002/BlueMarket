@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
-import { App as AntApp, Button, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography } from 'antd'
+import { useState } from 'react'
+import { App as AntApp, Button, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi, type Role } from '../api/admin'
 import { ApiError } from '../api/http'
 import { P, can } from '../permissions'
 import { ToneTag } from '../components/StatusTag'
+import PermissionMatrix from '../components/PermissionMatrix'
 
 interface RoleForm {
   code: string
@@ -21,12 +22,6 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
   const [form] = Form.useForm<RoleForm>()
   const canManage = can(permissions, P.RoleManage)
-
-  const byModule = useMemo(() => {
-    const groups = new Map<string, { label: string; value: string }[]>()
-    for (const p of catalog.data ?? []) groups.set(p.module, [...(groups.get(p.module) ?? []), { label: p.name, value: p.code }])
-    return [...groups.entries()]
-  }, [catalog.data])
 
   const refresh = (text: string) => {
     void message.success(text)
@@ -90,7 +85,7 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
         ]}
       />
 
-      <Modal title={editing === 'new' ? 'Thêm vai trò' : 'Sửa vai trò'} open={!!editing} width={720} onCancel={() => setEditing(null)}
+      <Modal title={editing === 'new' ? 'Thêm vai trò' : 'Sửa vai trò'} open={!!editing} width={1100} onCancel={() => setEditing(null)}
         okText="Lưu" cancelText="Huỷ" onOk={() => form.submit()} okButtonProps={{ loading: save.isPending }}>
         <Form<RoleForm> form={form} layout="vertical" onFinish={(v) => save.mutate(v)} requiredMark={false}>
           <Form.Item label="Mã vai trò" name="code" rules={[{ required: true, message: 'Vui lòng nhập mã.' }]}>
@@ -102,19 +97,9 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
           <Form.Item label="Mô tả" name="description">
             <Input.TextArea rows={2} />
           </Form.Item>
-          <Form.Item label="Quyền" name="permissions">
-            <Checkbox.Group style={{ width: '100%' }}>
-              <Space direction="vertical" style={{ width: '100%' }}>
-                {byModule.map(([module, options]) => (
-                  <div key={module}>
-                    <Typography.Text strong>{module}</Typography.Text>
-                    <div className="perm-grid">
-                      {options.map((o) => <Checkbox key={o.value} value={o.value}>{o.label}</Checkbox>)}
-                    </div>
-                  </div>
-                ))}
-              </Space>
-            </Checkbox.Group>
+          {/* UC02: chức năng × hành động; tick a module (row), an action (column) or everything at once */}
+          <Form.Item label="Phân quyền cho nhóm quyền" name="permissions">
+            <PermissionMatrix catalog={catalog.data ?? []} />
           </Form.Item>
         </Form>
       </Modal>

@@ -168,7 +168,7 @@ public sealed class CartStore(IApplicationDbContext db, Marketing.PriceBook pric
             var variant = string.Join(", ", new[] { r.Option1, r.Option2 }.Where(v => !string.IsNullOrEmpty(v)));
             var price = effective.GetValueOrDefault(item.SkuId);
             var unit = price?.Price ?? r.Sku.Price;
-            var label = price?.Kind switch { null => null, Domain.Promo.PriceProgramKind.Discount => "Giảm giá", _ => "Flash Sale" };
+            var label = Marketing.PriceBook.Label(price?.Kind);
             result.Add(new LineView(item, r.Shop, new CartLineDto(item.SkuId, r.Id, r.Name, r.OptionImage ?? r.Image,
                 variant.Length == 0 ? null : variant, unit, Math.Max(r.Sku.OriginalPrice, r.Sku.Price),
                 item.PriceAtAdd != unit ? item.PriceAtAdd : null, item.Quantity, available, item.IsSelected, problem is null, problem, item.AddedAt, label),
