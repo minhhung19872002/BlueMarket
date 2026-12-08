@@ -5934,9 +5934,19 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("follower_count");
 
+                    b.Property<string>("FooterImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("footer_image_url");
+
                     b.Property<DateTimeOffset?>("FreeshipXtraSince")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("freeship_xtra_since");
+
+                    b.Property<string>("IntroHtml")
+                        .HasMaxLength(20000)
+                        .HasColumnType("character varying(20000)")
+                        .HasColumnName("intro_html");
 
                     b.Property<bool>("IsPreferred")
                         .HasColumnType("boolean")

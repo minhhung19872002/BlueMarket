@@ -35,6 +35,7 @@ import LogisticsPage from './pages/LogisticsPage'
 import ShopCategoriesPage from './pages/ShopCategoriesPage'
 import MasterDataPage from './pages/MasterDataPage'
 import LegalDocumentsPage from './pages/LegalDocumentsPage'
+import ChangePasswordPage from './pages/ChangePasswordPage'
 import DecorationPage from './pages/DecorationPage'
 import BulkPage from './pages/BulkPage'
 import { stopRealtime } from './lib/realtime'
@@ -154,6 +155,7 @@ const Shell = () => {
                   { type: 'divider' },
                   ...(selling && shop?.permissions.includes('SETTINGS.MANAGE')
                     ? [{ key: 'settings', icon: <ShopOutlined aria-hidden />, label: 'Thiết lập shop', onClick: () => navigate('/thiet-lap') }] : []),
+                  ...(selling ? [{ key: 'password', icon: <SettingOutlined aria-hidden />, label: 'Đổi mật khẩu', onClick: () => navigate('/doi-mat-khau') }] : []),
                   { key: 'logout', icon: <LogoutOutlined aria-hidden />, danger: true, label: <span data-testid="logout">Đăng xuất</span>, onClick: () => void logout() },
                 ],
               }}>
@@ -199,6 +201,7 @@ const Shell = () => {
               <Route path="/marketing" element={<MarketingPage shopId={shop.id} />} />
               <Route path="/thiet-lap" element={<ShopSettingsPage key={shop.id} shop={shop} />} />
               <Route path="/ho-so-phap-ly" element={<LegalDocumentsPage key={shop.id} shopId={shop.id} />} />
+              <Route path="/doi-mat-khau" element={<ChangePasswordPage forced={false} />} />
               <Route path="/tai-khoan-phu" element={<StaffPage shopId={shop.id} />} />
               <Route path="/kho-hang" element={<LogisticsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/trang-tri-shop" element={<DecorationPage key={shop.id} shopId={shop.id} shopSlug={shop.slug} />} />
@@ -226,6 +229,7 @@ const Gate = () => {
 
   if (status === 'checking') return <div className="center-screen"><Spin size="large" /></div>
   if (status === 'anonymous' || !user) return <><LoginPage /><UcBadge path="/dang-nhap" /></>
+  if (user.mustChangePassword) return <ChangePasswordPage forced />
   return <Shell />
 }
 

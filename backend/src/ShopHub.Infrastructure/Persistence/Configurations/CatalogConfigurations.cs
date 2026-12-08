@@ -244,6 +244,8 @@ internal sealed class ShopConfiguration : IEntityTypeConfiguration<Shop>
         b.Property(s => s.Slug).HasMaxLength(80).IsRequired();
         b.Property(s => s.LogoUrl).HasMaxLength(500);
         b.Property(s => s.CoverUrl).HasMaxLength(500);
+        b.Property(s => s.FooterImageUrl).HasMaxLength(500);
+        b.Property(s => s.IntroHtml).HasMaxLength(20000);
         b.Property(s => s.Description).HasMaxLength(2000);
         b.Property(s => s.Type).HasConversion<string>().HasMaxLength(10);
         b.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);

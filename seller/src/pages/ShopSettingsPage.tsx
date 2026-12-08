@@ -6,6 +6,7 @@ import { sellerApi, type MediaAsset, type MyShop } from '../api/seller'
 import { ApiError } from '../api/http'
 import { ROLE_LABELS, type StaffRole } from '../api/staff'
 import UploadBox from '../components/UploadBox'
+import RichTextEditor from '../components/RichTextEditor'
 import { formatDateTime, vnDayBoundsIso } from '../lib/datetime'
 
 const STATUS: Record<MyShop['status'], { text: string; color: string }> = {
@@ -24,6 +25,9 @@ const ShopSettingsPage = ({ shop }: { shop: MyShop }) => {
   const [logo, setLogo] = useState<MediaAsset | null>(null)
   const [cover, setCover] = useState<MediaAsset | null>(null)
   const [wordmark, setWordmark] = useState<MediaAsset | null>(null)
+  const [footer, setFooter] = useState<MediaAsset | null>(null)
+  const [removeFooter, setRemoveFooter] = useState(false)
+  const [intro, setIntro] = useState(shop.introHtml ?? '')
   const [until, setUntil] = useState<Dayjs | null>(null)
   const [lowStock, setLowStock] = useState<number | null>(shop.lowStockThreshold)
 
@@ -31,8 +35,11 @@ const ShopSettingsPage = ({ shop }: { shop: MyShop }) => {
   const fail = (e: unknown) => void message.error(e instanceof ApiError ? e.message : 'Thao tác thất bại.')
 
   const saveProfile = useMutation({
-    mutationFn: () => sellerApi.updateShopProfile(shop.id, { description, logoAssetId: logo?.id ?? null, coverAssetId: cover?.id ?? null, wordmarkAssetId: wordmark?.id ?? null }),
-    onSuccess: (r) => { void message.success(r.message); setLogo(null); setCover(null); setWordmark(null); void refresh() },
+    mutationFn: () => sellerApi.updateShopProfile(shop.id, {
+      description, logoAssetId: logo?.id ?? null, coverAssetId: cover?.id ?? null, wordmarkAssetId: wordmark?.id ?? null,
+      introHtml: intro, footerAssetId: footer?.id ?? null, removeFooter: removeFooter && !footer,
+    }),
+    onSuccess: (r) => { void message.success(r.message); setLogo(null); setCover(null); setWordmark(null); setFooter(null); setRemoveFooter(false); void refresh() },
     onError: fail,
   })
   const saveLowStock = useMutation({
@@ -81,8 +88,21 @@ const ShopSettingsPage = ({ shop }: { shop: MyShop }) => {
               {shop.wordmarkUrl && !wordmark && <img src={shop.wordmarkUrl} alt="Logo chữ hiện tại" className="upload-preview" />}
               <UploadBox purpose="shop" label={shop.wordmarkUrl ? 'Đổi logo chữ' : 'Logo chữ'} value={wordmark} onChange={setWordmark} testId="wordmark-upload" />
             </Space>
+            <Space direction="vertical" size={4}>
+              <Typography.Text type="secondary">Ảnh chân trang (ngang, ≥ 1200 px)</Typography.Text>
+              {shop.footerImageUrl && !footer && !removeFooter && <img src={shop.footerImageUrl} alt="Ảnh chân trang hiện tại" className="upload-preview" />}
+              <UploadBox purpose="shop" label={shop.footerImageUrl ? 'Đổi ảnh chân trang' : 'Ảnh chân trang'} value={footer} onChange={setFooter} testId="footer-upload" />
+              {shop.footerImageUrl && !footer && (
+                <Button size="small" type="link" data-confirm="local" onClick={() => setRemoveFooter((v) => !v)}>
+                  {removeFooter ? 'Giữ ảnh chân trang' : 'Bỏ ảnh chân trang'}
+                </Button>
+              )}
+            </Space>
           </Space>
-          <Input.TextArea rows={4} placeholder="Giới thiệu shop" data-testid="shop-description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+          <Typography.Text type="secondary">Mô tả ngắn (hiện ở đầu trang shop)</Typography.Text>
+          <Input.TextArea rows={3} placeholder="Mô tả ngắn" data-testid="shop-description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+          <Typography.Text type="secondary">Bài giới thiệu chi tiết</Typography.Text>
+          <RichTextEditor value={intro} onChange={setIntro} placeholder="Lịch sử, sản phẩm tiêu biểu, chứng nhận…" testId="shop-intro" />
           <Button type="primary" onClick={() => saveProfile.mutate()} loading={saveProfile.isPending}>Lưu hồ sơ</Button>
         </Space>
       </Card>

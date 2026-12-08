@@ -581,3 +581,30 @@ body {
   border: 1px solid var(--ant-color-border, #d9d9d9);
   vertical-align: middle;
 }
+
+/* Rich-text editor (UC08) */
+.rte {
+  border: 1px solid var(--ant-color-border, #d9d9d9);
+  border-radius: 6px;
+}
+
+.rte-toolbar {
+  padding: 6px;
+  border-bottom: 1px solid var(--ant-color-border, #d9d9d9);
+}
+
+.rte-area {
+  padding: 8px 12px;
+  outline: none;
+  overflow-y: auto;
+  max-height: 480px;
+}
+
+.rte-area:empty::before {
+  content: attr(data-placeholder);
+  color: var(--ant-color-text-placeholder, #bfbfbf);
+}
+
+.rte-area img {
+  max-width: 100%;
+}

@@ -22,7 +22,7 @@ public record LinkedShopDto(Guid Id, string Name, string Slug, string? LogoUrl);
 
 /// <summary>LinkedShops: the other open shops of its active link group (UC05), in the group's order.</summary>
 public record ShopPageDto(ShopSummaryDto Shop, string Description, string? CoverUrl, bool IsFollowing, IReadOnlyList<ShopTabDto> Categories,
-    bool HasDecoration, IReadOnlyList<LinkedShopDto>? LinkedShops = null);
+    bool HasDecoration, IReadOnlyList<LinkedShopDto>? LinkedShops = null, string? IntroHtml = null, string? FooterImageUrl = null);
 
 public record GetShopPageQuery(string Slug) : IRequest<ShopPageDto>;
 
@@ -51,7 +51,7 @@ public sealed class GetShopPageHandler(IApplicationDbContext db, ICurrentUser cu
                             orderby other.SortOrder
                             select new LinkedShopDto(s.Id, s.Name, s.Slug, s.LogoUrl)).AsNoTracking().ToListAsync(ct);
         return new ShopPageDto(await Breadcrumbs.ShopAsync(db, shop, ct), shop.Description, shop.CoverUrl, following,
-            tabs.Select(t => new ShopTabDto(t.Id, t.Name, t.Count)).ToList(), decorated, linked);
+            tabs.Select(t => new ShopTabDto(t.Id, t.Name, t.Count)).ToList(), decorated, linked, shop.IntroHtml, shop.FooterImageUrl);
     }
 }
 

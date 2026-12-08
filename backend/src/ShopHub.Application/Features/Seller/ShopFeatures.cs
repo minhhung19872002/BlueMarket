@@ -55,7 +55,9 @@ public record MyShopDto(
     string Description,
     string? CoverUrl,
     int? LowStockThreshold = null,
-    string? WordmarkUrl = null);
+    string? WordmarkUrl = null,
+    string? IntroHtml = null,
+    string? FooterImageUrl = null);
 
 internal static class ShopRules
 {
@@ -226,19 +228,32 @@ public sealed class ListMyShopsHandler(IApplicationDbContext db, SellerAccess ac
                           select new { s, st }).AsNoTracking().ToListAsync(ct);
         return rows.Select(r => new MyShopDto(r.s.Id, r.s.Name, r.s.Slug, r.s.Type, r.s.Status, r.st.Role,
             r.st.Role == ShopStaffRole.Owner ? ShopPermissions.All : r.st.Permissions, r.s.LogoUrl, r.s.RejectReason,
-            r.s.LockReason, r.s.CreatedAt, r.s.Description, r.s.CoverUrl, r.s.LowStockThreshold, r.s.WordmarkUrl)).ToList();
+            r.s.LockReason, r.s.CreatedAt, r.s.Description, r.s.CoverUrl, r.s.LowStockThreshold, r.s.WordmarkUrl, r.s.IntroHtml,
+            r.s.FooterImageUrl)).ToList();
     }
 }
 
-public record UpdateShopProfileCommand(Guid ShopId, string Description, Guid? LogoAssetId, Guid? CoverAssetId, Guid? WordmarkAssetId = null) : IRequest<Unit>;
+/// <summary>IntroHtml null = keep the saved introduction (UC08); FooterAssetId null = keep the footer image.</summary>
+public record UpdateShopProfileCommand(Guid ShopId, string Description, Guid? LogoAssetId, Guid? CoverAssetId, Guid? WordmarkAssetId = null,
+    string? IntroHtml = null, Guid? FooterAssetId = null, bool RemoveFooter = false) : IRequest<Unit>;
 
-public sealed class UpdateShopProfileHandler(IApplicationDbContext db, SellerAccess access, IObjectStorage storage)
+public sealed class UpdateShopProfileValidator : AbstractValidator<UpdateShopProfileCommand>
+{
+    public UpdateShopProfileValidator()
+    {
+        RuleFor(x => x.Description).MaximumLength(2000).WithMessage("Mô tả ngắn tối đa 2.000 ký tự.");
+        RuleFor(x => x.IntroHtml).MaximumLength(20000).WithMessage("Bài giới thiệu tối đa 20.000 ký tự.");
+    }
+}
+
+public sealed class UpdateShopProfileHandler(IApplicationDbContext db, SellerAccess access, IObjectStorage storage, IHtmlSanitizer sanitizer)
     : IRequestHandler<UpdateShopProfileCommand, Unit>
 {
     public async Task<Unit> Handle(UpdateShopProfileCommand request, CancellationToken ct)
     {
         await access.RequireAsync(request.ShopId, ShopPermissions.SettingsManage, ct);
-        var ids = new[] { request.LogoAssetId, request.CoverAssetId, request.WordmarkAssetId }.Where(i => i is not null).Select(i => i!.Value).ToList();
+        var ids = new[] { request.LogoAssetId, request.CoverAssetId, request.WordmarkAssetId, request.FooterAssetId }
+            .Where(i => i is not null).Select(i => i!.Value).ToList();
         var assets = ids.Count == 0 ? [] : await MediaUrls.LoadOwnedAsync(db, access.UserId, "shop", ids, ct);
         string? Url(Guid? id, int size, string? current) =>
             id is { } v ? storage.PublicUrl(assets[v].Bucket, ImageSizes.Key(assets[v].ObjectKey, size)) : current;
@@ -246,6 +261,9 @@ public sealed class UpdateShopProfileHandler(IApplicationDbContext db, SellerAcc
         shop.UpdateProfile(request.Description, Url(request.LogoAssetId, ImageSizes.Small, shop.LogoUrl),
             Url(request.CoverAssetId, ImageSizes.Large, shop.CoverUrl));
         shop.SetWordmark(Url(request.WordmarkAssetId, ImageSizes.Medium, shop.WordmarkUrl));
+        shop.SetFooterImage(request.RemoveFooter ? null : Url(request.FooterAssetId, ImageSizes.Large, shop.FooterImageUrl));
+        // Rich text from the editor: only the safe subset is kept (ATTT 4.1)
+        if (request.IntroHtml is not null) shop.SetIntro(sanitizer.Sanitize(request.IntroHtml));
         // Description / logo / cover / wordmark only: written even if counters changed the row meanwhile
         await db.SaveOwnChangesAsync(ct);
         return Unit.Value;

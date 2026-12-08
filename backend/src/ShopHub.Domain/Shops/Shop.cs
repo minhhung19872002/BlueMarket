@@ -92,6 +92,14 @@ public class Shop : AuditableEntity
 
     public void SetWordmark(string? url) => WordmarkUrl = url;
 
+    // UC08: the shop's long introduction (sanitised HTML) and the image shown at the foot of its page
+    public string? IntroHtml { get; private set; }
+    public string? FooterImageUrl { get; private set; }
+
+    public void SetIntro(string? sanitisedHtml) => IntroHtml = string.IsNullOrWhiteSpace(sanitisedHtml) ? null : sanitisedHtml;
+
+    public void SetFooterImage(string? url) => FooterImageUrl = url;
+
     public void Approve(DateTimeOffset now)
     {
         if (Status != ShopStatus.PendingReview) throw new BusinessRuleException("Chỉ duyệt được shop đang chờ duyệt.");

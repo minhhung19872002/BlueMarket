@@ -44,4 +44,5 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC05 Shop liên kết | ✅ | Nhóm liên kết (≥ 2 shop, mỗi shop 1 nhóm, thứ tự, bật/tắt), admin `/shop-lien-ket`; trang shop người mua có khối "Shop liên kết". Dùng chung voucher: Phase 5 (Q16) |
 | UC06 Truy cập (người bán) | ✅ | Trang đăng nhập seller: tab mật khẩu (captcha, 2 lớp) + tab mã OTP SMS (cũng qua bước 2 lớp nếu bật), "Quên mật khẩu" (mã → đặt lại, đăng xuất mọi phiên) |
 | UC07 Đăng ký tài khoản | ✅ | Seller: "Đăng ký bán hàng" (SĐT → OTP → họ tên + mật khẩu + đồng ý xử lý DLCN) rồi vào form đăng ký shop; MST trùng bị chặn (`TAX_CODE_TAKEN`, hồ sơ bị từ chối không giữ MST); hồ sơ pháp lý dạng danh sách `ShopLegalDocument` (ĐKKD, ATTP, nhãn hiệu, phân phối, công bố CL), Ban tổ chức duyệt/từ chối từng giấy; quên mật khẩu (UC06) |
-| UC08–UC11 | ⬜ | Hồ sơ pháp lý cập nhật lại → chờ duyệt lại đã có (`/ho-so-phap-ly`) |
+| UC08 Thông tin tài khoản | ✅ | Thiết lập shop: logo, ảnh bìa (đầu trang), **ảnh chân trang**, mô tả ngắn, **bài giới thiệu rich text** (lọc HTML ở server), hiển thị ở tab "Hồ sơ shop" + chân trang shop; **Hồ sơ pháp lý** tải lại → chờ duyệt lại; **Đổi mật khẩu** (`/doi-mat-khau`) + bắt đổi khi đăng nhập lần đầu bằng mật khẩu tạm |
+| UC09–UC11 | ⬜ | |

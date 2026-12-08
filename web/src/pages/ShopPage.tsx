@@ -98,7 +98,7 @@ const ShopPage = () => {
     );
   }
 
-  const { shop, description, coverUrl, isFollowing, categories, hasDecoration, linkedShops } = shopQuery.data;
+  const { shop, description, coverUrl, isFollowing, categories, hasDecoration, linkedShops, introHtml, footerImageUrl } = shopQuery.data;
   const listing = categoryId ? categoryProducts.data : products.data;
   const totalPages = listing ? Math.max(1, Math.ceil(listing.totalCount / listing.pageSize)) : 1;
   const tabs = [
@@ -228,6 +228,8 @@ const ShopPage = () => {
           <div className="shop-profile" data-testid="shop-profile">
             <div className="shop-section-head">Hồ sơ shop</div>
             <div className="shop-description">{description || 'Shop chưa có giới thiệu.'}</div>
+            {/* Sanitised on save by the API (IHtmlSanitizer), like product descriptions */}
+            {introHtml && <div className="shop-intro" data-testid="shop-intro" dangerouslySetInnerHTML={{ __html: introHtml }} />}
             <dl className="shop-profile-facts">
               <div><dt>Nơi gửi hàng</dt><dd>{shop.provinceName ?? '—'}</dd></div>
               <div><dt>Sản phẩm đang bán</dt><dd>{formatSold(shop.productCount)}</dd></div>
@@ -287,6 +289,7 @@ const ShopPage = () => {
             <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>›</button>
           </nav>
         )}
+        {footerImageUrl && <img className="shop-footer-image" src={footerImageUrl} alt={`Ảnh chân trang ${shop.name}`} loading="lazy" />}
       </div>
     </div>
   );

@@ -31,6 +31,8 @@ export interface MyShop {
   coverUrl: string | null
   // The wide logo (mark + full name on one line) the buyer site shows in Mall tiles, on the shop page and product pages
   wordmarkUrl?: string | null
+  introHtml?: string | null
+  footerImageUrl?: string | null
   lowStockThreshold: number | null
 }
 
@@ -225,6 +227,8 @@ export const sellerApi = {
   login: (identifier: string, password: string, captchaToken?: string | null) =>
     apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
   logout: () => apiCommand('/auth/logout', { method: 'POST', body: {}, auth: false }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiCommand('/account/password', { method: 'PUT', body: { currentPassword, newPassword } }),
   // UC06: sign in with an SMS code; forgot password (code → ticket → new password)
   sendOtp: (target: string, purpose: 'Login' | 'Register' | 'ResetPassword') =>
     apiRequest<{ expiresInSeconds: number; resendAfterSeconds: number }>('/auth/otp/send', { method: 'POST', body: { target, purpose }, auth: false }),
@@ -245,7 +249,10 @@ export const sellerApi = {
   resubmitShop: (shopId: string, body: Pick<RegisterShopInput, 'personal' | 'business'>) =>
     apiCommand(`/seller/shops/${shopId}/resubmit`, { method: 'POST', body }),
   setLowStock: (shopId: string, units: number | null) => apiCommand(`${shop(shopId)}/low-stock-threshold`, { method: 'PUT', body: { units } }),
-  updateShopProfile: (shopId: string, body: { description: string; logoAssetId: string | null; coverAssetId: string | null; wordmarkAssetId?: string | null }) =>
+  updateShopProfile: (shopId: string, body: {
+    description: string; logoAssetId: string | null; coverAssetId: string | null; wordmarkAssetId?: string | null
+    introHtml?: string | null; footerAssetId?: string | null; removeFooter?: boolean
+  }) =>
     apiCommand(`${shop(shopId)}/profile`, { method: 'PUT', body }),
   setVacation: (shopId: string, until: string | null) => apiCommand(`${shop(shopId)}/vacation`, { method: 'PUT', body: { until } }),
 

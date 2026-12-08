@@ -282,6 +282,9 @@ export interface ShopPage {
   hasDecoration: boolean;
   // UC05: other shops of the same group
   linkedShops?: LinkedShop[] | null;
+  // UC08: long introduction (server-sanitised HTML) and the footer image
+  introHtml?: string | null;
+  footerImageUrl?: string | null;
 }
 
 export interface LinkedShop {
