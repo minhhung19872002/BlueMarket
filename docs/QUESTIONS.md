@@ -1,0 +1,18 @@
+# Câu hỏi cần chủ đầu tư / anh xác nhận (TODO-CONFIRM)
+
+| # | Chủ đề | Câu hỏi | Giả định đang dùng |
+|---|---|---|---|
+| Q1 | E-gift voucher | Voucher dùng một lần (hết giá trị dù đơn nhỏ hơn) hay dùng nhiều lần đến hết số dư? | Cấu hình theo từng đợt phát hành; mặc định dùng nhiều lần |
+| Q2 | E-gift voucher | Được cộng nhiều e-gift voucher trong một đơn và kết hợp với voucher shop/sàn không? | Được cộng nhiều e-gift; được kết hợp voucher shop, không kết hợp voucher sàn |
+| Q3 | E-gift voucher | Huỷ đơn / trả hàng sau khi voucher hết hạn thì hoàn thế nào? | Hoàn số dư và gia hạn thêm 7 ngày |
+| Q4 | E-gift voucher | Ai chi tiền cho shop (TLĐ chuyển khoản theo kỳ đối soát?) và chu kỳ đối soát? | Đối soát theo tuần, xuất Excel, TLĐ đánh dấu đã thanh toán |
+| Q5 | E-gift voucher | Đoàn viên được tặng/chuyển voucher cho người khác không? | Không |
+| Q6 | Đoàn viên | Nguồn dữ liệu cây tổ chức công đoàn (TLĐ → LĐLĐ tỉnh/ngành → CĐ cơ sở) lấy từ đâu, định dạng nào? | Import Excel do TLĐ cung cấp |
+| Q7 | Đoàn viên | Tự đăng ký có cần CĐ cơ sở xác minh mới được mua không? | Có, cấu hình được; mặc định được mua nhưng không nhận e-gift voucher khi chưa xác minh |
+| Q8 | Mua hộ (UC53) | Cán bộ CĐ được mua hộ đoàn viên ở đơn vị cấp dưới không, hay chỉ đơn vị mình? | Đơn vị mình và các đơn vị con |
+| Q9 | Hạ tầng | Bản FEP và nhà cung cấp cloud cụ thể? FEP có `btree_gist`, collation ICU `vi-VN-x-icu` không? | Bỏ `btree_gist`; collation có dự phòng sang `C` + `unaccent` |
+| Q10 | Tìm kiếm | Có được dùng Meilisearch (thành phần ngoài danh sách stack của HSMT) không? | Giữ Meilisearch, tắt được bằng cấu hình để chạy thuần PostgreSQL |
+| Q11 | SMS | Nhà cung cấp SMS brandname đã chọn (VNPT, Viettel, eSMS, SpeedSMS)? Brandname đăng ký? | eSMS + SpeedSMS làm 2 cài đặt mẫu |
+| Q12 | Thanh toán | Ngoài e-gift voucher và COD, có cần cổng thanh toán thật (VNPay…) trong đợt này không? | Giữ cổng giả lập của ShopHub + interface |
+| Q13 | Mobile | Tài khoản Apple Developer / Google Play đứng tên đơn vị nào? | Của TLĐ hoặc Bluestar, cần cấp trước Phase 8 |
+| Q14 | Giá | "Giá ưu đãi Chợ Tết" là giá cố định của sản phẩm trong thời gian chương trình hay một chương trình khuyến mãi riêng? | Trường giá riêng trên SKU, có hiệu lực theo thời gian chương trình |
