@@ -121,8 +121,10 @@ jobs:
           CI=1 npx expo prebuild --platform ios --clean
           WS=$(ls -d ios/*.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
           set -o pipefail
+          # Ad-hoc signature ("-", no Apple account): an unsigned app has no keychain entitlement on the simulator and
+          # expo-secure-store (the session's refresh token) fails with errSecMissingEntitlement right after login
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO \
             | tail -40
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1); test -d "$APP"
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
