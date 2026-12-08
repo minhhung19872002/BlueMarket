@@ -31,7 +31,11 @@ public static class ApiServiceExtensions
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
-        services.AddDataProtection();
+        // One key ring for every API replica (Kubernetes): a ticket cookie protected by one pod opens on the others
+        Microsoft.AspNetCore.DataProtection.DataProtectionBuilderExtensions.SetApplicationName(services.AddDataProtection(), "ShopHub");
+        services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
+            .Configure<StackExchange.Redis.IConnectionMultiplexer>((o, redis) =>
+                o.XmlRepository = new Microsoft.AspNetCore.DataProtection.StackExchangeRedis.RedisXmlRepository(() => redis.GetDatabase(), "shophub:dataprotection-keys"));
         services.AddSingleton<Security.JobDashboardAccess>();
 
         // Anonymous catalogue reads are cached in Redis (shared by every API instance, spec 6.3); signed-in requests,

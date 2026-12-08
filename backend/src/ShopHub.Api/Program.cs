@@ -2,7 +2,11 @@ using System.Globalization;
 using Hangfire;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Prometheus;
 using Serilog;
+using Serilog.Sinks.Grafana.Loki;
 using Serilog.Events;
 using ShopHub.Api.ErrorHandling;
 using ShopHub.Api.Hosting;
@@ -28,7 +32,13 @@ if (builder.Configuration["SH_SERILOG_SELFLOG"] is { Length: > 0 } selfLogPath)
 }
 var settings = ShopHubSettings.FromConfiguration(builder.Configuration);
 
-builder.Host.UseSerilog((ctx, cfg) => cfg
+builder.Host.UseSerilog((ctx, cfg) =>
+{
+    // Spec 10: structured logs to Loki when SH_LOKI_URL is set (labels: app, env — never user data)
+    if (ctx.Configuration["SH_LOKI_URL"] is { Length: > 0 } loki)
+        cfg.WriteTo.GrafanaLoki(loki, labels: [new LokiLabel { Key = "app", Value = "chotet-api" },
+            new LokiLabel { Key = "env", Value = ctx.HostingEnvironment.EnvironmentName }]);
+    cfg
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
@@ -41,7 +51,19 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
     .WriteTo.PostgreSQL(settings.DbConnectionString, "logs", LogTableColumns.Writers, schemaName: "sys",
         needAutoCreateTable: false, restrictedToMinimumLevel: LogEventLevel.Warning,
         // COPY mode calls an Npgsql API whose signature changed in Npgsql 8 (MissingMethodException); INSERT works
-        useCopy: false));
+        useCopy: false);
+});
+
+// Spec 10: OpenTelemetry traces (requests, outgoing HTTP) to an OTLP collector (Tempo / Jaeger) when SH_OTLP_ENDPOINT is set
+if (builder.Configuration["SH_OTLP_ENDPOINT"] is { Length: > 0 } otlp)
+{
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(r => r.AddService("chotet-api"))
+        .WithTracing(t => t
+            .AddAspNetCoreInstrumentation(o => o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health") && !ctx.Request.Path.StartsWithSegments("/metrics"))
+            .AddHttpClientInstrumentation()
+            .AddOtlpExporter(o => o.Endpoint = new Uri(otlp)));
+}
 
 builder.Services
     .AddApplication()
@@ -57,9 +79,21 @@ builder.Services
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+// Spec 10: Prometheus scrapes /metrics inside the cluster only; from outside it does not exist
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.StartsWithSegments("/metrics") && !ShopHub.Api.Security.NetworkScope.IsInternal(ctx))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
 app.UseMiddleware<ApiVersionAliasMiddleware>();
 // Explicit, so routing sees the canonical path (the implicit UseRouting would run before the alias)
 app.UseRouting();
+// RPS, latency and status per route (http_request_duration_seconds) for the Grafana dashboard
+app.UseHttpMetrics();
 // Outside the exception handler: the request log shows the status actually sent (400 / 409…), not 500 for every exception
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
@@ -107,6 +141,7 @@ app.MapHangfireDashboard(ShopHub.Api.Security.JobDashboardAccess.Path, new Dashb
 }).AllowAnonymous();
 
 app.MapControllers();
+app.MapMetrics("/metrics").AllowAnonymous();
 // A connection ends with its access token too (L128); the client reconnects with a fresh one
 app.MapHub<ShopHub.Api.Hubs.RealtimeHub>("/hubs/realtime", o => o.CloseOnAuthenticationExpiration = true);
 

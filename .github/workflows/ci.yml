@@ -62,6 +62,27 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
 
+  deploy-config:
+    # Spec 10: the Helm chart renders and validates for both profiles; Prometheus config and alert rules parse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: Helm lint + render (Thường / Cao điểm)
+        run: |
+          for profile in normal peak; do
+            helm lint deploy/helm/chotet -f deploy/helm/chotet/values-$profile.yaml               --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
+            helm template chotet deploy/helm/chotet -n chotet -f deploy/helm/chotet/values-$profile.yaml               --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc               > rendered-$profile.yaml
+          done
+      - name: Kubernetes schemas
+        run: docker run --rm -v "$PWD:/w" ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary /w/rendered-normal.yaml /w/rendered-peak.yaml
+      - name: Prometheus rules
+        run: docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/m" prom/prometheus:v2.55.1 check rules /m/alerts.yml
+      - name: k6 scripts parse
+        run: for f in e2e/load/*.js; do docker run --rm -v "$PWD/e2e/load:/scripts" grafana/k6:0.55.0 inspect /scripts/$(basename $f) > /dev/null; done
+
   mobile:
     name: Mobile app (tsc, tests, bundle)
     runs-on: ubuntu-latest

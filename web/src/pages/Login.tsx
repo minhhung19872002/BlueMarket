@@ -83,7 +83,7 @@ const Login = () => {
 
   const sendCode = () =>
     run(async () => {
-      const issued = await authApi.sendOtp(phone.trim(), 'Login');
+      const issued = await authApi.sendOtp(phone.trim(), 'Login', captchaToken);
       startResend(issued.resendAfterSeconds);
       setInfo('Nếu số điện thoại đã đăng ký, mã xác thực đã được gửi qua SMS.');
     });
@@ -194,6 +194,7 @@ const Login = () => {
               {resendIn > 0 ? `Gửi lại (${resendIn}s)` : 'Gửi mã'}
             </button>
           </div>
+          {challenge && <Captcha key={attempt} challenge={challenge} onToken={setCaptchaToken} />}
           <button type="submit" className="auth-submit" disabled={busy || code.length !== 6}>
             Đăng nhập
           </button>

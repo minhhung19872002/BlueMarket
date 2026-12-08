@@ -8,6 +8,7 @@ using ShopHub.Application.Abstractions;
 using ShopHub.Application.Features.Admin;
 using ShopHub.Application.Identity;
 using ShopHub.Application.Security;
+using ShopHub.Application.SystemConfig;
 using ShopHub.Domain.Iam;
 using ShopHub.IntegrationTests.Infrastructure;
 
@@ -65,6 +66,37 @@ public class SecurityPolicyTests(ApiFactory factory)
         // The right password still needs the captcha, then signs in
         var withToken = await anon.PostAsJsonAsync("/api/auth/login", new { identifier = user.Phone, password = ApiFactory.DefaultPassword, captchaToken = FakeCaptcha.Valid });
         withToken.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Sending_an_otp_needs_a_captcha_when_the_policy_asks_for_it()
+    {
+        // 0 = every OTP request goes through the captcha (7.2); the in-process test client has no IP to count by
+        await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == ParameterKeys.SecurityOtpCaptchaAfter)
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, "0")));
+        try
+        {
+            await using var withCaptcha = factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
+            {
+                s.RemoveAll<ICaptchaVerifier>();
+                s.AddSingleton<ICaptchaVerifier, FakeCaptcha>();
+            }));
+            var anon = withCaptcha.CreateClient();
+            var phone = ApiFactory.NewPhone();
+
+            var bare = await anon.PostAsJsonAsync("/api/auth/otp/send", new { target = phone, purpose = "Register" });
+            bare.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            (await bare.Content.ReadAsStringAsync()).Should().Contain("\"captchaRequired\":true");
+            (await anon.PostAsJsonAsync("/api/auth/forgot-password", new { target = phone })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+            var solved = await anon.PostAsJsonAsync("/api/auth/otp/send", new { target = phone, purpose = "Register", captchaToken = FakeCaptcha.Valid });
+            solved.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == ParameterKeys.SecurityOtpCaptchaAfter)
+                .ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, "10")));
+        }
     }
 
     [Fact]

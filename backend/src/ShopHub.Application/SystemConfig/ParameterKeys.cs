@@ -52,6 +52,8 @@ public static class ParameterKeys
     public const string SecurityShowRemainingAttempts = "SECURITY.SHOW_REMAINING_ATTEMPTS";
     public const string SecurityIdleTimeoutMinutes = "SECURITY.IDLE_TIMEOUT_MINUTES";
     public const string SecurityCaptchaAfterFailures = "SECURITY.CAPTCHA_AFTER_FAILURES";
+    // 7.2: captcha before sending an OTP, from the Nth code an IP asked for within the hour
+    public const string SecurityOtpCaptchaAfter = "SECURITY.OTP_CAPTCHA_AFTER";
     public const string SecurityAuditRetentionMonths = "SECURITY.AUDIT_RETENTION_MONTHS";
 
     public const string AccountMaxAddresses = "ACCOUNT.MAX_ADDRESSES";
@@ -300,6 +302,9 @@ public static class ParameterCatalog
         new(ParameterKeys.SecurityCaptchaAfterFailures, "3", ParameterDataType.Int, ParameterGroups.Security,
             "Hỏi captcha sau số lần đăng nhập sai",
             "Từ lần sai thứ này (trong khoảng tính đăng nhập sai) phải qua captcha mới được thử tiếp. Cần cấu hình SH_CAPTCHA_PROVIDER / SH_CAPTCHA_SITE_KEY / SH_CAPTCHA_SECRET; chưa cấu hình thì không hỏi."),
+        new(ParameterKeys.SecurityOtpCaptchaAfter, "10", ParameterDataType.Int, ParameterGroups.Security,
+            "Hỏi captcha trước khi gửi OTP, từ mã thứ",
+            "Mục 7.2 chống lạm dụng: một địa chỉ IP đã xin số mã này trong 1 giờ thì lần gửi tiếp theo phải qua captcha (mạng di động dùng chung IP qua CGNAT: đừng đặt quá thấp). 0 = luôn hỏi captcha trước khi gửi OTP. Cần cấu hình captcha (SH_CAPTCHA_PROVIDER); chưa cấu hình thì không hỏi."),
 
         new(ParameterKeys.AccountMaxAddresses, "10", ParameterDataType.Int, ParameterGroups.Account,
             "Số địa chỉ tối đa", "Số địa chỉ nhận hàng tối đa của một tài khoản."),

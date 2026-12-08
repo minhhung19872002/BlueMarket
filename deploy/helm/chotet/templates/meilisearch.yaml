@@ -1,0 +1,46 @@
+{{- if .Values.meilisearch.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: meilisearch
+  labels: {{- include "chotet.labels" . | nindent 4 }}
+spec:
+  serviceName: meilisearch
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: meilisearch, app.kubernetes.io/instance: {{ .Release.Name }} }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: meilisearch, app.kubernetes.io/instance: {{ .Release.Name }} }
+    spec:
+      containers:
+        - name: meilisearch
+          image: {{ .Values.meilisearch.image }}
+          ports:
+            - { name: http, containerPort: 7700 }
+          env:
+            - { name: MEILI_ENV, value: production }
+            - { name: MEILI_NO_ANALYTICS, value: "true" }
+            - name: MEILI_MASTER_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.existingSecret }}, key: SH_MEILI_MASTER_KEY } }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.meilisearch.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /meili_data }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: {{ .Values.meilisearch.storageSize }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meilisearch
+spec:
+  selector: { app.kubernetes.io/name: meilisearch, app.kubernetes.io/instance: {{ .Release.Name }} }
+  ports:
+    - { name: http, port: 7700, targetPort: http }
+{{- end }}

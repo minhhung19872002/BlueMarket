@@ -25,7 +25,15 @@ export const Loading = () => (
   <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>
 );
 
-export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'Đã có lỗi, vui lòng thử lại.');
+// The app has no captcha widget: when sending an OTP needs one (spec 7.2) point to the other ways in
+const needsCaptcha = (e: ApiError) => (e.data as { captchaRequired?: boolean } | null)?.captchaRequired === true;
+
+export const errorMessage = (e: unknown) =>
+  e instanceof ApiError
+    ? needsCaptcha(e)
+      ? 'Mạng của bạn đã yêu cầu nhiều mã xác thực. Vui lòng đăng nhập bằng mật khẩu, thử lại sau ít phút hoặc dùng trang web.'
+      : e.message
+    : 'Đã có lỗi, vui lòng thử lại.';
 
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (

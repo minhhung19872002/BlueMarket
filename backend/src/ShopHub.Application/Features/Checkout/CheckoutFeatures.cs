@@ -271,6 +271,7 @@ public sealed class PlaceOrderHandler(
             outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(plan.Lines.Values.Select(l => l.ProductId).Distinct().ToList()));
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
+            CheckoutReader.Count(orders.Count, method);
         }
         }
         catch
@@ -380,6 +381,9 @@ public sealed class CheckoutReader(IApplicationDbContext db)
         }
         return new CheckoutResultDto(checkout.Id, checkout.Status, checkout.PaymentMethod, checkout.GrandTotal, checkout.PaymentExpiresAt, orders, paymentDto);
     }
+
+    /// <summary>Counted once, when the order is created (not on idempotent replays).</summary>
+    internal static void Count(int orders, PaymentMethod method) => Common.AppMetrics.Orders(orders, method.ToString());
 }
 
 public record GetCheckoutQuery(Guid CheckoutId) : IRequest<CheckoutResultDto>;

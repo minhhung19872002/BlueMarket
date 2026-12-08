@@ -107,12 +107,22 @@ public sealed class SmsOutboxHandler(ISmsSender sender, SmsSendContext context) 
 
     public string Type => OutboxTypes.NotifySms;
 
-    public Task HandleAsync(string payload, CancellationToken ct)
+    public async Task HandleAsync(string payload, CancellationToken ct)
     {
         var sms = JsonSerializer.Deserialize<SmsPayload>(payload, Json) ?? throw new InvalidOperationException("Nội dung SMS rỗng.");
         context.Purpose = sms.Purpose;
         context.LogText = sms.LogText;
-        return sender.SendAsync(sms.To, sms.Text, ct);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            await sender.SendAsync(sms.To, sms.Text, ct);
+            Application.Common.AppMetrics.Sms(sms.Purpose, true, watch.Elapsed);
+        }
+        catch
+        {
+            Application.Common.AppMetrics.Sms(sms.Purpose, false, watch.Elapsed);
+            throw;
+        }
     }
 }
 

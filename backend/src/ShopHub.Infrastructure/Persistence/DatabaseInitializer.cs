@@ -13,6 +13,28 @@ public static class DatabaseInitializer
     /// <summary>Apply pending migrations (when enabled), seed missing data, register recurring jobs.</summary>
     public static async Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
+        // Several replicas start together on Kubernetes (HPA, rolling update): one migrates and seeds, the others wait
+        // for it on a session-level advisory lock (standard PostgreSQL, also on FEP) and then find nothing to do
+        var connectionString = services.GetRequiredService<ShopHubSettings>().DbConnectionString;
+        await using var lockConnection = new Npgsql.NpgsqlConnection(connectionString);
+        await lockConnection.OpenAsync(ct);
+        await using (var take = new Npgsql.NpgsqlCommand($"SELECT pg_advisory_lock({StartupLockKey})", lockConnection))
+            await take.ExecuteNonQueryAsync(ct);
+        try
+        {
+            await InitializeLockedAsync(services, ct);
+        }
+        finally
+        {
+            await using var release = new Npgsql.NpgsqlCommand($"SELECT pg_advisory_unlock({StartupLockKey})", lockConnection);
+            await release.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
+    private const long StartupLockKey = 7_271_202_027;
+
+    private static async Task InitializeLockedAsync(IServiceProvider services, CancellationToken ct)
+    {
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
         var settings = sp.GetRequiredService<ShopHubSettings>();

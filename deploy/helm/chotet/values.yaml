@@ -1,0 +1,126 @@
+# Chợ Tết Công đoàn 2027 — Helm values ("Thường" profile; values-peak.yaml for the peak month).
+#
+# Install (the gateway config is the very file docker compose uses, passed in so it is never copied):
+#   helm upgrade --install chotet deploy/helm/chotet -n chotet --create-namespace \
+#     -f deploy/helm/chotet/values.yaml -f deploy/helm/chotet/values-peak.yaml \
+#     --set-file gateway.conf=deploy/nginx/gateway.conf \
+#     --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
+#
+# PostgreSQL (FEP in production), Redis and S3 storage are the provider's managed services reached over the private
+# network (spec 10); only their addresses are set here. Secrets come from an existing Kubernetes Secret.
+
+imageRegistry: ""            # e.g. registry.example.vn/chotet/ (trailing slash)
+imageTag: latest
+imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Kubernetes Secret with: SH_DB_PASSWORD, SH_JWT_SECRET, SH_DATA_KEY, SH_MINIO_ACCESS_KEY, SH_MINIO_SECRET_KEY,
+# SH_MEILI_MASTER_KEY, SH_IMAGE_SEARCH_KEY, SH_SMTP_PASSWORD (and any other SH_* secret). Never in values files.
+existingSecret: chotet-secrets
+
+# Non-secret API settings (environment variables, see .env.example)
+config:
+  ASPNETCORE_ENVIRONMENT: Production
+  SH_DB_HOST: postgres.example.internal
+  SH_DB_PORT: "5432"
+  SH_DB_NAME: chotet
+  SH_DB_USER: chotet
+  # Per replica: replicas × pool + Hangfire must stay under the server's max_connections (or put PgBouncer in front)
+  SH_DB_MAX_POOL: "60"
+  SH_REDIS_URL: redis.example.internal:6379
+  SH_MINIO_ENDPOINT: s3.example.internal:9000
+  SH_MEDIA_PUBLIC_URL: https://chotet.example.vn/s3
+  SH_MEILI_URL: http://meilisearch:7700
+  SH_IMAGE_SEARCH_URL: http://image-search:8000
+  SH_SMTP_HOST: smtp.example.internal
+  SH_SMTP_PORT: "587"
+  SH_CALLBACK_BASE_URL: https://chotet.example.vn
+  # The gateway pods are the only ones allowed to set X-Forwarded-For: the cluster's pod network
+  SH_TRUSTED_PROXIES: 10.0.0.0/8
+  SH_LOG_DIR: /app/logs
+  SH_BACKUP_DIR: /backups
+  SH_OUTPUT_CACHE_SECONDS: "30"
+  SH_CAPTCHA_PROVIDER: turnstile
+  # SH_LOKI_URL: http://loki.monitoring:3100
+  # SH_OTLP_ENDPOINT: http://tempo.monitoring:4317
+
+api:
+  image: shophub/api
+  replicas: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 65
+    targetMemoryUtilizationPercentage: 80
+  pdb:
+    minAvailable: 1
+  resources:
+    requests: { cpu: 500m, memory: 768Mi }
+    limits: { cpu: "2", memory: 1536Mi }
+  # Handover exports and backups are written here and downloaded through any replica: ReadWriteMany storage
+  backups:
+    storageClass: ""          # an RWX class (NFS / CephFS / the provider's file storage)
+    size: 50Gi
+
+frontends:
+  web: { image: shophub/web, replicas: 2 }
+  seller: { image: shophub/seller, replicas: 1 }
+  admin: { image: shophub/admin, replicas: 1 }
+  resources:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { cpu: 500m, memory: 128Mi }
+
+gateway:
+  image: nginx:1.27-alpine
+  replicas: 2
+  rate: 30r/s
+  burst: "60"
+  # nginx resolves upstreams at request time; inside the cluster that is kube-dns with fully qualified names
+  resolver: kube-dns.kube-system.svc.cluster.local
+  clusterDomain: cluster.local
+  # Object storage behind /s3/ (public product images); defaults to config.SH_MINIO_ENDPOINT
+  minioUpstream: ""
+  conf: ""                     # --set-file gateway.conf=deploy/nginx/gateway.conf
+  securityHeaders: ""          # --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  resources:
+    requests: { cpu: 100m, memory: 64Mi }
+    limits: { cpu: "1", memory: 256Mi }
+
+imageSearch:
+  enabled: true
+  image: shophub/image-search
+  embedder: clip
+  storageSize: 5Gi
+  resources:
+    requests: { cpu: "1", memory: 1536Mi }
+    limits: { cpu: "2", memory: 3Gi }
+
+# Search engine inside the cluster (a projection of the database, rebuilt by the API when empty)
+meilisearch:
+  enabled: true
+  image: getmeili/meilisearch:v1.11
+  storageSize: 10Gi
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi }
+
+ingress:
+  enabled: true
+  className: nginx
+  host: chotet.example.vn
+  tlsSecret: chotet-tls
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 25m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/hsts: "true"
+    # ATTT 2.2 — remote administration only from the operator's networks (also enforced by the API's whitelist)
+    # nginx.ingress.kubernetes.io/whitelist-source-range: 203.0.113.0/24
+
+serviceMonitor:
+  enabled: false               # true when the Prometheus Operator runs in the cluster

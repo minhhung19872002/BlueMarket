@@ -12,7 +12,8 @@ namespace ShopHub.Application.Features.Auth;
 
 // ---------- OTP ----------
 
-public record SendOtpCommand(string Target, OtpPurpose Purpose) : IRequest<OtpIssued>;
+// CaptchaToken: answer of the captcha widget once the IP has asked for SECURITY.OTP_CAPTCHA_AFTER codes in the hour (7.2)
+public record SendOtpCommand(string Target, OtpPurpose Purpose, string? CaptchaToken = null) : IRequest<OtpIssued>;
 
 public sealed class SendOtpValidator : AbstractValidator<SendOtpCommand>
 {
@@ -25,11 +26,13 @@ public sealed class SendOtpValidator : AbstractValidator<SendOtpCommand>
     }
 }
 
-public sealed class SendOtpHandler(IApplicationDbContext db, OtpService otp) : IRequestHandler<SendOtpCommand, OtpIssued>
+public sealed class SendOtpHandler(IApplicationDbContext db, OtpService otp, ICaptchaVerifier captcha, ICurrentUser currentUser,
+    ISystemParameters parameters, IClock clock) : IRequestHandler<SendOtpCommand, OtpIssued>
 {
     public async Task<OtpIssued> Handle(SendOtpCommand request, CancellationToken ct)
     {
         var target = Identifiers.NormaliseOtpTarget(request.Target)!;
+        await RequireCaptchaAsync(request.CaptchaToken, ct);
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Phone == target || u.Email == target, ct);
 
         // UC40: the number is in the imported member list → the client switches to the activation flow
@@ -49,6 +52,25 @@ public sealed class SendOtpHandler(IApplicationDbContext db, OtpService otp) : I
             throw new ValidationException([new FluentValidation.Results.ValidationFailure("target", "Đăng nhập bằng mã chỉ hỗ trợ số điện thoại.")]);
 
         return await otp.IssueAsync(target, request.Purpose, deliver, ct);
+    }
+
+    // 7.2: bots asking for codes in bulk meet a captcha; a person signing up asks for one or two and never sees it
+    private async Task RequireCaptchaAsync(string? token, CancellationToken ct)
+    {
+        if (!captcha.Enabled) return;
+        var after = (int)await parameters.GetIntAsync(ParameterKeys.SecurityOtpCaptchaAfter, ct);
+        if (after > 0)
+        {
+            var ip = currentUser.IpAddress;
+            var since = clock.UtcNow.AddHours(-1);
+            if (ip is null || await db.OtpCodes.CountAsync(o => o.Ip == ip && o.CreatedAt > since, ct) < after) return;
+        }
+        if (await captcha.VerifyAsync(token, currentUser.IpAddress, ct)) return;
+        AppMetrics.OtpRefused("CAPTCHA_REQUIRED");
+        throw new AuthenticationFailedException(string.IsNullOrEmpty(token)
+            ? "Vui lòng xác nhận bạn không phải là máy trước khi gửi mã."
+            : "Xác nhận captcha không thành công. Vui lòng thử lại.", "CAPTCHA_REQUIRED")
+        { Details = new { captchaRequired = true, captchaProvider = captcha.Provider, captchaSiteKey = captcha.SiteKey } };
     }
 }
 

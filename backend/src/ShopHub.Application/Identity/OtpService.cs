@@ -27,9 +27,19 @@ public sealed class OtpService(
     public async Task<OtpIssued> IssueAsync(string target, OtpPurpose purpose, bool deliver, CancellationToken ct)
     {
         // One target at a time: two requests at the same moment cannot both pass the cooldown and send two codes (L079)
-        var issued = db.InTransaction
-            ? await LockThenIssueAsync(target, purpose, deliver, ct)
-            : await db.InLockedTransactionAsync($"otp:{target}", () => IssueLockedAsync(target, purpose, deliver, ct), ct);
+        OtpIssued issued;
+        try
+        {
+            issued = db.InTransaction
+                ? await LockThenIssueAsync(target, purpose, deliver, ct)
+                : await db.InLockedTransactionAsync($"otp:{target}", () => IssueLockedAsync(target, purpose, deliver, ct), ct);
+        }
+        catch (ConflictException e)
+        {
+            Common.AppMetrics.OtpRefused(e.Code ?? "LIMIT");
+            throw;
+        }
+        Common.AppMetrics.OtpIssuedFor(purpose.ToString());
         // After the commit, so the dispatcher finds the message
         if (deliver) outboxSignal.Kick();
         return issued;

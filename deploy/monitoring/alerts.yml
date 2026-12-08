@@ -1,0 +1,63 @@
+# Spec 10 cảnh báo + 7.2 (cảnh báo realtime khi OTP bất thường). Thresholds are starting points for the peak month.
+groups:
+  - name: chotet-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API không phản hồi /metrics ({{ $labels.instance }})"
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_request_duration_seconds_count[5m])), 1) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Tỉ lệ lỗi 5xx trên 2% trong 5 phút"
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Độ trễ p95 của API trên 1 giây"
+
+      - alert: OtpAbuseSuspected
+        expr: sum(rate(shophub_otp_rejected_total[5m])) * 60 > 30
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Hơn 30 yêu cầu OTP/phút bị chặn do vượt hạn mức — nghi lạm dụng gửi OTP (xem Giám sát SMS, tra cứu theo SĐT / IP)"
+
+      - alert: OtpSpike
+        expr: sum(rate(shophub_otp_issued_total[5m])) * 60 > 6000
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Số OTP phát hành vượt 100/giây trong 5 phút — kiểm tra hạn mức gói SMS"
+
+      - alert: SmsFailures
+        expr: |
+          sum(rate(shophub_sms_sent_total{outcome="failed"}[10m]))
+            / clamp_min(sum(rate(shophub_sms_sent_total[10m])), 0.001) > 0.1
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "Hơn 10% tin SMS gửi thất bại — kiểm tra nhà cung cấp SMS"
+
+      - alert: SmsSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(shophub_sms_send_seconds_bucket[10m]))) > 5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Gửi OTP chậm: p95 trên 5 giây (mục tiêu 3–5 giây)"
+
+      - alert: DbPoolExhausted
+        expr: max(npgsql_db_client_connections_usage{state="used"} / npgsql_db_client_connections_max) > 0.9
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Pool kết nối PostgreSQL dùng trên 90%"

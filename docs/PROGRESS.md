@@ -11,7 +11,7 @@
 | 6 | Xong | CRM UC57–UC64 + bản tin phía shop (UC17–UC19); bản tin sàn UC36–UC38 đã có từ ShopHub |
 | 7 | Xong | Import 300.000 tài khoản (75,6 giây), tìm kiếm theo ảnh, báo cáo TLĐ, xuất dữ liệu bàn giao. Kiểm thử: 340 unit + toàn bộ integration (353 test trước khi thêm báo cáo / bàn giao, xanh) + test mới, pytest dịch vụ ảnh 3/3 |
 | 8 | Xong (chờ build trên EAS) | App Expo `mobile/` — xem mục Phase 8 |
-| 9 | Chưa bắt đầu | |
+| 9 | Xong (chờ chạy tải trên hạ tầng thật) | Giám sát, k6 cao điểm, Helm, captcha trước OTP, tài liệu — xem mục Phase 9 |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
 
@@ -38,7 +38,7 @@
 | Badge mã UC ở chế độ Demo (`SITE.MODE = demo`) — admin, seller, web | ✅ | |
 | Tách worker | ✅ | Có sẵn: `SH_JOBS_ENABLED=false` cho instance chỉ phục vụ API |
 | 4.4 Nhập khoá eSMS / SMTP qua UI, lưu mã hoá | ✅ | |
-| Đổi thương hiệu giao diện | ⬜ | Đổi thương hiệu làm một lượt trước khi chụp ảnh minh chứng (~105 chuỗi "ShopHub" ở 3 app, e2e kiểm theo chữ) |
+| Đổi thương hiệu giao diện | ✅ | "Chợ Tết Công đoàn" ở cả 3 app (08/12); chữ "ShopHub" chỉ còn trong comment và tên project `ShopHub.*` |
 
 Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPolicy 12/12 sau các thay đổi cuối; vitest admin 35, seller 44, web 73.
 
@@ -141,3 +141,16 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | App người mua (spec 9) | ✅ | `mobile/`: Expo SDK 58 + Expo Router + React Query, cùng API với web. 5 tab (Trang chủ, Danh mục, Thông báo, Giỏ hàng, Tôi); chi tiết sản phẩm (UC31–UC32), tìm kiếm (UC29) + **tìm bằng ảnh qua camera** + **quét QR** sản phẩm (UC09 → app), giỏ hàng đồng bộ web (UC51), thanh toán COD / **e-voucher Công đoàn có OTP SMS** + thời gian giao dự kiến + Idempotency-Key (UC52, 7.1), đơn mua theo tab + hành trình + huỷ / đã nhận / mua lại (UC44–UC49), kho voucher (UC43), thông báo in-app + **push FCM** (đăng ký token thiết bị), đăng nhập **mật khẩu / OTP SMS / vân tay – Face ID** (UC39), **deep link** `chotetcongdoan://product/{id}`, **cache offline** trang chủ / danh mục (React Query persist), ảnh cache đĩa. Kiểu dữ liệu danh mục import thẳng từ `web/src/types.ts`. Kiểm thử: `tsc` sạch, 5 unit test (định dạng, QR, deep link), **bundle Android Hermes 3 MB build được** (`expo export`), job CI riêng. `eas.json` 3 profile (development / preview APK / production AAB + iOS), README hướng dẫn phát hành Google Play / App Store. Chưa có: build thật trên EAS (cần tài khoản Expo, Apple Developer, Firebase của chủ đầu tư), mua hộ UC53 trên app (đang dùng web), icon thương hiệu |
+
+## Phase 9 — Hiệu năng, hạ tầng, giám sát, tài liệu
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Giám sát (spec 10) | ✅ | `/metrics` (prometheus-net) chỉ trả lời trong mạng nội bộ: HTTP theo endpoint, pool Npgsql, số đo nghiệp vụ `shophub_orders_placed_total`, `shophub_otp_issued_total` / `shophub_otp_rejected_total`, `shophub_sms_sent_total`, `shophub_sms_send_seconds` (không có SĐT / IP trong nhãn). Log Serilog → Loki (`SH_LOKI_URL`), trace OpenTelemetry → OTLP (`SH_OTLP_ENDPOINT`). `docker-compose.monitoring.yml`: Prometheus + Alertmanager + Loki + Grafana, dashboard "Tổng quan vận hành" dựng sẵn, 8 cảnh báo (API sập, 5xx, p95, OTP nghi lạm dụng, OTP tăng vọt, SMS lỗi / chậm, pool CSDL) — `promtool check rules` đạt. Phép thử `MetricsTests` |
+| Captcha trước khi gửi OTP (7.2) | ✅ | Từ mã thứ `SECURITY.OTP_CAPTCHA_AFTER` (mặc định 10) một IP xin trong 1 giờ thì phải qua captcha (0 = luôn hỏi); áp dụng cho gửi OTP và quên mật khẩu. Web: widget ở đăng nhập bằng mã, đăng ký, kích hoạt, quên mật khẩu; app: hướng dẫn dùng mật khẩu / web. Lần bị chặn tính vào `shophub_otp_rejected_total{reason="CAPTCHA_REQUIRED"}`. Phép thử `Sending_an_otp_needs_a_captcha_when_the_policy_asks_for_it` |
+| k6 tải cao điểm (2.5) | ✅ kịch bản / ⏳ chạy | `e2e/load/peak.js`: 4 kịch bản mở song song — đọc (trang chủ, tìm kiếm, chi tiết) 500 req/s, thêm giỏ, đặt hàng COD, gửi OTP 50–200/s; ngưỡng lỗi < 1 %, p95 đọc < 500 ms, giỏ < 800 ms, đặt hàng < 3 s, OTP < 1 s. Cùng `flash-sale.js` (1.000 người, đã đo ở ShopHub) và `perf.js` (1 triệu sản phẩm). `k6 inspect` đạt, CI kiểm cú pháp. Chưa chạy đủ tải: cần cụm cấu hình cao điểm |
+| Kubernetes / Helm (10) | ✅ | `deploy/helm/chotet`: API (HPA CPU + RAM, PDB, startup / liveness / readiness probe, chạy không phải root), gateway Nginx dùng **đúng** `deploy/nginx/gateway.conf` qua `--set-file` (chart thay resolver / tên dịch vụ sang DNS cluster), 3 SPA, Meilisearch, image-search (PVC chỉ mục FAISS), Ingress TLS + HSTS, ServiceMonitor tuỳ chọn. Profile `values-normal.yaml` (API 2→4) và `values-peak.yaml` (API 6→12, gateway 4→8). `helm lint` + kubeconform 25/25 tài nguyên hợp lệ cả hai profile; job CI `deploy-config` |
+| Nhiều bản API cùng lúc | ✅ | Migration + dữ liệu khởi tạo chạy dưới advisory lock PostgreSQL (các bản khởi động cùng lúc chờ nhau); khoá Data Protection dùng chung trong Redis (cookie bảng việc nền mở được ở mọi bản) |
+| Sao lưu, DR | ✅ | `docs/VAN_HANH.md`: sao lưu trên cloud (snapshot + WAL của dịch vụ CSDL, `sys.backup` vào PVC RWX, sao chép bucket), diễn tập hằng tháng, **runbook chuyển trung tâm dữ liệu dự phòng** 9 bước (RPO ≤ 15 phút / RTO ≤ 2 giờ đề xuất — Q33), xử lý sự cố theo từng cảnh báo, danh sách kiểm trước tháng cao điểm |
+| Tài liệu (13) | ✅ | `KIEN_TRUC.md` (sơ đồ thành phần, luồng e-voucher, mô hình 2 trung tâm dữ liệu — Mermaid), `VAN_HANH.md`, `HDSD_NguoiMua.md`, `HDSD_NguoiBan.md`, `HDSD_QuanTri.md` (theo đúng đường dẫn / nhãn trong code, ghi rõ phần chưa có), `ATTT_CAP_DO_2.md` (đã có), API: `05-api-reference.md` + Swagger |
+| Ảnh minh chứng UC01–UC64 (13.1) | ✅ script / ⏳ chụp | `tools/screenshots/capture.cjs` (Playwright của bộ e2e): đọc bảng mã UC của 3 app (`UC_BY_PATH`), đăng nhập theo vai trò, chụp desktop 1440 px + mobile 390 px cho sàn, tìm trang chi tiết qua liên kết thật, sinh `screenshots/INDEX.md` (mã UC → ảnh, UC chưa có ảnh, cảnh báo). Chạy trên stack Demo khi chuẩn bị hồ sơ |

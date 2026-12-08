@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { ApiError } from '../api/http';
+import { useCaptchaGate } from '../lib/useCaptchaGate';
 import { useAuth } from '../context/AuthContext';
 import { useCountdown } from '../lib/useCountdown';
 import GoogleSignIn from '../components/GoogleSignIn';
@@ -14,6 +15,7 @@ type Step = 'phone' | 'code' | 'details';
 type Channel = 'phone' | 'email';
 
 const Register = () => {
+  const gate = useCaptchaGate();
   const navigate = useNavigate();
   const { signIn } = useAuth();
   const [step, setStep] = useState<Step>('phone');
@@ -42,6 +44,7 @@ const Register = () => {
     try {
       await action();
     } catch (err) {
+      gate.absorb(err);
       if (err instanceof ApiError) {
         setError(err.message);
         setNeedsActivation(err.status === 409 && err.message.includes('kích hoạt'));
@@ -56,7 +59,7 @@ const Register = () => {
 
   const sendCode = () =>
     run(async () => {
-      const issued = await authApi.sendOtp(phone.trim(), 'Register');
+      const issued = await authApi.sendOtp(phone.trim(), 'Register', gate.token);
       startResend(issued.resendAfterSeconds);
       setStep('code');
     });
@@ -124,6 +127,7 @@ const Register = () => {
           <button type="submit" className="auth-submit" data-testid="register-send-otp" disabled={busy}>
             Tiếp theo
           </button>
+          {gate.widget}
         </form>
       )}
 
@@ -156,6 +160,7 @@ const Register = () => {
           <button type="button" className="auth-link-btn" onClick={() => setStep('phone')}>
             {channel === 'email' ? 'Đổi email' : 'Đổi số điện thoại'}
           </button>
+          {gate.widget}
         </form>
       )}
 

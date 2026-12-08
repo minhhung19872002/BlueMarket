@@ -1,0 +1,25 @@
+# Profile "Cao điểm" (spec 10, HSMT: số node tối thiểu / tối đa khi scale) — the Tết month, 300.000 buyers,
+# ~5.000 concurrent users, 500 read req/s, 50–200 OTP/s. Switch: helm upgrade ... -f values.yaml -f values-peak.yaml
+config:
+  SH_DB_MAX_POOL: "40"         # 12 replicas × 40 = 480 connections: size max_connections / PgBouncer accordingly
+api:
+  replicas: 6
+  autoscaling:
+    minReplicas: 6
+    maxReplicas: 12
+    targetCPUUtilizationPercentage: 60
+  pdb:
+    minAvailable: 4
+frontends:
+  web: { image: shophub/web, replicas: 4 }
+  seller: { image: shophub/seller, replicas: 2 }
+  admin: { image: shophub/admin, replicas: 2 }
+gateway:
+  replicas: 4
+  autoscaling:
+    minReplicas: 4
+    maxReplicas: 8
+imageSearch:
+  resources:
+    requests: { cpu: "2", memory: 2Gi }
+    limits: { cpu: "4", memory: 4Gi }

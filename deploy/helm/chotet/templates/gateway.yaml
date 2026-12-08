@@ -1,0 +1,102 @@
+{{- if not .Values.gateway.conf }}
+{{- fail "gateway.conf is empty: pass --set-file gateway.conf=deploy/nginx/gateway.conf" }}
+{{- end }}
+{{- if not .Values.gateway.securityHeaders }}
+{{- fail "gateway.securityHeaders is empty: pass --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc" }}
+{{- end }}
+{{- $ns := .Release.Namespace -}}
+{{- $suffix := printf ".%s.svc.%s" $ns .Values.gateway.clusterDomain -}}
+{{- $minio := .Values.gateway.minioUpstream | default (printf "http://%s" .Values.config.SH_MINIO_ENDPOINT) -}}
+{{/* The compose gateway, unchanged except for DNS: kube-dns instead of Docker's, fully qualified service names
+     (nginx's resolver ignores search domains) and the object storage address */}}
+{{- $conf := .Values.gateway.conf -}}
+{{- $conf = regexReplaceAll "resolver [^;]+;" $conf (printf "resolver %s valid=10s ipv6=off;" .Values.gateway.resolver) -}}
+{{- $conf = replace "http://api:8080;" (printf "http://api%s:8080;" $suffix) $conf -}}
+{{- $conf = replace "http://web:80;" (printf "http://web%s:80;" $suffix) $conf -}}
+{{- $conf = replace "http://seller:80;" (printf "http://seller%s:80;" $suffix) $conf -}}
+{{- $conf = replace "http://admin:80;" (printf "http://admin%s:80;" $suffix) $conf -}}
+{{- $conf = replace "http://minio:9000;" (printf "%s;" $minio) $conf -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  labels: {{- include "chotet.labels" . | nindent 4 }}
+data:
+  default.conf.template: |
+{{ $conf | indent 4 }}
+  security-headers.inc: |
+{{ .Values.gateway.securityHeaders | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: {{- include "chotet.labels" . | nindent 4 }}
+    app.kubernetes.io/name: gateway
+spec:
+  {{- if not .Values.gateway.autoscaling.enabled }}
+  replicas: {{ .Values.gateway.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: { app.kubernetes.io/name: gateway, app.kubernetes.io/instance: {{ .Release.Name }} }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: gateway, app.kubernetes.io/instance: {{ .Release.Name }} }
+      annotations:
+        checksum/config: {{ $conf | sha256sum }}
+    spec:
+      containers:
+        - name: nginx
+          image: {{ .Values.gateway.image }}
+          ports:
+            - { name: http, containerPort: 80 }
+          env:
+            - { name: SH_GATEWAY_RATE, value: {{ .Values.gateway.rate | quote }} }
+            - { name: SH_GATEWAY_BURST, value: {{ .Values.gateway.burst | quote }} }
+            - { name: NGINX_ENVSUBST_FILTER, value: "^SH_GATEWAY_" }
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.gateway.resources | nindent 12 }}
+          volumeMounts:
+            - { name: conf, mountPath: /etc/nginx/templates/default.conf.template, subPath: default.conf.template }
+            - { name: conf, mountPath: /etc/nginx/snippets/security-headers.inc, subPath: security-headers.inc }
+      volumes:
+        - name: conf
+          configMap: { name: gateway-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels: {{- include "chotet.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: gateway, app.kubernetes.io/instance: {{ .Release.Name }} }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+{{- if .Values.gateway.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: gateway }
+  minReplicas: {{ .Values.gateway.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.gateway.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ .Values.gateway.autoscaling.targetCPUUtilizationPercentage }} } }
+{{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: gateway, app.kubernetes.io/instance: {{ .Release.Name }} }

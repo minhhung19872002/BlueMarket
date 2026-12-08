@@ -1,0 +1,10 @@
+# Alert routing: fill in the operator's channel (email / webhook to chat) at deployment
+route:
+  receiver: operators
+  group_by: [alertname]
+  group_wait: 30s
+  repeat_interval: 2h
+receivers:
+  - name: operators
+    # email_configs: [{ to: "noc@<don-vi-van-hanh>", from: "alert@<ten-mien>", smarthost: "smtp:587" }]
+    webhook_configs: []

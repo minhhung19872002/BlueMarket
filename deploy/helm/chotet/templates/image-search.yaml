@@ -1,0 +1,55 @@
+{{- if .Values.imageSearch.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: image-search
+  labels: {{- include "chotet.labels" . | nindent 4 }}
+spec:
+  serviceName: image-search
+  # One writer of the FAISS index file
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: image-search, app.kubernetes.io/instance: {{ .Release.Name }} }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: image-search, app.kubernetes.io/instance: {{ .Release.Name }} }
+    spec:
+      {{- include "chotet.pullSecrets" . | nindent 6 }}
+      securityContext: { fsGroup: 1000 }
+      containers:
+        - name: image-search
+          image: {{ include "chotet.image" (list . .Values.imageSearch.image) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          {{- include "chotet.containerSecurity" . | nindent 10 }}
+          ports:
+            - { name: http, containerPort: 8000 }
+          env:
+            - { name: EMBEDDER, value: {{ .Values.imageSearch.embedder | quote }} }
+            - { name: IMAGE_ALLOWED_PREFIXES, value: {{ printf "http://%s/" .Values.config.SH_MINIO_ENDPOINT | quote }} }
+            - name: API_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.existingSecret }}, key: SH_IMAGE_SEARCH_KEY } }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+          resources: {{- toYaml .Values.imageSearch.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: {{ .Values.imageSearch.storageSize }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: image-search
+spec:
+  selector: { app.kubernetes.io/name: image-search, app.kubernetes.io/instance: {{ .Release.Name }} }
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+{{- end }}

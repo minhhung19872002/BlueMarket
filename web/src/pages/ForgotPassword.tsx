@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { ApiError } from '../api/http';
+import { useCaptchaGate } from '../lib/useCaptchaGate';
 import { useCountdown } from '../lib/useCountdown';
 import LoginLayout from './LoginLayout';
 
 type Step = 'target' | 'code' | 'password' | 'done';
 
 const ForgotPassword = () => {
+  const gate = useCaptchaGate();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>('target');
   const [target, setTarget] = useState('');
@@ -24,6 +26,7 @@ const ForgotPassword = () => {
     try {
       await action();
     } catch (err) {
+      gate.absorb(err);
       setError(err instanceof ApiError ? err.fieldErrors[0]?.message ?? err.message : 'Đã có lỗi xảy ra, vui lòng thử lại.');
     } finally {
       setBusy(false);
@@ -32,7 +35,7 @@ const ForgotPassword = () => {
 
   const sendCode = () =>
     run(async () => {
-      const issued = await authApi.forgotPassword(target.trim());
+      const issued = await authApi.forgotPassword(target.trim(), gate.token);
       startResend(issued.resendAfterSeconds);
       setStep('code');
     });
@@ -73,6 +76,7 @@ const ForgotPassword = () => {
             aria-label="Số điện thoại hoặc email"
           />
           <button type="submit" className="auth-submit" disabled={busy || !target.trim()}>Tiếp theo</button>
+          {gate.widget}
         </form>
       )}
 
@@ -95,6 +99,7 @@ const ForgotPassword = () => {
             </button>
           </div>
           <button type="submit" className="auth-submit" disabled={busy || code.length !== 6}>Xác nhận</button>
+          {gate.widget}
         </form>
       )}
 

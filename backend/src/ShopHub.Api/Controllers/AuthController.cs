@@ -18,7 +18,7 @@ public sealed class AuthController : ApiControllerBase
     // Browsers get the refresh token as an httpOnly cookie scoped to /api/auth; mobile apps use the body copy
     public const string RefreshCookie = "sh_rt";
 
-    public record SendOtpRequest(string Target, OtpPurpose Purpose);
+    public record SendOtpRequest(string Target, OtpPurpose Purpose, string? CaptchaToken = null);
 
     /// <summary>Send a 6-digit code (Register / Login / ResetPassword). Same answer whether or not an account exists.</summary>
     [HttpPost("otp/send")]
@@ -27,7 +27,7 @@ public sealed class AuthController : ApiControllerBase
     [EnableRateLimiting(ApiServiceExtensions.OtpRateLimit)]
     [ProducesResponseType<ApiResponse<OtpIssued>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SendOtp([FromBody] SendOtpRequest body, CancellationToken ct) =>
-        OkData(await Sender.Send(new SendOtpCommand(body.Target, body.Purpose), ct), "Đã gửi mã xác thực.");
+        OkData(await Sender.Send(new SendOtpCommand(body.Target, body.Purpose, body.CaptchaToken), ct), "Đã gửi mã xác thực.");
 
     public record VerifyOtpRequest(string Target, OtpPurpose Purpose, string Code);
 
@@ -134,7 +134,7 @@ public sealed class AuthController : ApiControllerBase
         return OkData<object?>(null, "Đã đăng xuất.");
     }
 
-    public record ForgotPasswordRequest(string Target);
+    public record ForgotPasswordRequest(string Target, string? CaptchaToken = null);
 
     [HttpPost("forgot-password")]
     [IdentifierRateLimit("Target")]
@@ -142,7 +142,7 @@ public sealed class AuthController : ApiControllerBase
     [EnableRateLimiting(ApiServiceExtensions.OtpRateLimit)]
     [ProducesResponseType<ApiResponse<OtpIssued>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest body, CancellationToken ct) =>
-        OkData(await Sender.Send(new SendOtpCommand(body.Target, OtpPurpose.ResetPassword), ct),
+        OkData(await Sender.Send(new SendOtpCommand(body.Target, OtpPurpose.ResetPassword, body.CaptchaToken), ct),
             "Nếu tài khoản tồn tại, mã xác thực đã được gửi.");
 
     public record ResetPasswordRequest(string Target, string Ticket, string NewPassword);

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { ApiError } from '../api/http';
+import { useCaptchaGate } from '../lib/useCaptchaGate';
 import { membersApi } from '../api/members';
 import { useAuth } from '../context/AuthContext';
 import { useCountdown } from '../lib/useCountdown';
@@ -12,6 +13,7 @@ import LoginLayout from './LoginLayout';
 type Step = 'phone' | 'code' | 'password';
 
 const ActivateAccount = () => {
+  const gate = useCaptchaGate();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { signIn } = useAuth();
@@ -31,6 +33,7 @@ const ActivateAccount = () => {
     try {
       await action();
     } catch (err) {
+      gate.absorb(err);
       setError(err instanceof ApiError ? err.fieldErrors[0]?.message ?? err.message : 'Đã có lỗi xảy ra, vui lòng thử lại.');
     } finally {
       setBusy(false);
@@ -39,7 +42,7 @@ const ActivateAccount = () => {
 
   const sendCode = () =>
     run(async () => {
-      const issued = await authApi.sendOtp(phone.trim(), 'Activate');
+      const issued = await authApi.sendOtp(phone.trim(), 'Activate', gate.token);
       startResend(issued.resendAfterSeconds);
       setStep('code');
     });
@@ -88,6 +91,7 @@ const ActivateAccount = () => {
             autoComplete="tel"
           />
           <button type="submit" className="auth-submit" data-testid="activate-send-otp" disabled={busy || !phone.trim()}>Tiếp theo</button>
+          {gate.widget}
         </form>
       )}
 
@@ -110,6 +114,7 @@ const ActivateAccount = () => {
             </button>
           </div>
           <button type="submit" className="auth-submit" disabled={busy || code.length !== 6}>Xác nhận</button>
+          {gate.widget}
         </form>
       )}
 

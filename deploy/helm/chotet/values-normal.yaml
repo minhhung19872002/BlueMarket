@@ -1,0 +1,16 @@
+# Profile "Thường" — outside the peak month: the defaults of values.yaml, written out so the switch is explicit.
+#   helm upgrade ... -f values.yaml -f values-normal.yaml
+config:
+  SH_DB_MAX_POOL: "60"
+api:
+  replicas: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4
+  pdb:
+    minAvailable: 1
+gateway:
+  replicas: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4

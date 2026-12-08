@@ -24,3 +24,6 @@ TestResults/
 drill/
 # Shopee reference screenshots: internal comparison only, never committed or used on the site
 .ui-review/shopee-ref/
+
+# Bid screenshots (tools/screenshots/capture.cjs output)
+/screenshots/
