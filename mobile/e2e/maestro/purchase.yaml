@@ -8,7 +8,8 @@ appId: vn.congdoan.chotet
     visible: "Tìm sản phẩm Tết"
     timeout: 60000
 - takeScreenshot: ios01_home
-- tapOn: "Tôi"
+# iOS labels a tab "Tôi, tab, 5 of 5"; Android just "Tôi"
+- tapOn: "Tôi(, tab.*)?"
 - tapOn:
     id: "me-login"
 - tapOn:
