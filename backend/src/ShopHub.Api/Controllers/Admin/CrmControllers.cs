@@ -145,3 +145,62 @@ public sealed class CrmTiersController : ApiControllerBase
         return OkData<object?>(null, "Đã xoá hạng.");
     }
 }
+
+/// <summary>UC63 danh sách chiến dịch.</summary>
+[Route("api/admin/crm/campaigns")]
+public sealed class CrmCampaignsController : ApiControllerBase
+{
+    [HttpGet]
+    [RequirePermission(Permissions.CrmCustomerView)]
+    [ProducesResponseType<ApiResponse<PagedResult<MarketingCampaignRowDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List([FromQuery] MarketingCampaignsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
+
+    [HttpGet("{id:guid}")]
+    [RequirePermission(Permissions.CrmCustomerView)]
+    [ProducesResponseType<ApiResponse<MarketingCampaignDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get(Guid id, CancellationToken ct) => OkData(await Sender.Send(new MarketingCampaignQuery(id), ct));
+
+    [HttpPost("audience-count")]
+    [RequirePermission(Permissions.CrmCustomerView)]
+    [ProducesResponseType<ApiResponse<int>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AudienceCount([FromBody] CampaignAudienceDto body, CancellationToken ct) =>
+        OkData(await Sender.Send(new CampaignAudienceCountQuery(body), ct));
+
+    [HttpPost]
+    [RequirePermission(Permissions.CrmCustomerManage)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Create([FromBody] SaveMarketingCampaignCommand body, CancellationToken ct) =>
+        OkData(await Sender.Send(body with { Id = null }, ct), "Đã tạo chiến dịch.");
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission(Permissions.CrmCustomerManage)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Update(Guid id, [FromBody] SaveMarketingCampaignCommand body, CancellationToken ct) =>
+        OkData(await Sender.Send(body with { Id = id }, ct), "Đã lưu chiến dịch.");
+
+    public record SendBody(DateTimeOffset? At);
+
+    [HttpPost("{id:guid}/send")]
+    [RequirePermission(Permissions.CrmCustomerManage)]
+    public async Task<IActionResult> Send(Guid id, [FromBody] SendBody body, CancellationToken ct)
+    {
+        await Sender.Send(new SendMarketingCampaignCommand(id, body.At), ct);
+        return OkData<object?>(null, body.At is null ? "Đang gửi chiến dịch." : "Đã hẹn giờ gửi chiến dịch.");
+    }
+
+    [HttpPost("{id:guid}/cancel")]
+    [RequirePermission(Permissions.CrmCustomerManage)]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new CancelMarketingCampaignCommand(id), ct);
+        return OkData<object?>(null, "Đã huỷ chiến dịch.");
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission(Permissions.CrmCustomerManage)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteMarketingCampaignCommand(id), ct);
+        return OkData<object?>(null, "Đã xoá chiến dịch.");
+    }
+}

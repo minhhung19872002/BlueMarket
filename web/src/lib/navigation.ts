@@ -34,6 +34,6 @@ export const viewSource = (): ViewSource => {
   if (p.startsWith('/tim-kiem')) return 'Search';
   if (p.startsWith('/danh-muc')) return 'Category';
   if (p.startsWith('/shop/')) return 'Shop';
-  if (p.startsWith('/su-kien')) return 'Campaign';
+  if (p.startsWith('/su-kien') || p.startsWith('/lp/')) return 'Campaign';
   return 'Other';
 };

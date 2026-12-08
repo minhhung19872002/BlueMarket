@@ -13,6 +13,7 @@ export const UC_BY_PATH: Record<string, string> = {
   '/san-pham': 'UC31 · UC32 · UC33',
   '/shop': 'UC34',
   '/flash-sale': 'UC59',
+  '/lp': 'UC64',
   '/trang': 'UC54',
   '/tro-giup': 'UC55',
   '/dang-nhap': 'UC39',

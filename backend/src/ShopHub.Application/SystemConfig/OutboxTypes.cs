@@ -29,6 +29,7 @@ public static class OutboxTypes
 
     // A new in-app notification → realtime push + the email / SMS / push channels the user chose
     public const string NotifyDeliver = "notify.deliver";
+    public const string CrmCampaignDeliver = "crm.campaign.deliver";
 }
 
 public record NotifyDeliverPayload(Guid NotificationId);

@@ -55,3 +55,36 @@
 .campaign-voucher-message {
   color: var(--sh-success);
 }
+
+/* UC64 landing page blocks */
+.campaign-text {
+  padding: var(--sh-space-3);
+  background: var(--sh-surface);
+}
+
+.campaign-text h2 {
+  margin: 0 0 8px;
+  color: var(--sh-text-strong);
+  font-size: 18px;
+}
+
+.campaign-text p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.campaign-image {
+  display: block;
+}
+
+.campaign-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.campaign-cta {
+  display: flex;
+  justify-content: center;
+  padding: var(--sh-space-3);
+}

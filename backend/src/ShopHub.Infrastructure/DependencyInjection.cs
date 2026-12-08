@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<IOutboxHandler, SystemParameterChangedHandler>();
         services.AddScoped<IOutboxHandler, SmsOutboxHandler>();
         services.AddScoped<IOutboxHandler, EmailOutboxHandler>();
+        services.AddScoped<IOutboxHandler, CampaignDeliverHandler>();
         services.AddScoped<IOutboxHandler, SessionsChangedHandler>();
         services.AddSingleton<ImmediateOutboxDispatcher>();
         services.AddSingleton<IOutboxSignal>(sp => sp.GetRequiredService<ImmediateOutboxDispatcher>());

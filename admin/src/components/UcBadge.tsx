@@ -26,6 +26,8 @@ export const UC_BY_PATH: Record<string, string> = {
   '/crm/trang-thai': 'UC61',
   '/crm/hang': 'UC62',
   '/crm/flash-sale': 'UC59',
+  '/crm/chien-dich': 'UC63',
+  '/crm/landing-page': 'UC64',
   '/marketing': 'UC59',
   '/ban-tin': 'UC17',
   '/cskh': 'UC55',

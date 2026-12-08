@@ -182,6 +182,15 @@ public sealed class NotificationSettingsController : ApiControllerBase
         return OkData<object?>(null, "Đã lưu cài đặt thông báo.");
     }
 
+    /// <summary>UC63: the caller followed the link of a CRM campaign they received (?cmp=…).</summary>
+    [HttpPost("campaign-clicks/{campaignId:guid}")]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CampaignClick(Guid campaignId, CancellationToken ct)
+    {
+        await Sender.Send(new Application.Features.Crm.TrackCampaignClickCommand(campaignId), ct);
+        return OkData<object?>(null);
+    }
+
     public record DeviceBody(string Platform, string Token);
 
     /// <summary>FCM token of the app on this device (push channel).</summary>

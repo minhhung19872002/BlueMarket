@@ -128,7 +128,7 @@ public sealed class SaveBannerHandler(IApplicationDbContext db, IClock clock) : 
 // ---------- campaigns ----------
 
 public record CampaignDto(Guid Id, string Name, string Slug, DateTimeOffset StartAt, DateTimeOffset EndAt, IReadOnlyList<CampaignBlock> Blocks, bool IsActive,
-    string? FrameImageUrl = null);
+    string? FrameImageUrl = null, long ViewCount = 0);
 
 public record AdminCampaignsQuery : IRequest<IReadOnlyList<CampaignDto>>;
 
@@ -136,7 +136,7 @@ public sealed class AdminCampaignsHandler(IApplicationDbContext db) : IRequestHa
 {
     public async Task<IReadOnlyList<CampaignDto>> Handle(AdminCampaignsQuery request, CancellationToken ct) =>
         (await db.Campaigns.AsNoTracking().OrderByDescending(c => c.StartAt).Take(100).ToListAsync(ct))
-        .Select(c => new CampaignDto(c.Id, c.Name, c.Slug, c.StartAt, c.EndAt, c.Blocks, c.IsActive, c.FrameImageUrl)).ToList();
+        .Select(c => new CampaignDto(c.Id, c.Name, c.Slug, c.StartAt, c.EndAt, c.Blocks, c.IsActive, c.FrameImageUrl, c.ViewCount)).ToList();
 }
 
 // FrameImageUrl: transparent frame over the photos of approved products while the campaign runs (empty = none)
@@ -162,6 +162,23 @@ public sealed class SaveCampaignHandler(IApplicationDbContext db, IClock clock) 
         campaign.SetFrame(r.FrameImageUrl);
         await db.SaveChangesAsync(ct);
         return campaign.Id;
+    }
+}
+
+public record DeleteCampaignCommand(Guid Id) : IRequest<Unit>;
+
+/// <summary>UC64 Xoá landing page: its shop registrations go with it; CRM campaigns that pointed at it keep their own link.</summary>
+public sealed class DeleteCampaignHandler(IApplicationDbContext db) : IRequestHandler<DeleteCampaignCommand, Unit>
+{
+    public async Task<Unit> Handle(DeleteCampaignCommand r, CancellationToken ct)
+    {
+        var campaign = await db.Campaigns.FirstOrDefaultAsync(c => c.Id == r.Id, ct) ?? throw new NotFoundException("Không tìm thấy trang.");
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await db.CampaignRegistrations.Where(x => x.CampaignId == campaign.Id).ExecuteDeleteAsync(ct);
+        db.Campaigns.Remove(campaign);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Unit.Value;
     }
 }
 

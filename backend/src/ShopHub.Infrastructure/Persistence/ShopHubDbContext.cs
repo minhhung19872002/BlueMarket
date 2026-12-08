@@ -60,6 +60,8 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<Domain.Crm.CustomerStatus> CustomerStatuses => Set<Domain.Crm.CustomerStatus>();
     public DbSet<Domain.Crm.CustomerTier> CustomerTiers => Set<Domain.Crm.CustomerTier>();
     public DbSet<Domain.Crm.CustomerProfile> CustomerProfiles => Set<Domain.Crm.CustomerProfile>();
+    public DbSet<Domain.Crm.MarketingCampaign> MarketingCampaigns => Set<Domain.Crm.MarketingCampaign>();
+    public DbSet<Domain.Crm.CampaignRecipient> CampaignRecipients => Set<Domain.Crm.CampaignRecipient>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<CategoryAttribute> CategoryAttributes => Set<CategoryAttribute>();

@@ -18,6 +18,7 @@ public static class SmsPurposes
     public const string GiftIssued = "GIFT.ISSUED";
     public const string AccountCredentials = "ACCOUNT.CREDENTIALS";
     public const string Notification = "NOTIFY";
+    public const string Campaign = "CRM.CAMPAIGN";
     public const string Other = "OTHER";
 
     public static string Otp(string otpPurpose) => OtpPrefix + otpPurpose;

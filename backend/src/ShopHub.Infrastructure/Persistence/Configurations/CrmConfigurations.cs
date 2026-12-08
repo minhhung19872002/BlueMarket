@@ -58,3 +58,35 @@ internal sealed class CustomerProfileConfiguration : IEntityTypeConfiguration<Cu
         b.HasOne<CustomerTier>().WithMany().HasForeignKey(x => x.TierId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class MarketingCampaignConfiguration : IEntityTypeConfiguration<MarketingCampaign>
+{
+    public void Configure(EntityTypeBuilder<MarketingCampaign> b)
+    {
+        b.ToTable("campaigns", "crm", t => t.HasCheckConstraint("ck_crm_campaigns_period", "end_at > start_at"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Goal).HasMaxLength(1000);
+        b.Property(x => x.AudienceProvinceCode).HasMaxLength(10);
+        b.Property(x => x.Channels).HasConversion<int>();
+        b.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Message).HasMaxLength(1000).IsRequired();
+        b.Property(x => x.Link).HasMaxLength(500);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+        b.Property(x => x.Version).IsRowVersion();
+        b.HasIndex(x => new { x.Status, x.ScheduledAt }).HasDatabaseName("ix_crm_campaigns_status");
+    }
+}
+
+internal sealed class CampaignRecipientConfiguration : IEntityTypeConfiguration<CampaignRecipient>
+{
+    public void Configure(EntityTypeBuilder<CampaignRecipient> b)
+    {
+        b.ToTable("campaign_recipients", "crm");
+        b.HasKey(x => x.Id);
+        b.HasOne<MarketingCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CampaignId, x.UserId }).IsUnique().HasDatabaseName("ux_crm_campaign_recipients");
+        b.HasIndex(x => x.UserId).HasDatabaseName("ix_crm_campaign_recipients_user");
+    }
+}

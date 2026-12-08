@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import SiteHeader from './components/AuthHeader'
 import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
+import CampaignClickTracker from './components/CampaignClickTracker'
 import IdleSessionGuard from './components/IdleSessionGuard'
 import UcBadge from './components/UcBadge'
 import BackToTop from './components/BackToTop'
@@ -72,6 +73,7 @@ function App() {
           <Router>
           <ChatProvider>
             <ScrollToTop />
+            <CampaignClickTracker />
             <IdleSessionGuard />
             <UcBadge />
             <div className="App">
@@ -104,6 +106,7 @@ function App() {
                     <Route path="/tin-tuc" element={<NewsPage />} />
                     <Route path="/tin-tuc/:slug" element={<PostPage />} />
                     <Route path="/su-kien/:slug" element={<CampaignPage />} />
+                    <Route path="/lp/:slug" element={<CampaignPage />} />
                     <Route path="/flash-sale" element={<FlashSalePage />} />
                     <Route path="/tai-ung-dung" element={<AppDownloadPage />} />
                     <Route path="/quen-mat-khau" element={<ForgotPassword />} />

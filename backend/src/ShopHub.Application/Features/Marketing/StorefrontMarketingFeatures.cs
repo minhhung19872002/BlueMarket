@@ -241,11 +241,12 @@ public record CampaignVoucherDto(Guid Id, string Code, string Name, VoucherType 
     long MinOrder, DateTimeOffset EndAt);
 
 public record CampaignBlockDto(CampaignBlockType Type, string? Title, string? ImageUrl, string? Link, IReadOnlyList<CampaignVoucherDto>? Vouchers,
-    FlashBoardDto? FlashSale, IReadOnlyList<ProductCardDto>? Products);
+    FlashBoardDto? FlashSale, IReadOnlyList<ProductCardDto>? Products, string? Body = null);
 
 public record CampaignPageDto(string Name, string Slug, DateTimeOffset StartAt, DateTimeOffset EndAt, DateTimeOffset ServerTime, IReadOnlyList<CampaignBlockDto> Blocks);
 
-public record CampaignPageQuery(string Slug) : IRequest<CampaignPageDto>;
+/// <param name="Preview">UC64 xem trước: the page's id opens it before it is switched on or starts (an unguessable link the admin hands out); not counted as a view.</param>
+public record CampaignPageQuery(string Slug, Guid? Preview = null) : IRequest<CampaignPageDto>;
 
 public sealed class CampaignPageHandler(IApplicationDbContext db, ISender sender, IClock clock, Storefront.CardPricing pricing)
     : IRequestHandler<CampaignPageQuery, CampaignPageDto>
@@ -253,8 +254,13 @@ public sealed class CampaignPageHandler(IApplicationDbContext db, ISender sender
     public async Task<CampaignPageDto> Handle(CampaignPageQuery request, CancellationToken ct)
     {
         var now = clock.UtcNow;
-        var campaign = await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == request.Slug && c.IsActive && c.EndAt > now, ct)
-                       ?? throw new NotFoundException("Chương trình không tồn tại hoặc đã kết thúc.");
+        var campaign = request.Preview is { } preview
+            ? await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == request.Slug && c.Id == preview, ct)
+            : await db.Campaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == request.Slug && c.IsActive && c.EndAt > now, ct);
+        if (campaign is null) throw new NotFoundException("Chương trình không tồn tại hoặc đã kết thúc.");
+        // UC64 theo dõi lượt xem
+        if (request.Preview is null)
+            await db.Campaigns.Where(c => c.Id == campaign.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.ViewCount, c => c.ViewCount + 1), ct);
         var parents = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.ParentId, ct);
         var blocks = new List<CampaignBlockDto>();
         foreach (var b in campaign.Blocks)
@@ -262,6 +268,13 @@ public sealed class CampaignPageHandler(IApplicationDbContext db, ISender sender
             switch (b.Type)
             {
                 case CampaignBlockType.Banner:
+                    blocks.Add(new CampaignBlockDto(b.Type, b.Title, b.ImageUrl, b.Link, null, null, null));
+                    break;
+                case CampaignBlockType.Text:
+                    blocks.Add(new CampaignBlockDto(b.Type, b.Title, null, null, null, null, null, b.Body));
+                    break;
+                case CampaignBlockType.Image:
+                case CampaignBlockType.Cta:
                     blocks.Add(new CampaignBlockDto(b.Type, b.Title, b.ImageUrl, b.Link, null, null, null));
                     break;
                 case CampaignBlockType.Vouchers:

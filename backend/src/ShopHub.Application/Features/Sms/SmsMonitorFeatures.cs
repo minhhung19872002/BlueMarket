@@ -31,6 +31,7 @@ public static class SmsPurposeLabels
         _ when purpose.StartsWith(SmsPurposes.OtpPrefix, StringComparison.Ordinal) =>
             Otp.GetValueOrDefault(purpose[SmsPurposes.OtpPrefix.Length..], "OTP khác"),
         SmsPurposes.GiftIssued => "Báo nhận phiếu quà tặng",
+        SmsPurposes.Campaign => "Chiến dịch CRM",
         SmsPurposes.AccountCredentials => "Thông tin tài khoản",
         SmsPurposes.Notification => "Thông báo",
         _ => "Khác",

@@ -120,6 +120,15 @@ export const SCHEDULE_STATE: StatusMap = {
   'Hết lượt': { label: 'Hết lượt', tone: 'warning' },
 }
 
+/** UC63 chiến dịch CRM. */
+export const CRM_CAMPAIGN_STATUS: StatusMap = {
+  Draft: { label: 'Nháp', tone: 'default' },
+  Scheduled: { label: 'Hẹn giờ', tone: 'info' },
+  Sending: { label: 'Đang gửi', tone: 'warning' },
+  Sent: { label: 'Đã gửi', tone: 'success' },
+  Cancelled: { label: 'Đã huỷ', tone: 'default' },
+}
+
 export const ON_OFF: StatusMap = {
   on: { label: 'Đang bật', tone: 'success' },
   off: { label: 'Đã tắt', tone: 'default' },

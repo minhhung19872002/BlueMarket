@@ -30,6 +30,8 @@ import ShopLinksPage from './pages/ShopLinksPage'
 import GiftVouchersPage from './pages/GiftVouchersPage'
 import CrmCustomersPage from './pages/CrmCustomersPage'
 import FlashProgramsPage from './pages/FlashProgramsPage'
+import CrmCampaignsPage from './pages/CrmCampaignsPage'
+import LandingPagesPage from './pages/LandingPagesPage'
 import { CustomerStatusesPage, CustomerTiersPage } from './pages/CrmCatalogPages'
 import SmsMonitorPage from './pages/SmsMonitorPage'
 import MembersPage from './pages/MembersPage'
@@ -96,6 +98,8 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/crm/trang-thai', label: 'Trạng thái khách hàng', icon: <TeamOutlined aria-hidden />, permission: P.CrmCustomerView },
       { path: '/crm/hang', label: 'Hạng khách hàng', icon: <StarOutlined aria-hidden />, permission: P.CrmCustomerView },
       { path: '/crm/flash-sale', label: 'Chương trình Flash Sale', icon: <FireOutlined aria-hidden />, permission: P.MarketingManage },
+      { path: '/crm/chien-dich', label: 'Chiến dịch', icon: <NotificationOutlined aria-hidden />, permission: P.CrmCustomerView },
+      { path: '/crm/landing-page', label: 'Landing page', icon: <FileTextOutlined aria-hidden />, permission: P.MarketingManage },
     ],
   },
   {
@@ -242,6 +246,8 @@ const Shell = () => {
             <Route path="/crm/khach-hang" element={guard(P.CrmCustomerView, <CrmCustomersPage canManage={can(perms, P.CrmCustomerManage)} />)} />
             <Route path="/crm/trang-thai" element={guard(P.CrmCustomerView, <CustomerStatusesPage canManage={can(perms, P.CrmCustomerManage)} />)} />
             <Route path="/crm/flash-sale" element={guard(P.MarketingManage, <FlashProgramsPage />)} />
+            <Route path="/crm/chien-dich" element={guard(P.CrmCustomerView, <CrmCampaignsPage />)} />
+            <Route path="/crm/landing-page" element={guard(P.MarketingManage, <LandingPagesPage />)} />
             <Route path="/crm/hang" element={guard(P.CrmCustomerView, <CustomerTiersPage canManage={can(perms, P.CrmCustomerManage)} />)} />
             <Route path="/duyet-san-pham" element={guard(P.ProductReview, <ProductReviewPage permissions={perms} />)} />
             <Route path="/shop" element={guard(P.ShopView, <ShopsPage permissions={perms} />)} />

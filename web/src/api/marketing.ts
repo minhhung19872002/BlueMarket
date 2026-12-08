@@ -88,8 +88,10 @@ export interface CampaignVoucher {
 }
 
 export interface CampaignBlock {
-  type: 'Banner' | 'Vouchers' | 'FlashSale' | 'Products' | 'Registered';
+  type: 'Banner' | 'Vouchers' | 'FlashSale' | 'Products' | 'Registered' | 'Text' | 'Image' | 'Cta';
   title: string | null;
+  // Text block (UC64): plain text, line breaks kept
+  body?: string | null;
   imageUrl: string | null;
   link: string | null;
   vouchers: CampaignVoucher[] | null;
@@ -140,7 +142,11 @@ export const marketingApi = {
   banners: () => apiRequest<HomeBanners>('/home/banners', { auth: false }),
   flashSale: (slotId?: string) => apiRequest<FlashBoard>(`/flash-sale${slotId ? `?slotId=${slotId}` : ''}`, { auth: false }),
   deals: (productId: string) => apiRequest<ProductDeals>(`/products/${productId}/deals`, { auth: false }),
-  campaign: (slug: string) => apiRequest<CampaignPage>(`/campaigns/${encodeURIComponent(slug)}`, { auth: false }),
+  // preview: the page id from the admin's preview link (UC64) — opens a page not yet switched on, not counted as a view
+  campaign: (slug: string, preview?: string | null) =>
+    apiRequest<CampaignPage>(`/campaigns/${encodeURIComponent(slug)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, { auth: false }),
+  // UC63: the signed-in buyer followed a CRM campaign link (?cmp=…)
+  campaignClick: (campaignId: string) => apiRequest<null>(`/notifications/campaign-clicks/${encodeURIComponent(campaignId)}`, { method: 'POST' }),
   membership: () => apiRequest<Membership>('/account/membership'),
   checkIn: () => apiRequest<CheckInStatus>('/account/check-in'),
   doCheckIn: () => apiRequest<CheckInStatus>('/account/check-in', { method: 'POST' }),

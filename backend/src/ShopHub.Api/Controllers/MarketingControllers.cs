@@ -38,7 +38,8 @@ public sealed class MarketingController : ApiControllerBase
     [HttpGet("campaigns/{slug}")]
     [AllowAnonymous]
     [ProducesResponseType<ApiResponse<CampaignPageDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Campaign(string slug, CancellationToken ct) => OkData(await Sender.Send(new CampaignPageQuery(slug), ct));
+    public async Task<IActionResult> Campaign(string slug, [FromQuery] Guid? preview, CancellationToken ct) =>
+        OkData(await Sender.Send(new CampaignPageQuery(slug, preview), ct));
 }
 
 [Route("api/account")]
@@ -294,6 +295,15 @@ public sealed class MarketingAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveCampaign([FromBody] SaveCampaignCommand body, CancellationToken ct) =>
         OkData(await Sender.Send(body, ct), "Đã lưu chiến dịch.");
+
+    [HttpDelete("campaigns/{campaignId:guid}")]
+    [RequirePermission(Permissions.MarketingManage)]
+    public async Task<IActionResult> DeleteCampaign(Guid campaignId, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteCampaignCommand(campaignId), ct);
+        return OkData<object?>(null, "Đã xoá trang.");
+    }
+
     [HttpGet("campaigns/{campaignId:guid}/registrations")]
     [RequirePermission(Permissions.MarketingManage)]
     [ProducesResponseType<ApiResponse<Application.Common.PagedResult<CampaignRegistrationDto>>>(StatusCodes.Status200OK)]

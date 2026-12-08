@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useParams, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { marketingApi, type CampaignBlock, type CampaignVoucher } from '../api/marketing';
 import { walletApi } from '../api/commerce';
@@ -55,10 +55,20 @@ const VoucherTile = ({ v }: { v: CampaignVoucher }) => {
 // The campaign API does not send the flag yet: only an explicit "no text in the artwork" (false) draws the title on an image
 export const bannerOverlay = (b: CampaignBlock): boolean => bannerShowsTitle(b, b.hasTextInImage === false);
 
-/** /su-kien/:slug — Ngày hội mua sắm built by the platform from blocks (spec II.13). */
+const isExternal = (link: string) => link.startsWith('https://');
+
+/** Internal links stay in the app, https:// opens a new tab. */
+const BlockLink = ({ to, className, children, testId }: { to: string; className?: string; children: React.ReactNode; testId?: string }) =>
+  isExternal(to)
+    ? <a href={to} className={className} target="_blank" rel="noopener noreferrer" data-testid={testId}>{children}</a>
+    : <Link to={to} className={className} data-testid={testId}>{children}</Link>;
+
+/** /su-kien/:slug and /lp/:slug (UC64 landing page) — built by the platform from blocks (spec II.13). */
 const CampaignPage = () => {
   const { slug = '' } = useParams();
-  const campaign = useQuery({ queryKey: ['campaign', slug], queryFn: () => marketingApi.campaign(slug), retry: false });
+  const [params] = useSearchParams();
+  const preview = params.get('preview');
+  const campaign = useQuery({ queryKey: ['campaign', slug, preview], queryFn: () => marketingApi.campaign(slug, preview), retry: false });
   const { data, error } = campaign;
   usePageTitle(data?.name ?? 'Sự kiện');
   // Loading, or a network / server error (not "no such campaign"): spinner or the error with "Thử lại" (F3)
@@ -91,6 +101,18 @@ const CampaignPage = () => {
             </Section>
           )}
           {b.type === 'FlashSale' && b.flashSale && <FlashSaleBoard board={b.flashSale} compact />}
+          {b.type === 'Text' && (
+            <div className="campaign-text" data-testid="campaign-text">
+              {b.title && <h2>{b.title}</h2>}
+              <p>{b.body}</p>
+            </div>
+          )}
+          {b.type === 'Image' && b.imageUrl && (b.link
+            ? <BlockLink to={b.link} className="campaign-image"><img src={b.imageUrl} alt={b.title ?? ''} loading="lazy" /></BlockLink>
+            : <div className="campaign-image"><img src={b.imageUrl} alt={b.title ?? ''} loading="lazy" /></div>)}
+          {b.type === 'Cta' && b.link && (
+            <div className="campaign-cta"><BlockLink to={b.link} className="sh-btn sh-btn--primary sh-btn--lg" testId="campaign-cta">{b.title}</BlockLink></div>
+          )}
           {b.type === 'Products' && (
             <Section title={b.title ?? 'Sản phẩm'} className="campaign-section sh-section--caps">
               <div className="campaign-section-body"><ProductGrid title="" products={b.products ?? []} showFrames /></div>

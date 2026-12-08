@@ -30,6 +30,7 @@ public static class JobIds
     public const string AuditRetention = "sys.audit-retention";
     public const string VisitFlush = "engage.visit-flush";
     public const string CustomerRanking = "crm.customer-ranking";
+    public const string CampaignDispatch = "crm.campaign-dispatch";
 
     /// <summary>The JOB.*_CRON parameter holding each job's schedule (Vietnam time).</summary>
     public static readonly IReadOnlyDictionary<string, string> ScheduleParameter = new Dictionary<string, string>
@@ -44,12 +45,13 @@ public static class JobIds
         [Backup] = ParameterKeys.JobBackupCron, [FlashAutoOpen] = ParameterKeys.JobFlashAutoOpenCron,
         [DemoSalesBoost] = ParameterKeys.JobDemoSalesBoostCron, [AuditRetention] = ParameterKeys.JobAuditRetentionCron,
         [VisitFlush] = ParameterKeys.JobVisitFlushCron, [CustomerRanking] = ParameterKeys.JobCustomerRankingCron,
+        [CampaignDispatch] = ParameterKeys.JobCampaignDispatchCron,
     };
 
     // Jobs an admin may trigger on demand (POST /api/admin/job-runs/{id})
     public static readonly IReadOnlyList<string> Runnable =
         [OutboxDispatch, CounterRecompute, PaymentExpiry, OrderAutomation, CarrierSimulator, Settlement, LedgerCheck, FlashReconcile, CoinExpiry, Reminders,
-            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush, CustomerRanking];
+            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush, CustomerRanking, CampaignDispatch];
 }
 
 /// <summary>Hangfire entry for <see cref="Application.Features.Orders.OrderAutomationService"/>.</summary>
@@ -135,6 +137,13 @@ public sealed class CustomerRankingJob(Application.Features.Crm.CustomerRankingS
 {
     [DisableConcurrentExecution(timeoutInSeconds: 1800)]
     public Task RunJobAsync() => service.RunAsync(CancellationToken.None);
+}
+
+/// <summary>Hangfire entry for the scheduled CRM campaigns (UC63).</summary>
+public sealed class CampaignDispatchJob(Application.Features.Crm.CampaignDelivery delivery)
+{
+    [DisableConcurrentExecution(timeoutInSeconds: 120)]
+    public Task RunJobAsync() => delivery.DispatchDueAsync(CancellationToken.None);
 }
 
 /// <summary>Hangfire entry for <see cref="Application.Features.Orders.CarrierSyncService"/>.</summary>
@@ -269,6 +278,12 @@ public sealed class HangfireJobScheduler(IRecurringJobManager recurringJobs, ISy
             JobIds.CustomerRanking,
             j => j.RunJobAsync(),
             await parameters.GetStringAsync(ParameterKeys.JobCustomerRankingCron, ct),
+            options);
+
+        recurringJobs.AddOrUpdate<CampaignDispatchJob>(
+            JobIds.CampaignDispatch,
+            j => j.RunJobAsync(),
+            await parameters.GetStringAsync(ParameterKeys.JobCampaignDispatchCron, ct),
             options);
 
         recurringJobs.AddOrUpdate<CartCleanupJob>(

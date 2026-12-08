@@ -74,6 +74,9 @@ public enum CampaignBlockType
     FlashSale,  // the running flash sale slot
     Products,   // a product grid from search criteria (keyword / category / price)
     Registered, // products the shops registered for the campaign and the platform approved (III.5)
+    Text,       // UC64: a text section (title + plain text body)
+    Image,      // UC64: a picture, optionally linked
+    Cta,        // UC64: a call-to-action button (title = label, link)
 }
 
 public enum CampaignRegistrationStatus
@@ -127,7 +130,7 @@ public class CampaignRegistration : Entity
 
 /// <summary>One block of a campaign landing page (stored as jsonb on the campaign).</summary>
 public record CampaignBlock(CampaignBlockType Type, string? Title, string? ImageUrl, string? Link, IReadOnlyList<string>? VoucherCodes, string? Keyword,
-    Guid? CategoryId, long? MaxPrice, int? Limit);
+    Guid? CategoryId, long? MaxPrice, int? Limit, string? Body = null);
 
 /// <summary>Ngày hội mua sắm (9.9, 10.10…): a landing page /su-kien/{slug} built from blocks (spec II.13).</summary>
 public class Campaign : Entity
@@ -147,6 +150,8 @@ public class Campaign : Entity
     public List<CampaignBlock> Blocks { get; private set; } = [];
     public bool IsActive { get; private set; } = true;
     public DateTimeOffset CreatedAt { get; private set; }
+    // UC64: lượt xem landing page
+    public long ViewCount { get; private set; }
     /// <summary>
     /// Transparent frame laid over the photos of the products taking part (approved registrations) while the campaign
     /// runs — e.g. a "10.10 SIÊU SALE" band (G2-B5). Null = no frame.
@@ -168,6 +173,16 @@ public class Campaign : Entity
         if (blocks.Count is 0 or > 20) throw new BusinessRuleException("Trang chiến dịch có từ 1 đến 20 khối.");
         if (blocks.Any(b => b.Link is not null && !Banner.IsSafeLink(b.Link)))
             throw new BusinessRuleException("Liên kết phải là đường dẫn trong sàn (/...) hoặc https://.");
+        foreach (var block in blocks)
+        {
+            if (block.Type == CampaignBlockType.Text && string.IsNullOrWhiteSpace(block.Body))
+                throw new BusinessRuleException("Khối văn bản cần có nội dung.");
+            if (block.Body is { Length: > 5000 }) throw new BusinessRuleException("Nội dung khối văn bản tối đa 5.000 ký tự.");
+            if (block.Type == CampaignBlockType.Image && string.IsNullOrWhiteSpace(block.ImageUrl))
+                throw new BusinessRuleException("Khối ảnh cần có ảnh.");
+            if (block.Type == CampaignBlockType.Cta && (string.IsNullOrWhiteSpace(block.Title) || string.IsNullOrWhiteSpace(block.Link)))
+                throw new BusinessRuleException("Nút kêu gọi hành động cần có nhãn và liên kết.");
+        }
         Name = name.Trim();
         Slug = slug!;
         StartAt = startAt.ToUniversalTime();

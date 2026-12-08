@@ -44,8 +44,10 @@ export interface Banner {
 }
 
 export interface CampaignBlock {
-  type: 'Banner' | 'Vouchers' | 'FlashSale' | 'Products' | 'Registered'
+  type: 'Banner' | 'Vouchers' | 'FlashSale' | 'Products' | 'Registered' | 'Text' | 'Image' | 'Cta'
   title: string | null
+  // Text block (UC64): plain text
+  body?: string | null
   imageUrl: string | null
   link: string | null
   voucherCodes: string[] | null
@@ -65,6 +67,8 @@ export interface Campaign {
   endAt: string
   blocks: CampaignBlock[]
   isActive: boolean
+  // UC64 lượt xem (read only)
+  viewCount?: number
 }
 
 export const POSITION_LABEL: Record<BannerPosition, string> = {
@@ -103,6 +107,7 @@ export const marketingApi = {
   saveBanner: (body: Omit<Banner, 'id'> & { id: string | null }) => apiCommand<string>('/admin/marketing/banners', { method: 'POST', body }),
   campaigns: () => apiRequest<Campaign[]>('/admin/marketing/campaigns'),
   saveCampaign: (body: Omit<Campaign, 'id'> & { id: string | null }) => apiCommand<string>('/admin/marketing/campaigns', { method: 'POST', body }),
+  deleteCampaign: (id: string) => apiCommand(`/admin/marketing/campaigns/${id}`, { method: 'DELETE' }),
   registrations: (campaignId: string, status?: RegistrationStatus) =>
     apiRequest<{ items: CampaignRegistration[]; totalCount: number }>(`/admin/marketing/campaigns/${campaignId}/registrations?pageSize=100${status ? `&status=${status}` : ''}`),
   decideRegistrations: (campaignId: string, body: { registrationIds: string[]; approve: boolean; reason: string | null }) =>

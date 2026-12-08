@@ -1623,6 +1623,42 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.ToTable("post_comments", "content");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Crm.CampaignRecipient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTimeOffset?>("ClickedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("clicked_at");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_campaign_recipients");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_crm_campaign_recipients_user");
+
+                    b.HasIndex("CampaignId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_crm_campaign_recipients");
+
+                    b.ToTable("campaign_recipients", "crm");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Crm.CustomerProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1858,6 +1894,142 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_customer_tiers_min_orders", "min_orders >= 0");
 
                             t.HasCheckConstraint("ck_customer_tiers_min_spend", "min_spend >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Crm.MarketingCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<long?>("AudienceMaxSpend")
+                        .HasColumnType("bigint")
+                        .HasColumnName("audience_max_spend");
+
+                    b.Property<long?>("AudienceMinSpend")
+                        .HasColumnType("bigint")
+                        .HasColumnName("audience_min_spend");
+
+                    b.Property<string>("AudienceProvinceCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("audience_province_code");
+
+                    b.Property<Guid?>("AudienceStatusId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("audience_status_id");
+
+                    b.Property<Guid?>("AudienceTierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("audience_tier_id");
+
+                    b.Property<Guid?>("AudienceUnionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("audience_union_id");
+
+                    b.Property<int>("Channels")
+                        .HasColumnType("integer")
+                        .HasColumnName("channels");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset>("EndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_at");
+
+                    b.Property<string>("Goal")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("goal");
+
+                    b.Property<Guid?>("LandingPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("landing_page_id");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("link");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Recipients")
+                        .HasColumnType("integer")
+                        .HasColumnName("recipients");
+
+                    b.Property<DateTimeOffset?>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<DateTimeOffset>("StartAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid?>("VoucherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voucher_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_campaigns");
+
+                    b.HasIndex("Status", "ScheduledAt")
+                        .HasDatabaseName("ix_crm_campaigns_status");
+
+                    b.ToTable("campaigns", "crm", t =>
+                        {
+                            t.HasCheckConstraint("ck_crm_campaigns_period", "end_at > start_at");
                         });
                 });
 
@@ -5453,6 +5625,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("StartAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_at");
+
+                    b.Property<long>("ViewCount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("view_count");
 
                     b.HasKey("Id")
                         .HasName("pk_campaigns");
@@ -9532,6 +9708,23 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_post_comments_users_user_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Crm.CampaignRecipient", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Crm.MarketingCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_campaign_recipients_marketing_campaigns_campaign_id");
+
+                    b.HasOne("ShopHub.Domain.Iam.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campaign_recipients_users_user_id");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Crm.CustomerProfile", b =>

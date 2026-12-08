@@ -116,6 +116,20 @@ public sealed class SmsOutboxHandler(ISmsSender sender, SmsSendContext context) 
     }
 }
 
+/// <summary>UC63: sends a CRM campaign in the background (after the "Gửi" commit).</summary>
+public sealed class CampaignDeliverHandler(Application.Features.Crm.CampaignDelivery delivery) : IOutboxHandler
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public string Type => OutboxTypes.CrmCampaignDeliver;
+
+    public Task HandleAsync(string payload, CancellationToken ct)
+    {
+        var p = JsonSerializer.Deserialize<Application.Features.Crm.CampaignDeliverPayload>(payload, Json) ?? throw new InvalidOperationException("Tin outbox rỗng.");
+        return delivery.DeliverAsync(p.CampaignId, ct);
+    }
+}
+
 public sealed class EmailOutboxHandler(IEmailSender sender) : IOutboxHandler
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

@@ -37,6 +37,8 @@ public interface IApplicationDbContext
     DbSet<Domain.Crm.CustomerStatus> CustomerStatuses { get; }
     DbSet<Domain.Crm.CustomerTier> CustomerTiers { get; }
     DbSet<Domain.Crm.CustomerProfile> CustomerProfiles { get; }
+    DbSet<Domain.Crm.MarketingCampaign> MarketingCampaigns { get; }
+    DbSet<Domain.Crm.CampaignRecipient> CampaignRecipients { get; }
     DbSet<Domain.Books.CashVoucher> CashVouchers { get; }
     DbSet<Domain.Books.DebtEntry> DebtEntries { get; }
     DbSet<UserIdentity> UserIdentities { get; }

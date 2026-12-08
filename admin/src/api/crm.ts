@@ -180,3 +180,76 @@ export const crmApi = {
   updateCustomer: (userId: string, body: { statusId: string | null; note: string | null; tags: string[] }) =>
     apiCommand(`/admin/crm/customers/${userId}`, { method: 'PUT', body }),
 }
+
+// ---------- UC63 chiến dịch ----------
+
+export type CampaignChannel = 'InApp' | 'Push' | 'Sms' | 'Email'
+export type MarketingCampaignStatus = 'Draft' | 'Scheduled' | 'Sending' | 'Sent' | 'Cancelled'
+
+export const CHANNEL_LABEL: Record<CampaignChannel, string> = { InApp: 'Thông báo in-app', Push: 'Push mobile', Sms: 'SMS', Email: 'Email' }
+export const CAMPAIGN_STATUS_LABEL: Record<MarketingCampaignStatus, string> = {
+  Draft: 'Nháp', Scheduled: 'Hẹn giờ', Sending: 'Đang gửi', Sent: 'Đã gửi', Cancelled: 'Đã huỷ',
+}
+
+/** The API sends a [Flags] enum as "InApp, Sms". */
+export const parseChannels = (v: string): CampaignChannel[] => v.split(',').map((s) => s.trim()).filter(Boolean) as CampaignChannel[]
+
+export interface CampaignAudience {
+  statusId: string | null
+  tierId: string | null
+  unionOrganizationId: string | null
+  provinceCode: string | null
+  minSpend: number | null
+  maxSpend: number | null
+}
+
+export interface MarketingCampaignRow {
+  id: string
+  name: string
+  startAt: string
+  endAt: string
+  channels: string
+  status: MarketingCampaignStatus
+  scheduledAt: string | null
+  sentAt: string | null
+  recipients: number
+  createdAt: string
+}
+
+export interface MarketingCampaignInput {
+  name: string
+  goal: string | null
+  startAt: string
+  endAt: string
+  audience: CampaignAudience
+  channels: string
+  title: string
+  message: string
+  voucherId: string | null
+  landingPageId: string | null
+  link: string | null
+}
+
+export interface MarketingCampaign extends Omit<MarketingCampaignInput, 'channels'> {
+  id: string
+  channels: string
+  voucherCode: string | null
+  landingPageName: string | null
+  landingPageSlug: string | null
+  status: MarketingCampaignStatus
+  scheduledAt: string | null
+  sentAt: string | null
+  stats: { recipients: number; opened: number; clicked: number; orders: number; orderValue: number; voucherUses: number }
+}
+
+export const campaignApi = {
+  list: (p: { q?: string; status?: MarketingCampaignStatus; page: number; pageSize: number }) =>
+    apiRequest<PagedResult<MarketingCampaignRow>>(`/admin/crm/campaigns?${qs(p)}`),
+  get: (id: string) => apiRequest<MarketingCampaign>(`/admin/crm/campaigns/${id}`),
+  audienceCount: (audience: CampaignAudience) => apiRequest<number>('/admin/crm/campaigns/audience-count', { method: 'POST', body: audience }),
+  save: (id: string | null, body: MarketingCampaignInput) =>
+    apiCommand<string>(id ? `/admin/crm/campaigns/${id}` : '/admin/crm/campaigns', { method: id ? 'PUT' : 'POST', body }),
+  send: (id: string, at: string | null) => apiCommand(`/admin/crm/campaigns/${id}/send`, { method: 'POST', body: { at } }),
+  cancel: (id: string) => apiCommand(`/admin/crm/campaigns/${id}/cancel`, { method: 'POST' }),
+  remove: (id: string) => apiCommand(`/admin/crm/campaigns/${id}`, { method: 'DELETE' }),
+}
