@@ -1,0 +1,23 @@
+#!/bin/bash
+# Builds the Android release APK in a Linux container (spec 9), without an Expo / EAS account and without the
+# Windows 260-character path limit that breaks the native (CMake / ninja) part of a Windows build. From the repo root:
+#   docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts:/out" -v chotet-apk-gradle:/root/.gradle #     -e EXPO_PUBLIC_API_URL=https://<api domain> reactnativecommunity/react-native-android:latest bash /src/mobile/scripts/build-apk-docker.sh
+# The APK is signed with the debug key (side-loading, testing); store builds go through EAS (eas.json) with the owner's keys.
+# ALLOW_CLEARTEXT=1 only for a local http:// test stack.
+set -euo pipefail
+mkdir -p /work/mobile /work/web/src
+cd /src/mobile && tar --exclude=node_modules --exclude=android --exclude=ios -cf - . | tar -xf - -C /work/mobile
+cp /src/web/src/types.ts /work/web/src/types.ts
+cd /work/mobile
+npm ci --no-audit --no-fund --loglevel=error
+CI=1 npx expo prebuild --platform android --no-install --clean > /dev/null
+cd android
+# Local test build only: the verification stack is plain http://10.0.2.2:18000 (store builds use https and keep cleartext off)
+if [ "${ALLOW_CLEARTEXT:-0}" = 1 ]; then
+  sed -i 's/<application /<application android:usesCleartextTraffic="true" /' app/src/main/AndroidManifest.xml
+fi
+export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-http://10.0.2.2:18000}"
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon -q \
+  -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m" -Dorg.gradle.workers.max=4
+cp app/build/outputs/apk/release/app-release.apk /out/${APK_NAME:-chotet-congdoan-release.apk}
+ls -la /out

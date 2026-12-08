@@ -28,6 +28,15 @@ EXPO_PUBLIC_API_URL=http://10.0.2.2:18000 npx expo start   # 10.0.2.2 = máy ch�
 npm run typecheck && npm test
 ```
 
+## Build APK không cần EAS (Docker)
+
+```bash
+docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts:/out" -v chotet-apk-gradle:/root/.gradle   -e EXPO_PUBLIC_API_URL=https://<miền API> reactnativecommunity/react-native-android:latest bash /src/mobile/scripts/build-apk-docker.sh
+```
+
+Chạy từ gốc repo; ra `artifacts/chotet-congdoan-release.apk` (ký khoá debug — để cài thử). Build trong Linux vì phần native
+(CMake / ninja) build trên Windows vượt giới hạn đường dẫn 260 ký tự. Cần ~6 GB RAM trống cho Docker.
+
 ## Build (EAS)
 
 `eas.json` có 3 profile; mỗi profile đặt `EXPO_PUBLIC_API_URL` (thay tên miền chính thức khi có — TODO-CONFIRM):

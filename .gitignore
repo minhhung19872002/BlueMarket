@@ -27,3 +27,4 @@ drill/
 
 # Bid screenshots (tools/screenshots/capture.cjs output)
 /screenshots/
+/artifacts/
