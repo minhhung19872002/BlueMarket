@@ -40,4 +40,5 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | UC13–UC16 Màu / Size / Đơn vị tính / Kệ hàng | ✅ | Một khuôn chung `ShopMasterItem` + danh mục chung `SystemMasterItem` (seed sẵn 19 màu, 23 size, 16 đơn vị, 5 kệ mẫu); seller `/danh-muc/{mau,size,don-vi-tinh,ke-hang}`: tìm kiếm, lọc trạng thái trên URL, phân trang 10/20/50/100, chọn nhiều bật/tắt/xoá, "Thêm từ dữ liệu hệ thống" bỏ qua mục đã có; admin `/danh-muc-chung`. Chưa gắn vào editor sản phẩm (làm cùng UC09) |
-| UC04, UC05, UC06–UC11 | ⬜ | |
+| UC04 Quản lý cửa hàng | ✅ | Admin tạo shop (đã duyệt) + tự tạo / gắn tài khoản chủ shop, mật khẩu tạm gửi email/SMS, bắt đổi khi đăng nhập; MST không trùng; tìm theo tên/MST/chủ shop/SĐT, lọc tỉnh, chọn 10/20/50/100 dòng; drawer chi tiết có chi nhánh (+ "Thêm chi nhánh") và nhân viên shop. Hồ sơ pháp lý dạng danh sách để UC07 |
+| UC05, UC06–UC11 | ⬜ | |

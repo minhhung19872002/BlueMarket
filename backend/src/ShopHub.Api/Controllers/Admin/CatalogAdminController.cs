@@ -96,6 +96,31 @@ public sealed class CatalogAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<AdminShopRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Shops([FromQuery] ListShopsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    /// <summary>UC04: create an approved shop and its owner account (temporary password sent by e-mail / SMS).</summary>
+    [HttpPost("shops")]
+    [RequirePermission(Permissions.ShopReview)]
+    [ProducesResponseType<ApiResponse<CreateShopByAdminResult>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CreateShop([FromBody] CreateShopByAdminCommand body, CancellationToken ct) =>
+        OkData(await Sender.Send(body, ct), "Đã tạo cửa hàng.");
+
+    [HttpGet("shops/{id:guid}/branches")]
+    [RequirePermission(Permissions.ShopView)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ShopBranchDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ShopBranches(Guid id, CancellationToken ct) => OkData(await Sender.Send(new ListShopBranchesQuery(id), ct));
+
+    public record ShopBranchRequest(string Name, ShopHub.Application.Features.Seller.WarehouseInput Address);
+
+    [HttpPost("shops/{id:guid}/branches")]
+    [RequirePermission(Permissions.ShopReview)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AddShopBranch(Guid id, [FromBody] ShopBranchRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new AddShopBranchCommand(id, body.Name, body.Address), ct), "Đã thêm chi nhánh.");
+
+    [HttpGet("shops/{id:guid}/staff")]
+    [RequirePermission(Permissions.ShopView)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ShopStaffMemberDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ShopStaff(Guid id, CancellationToken ct) => OkData(await Sender.Send(new ListShopStaffForAdminQuery(id), ct));
+
     /// <summary>Shop detail; KYC documents as signed URLs valid for 5 minutes.</summary>
     [HttpGet("shops/{id:guid}")]
     [RequirePermission(Permissions.ShopView)]

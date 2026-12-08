@@ -39,6 +39,29 @@ public static class TemporaryPasswords
         + "Aa" + System.Security.Cryptography.RandomNumberGenerator.GetInt32(10, 100) + "!";
 }
 
+/// <summary>Sends a new account's sign-in name and temporary password — e-mail preferred, else SMS. Returns where it went.</summary>
+public static class CredentialNotice
+{
+    public static async Task<string> EnqueueAsync(IOutbox outbox, ISystemParameters parameters, string fullName, string? email, string? phone,
+        string login, string temporary, string purpose, CancellationToken ct)
+    {
+        var platform = await parameters.GetStringAsync(ParameterKeys.SitePlatformName, ct);
+        // The outbox row is removed once sent; the password only works until the first sign-in changes it
+        if (email is not null)
+        {
+            outbox.Enqueue(OutboxTypes.NotifyEmail, new EmailPayload(email, $"{purpose} {platform}",
+                $"<p>Xin chào {System.Net.WebUtility.HtmlEncode(fullName)},</p>" +
+                $"<p>Tài khoản của bạn trên {System.Net.WebUtility.HtmlEncode(platform)} đã được tạo.</p>" +
+                $"<p>Tên đăng nhập: <b>{System.Net.WebUtility.HtmlEncode(login)}</b><br>Mật khẩu tạm: <b>{temporary}</b></p>" +
+                "<p>Bạn sẽ được yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên.</p>"));
+            return email;
+        }
+        outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(phone!,
+            $"{Slug.Fold(platform)}: tai khoan {login}, mat khau tam {temporary}. Doi mat khau khi dang nhap lan dau."));
+        return Identifiers.MaskPhone(phone);
+    }
+}
+
 // ---------- UC03: create a staff account ----------
 
 public record CreateStaffResult(Guid UserId, string TemporaryPassword, string? SentTo);
@@ -101,28 +124,10 @@ public sealed class CreateStaffHandler(
         db.UserRoles.AddRange(roleIds.Select(r => new UserRole(user.Id, r)));
         db.StaffProfiles.Add(new StaffProfile(user.Id, request.Department, request.Position));
 
-        string? sentTo = null;
-        if (request.SendCredentials)
-        {
-            var platform = await parameters.GetStringAsync(ParameterKeys.SitePlatformName, ct);
-            var login = username ?? email ?? phone!;
-            // The outbox row is removed once sent; the password only works until the first sign-in changes it
-            if (email is not null)
-            {
-                outbox.Enqueue(OutboxTypes.NotifyEmail, new EmailPayload(email, $"Tài khoản quản trị {platform}",
-                    $"<p>Xin chào {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
-                    $"<p>Tài khoản của bạn trên {System.Net.WebUtility.HtmlEncode(platform)} đã được tạo.</p>" +
-                    $"<p>Tên đăng nhập: <b>{System.Net.WebUtility.HtmlEncode(login)}</b><br>Mật khẩu tạm: <b>{temporary}</b></p>" +
-                    "<p>Bạn sẽ được yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên.</p>"));
-                sentTo = email;
-            }
-            else
-            {
-                outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(phone!,
-                    $"{Slug.Fold(platform)}: tai khoan {login}, mat khau tam {temporary}. Doi mat khau khi dang nhap lan dau."));
-                sentTo = Identifiers.MaskPhone(phone);
-            }
-        }
+        var sentTo = request.SendCredentials
+            ? await CredentialNotice.EnqueueAsync(outbox, parameters, user.FullName, email, phone, username ?? email ?? phone!, temporary,
+                "Tài khoản quản trị", ct)
+            : null;
 
         await db.SaveChangesAsync(ct);
         if (sentTo is not null) outboxSignal.Kick();

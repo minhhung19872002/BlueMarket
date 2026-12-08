@@ -213,6 +213,14 @@ public class ShopKyc : AuditableEntity
         Status = KycStatus.Pending;
     }
 
+    /// <summary>UC04: an operator creating the shop records the business identity it has checked on paper; documents follow later.</summary>
+    public void RecordByOperator(string legalName, string? taxCode, Guid operatorId, DateTimeOffset now)
+    {
+        LegalName = legalName.Trim();
+        TaxCode = string.IsNullOrWhiteSpace(taxCode) ? null : taxCode.Trim();
+        Review(true, operatorId, null, now);
+    }
+
     public void Review(bool approved, Guid reviewerId, string? reason, DateTimeOffset now)
     {
         Status = approved ? KycStatus.Approved : KycStatus.Rejected;

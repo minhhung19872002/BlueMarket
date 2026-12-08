@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, App as AntApp, Button, Checkbox, Descriptions, Drawer, Image, Input, Modal, Select, Space, Typography } from 'antd'
-import { CheckOutlined, CloseOutlined, LockOutlined, ProfileOutlined, UnlockOutlined } from '@ant-design/icons'
+import { CheckOutlined, CloseOutlined, LockOutlined, PlusOutlined, ProfileOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { catalogApi, type ShopRow, type ShopStatus } from '../api/catalog'
 import { ApiError } from '../api/http'
@@ -9,6 +9,9 @@ import { P, can } from '../permissions'
 import { formatNumber } from '../lib/money'
 import { SHOP_STATUS } from '../lib/status'
 import ShopPenalties from '../components/ShopPenalties'
+import CreateShopModal from '../components/CreateShopModal'
+import ShopBranchesStaff from '../components/ShopBranchesStaff'
+import { apiRequest } from '../api/http'
 import DataTable from '../components/DataTable'
 import RowActions from '../components/RowActions'
 import StatusTag, { ToneTag } from '../components/StatusTag'
@@ -21,11 +24,22 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const [status, setStatus] = useState<ShopStatus | undefined>('PendingReview')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [province, setProvince] = useState<string | undefined>()
+  const [creating, setCreating] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
   const [pending, setPending] = useState<{ action: 'reject' | 'lock'; id: string } | null>(null)
   const [reason, setReason] = useState('')
 
-  const shops = useQuery({ queryKey: ['shops', status, search, page], queryFn: () => catalogApi.shops({ status, q: search, page, pageSize: 20 }) })
+  const shops = useQuery({
+    queryKey: ['shops', status, search, province, page, pageSize],
+    queryFn: () => catalogApi.shops({ status, q: search, provinceCode: province, page, pageSize }),
+  })
+  const provinces = useQuery({
+    queryKey: ['divisions'], staleTime: Infinity,
+    queryFn: () => apiRequest<{ code: string; name: string }[]>('/admin-divisions'),
+  })
+  const provinceName = (code: string | null) => provinces.data?.find((p) => p.code === code)?.name ?? code
   // Signed KYC URLs expire after 5 minutes: never cache this query
   const detail = useQuery({ queryKey: ['shop', viewing], queryFn: () => catalogApi.shop(viewing!), enabled: !!viewing, staleTime: 0, gcTime: 0 })
 
@@ -55,20 +69,26 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
     <>
       <DataTable<ShopRow>
         header={{ title: 'Shop', description: 'Duyệt hồ sơ đăng ký bán hàng, gắn nhãn Mall / Yêu thích, khoá shop và quản lý điểm phạt' }}
-        search={{ value: search, onSearch: (v) => { setSearch(v); setPage(1) }, placeholder: 'Tên shop', width: 260 }}
+        search={{ value: search, onSearch: (v) => { setSearch(v); setPage(1) }, placeholder: 'Tên shop, MST, chủ shop, SĐT', width: 280 }}
         filters={(
-          <Select<ShopStatus> allowClear placeholder="Mọi trạng thái" style={{ width: 180 }} value={status} aria-label="Lọc theo trạng thái"
-            onChange={(v) => { setStatus(v); setPage(1) }}
-            options={STATUSES.map((v) => ({ value: v, label: SHOP_STATUS[v].label }))} />
+          <>
+            <Select<ShopStatus> allowClear placeholder="Mọi trạng thái" style={{ width: 180 }} value={status} aria-label="Lọc theo trạng thái"
+              onChange={(v) => { setStatus(v); setPage(1) }}
+              options={STATUSES.map((v) => ({ value: v, label: SHOP_STATUS[v].label }))} />
+            <Select allowClear showSearch optionFilterProp="label" placeholder="Mọi tỉnh / thành" style={{ width: 200 }} value={province}
+              aria-label="Lọc theo tỉnh" onChange={(v) => { setProvince(v); setPage(1) }}
+              options={(provinces.data ?? []).map((p) => ({ value: p.code, label: p.name }))} />
+          </>
         )}
-        onReset={() => { setStatus('PendingReview'); setSearch(''); setPage(1) }}
+        actions={canReview ? <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setCreating(true)}>Tạo cửa hàng</Button> : undefined}
+        onReset={() => { setStatus('PendingReview'); setSearch(''); setProvince(undefined); setPage(1) }}
         rowKey="id"
         loading={shops.isPending}
         fetching={shops.isFetching && !shops.isPending}
         error={shops.error}
         dataSource={shops.data?.items}
         emptyText={status === 'PendingReview' ? 'Không có hồ sơ nào chờ duyệt' : 'Không có shop phù hợp'}
-        paging={{ page, pageSize: 20, total: shops.data?.totalCount, onChange: setPage }}
+        paging={{ page, pageSize, total: shops.data?.totalCount, sizeChanger: true, onChange: (p, s) => { setPage(s !== pageSize ? 1 : p); setPageSize(s) } }}
         columns={[
           {
             title: 'Shop',
@@ -81,6 +101,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
             ),
           },
           { title: 'Chủ shop', render: (_, s) => <><span className="cell-main">{s.ownerName}</span>{s.ownerPhone && <span className="cell-sub">{s.ownerPhone}</span>}</> },
+          { title: 'MST / Tỉnh', render: (_, s) => <><span className="cell-main">{s.taxCode ?? '—'}</span><span className="cell-sub">{provinceName(s.provinceCode) ?? ''}</span></> },
           { title: 'Sản phẩm', dataIndex: 'productCount', align: 'right', render: (v: number) => formatNumber(v) },
           { title: 'Trạng thái', dataIndex: 'status', render: (v: ShopStatus) => <StatusTag map={SHOP_STATUS} value={v} /> },
           { title: 'Đăng ký', dataIndex: 'createdAt', render: (v: string) => <span className="cell-nowrap">{formatDateTime(v)}</span> },
@@ -159,10 +180,13 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                 <Checkbox checked={d.isPreferred} onChange={(e) => labels.mutate({ id: d.id, isMall: d.type === 'Mall', isPreferred: e.target.checked })}>Shop yêu thích</Checkbox>
               </Space>
             )}
+            <ShopBranchesStaff shopId={d.id} canEdit={canReview} />
             {d.status !== 'PendingReview' && <ShopPenalties shopId={d.id} canEdit={can(permissions, P.ShopPenalty)} />}
           </Space>
         )}
       </Drawer>
+
+      <CreateShopModal open={creating} onClose={() => setCreating(false)} onCreated={() => void queryClient.invalidateQueries({ queryKey: ['shops'] })} />
 
       <Modal title={pending?.action === 'lock' ? 'Khoá shop' : 'Từ chối hồ sơ'} open={!!pending} onCancel={() => setPending(null)}
         okText="Xác nhận" cancelText="Huỷ" okButtonProps={{ danger: true, disabled: !reason.trim(), loading: act.isPending }}

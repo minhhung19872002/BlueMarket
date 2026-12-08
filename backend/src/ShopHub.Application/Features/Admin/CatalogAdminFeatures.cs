@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.Features.Seller;
+using ShopHub.Application.Identity;
 using ShopHub.Application.SystemConfig;
 using ShopHub.Domain.Catalog;
 using ShopHub.Domain.Shops;
@@ -145,9 +146,13 @@ public record AdminShopRowDto(
     string? OwnerPhone,
     int ProductCount,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? ApprovedAt);
+    DateTimeOffset? ApprovedAt,
+    string? TaxCode = null,
+    string? ProvinceCode = null);
 
-public record ListShopsQuery(ShopStatus? Status = null, string? Q = null, int Page = 1, int PageSize = PagingLimits.DefaultPageSize)
+/// <summary>Q matches the shop name, tax code, owner name or owner phone (UC04); ProvinceCode = province of the main warehouse.</summary>
+public record ListShopsQuery(ShopStatus? Status = null, string? Q = null, int Page = 1, int PageSize = PagingLimits.DefaultPageSize,
+    string? ProvinceCode = null, ShopType? Type = null)
     : IRequest<PagedResult<AdminShopRowDto>>, IPagedRequest;
 
 public sealed class ListShopsValidator : AbstractValidator<ListShopsQuery>
@@ -161,17 +166,25 @@ public sealed class ListShopsHandler(IApplicationDbContext db) : IRequestHandler
     {
         var shops = db.Shops.AsNoTracking();
         if (request.Status is { } status) shops = shops.Where(s => s.Status == status);
+        if (request.Type is { } type) shops = shops.Where(s => s.Type == type);
+        if (!string.IsNullOrWhiteSpace(request.ProvinceCode))
+            shops = shops.Where(s => db.ShopWarehouses.Any(w => w.ShopId == s.Id && w.IsPickupDefault && w.ProvinceCode == request.ProvinceCode));
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var q = request.Q.Trim().ToLower();
-            shops = shops.Where(s => s.Name.ToLower().Contains(q));
+            var phone = Identifiers.NormalisePhone(request.Q);
+            shops = shops.Where(s => s.Name.ToLower().Contains(q)
+                || db.ShopKycs.Any(k => k.ShopId == s.Id && k.TaxCode != null && k.TaxCode.StartsWith(q))
+                || db.Users.IgnoreQueryFilters().Any(u => u.Id == s.OwnerId && (u.FullName.ToLower().Contains(q) || (phone != null && u.Phone == phone))));
         }
         return await shops
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .ToPagedResultAsync(s => new AdminShopRowDto(s.Id, s.Name, s.Type, s.Status, s.IsPreferred,
                 db.Users.IgnoreQueryFilters().Where(u => u.Id == s.OwnerId).Select(u => u.FullName).FirstOrDefault() ?? "",
                 db.Users.IgnoreQueryFilters().Where(u => u.Id == s.OwnerId).Select(u => u.Phone).FirstOrDefault(),
-                db.Products.Count(p => p.ShopId == s.Id), s.CreatedAt, s.ApprovedAt), request, ct);
+                db.Products.Count(p => p.ShopId == s.Id), s.CreatedAt, s.ApprovedAt,
+                db.ShopKycs.Where(k => k.ShopId == s.Id).Select(k => k.TaxCode).FirstOrDefault(),
+                db.ShopWarehouses.Where(w => w.ShopId == s.Id && w.IsPickupDefault).Select(w => w.ProvinceCode).FirstOrDefault()), request, ct);
     }
 }
 

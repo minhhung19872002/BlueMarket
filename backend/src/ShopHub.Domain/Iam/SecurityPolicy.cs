@@ -128,6 +128,7 @@ public static class SecurityAuditActions
     public const string TwoFactorDisabled = "TWO_FACTOR_DISABLED";
     public const string StaffCreated = "STAFF_CREATED";
     public const string SecretChanged = "SECRET_CHANGED";
+    public const string ShopCreated = "SHOP_CREATED";
 }
 
 /// <summary>UC03: work details of an operator / TLĐ staff account (one per user).</summary>

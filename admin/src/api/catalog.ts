@@ -79,6 +79,57 @@ export interface ShopRow {
   productCount: number
   createdAt: string
   approvedAt: string | null
+  taxCode: string | null
+  provinceCode: string | null
+}
+
+export interface ShopAddressInput {
+  contactName: string
+  phone: string
+  provinceCode: string
+  wardCode: string
+  street: string
+}
+
+export interface CreateShopInput {
+  name: string
+  type: 'Personal' | 'Business'
+  description?: string
+  ownerFullName: string
+  ownerPhone?: string
+  ownerEmail?: string
+  legalName: string
+  taxCode?: string
+  warehouse: ShopAddressInput
+}
+
+export interface CreateShopResult {
+  shopId: string
+  ownerId: string
+  newAccount: boolean
+  temporaryPassword: string | null
+  sentTo: string | null
+}
+
+export interface ShopBranch {
+  id: string
+  name: string
+  contactName: string
+  phone: string
+  address: string
+  isPickupDefault: boolean
+  createdAt: string
+}
+
+export interface ShopStaffMember {
+  userId: string
+  fullName: string
+  phoneMasked: string | null
+  email: string | null
+  role: string
+  permissions: string[]
+  isLocked: boolean
+  joinedAt: string
 }
 
 export interface ShopDetail {
@@ -128,7 +179,13 @@ export const catalogApi = {
   moderate: (id: string, action: 'approve' | 'reject' | 'ban' | 'unban', reason?: string) =>
     apiCommand<string>(`/admin/products/${id}/${action}`, { method: 'POST', body: reason === undefined ? undefined : { reason } }),
 
-  shops: (p: { status?: ShopStatus; q?: string; page: number; pageSize: number }) => apiRequest<PagedResult<ShopRow>>(`/admin/shops?${q(p)}`),
+  shops: (p: { status?: ShopStatus; q?: string; provinceCode?: string; page: number; pageSize: number }) =>
+    apiRequest<PagedResult<ShopRow>>(`/admin/shops?${q(p)}`),
+  createShop: (body: CreateShopInput) => apiCommand<CreateShopResult>('/admin/shops', { method: 'POST', body }),
+  shopBranches: (id: string) => apiRequest<ShopBranch[]>(`/admin/shops/${id}/branches`),
+  addShopBranch: (id: string, body: { name: string; address: ShopAddressInput }) =>
+    apiCommand<string>(`/admin/shops/${id}/branches`, { method: 'POST', body }),
+  shopStaff: (id: string) => apiRequest<ShopStaffMember[]>(`/admin/shops/${id}/staff`),
   shop: (id: string) => apiRequest<ShopDetail>(`/admin/shops/${id}`),
   moderateShop: (id: string, action: 'approve' | 'reject' | 'lock' | 'unlock', reason?: string) =>
     apiCommand<string>(`/admin/shops/${id}/${action}`, { method: 'POST', body: reason === undefined ? undefined : { reason } }),
