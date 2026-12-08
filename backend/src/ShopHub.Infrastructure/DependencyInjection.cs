@@ -105,6 +105,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ShopHub.Application.Features.Admin.IAdminIpAllowList, AdminIpAllowList>();
         services.AddSingleton<IUnknownLoginCounter, RedisUnknownLoginCounter>();
+        services.AddSingleton<ITwoFactorChallengeStore, RedisTwoFactorChallengeStore>();
         services.AddHttpClient(CaptchaVerifier.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5));
         services.AddSingleton<ICaptchaVerifier, CaptchaVerifier>();
         services.AddSingleton<ISecretGenerator, SecretGenerator>();

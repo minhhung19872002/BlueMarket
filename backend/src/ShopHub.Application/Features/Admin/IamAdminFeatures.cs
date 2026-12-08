@@ -116,7 +116,8 @@ public record AdminUserDto(
     string? LockReason,
     IReadOnlyList<string> Roles,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    bool TwoFactorEnabled = false);
 
 public record ListUsersQuery(int Page = 1, int PageSize = PagingLimits.DefaultPageSize, string? Q = null, UserStatus? Status = null, bool? AdminsOnly = null)
     : IRequest<PagedResult<AdminUserDto>>, IPagedRequest;
@@ -143,7 +144,7 @@ public sealed class ListUsersHandler(IApplicationDbContext db) : IRequestHandler
 
         var page = await users
             .OrderByDescending(u => u.CreatedAt).ThenByDescending(u => u.Id)
-            .ToPagedResultAsync(u => new { u.Id, u.FullName, u.Phone, u.Email, u.Username, u.Status, u.LockReason, u.CreatedAt, u.LastLoginAt },
+            .ToPagedResultAsync(u => new { u.Id, u.FullName, u.Phone, u.Email, u.Username, u.Status, u.LockReason, u.CreatedAt, u.LastLoginAt, u.TotpEnabledAt },
                 request, ct);
 
         var ids = page.Items.Select(i => i.Id).ToList();
@@ -152,7 +153,8 @@ public sealed class ListUsersHandler(IApplicationDbContext db) : IRequestHandler
 
         return new PagedResult<AdminUserDto>(
             page.Items.Select(u => new AdminUserDto(u.Id, u.FullName, u.Phone, u.Email, u.Username, u.Status, u.LockReason,
-                roles.Where(r => r.UserId == u.Id).Select(r => r.Code).Order().ToList(), u.CreatedAt, u.LastLoginAt)).ToList(),
+                roles.Where(r => r.UserId == u.Id).Select(r => r.Code).Order().ToList(), u.CreatedAt, u.LastLoginAt,
+                u.TotpEnabledAt != null)).ToList(),
             page.TotalCount, page.Page, page.PageSize);
     }
 }

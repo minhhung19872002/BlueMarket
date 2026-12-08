@@ -16,6 +16,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(u => u.Username).HasMaxLength(30);
         // PBKDF2-SHA512 hashes ("pbkdf2-sha512$iterations$salt$hash", ~135 chars) and legacy BCrypt (60)
         b.Property(u => u.PasswordHash).HasMaxLength(200).IsRequired();
+        // AES-GCM ciphertext of a 20-byte TOTP secret
+        b.Property(u => u.TotpSecret).HasMaxLength(256);
+        b.Ignore(u => u.TwoFactorEnabled);
         b.Property(u => u.FullName).HasMaxLength(100).IsRequired();
         b.Property(u => u.AvatarUrl).HasMaxLength(500);
         b.Property(u => u.Gender).HasConversion<string>().HasMaxLength(10);

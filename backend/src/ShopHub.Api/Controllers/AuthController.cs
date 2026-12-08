@@ -77,6 +77,17 @@ public sealed class AuthController : ApiControllerBase
     public async Task<IActionResult> Login([FromBody] LoginRequest body, CancellationToken ct) =>
         await SignedInAsync(await Sender.Send(new LoginCommand(body.Identifier, body.Password, DeviceOf(body.Device), body.CaptchaToken), ct), ct);
 
+    public record LoginTwoFactorRequest(string Ticket, string Code, string? Device);
+
+    /// <summary>Second step of a sign-in with two-step verification on (UC01): the ticket from the first step + the app code.</summary>
+    [HttpPost("login-2fa")]
+    [AllowAnonymous]
+    [EnableRateLimiting(ApiServiceExtensions.AuthRateLimit)]
+    [ProducesResponseType<ApiResponse<AuthResult>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> LoginTwoFactor([FromBody] LoginTwoFactorRequest body, CancellationToken ct) =>
+        await SignedInAsync(await Sender.Send(new LoginTwoFactorCommand(body.Ticket, body.Code, DeviceOf(body.Device)), ct), ct);
+
     public record LoginOtpRequest(string Phone, string Code, string? Device);
 
     [HttpPost("login-otp")]

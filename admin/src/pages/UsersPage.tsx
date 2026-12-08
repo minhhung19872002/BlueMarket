@@ -33,6 +33,8 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
   const [coinReason, setCoinReason] = useState('')
   const [viewing, setViewing] = useState<string | null>(null)
   const [overriding, setOverriding] = useState<AdminUser | null>(null)
+  const [resetting2fa, setResetting2fa] = useState<AdminUser | null>(null)
+  const [resetReason, setResetReason] = useState('')
 
   const users = useQuery({
     queryKey: ['users', page, pageSize, q, status, adminsOnly],
@@ -51,6 +53,15 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
     onSuccess: (r) => {
       setLocking(null)
       setLockReason('')
+      done(r.message)
+    },
+    onError: fail,
+  })
+  const reset2fa = useMutation({
+    mutationFn: () => adminApi.resetTwoFactor(resetting2fa!.id, resetReason),
+    onSuccess: (r) => {
+      setResetting2fa(null)
+      setResetReason('')
       done(r.message)
     },
     onError: fail,
@@ -96,7 +107,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
         emptyText="Không có người dùng phù hợp"
         paging={{ page, pageSize, total: users.data?.totalCount, sizeChanger: true, onChange: (p, s) => { setPage(p); setPageSize(s) } }}
         columns={[
-          { title: 'Họ tên', dataIndex: 'fullName', render: (v: string, u) => <><span className="cell-main">{v}</span>{u.username && <span className="cell-sub">@{u.username}</span>}</> },
+          { title: 'Họ tên', dataIndex: 'fullName', render: (v: string, u) => <><span className="cell-main">{v}</span>{u.username && <span className="cell-sub">@{u.username}</span>}{u.twoFactorEnabled && <Tag color="green" bordered={false}>2FA</Tag>}</> },
           { title: 'Liên hệ', render: (_, u) => <>{u.phone && <span className="cell-nowrap">{u.phone}</span>}{u.email && <span className="cell-sub">{u.email}</span>}</> },
           { title: 'Vai trò', dataIndex: 'roles', render: (rs: string[]) => rs.map((r) => <Tag key={r} bordered={false}>{r}</Tag>) },
           {
@@ -121,6 +132,9 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
                   },
                   { key: 'permissions', icon: <SafetyOutlined aria-hidden />, label: 'Quyền riêng', testId: 'user-permissions',
                     hidden: !can(permissions, P.UserAssignRole), onClick: () => setOverriding(u) },
+                  // Opens the reason dialog: the reason is the confirmation
+                  { key: 'two-factor', icon: <LockOutlined aria-hidden />, label: 'Tắt xác thực 2 lớp', testId: 'reset-two-factor',
+                    hidden: !(can(permissions, P.UserLock) && u.twoFactorEnabled), onClick: () => setResetting2fa(u) },
                   { key: 'coins', icon: <DollarOutlined aria-hidden />, label: 'Tặng / thu hồi xu', testId: 'grant-coins', hidden: !can(permissions, P.CoinGrant), onClick: () => setGranting(u) },
                   { key: 'unlock', icon: <UnlockOutlined aria-hidden />, label: 'Mở khoá', hidden: !(can(permissions, P.UserLock) && u.status === 'Locked'),
                     confirm: { title: `Mở khoá tài khoản ${u.fullName}?`, okText: 'Mở khoá' }, onClick: () => unlock.mutateAsync(u.id).catch(() => undefined) },
@@ -149,6 +163,13 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
         onOk={() => lock.mutate()} cancelText="Huỷ">
         <Typography.Paragraph type="secondary">Mọi phiên đăng nhập của người này sẽ bị cắt ngay.</Typography.Paragraph>
         <Input.TextArea rows={3} placeholder="Lý do khoá (bắt buộc)" value={lockReason} onChange={(e) => setLockReason(e.target.value)} />
+      </Modal>
+
+      <Modal title={`Tắt xác thực 2 lớp của ${resetting2fa?.fullName ?? ''}`} open={!!resetting2fa} onCancel={() => setResetting2fa(null)}
+        okText="Tắt" okButtonProps={{ danger: true, disabled: !resetReason.trim(), loading: reset2fa.isPending }}
+        onOk={() => reset2fa.mutate()} cancelText="Huỷ">
+        <Typography.Paragraph type="secondary">Dùng khi người dùng mất hoặc đổi điện thoại. Mọi phiên đăng nhập của người này sẽ bị cắt.</Typography.Paragraph>
+        <Input.TextArea rows={3} placeholder="Lý do (bắt buộc)" value={resetReason} onChange={(e) => setResetReason(e.target.value)} />
       </Modal>
 
       <Modal title={`Vai trò của ${assigning?.fullName ?? ''}`} open={!!assigning} onCancel={() => setAssigning(null)}

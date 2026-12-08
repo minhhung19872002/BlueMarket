@@ -55,4 +55,16 @@ public sealed class SecurityAdminController : ApiControllerBase
         await Sender.Send(new SetUserPermissionsCommand(id, body.Granted, body.Denied), ct);
         return OkData<object?>(null, "Đã cập nhật quyền riêng của người dùng.");
     }
+
+    public record ResetTwoFactorRequest(string Reason);
+
+    /// <summary>Turn off a user's two-step sign-in (lost phone); every session of that user ends.</summary>
+    [HttpPost("users/{id:guid}/two-factor/reset")]
+    [RequirePermission(Permissions.UserLock)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResetTwoFactor(Guid id, [FromBody] ResetTwoFactorRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new AdminResetTwoFactorCommand(id, body.Reason), ct);
+        return OkData<object?>(null, "Đã tắt xác thực 2 lớp của người dùng.");
+    }
 }

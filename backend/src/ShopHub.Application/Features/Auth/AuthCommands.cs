@@ -142,6 +142,7 @@ public sealed class LoginHandler(
     IUnknownLoginCounter unknownLogins,
     ICaptchaVerifier captcha,
     ICurrentUser currentUser,
+    TwoFactorGate twoFactor,
     IClock clock) : IRequestHandler<LoginCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(LoginCommand request, CancellationToken ct)
@@ -203,6 +204,7 @@ public sealed class LoginHandler(
             await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, rehashed), ct);
         }
 
+        if (user.TwoFactorEnabled) throw await twoFactor.ChallengeAsync(user, ct);
         await PasswordExpiry.ApplyAsync(db, passwordPolicy, audit, user, now, ct);
         await LoginStamp.RecordAsync(db, user, now, ct);
         await audit.RecordAsync(SecurityAuditActions.Login, user.Id, new { method = "PASSWORD" }, ct);
@@ -324,7 +326,8 @@ public sealed class LoginWithOtpValidator : AbstractValidator<LoginWithOtpComman
 }
 
 public sealed class LoginWithOtpHandler(
-    IApplicationDbContext db, OtpService otp, SessionService sessions, PasswordPolicy passwordPolicy, SecurityAudit audit, IClock clock)
+    IApplicationDbContext db, OtpService otp, SessionService sessions, PasswordPolicy passwordPolicy, SecurityAudit audit,
+    TwoFactorGate twoFactor, IClock clock)
     : IRequestHandler<LoginWithOtpCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(LoginWithOtpCommand request, CancellationToken ct)
@@ -340,6 +343,7 @@ public sealed class LoginWithOtpHandler(
             throw new AuthenticationFailedException("Tài khoản đã bị khoá. Vui lòng liên hệ bộ phận hỗ trợ.", "ACCOUNT_LOCKED");
         }
 
+        if (user.TwoFactorEnabled) throw await twoFactor.ChallengeAsync(user, ct);
         var now = clock.UtcNow;
         await PasswordExpiry.ApplyAsync(db, passwordPolicy, audit, user, now, ct);
         await LoginStamp.RecordAsync(db, user, now, ct);

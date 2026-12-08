@@ -220,6 +220,8 @@ export const productListQuery = (p: ProductListFilter): URLSearchParams => {
 }
 
 export const sellerApi = {
+  loginTwoFactor: (ticket: string, code: string) =>
+    apiRequest<AuthResult>('/auth/login-2fa', { method: 'POST', body: { ticket, code }, auth: false }),
   login: (identifier: string, password: string, captchaToken?: string | null) =>
     apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
   logout: () => apiCommand('/auth/logout', { method: 'POST', body: {}, auth: false }),

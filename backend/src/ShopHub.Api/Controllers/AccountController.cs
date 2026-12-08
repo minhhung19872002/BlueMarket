@@ -6,6 +6,7 @@ using ShopHub.Api.Common;
 using ShopHub.Api.Hosting;
 using ShopHub.Api.Security;
 using ShopHub.Application.Features.Account;
+using ShopHub.Application.Features.Auth;
 using ShopHub.Application.Identity;
 using ShopHub.Domain.Iam;
 
@@ -35,6 +36,37 @@ public sealed class AccountController : ApiControllerBase
     {
         await Sender.Send(body, ct);
         return OkData<object?>(null, "Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.");
+    }
+
+    // ---------- Two-step sign-in (UC01, TOTP) ----------
+
+    [HttpGet("two-factor")]
+    [ProducesResponseType<ApiResponse<TwoFactorStatusDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> TwoFactorStatus(CancellationToken ct) => OkData(await Sender.Send(new GetTwoFactorStatusQuery(), ct));
+
+    /// <summary>New secret for the authenticator app (needs the password); sign-in changes only once a code confirms it.</summary>
+    [HttpPost("two-factor/setup")]
+    [EnableRateLimiting(ApiServiceExtensions.AuthRateLimit)]
+    [ProducesResponseType<ApiResponse<TwoFactorSetupDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> TwoFactorSetup([FromBody] BeginTwoFactorSetupCommand body, CancellationToken ct) =>
+        OkData(await Sender.Send(body, ct));
+
+    [HttpPost("two-factor/enable")]
+    [EnableRateLimiting(ApiServiceExtensions.AuthRateLimit)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> TwoFactorEnable([FromBody] EnableTwoFactorCommand body, CancellationToken ct)
+    {
+        await Sender.Send(body, ct);
+        return OkData<object?>(null, "Đã bật xác thực 2 lớp. Từ lần đăng nhập sau cần nhập mã trong ứng dụng xác thực.");
+    }
+
+    [HttpPost("two-factor/disable")]
+    [EnableRateLimiting(ApiServiceExtensions.AuthRateLimit)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> TwoFactorDisable([FromBody] DisableTwoFactorCommand body, CancellationToken ct)
+    {
+        await Sender.Send(body, ct);
+        return OkData<object?>(null, "Đã tắt xác thực 2 lớp.");
     }
 
     [HttpGet("sessions")]

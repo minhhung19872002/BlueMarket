@@ -57,6 +57,7 @@ export interface AdminUser {
   roles: string[]
   createdAt: string
   lastLoginAt: string | null
+  twoFactorEnabled?: boolean
 }
 
 export interface Permission {
@@ -111,6 +112,15 @@ export const adminApi = {
   login: (identifier: string, password: string, captchaToken?: string | null) =>
     apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
   logout: () => apiCommand('/auth/logout', { method: 'POST', body: {}, auth: false }),
+  // UC01 two-step sign-in
+  loginTwoFactor: (ticket: string, code: string) =>
+    apiRequest<AuthResult>('/auth/login-2fa', { method: 'POST', body: { ticket, code }, auth: false }),
+  twoFactorStatus: () => apiRequest<{ enabled: boolean; enabledAt: string | null }>('/account/two-factor'),
+  twoFactorSetup: (password: string) =>
+    apiRequest<{ secret: string; otpAuthUri: string }>('/account/two-factor/setup', { method: 'POST', body: { password } }),
+  twoFactorEnable: (code: string) => apiCommand('/account/two-factor/enable', { method: 'POST', body: { code } }),
+  twoFactorDisable: (password: string, code: string) => apiCommand('/account/two-factor/disable', { method: 'POST', body: { password, code } }),
+  resetTwoFactor: (id: string, reason: string) => apiCommand(`/admin/users/${id}/two-factor/reset`, { method: 'POST', body: { reason } }),
   me: () => apiRequest<Me>('/account/me'),
   changePassword: (currentPassword: string, newPassword: string) =>
     apiCommand('/account/password', { method: 'PUT', body: { currentPassword, newPassword } }),

@@ -59,6 +59,13 @@ public class User : AuditableEntity
     // Last time the password was set by its owner or an admin (ATTT 1.3c-e: expiry); null = since CreatedAt
     public DateTimeOffset? PasswordChangedAt { get; private set; }
 
+    // UC01 two-step sign-in (TOTP, RFC 6238): secret encrypted at rest; on once TotpEnabledAt is set.
+    // TotpLastStep is the last accepted 30-second step, so a code can never be used twice.
+    public string? TotpSecret { get; private set; }
+    public DateTimeOffset? TotpEnabledAt { get; private set; }
+    public long TotpLastStep { get; private set; }
+    public bool TwoFactorEnabled => TotpEnabledAt is not null;
+
     // Consent to personal data processing (Decree 13/2023/NĐ-CP), captured at registration
     public DateTimeOffset? ConsentedAt { get; private set; }
 
@@ -118,6 +125,28 @@ public class User : AuditableEntity
         if (Status == UserStatus.Deleted) throw new BusinessRuleException("Tài khoản đã bị xoá.");
         Status = UserStatus.Locked;
         LockReason = reason.Trim();
+    }
+
+    /// <summary>Starts (or restarts) enrolment with a new encrypted secret; sign-in is unchanged until confirmed.</summary>
+    public void BeginTotp(string encryptedSecret)
+    {
+        if (TwoFactorEnabled) throw new InvalidOperationException("Two-step sign-in is already on.");
+        TotpSecret = encryptedSecret;
+        TotpLastStep = 0;
+    }
+
+    public void EnableTotp(long acceptedStep, DateTimeOffset now)
+    {
+        if (TotpSecret is null) throw new InvalidOperationException("No enrolment in progress.");
+        TotpEnabledAt = now;
+        TotpLastStep = acceptedStep;
+    }
+
+    public void DisableTotp()
+    {
+        TotpSecret = null;
+        TotpEnabledAt = null;
+        TotpLastStep = 0;
     }
 
     public void Unlock()

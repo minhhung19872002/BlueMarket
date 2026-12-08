@@ -21,6 +21,9 @@ export const authApi = {
   login: (identifier: string, password: string, captchaToken?: string | null) =>
     apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
 
+  // UC01 second step: ticket from the first step + the authenticator app code
+  loginTwoFactor: (ticket: string, code: string) =>
+    apiRequest<AuthResult>('/auth/login-2fa', { method: 'POST', body: { ticket, code }, auth: false }),
   loginWithOtp: (phone: string, code: string) =>
     apiRequest<AuthResult>('/auth/login-otp', { method: 'POST', body: { phone, code }, auth: false }),
 

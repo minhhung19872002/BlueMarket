@@ -30,7 +30,8 @@ public sealed class GoogleLoginValidator : AbstractValidator<GoogleLoginCommand>
 /// No account → create one (needs the consent to the terms, Nghị định 13/2023), with an unusable random password — the person
 /// can set one with "Quên mật khẩu" by e-mail.
 /// </summary>
-public sealed class GoogleLoginHandler(IApplicationDbContext db, IGoogleTokenVerifier google, SessionService sessions, IPasswordHasher hasher, IClock clock)
+public sealed class GoogleLoginHandler(IApplicationDbContext db, IGoogleTokenVerifier google, SessionService sessions, IPasswordHasher hasher,
+    TwoFactorGate twoFactor, IClock clock)
     : IRequestHandler<GoogleLoginCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(GoogleLoginCommand request, CancellationToken ct)
@@ -70,6 +71,7 @@ public sealed class GoogleLoginHandler(IApplicationDbContext db, IGoogleTokenVer
         if (isNew) user.RecordSuccessfulLogin(now);
         // The unique (provider, key) and e-mail indexes decide two first sign-ins at the same moment
         await db.SaveChangesAsync(ct);
+        if (!isNew && user.TwoFactorEnabled) throw await twoFactor.ChallengeAsync(user, ct);
         if (!isNew) await LoginStamp.RecordAsync(db, user, now, ct);
         return await sessions.StartAsync(user, request.Device, ct);
     }

@@ -210,3 +210,31 @@ public static class AdminIpRules
                 "SELF_LOCKOUT");
     }
 }
+
+// ---------- Two-step sign-in reset (lost phone) ----------
+
+/// <summary>An administrator turns off a user's two-step sign-in (lost or replaced phone); the user's sessions end.</summary>
+public record AdminResetTwoFactorCommand(Guid UserId, string Reason) : IRequest<Unit>;
+
+public sealed class AdminResetTwoFactorValidator : AbstractValidator<AdminResetTwoFactorCommand>
+{
+    public AdminResetTwoFactorValidator() =>
+        RuleFor(x => x.Reason).NotEmpty().WithMessage("Vui lòng nhập lý do.").MaximumLength(500);
+}
+
+public sealed class AdminResetTwoFactorHandler(IApplicationDbContext db, ICurrentUser currentUser, SessionService sessions, SecurityAudit audit)
+    : IRequestHandler<AdminResetTwoFactorCommand, Unit>
+{
+    public async Task<Unit> Handle(AdminResetTwoFactorCommand request, CancellationToken ct)
+    {
+        if (request.UserId == currentUser.UserId)
+            throw new ConflictException("Tự tắt xác thực 2 lớp ở trang Tài khoản của bạn.", "SELF_TWO_FACTOR");
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct) ?? throw new NotFoundException();
+        if (!user.TwoFactorEnabled) return Unit.Value;
+        user.DisableTotp();
+        await db.SaveChangesAsync(ct);
+        await sessions.RevokeAllAsync(user.Id, RevokeReasons.RemoteLogout, keepFamilyId: null, ct);
+        await audit.RecordAsync(SecurityAuditActions.TwoFactorDisabled, user.Id, new { by = currentUser.UserId, reason = request.Reason }, ct);
+        return Unit.Value;
+    }
+}

@@ -39,6 +39,19 @@ public interface ICaptchaVerifier
     Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken ct);
 }
 
+/// <summary>
+/// UC01 two-step sign-in: after the password is right, a short-lived ticket (Redis) stands for "password checked"
+/// until the authenticator code is given. A ticket allows a handful of wrong codes, then is dropped.
+/// </summary>
+public interface ITwoFactorChallengeStore
+{
+    Task<string> CreateAsync(Guid userId, TimeSpan ttl, CancellationToken ct);
+    Task<Guid?> FindAsync(string ticket, CancellationToken ct);
+    /// <returns>Wrong codes so far on this ticket.</returns>
+    Task<int> RegisterFailureAsync(string ticket, CancellationToken ct);
+    Task RemoveAsync(string ticket, CancellationToken ct);
+}
+
 /// <summary>Random secrets and their one-way hashes (OTP codes, refresh tokens, one-time tickets).</summary>
 public interface ISecretGenerator
 {

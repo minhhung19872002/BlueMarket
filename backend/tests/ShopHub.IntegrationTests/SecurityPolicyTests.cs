@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Features.Admin;
+using ShopHub.Application.Identity;
 using ShopHub.Application.Security;
 using ShopHub.Domain.Iam;
 using ShopHub.IntegrationTests.Infrastructure;
@@ -64,6 +65,56 @@ public class SecurityPolicyTests(ApiFactory factory)
         // The right password still needs the captcha, then signs in
         var withToken = await anon.PostAsJsonAsync("/api/auth/login", new { identifier = user.Phone, password = ApiFactory.DefaultPassword, captchaToken = FakeCaptcha.Valid });
         withToken.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Two_step_sign_in_needs_the_authenticator_code_once_turned_on()
+    {
+        var user = await factory.CreateUserAsync();
+        var admin = await factory.CreateUserAsync(Permissions.UserLock);
+        var anon = factory.CreateClient();
+
+        var badPassword = await user.Client.PostAsJsonAsync("/api/account/two-factor/setup", new { password = "SaiMatKhau9" });
+        badPassword.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var setup = (await (await user.Client.PostAsJsonAsync("/api/account/two-factor/setup", new { password = ApiFactory.DefaultPassword }))
+            .ReadEnvelopeAsync()).Data;
+        var secret = setup.GetProperty("secret").GetString()!;
+        setup.GetProperty("otpAuthUri").GetString().Should().StartWith("otpauth://totp/");
+
+        // Not on until a code confirms the app holds the secret
+        (await anon.PostAsJsonAsync("/api/auth/login", new { identifier = user.Phone, password = ApiFactory.DefaultPassword }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await user.Client.PostAsJsonAsync("/api/account/two-factor/enable", new { code = "000000" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var step = Totp.StepAt(DateTimeOffset.UtcNow);
+        (await user.Client.PostAsJsonAsync("/api/account/two-factor/enable", new { code = Totp.Code(secret, step) }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // The password alone now yields a ticket, not a session
+        var first = await anon.PostAsJsonAsync("/api/auth/login", new { identifier = user.Phone, password = ApiFactory.DefaultPassword });
+        first.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var challenge = (await first.ReadEnvelopeAsync()).Data;
+        challenge.GetProperty("twoFactorRequired").GetBoolean().Should().BeTrue();
+        var ticket = challenge.GetProperty("twoFactorTicket").GetString()!;
+
+        var wrong = await anon.PostAsJsonAsync("/api/auth/login-2fa", new { ticket, code = "000000" });
+        (await wrong.ReadEnvelopeAsync()).Message.Should().Contain("còn 4 lần thử");
+        var reused = await anon.PostAsJsonAsync("/api/auth/login-2fa", new { ticket, code = Totp.Code(secret, step) });
+        reused.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "mã của bước đã dùng để bật không dùng lại được");
+        var ok = await anon.PostAsJsonAsync("/api/auth/login-2fa", new { ticket, code = Totp.Code(secret, step + 1) });
+        ok.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ok.ReadEnvelopeAsync()).Data.GetProperty("accessToken").GetString().Should().NotBeNullOrEmpty();
+        (await anon.PostAsJsonAsync("/api/auth/login-2fa", new { ticket, code = Totp.Code(secret, step + 1) }))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized, "ticket chỉ dùng một lần");
+
+        // Lost phone: an administrator turns it off, the password alone works again
+        (await admin.Client.PostAsJsonAsync($"/api/admin/users/{user.Id}/two-factor/reset", new { reason = "Mất điện thoại" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await anon.PostAsJsonAsync("/api/auth/login", new { identifier = user.Phone, password = ApiFactory.DefaultPassword }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        var audit = await factory.WithDbAsync(db => db.AuditLogs.AsNoTracking()
+            .Where(a => a.UserId == user.Id && (a.Action == SecurityAuditActions.TwoFactorEnabled || a.Action == SecurityAuditActions.TwoFactorDisabled))
+            .CountAsync());
+        audit.Should().Be(2);
     }
 
     private sealed class FakeCaptcha : ICaptchaVerifier

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from '../api/seller'
 import { ApiError } from '../api/http'
 import Captcha, { captchaChallengeOf, type CaptchaChallenge } from '../components/Captcha'
+import TwoFactorStep, { twoFactorTicketOf } from '../components/TwoFactorStep'
 import { useAuthStore } from '../stores/auth'
 import BrandMark from '../components/BrandMark'
 
@@ -29,6 +30,8 @@ const LoginPage = () => {
   const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // UC01: the password was right but the account has two-step sign-in on
+  const [ticket, setTicket] = useState<string | null>(null)
 
   const onFinish = async (values: LoginForm) => {
     setError('')
@@ -37,6 +40,12 @@ const LoginPage = () => {
       setSession(await sellerApi.login(values.identifier.trim(), values.password, captchaToken))
       queryClient.clear()
     } catch (err) {
+      const twoFactor = err instanceof ApiError ? twoFactorTicketOf(err.data) : null
+      if (twoFactor) {
+        setTicket(twoFactor)
+        setChallenge(null)
+        return
+      }
       setError(err instanceof ApiError ? err.message : 'Đăng nhập thất bại.')
       const next = err instanceof ApiError ? captchaChallengeOf(err.data) : null
       if (next || challenge) {
@@ -67,6 +76,17 @@ const LoginPage = () => {
           <Typography.Title level={1} className="login-title">Đăng nhập Kênh Người Bán</Typography.Title>
           <Typography.Paragraph type="secondary">Đăng nhập bằng tài khoản ShopHub của bạn.</Typography.Paragraph>
           {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} data-testid="login-error" />}
+          {ticket ? (
+            <TwoFactorStep
+              submit={async (code) => {
+                setSession(await sellerApi.loginTwoFactor(ticket, code))
+                queryClient.clear()
+              }}
+              restart={(expired) => {
+                setTicket(null)
+                setError(expired ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : '')
+              }} />
+          ) : (
           <Form<LoginForm> layout="vertical" onFinish={onFinish} requiredMark={false}>
             <Form.Item label="Số điện thoại / Email / Tên đăng nhập" name="identifier" rules={[{ required: true, message: 'Vui lòng nhập tên đăng nhập.' }]}>
               <Input autoComplete="username" aria-label="Tên đăng nhập" />
@@ -77,6 +97,7 @@ const LoginPage = () => {
             {challenge && <Captcha key={attempt} challenge={challenge} onToken={setCaptchaToken} />}
             <Button type="primary" htmlType="submit" block loading={busy} data-testid="login-submit">Đăng nhập</Button>
           </Form>
+          )}
         </Card>
       </main>
     </div>

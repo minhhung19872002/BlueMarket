@@ -26,6 +26,9 @@ const Login = () => {
   const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // UC01: first step passed, the account has two-step sign-in on
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [appCode, setAppCode] = useState('');
   const [resendIn, startResend] = useCountdown();
 
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/';
@@ -37,6 +40,14 @@ const Login = () => {
     try {
       await action();
     } catch (err) {
+      const data = err instanceof ApiError ? (err.data as { twoFactorRequired?: boolean; twoFactorTicket?: string } | null) : null;
+      if (data?.twoFactorRequired && data.twoFactorTicket) {
+        setTicket(data.twoFactorTicket);
+        setAppCode('');
+        return;
+      }
+      // An expired ticket, or too many wrong codes: back to the first step
+      if (err instanceof ApiError && /đăng nhập lại/.test(err.message)) setTicket(null);
       setError(err instanceof ApiError ? err.message : 'Đã có lỗi xảy ra, vui lòng thử lại.');
       const next = err instanceof ApiError ? captchaChallengeOf(err.data) : null;
       if (next || challenge) {
@@ -57,6 +68,15 @@ const Login = () => {
     }
     void run(async () => {
       signIn(await authApi.login(identifier.trim(), password, captchaToken));
+      navigate(redirectTo, { replace: true });
+    });
+  };
+
+  const submitTwoFactor = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!ticket) return;
+    void run(async () => {
+      signIn(await authApi.loginTwoFactor(ticket, appCode.trim()));
       navigate(redirectTo, { replace: true });
     });
   };
@@ -104,7 +124,25 @@ const Login = () => {
       {error && <div className="auth-error" data-testid="auth-error">{error}</div>}
       {info && <div className="auth-info">{info}</div>}
 
-      {mode === 'password' ? (
+      {ticket ? (
+        <form onSubmit={submitTwoFactor} className="auth-form">
+          <p>Mở ứng dụng xác thực trên điện thoại và nhập mã 6 số đang hiển thị.</p>
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            className="auth-input"
+            placeholder="Mã xác thực 6 số"
+            value={appCode}
+            onChange={(e) => setAppCode(e.target.value.replace(/\D/g, ''))}
+            aria-label="Mã xác thực"
+            autoComplete="one-time-code"
+            data-testid="two-factor-code"
+          />
+          <button type="submit" className="auth-submit" disabled={busy || appCode.length !== 6}>Xác nhận</button>
+          <button type="button" className="auth-link-btn" onClick={() => { setTicket(null); setError(''); }}>Đăng nhập lại</button>
+        </form>
+      ) : mode === 'password' ? (
         <form onSubmit={submitPassword} className="auth-form">
           <input
             type="text"

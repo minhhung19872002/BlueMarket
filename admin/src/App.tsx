@@ -14,6 +14,7 @@ import { P, can } from './permissions'
 import { useAuthStore } from './stores/auth'
 import LoginPage from './pages/LoginPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
+import TwoFactorPage from './pages/TwoFactorPage'
 import DashboardPage from './pages/DashboardPage'
 import UsersPage from './pages/UsersPage'
 import RolesPage from './pages/RolesPage'
@@ -155,7 +156,7 @@ const Shell = () => {
       <Layout>
         <Header className="app-header">
           <span className="app-header-title">
-            {location.pathname === '/doi-mat-khau' ? 'Đổi mật khẩu' : (
+            {location.pathname === '/doi-mat-khau' ? 'Đổi mật khẩu' : location.pathname === '/xac-thuc-2-lop' ? 'Xác thực 2 lớp' : (
               <>
                 <span className="app-header-group">{MENU.find((g) => g.items.some((m) => m.path === current))?.group}</span>
                 <RightOutlined aria-hidden className="app-header-sep" />
@@ -174,6 +175,7 @@ const Shell = () => {
                   { key: 'who', disabled: true, label: <span className="user-menu-who"><b>{user?.fullName}</b>{roles && <small>{roles}</small>}</span> },
                   { type: 'divider' },
                   { key: 'password', icon: <LockOutlined aria-hidden />, label: 'Đổi mật khẩu', onClick: () => navigate('/doi-mat-khau') },
+                  { key: 'two-factor', icon: <SafetyOutlined aria-hidden />, label: 'Xác thực 2 lớp', onClick: () => navigate('/xac-thuc-2-lop') },
                   { key: 'logout', icon: <LogoutOutlined aria-hidden />, danger: true, label: <span data-testid="logout">Đăng xuất</span>, onClick: () => void logout() },
                 ],
               }}>
@@ -225,6 +227,7 @@ const Shell = () => {
             <Route path="/nhat-ky" element={guard(P.AuditLogView, <AuditLogsPage />)} />
             <Route path="/viec-nen" element={guard(P.JobDashboardView, <JobsPage permissions={perms} />)} />
             <Route path="/doi-mat-khau" element={<ChangePasswordPage forced={false} />} />
+            <Route path="/xac-thuc-2-lop" element={<TwoFactorPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Content>

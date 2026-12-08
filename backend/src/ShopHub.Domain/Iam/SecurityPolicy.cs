@@ -124,4 +124,6 @@ public static class SecurityAuditActions
     public const string PasswordChanged = "PASSWORD_CHANGED";
     public const string PasswordExpired = "PASSWORD_EXPIRED";
     public const string AdminIpBlocked = "ADMIN_IP_BLOCKED";
+    public const string TwoFactorEnabled = "TWO_FACTOR_ENABLED";
+    public const string TwoFactorDisabled = "TWO_FACTOR_DISABLED";
 }

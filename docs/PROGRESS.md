@@ -23,6 +23,7 @@
 | 4.4 gitleaks trong CI | ✅ | Nhập khoá nhà cung cấp qua UI: chưa |
 | `deploy/db/check-compat.sql` (FEP) | ✅ | `btree_gist` chờ xác nhận (Q9) |
 | `docs/ATTT_CAP_DO_2.md` | ✅ | |
-| 2FA admin, nhập secret qua UI, UC03 thêm nhân viên, đổi thương hiệu, badge UC, `/api/v1`, tách Worker | ⬜ | Việc còn lại của Phase 1 |
+| UC01 xác thực 2 lớp (TOTP) | ✅ | Bật/tắt ở admin; bước nhập mã ở admin, seller, web. App mobile: Phase 8 |
+| Nhập secret qua UI, nhập secret qua UI, UC03 thêm nhân viên, đổi thương hiệu, badge UC, `/api/v1`, tách Worker | ⬜ | Việc còn lại của Phase 1 |
 
 Kiểm thử: unit 291/291; integration toàn bộ 299/299 (trước khi thêm captcha) + SecurityPolicy 7/7 sau đó; vitest admin 34, seller 44, web 73.
