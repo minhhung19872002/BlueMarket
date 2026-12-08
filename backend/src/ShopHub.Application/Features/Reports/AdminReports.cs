@@ -20,6 +20,12 @@ public enum AdminReportKind
     Returns,
     Users,
     Funnel,
+    // Spec 11: Chợ Tết Công đoàn reports for TLĐ
+    MembersByProvince,
+    MembersByUnion,
+    MembersByTime,
+    GiftVouchersByProvince,
+    ProxyOrders,
 }
 
 public enum ExportFormat
@@ -32,7 +38,7 @@ public enum ExportFormat
 /// Platform reports (spec VI.10). Each one is a table + a chart over the same rows, exported as Excel / PDF from the
 /// same table. Grouping by Vietnam day happens in memory on the projected rows of the period (≤ 366 days).
 /// </summary>
-public sealed class AdminReports(IApplicationDbContext db)
+public sealed partial class AdminReports(IApplicationDbContext db)
 {
     private static readonly ReportColumn[] NoColumns = [];
 
@@ -49,6 +55,11 @@ public sealed class AdminReports(IApplicationDbContext db)
         AdminReportKind.Returns => ReturnsAsync(range, ct),
         AdminReportKind.Users => UsersAsync(range, ct),
         AdminReportKind.Funnel => FunnelAsync(range, ct),
+        AdminReportKind.MembersByProvince => MembersByProvinceAsync(range, ct),
+        AdminReportKind.MembersByUnion => MembersByUnionAsync(range, ct),
+        AdminReportKind.MembersByTime => MembersByTimeAsync(range, ct),
+        AdminReportKind.GiftVouchersByProvince => GiftVouchersByProvinceAsync(range, ct),
+        AdminReportKind.ProxyOrders => ProxyOrdersAsync(range, ct),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

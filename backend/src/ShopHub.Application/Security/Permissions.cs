@@ -57,6 +57,8 @@ public static class Permissions
     public const string GiftManage = "PROMO.GIFT.MANAGE";
     // SPEC 7.2 giám sát SMS
     public const string SmsMonitor = "SYS.SMS.VIEW";
+    // Spec 11: xuất dữ liệu bàn giao (TLĐ, end of contract)
+    public const string DataHandover = "SYS.DATA.HANDOVER";
     // UC60–UC62 CRM: khách hàng, trạng thái, hạng
     public const string CrmCustomerView = "CRM.CUSTOMER.VIEW";
     public const string CrmCustomerManage = "CRM.CUSTOMER.MANAGE";
@@ -111,6 +113,7 @@ public static class PermissionCatalog
         new(Permissions.ReportView, "Báo cáo", "Xem tổng quan và báo cáo toàn sàn"),
         new(Permissions.ContentManage, "Hệ thống", "Trang tĩnh, trợ giúp, mẫu thư / SMS"),
         new(Permissions.ProviderManage, "Hệ thống", "Bật / tắt đơn vị vận chuyển và cổng thanh toán"),
+        new(Permissions.DataHandover, "Hệ thống", "Xuất dữ liệu bàn giao: toàn bộ dữ liệu nghiệp vụ (CSV từng bảng, mô tả cấu trúc, bản dump)"),
         new(Permissions.SmsMonitor, "Hệ thống", "Giám sát SMS: số tin đã gửi / thành công / thất bại, gói còn lại, tra cứu tin theo số điện thoại"),
         new(Permissions.ChatReview, "Chat", "Xem hội thoại bị báo cáo và xử lý (có ghi nhật ký mỗi lần xem)"),
         new(Permissions.SupportChat, "Chat", "Trả lời người mua trong hộp thư Chat với CSKH"),
@@ -155,7 +158,7 @@ public static class RoleCatalog
         new(TldAdmin, "Cán bộ TLĐ", "Chủ trì thuê dịch vụ: xem toàn bộ dữ liệu, báo cáo và nhật ký hệ thống (chỉ xem).",
             [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
              Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView,
-             Permissions.SmsMonitor, Permissions.CrmCustomerView]),
+             Permissions.SmsMonitor, Permissions.CrmCustomerView, Permissions.DataHandover]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
              Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),

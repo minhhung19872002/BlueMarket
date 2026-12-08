@@ -78,6 +78,8 @@ public static class DependencyInjection
         services.AddScoped<EvidenceRelocation>();
         services.AddSingleton<Ops.IDatabaseDumper, Ops.PgDumpDumper>();
         services.AddScoped<Ops.BackupService>();
+        services.AddScoped<Ops.HandoverExportService>();
+        services.AddScoped<Ops.HandoverExportJob>();
         services.AddScoped<Ops.BackupJob>();
         services.AddScoped<Ops.DemoSalesBoost>();
         services.AddScoped<Ops.DemoSalesBoostJob>();

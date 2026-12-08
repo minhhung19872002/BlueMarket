@@ -159,6 +159,45 @@ public sealed class BackupsAdminController(Infrastructure.Ops.BackupService back
     public async Task<IActionResult> List(CancellationToken ct) => OkData(await backups.OverviewAsync(ct));
 }
 
+/// <summary>Spec 11 xuất dữ liệu bàn giao: start an export (background), list the files, download one. Every step is audited.</summary>
+[Route("api/admin/handover")]
+public sealed class HandoverAdminController(
+    Infrastructure.Ops.HandoverExportService exports, Hangfire.IBackgroundJobClient jobs, Application.Abstractions.IApplicationDbContext db,
+    Application.Abstractions.ICurrentUser currentUser, Application.Abstractions.IClock clock) : ApiControllerBase
+{
+    private Task AuditAsync(string action, string? file, CancellationToken ct)
+    {
+        db.AuditLogs.Add(new Domain.Iam.AuditLog(currentUser.UserId, currentUser.IpAddress, currentUser.UserAgent, action, "handover", file, null,
+            System.Text.Json.JsonSerializer.Serialize(new { note = "Xuất dữ liệu bàn giao" }), clock.UtcNow));
+        return db.SaveChangesAsync(ct);
+    }
+
+    [HttpGet]
+    [RequirePermission(Permissions.DataHandover)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<Infrastructure.Ops.HandoverFileDto>>>(StatusCodes.Status200OK)]
+    public IActionResult List() => OkData(exports.Files());
+
+    [HttpPost]
+    [RequirePermission(Permissions.DataHandover)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Start(CancellationToken ct)
+    {
+        if (exports.Files().Any(f => !f.Ready)) throw new ConflictException("Đang có một lượt xuất dữ liệu chạy, vui lòng chờ hoàn tất.");
+        jobs.Enqueue<Infrastructure.Ops.HandoverExportJob>(j => j.RunAsync());
+        await AuditAsync("EXPORT", null, ct);
+        return OkData<object?>(null, "Đã bắt đầu xuất dữ liệu bàn giao (chạy nền, có thể mất vài phút).");
+    }
+
+    [HttpGet("{name}")]
+    [RequirePermission(Permissions.DataHandover)]
+    public async Task<IActionResult> Download(string name, CancellationToken ct)
+    {
+        var path = exports.PathOf(name) ?? throw new NotFoundException("Không tìm thấy tệp bàn giao.");
+        await AuditAsync("DOWNLOAD", name, ct);
+        return PhysicalFile(path, "application/zip", name, enableRangeProcessing: true);
+    }
+}
+
 /// <summary>A one-use ticket (60 s) for opening the Hangfire dashboard in the browser: GET /api/admin/jobs?ticket=… (L078).</summary>
 [Route("api/admin/jobs")]
 public sealed class JobDashboardTicketController(Security.JobDashboardAccess access, Application.Abstractions.ICurrentUser currentUser) : ApiControllerBase

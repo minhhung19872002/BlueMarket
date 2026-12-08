@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { Alert, App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, Space, Spin, Tooltip } from 'antd'
 import {
   AppstoreOutlined, AuditOutlined, BarChartOutlined, CarOutlined, CommentOutlined, DashboardOutlined, DownOutlined,
-  CloudUploadOutlined, FileSearchOutlined, FileTextOutlined, FireOutlined, GiftOutlined, KeyOutlined, LockOutlined, LogoutOutlined, MoonOutlined, NotificationOutlined,
+  CloudUploadOutlined, DatabaseOutlined, FileSearchOutlined, FileTextOutlined, FireOutlined, GiftOutlined, KeyOutlined, LockOutlined, LogoutOutlined, MoonOutlined, NotificationOutlined,
   ProfileOutlined, RightOutlined, SafetyCertificateOutlined, SafetyOutlined, ScheduleOutlined, SettingOutlined, ShopOutlined, StarOutlined, SunOutlined, TeamOutlined,
   WalletOutlined, WarningOutlined,
 } from '@ant-design/icons'
@@ -35,6 +35,7 @@ import MemberImportPage from './pages/MemberImportPage'
 import LandingPagesPage from './pages/LandingPagesPage'
 import { CustomerStatusesPage, CustomerTiersPage } from './pages/CrmCatalogPages'
 import SmsMonitorPage from './pages/SmsMonitorPage'
+import HandoverPage from './pages/HandoverPage'
 import MembersPage from './pages/MembersPage'
 import DisputesPage from './pages/DisputesPage'
 import FinancePage from './pages/FinancePage'
@@ -118,6 +119,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/nhat-ky', label: 'Nhật ký thao tác', icon: <FileSearchOutlined aria-hidden />, permission: P.AuditLogView },
       { path: '/nha-cung-cap', label: 'Vận chuyển & cổng thanh toán', icon: <CarOutlined aria-hidden />, permission: P.ProviderManage },
       { path: '/giam-sat-sms', label: 'Giám sát SMS', icon: <CommentOutlined aria-hidden />, permission: P.SmsMonitor },
+      { path: '/ban-giao-du-lieu', label: 'Xuất dữ liệu bàn giao', icon: <DatabaseOutlined aria-hidden />, permission: P.DataHandover },
       { path: '/viec-nen', label: 'Việc nền', icon: <ScheduleOutlined aria-hidden />, permission: P.JobDashboardView },
     ],
   },
@@ -245,6 +247,7 @@ const Shell = () => {
             <Route path="/ban-tin" element={guard(P.ContentManage, <PostsPage />)} />
             <Route path="/nha-cung-cap" element={guard(P.ProviderManage, <ProvidersPage />)} />
             <Route path="/giam-sat-sms" element={guard(P.SmsMonitor, <SmsMonitorPage />)} />
+            <Route path="/ban-giao-du-lieu" element={guard(P.DataHandover, <HandoverPage />)} />
             <Route path="/crm/khach-hang" element={guard(P.CrmCustomerView, <CrmCustomersPage canManage={can(perms, P.CrmCustomerManage)} />)} />
             <Route path="/crm/trang-thai" element={guard(P.CrmCustomerView, <CustomerStatusesPage canManage={can(perms, P.CrmCustomerManage)} />)} />
             <Route path="/crm/flash-sale" element={guard(P.MarketingManage, <FlashProgramsPage />)} />

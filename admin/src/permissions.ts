@@ -43,6 +43,7 @@ export const P = {
   GiftView: 'PROMO.GIFT.VIEW',
   GiftManage: 'PROMO.GIFT.MANAGE',
   SmsMonitor: 'SYS.SMS.VIEW',
+  DataHandover: 'SYS.DATA.HANDOVER',
   CrmCustomerView: 'CRM.CUSTOMER.VIEW',
   CrmCustomerManage: 'CRM.CUSTOMER.MANAGE',
 } as const

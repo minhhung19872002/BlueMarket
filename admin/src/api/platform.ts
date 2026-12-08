@@ -32,6 +32,7 @@ async function file(path: string): Promise<Blob> {
 export type Granularity = 'Day' | 'Week' | 'Month'
 export type ReportKind =
   | 'GmvByTime' | 'GmvByCategory' | 'GmvByProvince' | 'TopShops' | 'TopProducts' | 'Vouchers' | 'FlashSales' | 'Cancellations' | 'Returns' | 'Users' | 'Funnel'
+  | 'MembersByProvince' | 'MembersByUnion' | 'MembersByTime' | 'GiftVouchersByProvince' | 'ProxyOrders'
 export type CellKind = 'Text' | 'Integer' | 'Money' | 'Percent'
 
 export const REPORTS: { kind: ReportKind; label: string }[] = [
@@ -46,6 +47,12 @@ export const REPORTS: { kind: ReportKind; label: string }[] = [
   { kind: 'Returns', label: 'Trả hàng / hoàn tiền' },
   { kind: 'Users', label: 'Người dùng mới & quay lại' },
   { kind: 'Funnel', label: 'Phễu chuyển đổi' },
+  // Spec 11: Chợ Tết Công đoàn (TLĐ)
+  { kind: 'MembersByProvince', label: 'Đoàn viên theo tỉnh / thành' },
+  { kind: 'MembersByUnion', label: 'Đoàn viên theo đơn vị công đoàn' },
+  { kind: 'MembersByTime', label: 'Đoàn viên theo thời gian' },
+  { kind: 'GiftVouchersByProvince', label: 'Voucher Công đoàn theo tỉnh' },
+  { kind: 'ProxyOrders', label: 'Đơn mua hộ theo cán bộ' },
 ]
 
 export interface ReportTable {
