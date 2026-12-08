@@ -17,7 +17,9 @@ if [ "${ALLOW_CLEARTEXT:-0}" = 1 ]; then
   sed -i 's/<application /<application android:usesCleartextTraffic="true" /' app/src/main/AndroidManifest.xml
 fi
 export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-http://10.0.2.2:18000}"
-./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon -q \
-  -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m" -Dorg.gradle.workers.max=4
+# Memory is tunable for small build machines (GRADLE_XMX=1536m GRADLE_WORKERS=2 fits a 3.5 GB container)
+./gradlew assembleRelease -PreactNativeArchitectures="${ARCHS:-arm64-v8a,x86_64}" --no-daemon -q \
+  -Dorg.gradle.jvmargs="-Xmx${GRADLE_XMX:-3g} -XX:MaxMetaspaceSize=768m" -Dorg.gradle.workers.max="${GRADLE_WORKERS:-4}" \
+  -Pkotlin.compiler.execution.strategy=in-process
 cp app/build/outputs/apk/release/app-release.apk /out/${APK_NAME:-chotet-congdoan-release.apk}
 ls -la /out

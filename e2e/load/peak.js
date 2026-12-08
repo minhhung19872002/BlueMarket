@@ -13,6 +13,9 @@
 //     -e LOAD_PASSWORD=... -e USERS=200 -e DURATION=10m grafana/k6 run /scripts/peak.js
 // API started with SH_SEED_LOAD_USERS>=USERS, SH_LOAD_USER_PASSWORD, SH_RATE_LIMIT_AUTH=100000,
 // SH_RATE_LIMIT_GLOBAL=1000000, SH_SMS_PROVIDER=simulated and the captcha switched off in Chính sách bảo mật.
+// Measure with the production cache (SH_OUTPUT_CACHE_SECONDS=30; the dev compose default 0 makes Postgres the bottleneck)
+// and through the gateway (BASE_URL=http://nginx:80) when the API is scaled, keeping replicas × SH_DB_MAX_POOL < max_connections.
+// Result 09/12/2026, 2 API replicas: 547 req/s at the default rates, every threshold met (docs/PROGRESS.md).
 // Scale the API (docker compose --scale api=N or the "cao điểm" Helm profile) and watch the Grafana board.
 import http from 'k6/http';
 import { check, fail } from 'k6';

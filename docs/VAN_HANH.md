@@ -31,7 +31,7 @@ dịch vụ tìm kiếm theo ảnh.
    ```bash
    helm upgrade --install chotet deploy/helm/chotet -n chotet \
      -f deploy/helm/chotet/values.yaml -f values-prod.yaml -f deploy/helm/chotet/values-normal.yaml \
-     --set-file gateway.conf=deploy/nginx/gateway.conf \
+     --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.mainConf=deploy/nginx/nginx.conf \
      --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
    kubectl -n chotet rollout status deploy/api
    ```
@@ -62,7 +62,7 @@ HSMT yêu cầu "tùy chỉnh số node tối thiểu / tối đa khi scale". M�
 Chuyển profile, khoảng **2 tuần trước** khi mở bán và sau khi kết thúc tháng cao điểm:
 ```bash
 helm upgrade chotet deploy/helm/chotet -n chotet --reuse-values -f deploy/helm/chotet/values-peak.yaml \
-  --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
+  --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.mainConf=deploy/nginx/nginx.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
 kubectl -n chotet get hpa
 ```
 Trước khi bật Cao điểm, kiểm tra ba điều:
@@ -71,6 +71,8 @@ Trước khi bật Cao điểm, kiểm tra ba điều:
 - Gói SMS còn đủ tin: xem Quản trị → Giám sát SMS.
 
 Nếu Compose chạy trên VM thay vì K8s: `docker compose ... up -d --scale api=N` (gateway tự cân bằng theo DNS của Docker).
+Khi đó: bỏ cổng host của `api` (chỉ đi qua gateway), đặt `SH_DB_MAX_POOL` sao cho N × pool < `max_connections` của Postgres
+(200 trong compose — vượt thì DB từ chối kết nối, API trả 500), và bật `SH_OUTPUT_CACHE_SECONDS=30` như production.
 
 ## 3. Kiểm thử tải (k6)
 
@@ -83,6 +85,17 @@ Nếu Compose chạy trên VM thay vì K8s: `docker compose ... up -d --scale ap
 Cách chạy và các biến (`READ_RPS`, `OTP_RPS`, `ORDER_RPS`, `USERS`, `DURATION`) ghi ở đầu mỗi tệp. Chạy k6 **bên trong
 mạng của stack** để mọi người dùng ảo không bị gom chung một IP ở gateway, và mở Grafana trong lúc chạy. Không chạy tải
 lên môi trường production đang bán.
+
+**Kết quả đo (09/12/2026, docker-compose trên một máy 16 luồng, 2 bản API sau gateway, cache như production):**
+
+| Lượt | Thông lượng | p95 đọc | p95 giỏ | p95 đặt hàng | p95 OTP | Lỗi |
+|---|---|---|---|---|---|---|
+| Tải mặc định spec (500 đọc/s, OTP 50/s), 2 phút | 547 req/s | 5,7 ms | 42 ms | 126 ms | 16 ms | 0,03 % |
+| Như trên, OTP 200/s, 1 phút | 665 req/s | 8,4 ms | 55 ms | 146 ms | 22 ms | 0,07 % |
+
+Hai điều phát hiện khi đo, đã xử lý: (1) gateway nginx với mặc định 1.024 kết nối / worker hết kết nối ở tải cao và tự trả 500
+→ dùng `deploy/nginx/nginx.conf` (16.384); Helm truyền bằng `--set-file gateway.mainConf=deploy/nginx/nginx.conf`.
+(2) Tắt output cache (mặc định của stack dev) thì mọi lượt đọc chạm Postgres — một bản API chỉ ~180 req/s, CSDL ăn ~10 lõi CPU.
 
 ## 4. Giám sát và cảnh báo
 

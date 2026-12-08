@@ -73,8 +73,8 @@ jobs:
       - name: Helm lint + render (Thường / Cao điểm)
         run: |
           for profile in normal peak; do
-            helm lint deploy/helm/chotet -f deploy/helm/chotet/values-$profile.yaml               --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
-            helm template chotet deploy/helm/chotet -n chotet -f deploy/helm/chotet/values-$profile.yaml               --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc               > rendered-$profile.yaml
+            helm lint deploy/helm/chotet -f deploy/helm/chotet/values-$profile.yaml               --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.mainConf=deploy/nginx/nginx.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
+            helm template chotet deploy/helm/chotet -n chotet -f deploy/helm/chotet/values-$profile.yaml               --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.mainConf=deploy/nginx/nginx.conf --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc               > rendered-$profile.yaml
           done
       - name: Kubernetes schemas
         run: docker run --rm -v "$PWD:/w" ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary /w/rendered-normal.yaml /w/rendered-peak.yaml

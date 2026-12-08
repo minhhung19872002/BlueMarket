@@ -37,6 +37,11 @@ docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts:/out" -v chotet-apk-gradle:
 Chạy từ gốc repo; ra `artifacts/chotet-congdoan-release.apk` (ký khoá debug — để cài thử). Build trong Linux vì phần native
 (CMake / ninja) build trên Windows vượt giới hạn đường dẫn 260 ký tự. Cần ~6 GB RAM trống cho Docker.
 
+Biến tuỳ chọn: `ARCHS=x86_64` (chỉ build cho emulator, nhanh hơn), `GRADLE_XMX=1536m GRADLE_WORKERS=2` (máy ít RAM — kèm
+`--memory=3500m`), `ALLOW_CLEARTEXT=1` + `APK_NAME=…-localtest.apk` (bản **chỉ để thử** với stack cục bộ qua http; bản phát hành
+giữ https). Chạy thử trên emulator: stack `docker compose up -d` (gateway `127.0.0.1:18000`), API mặc định của bản build là
+`http://10.0.2.2:18000` (địa chỉ máy host nhìn từ emulator), `adb install -r <apk>`. Kết quả lần chạy 09/12/2026: `docs/PROGRESS.md` (Phase 8).
+
 ## Build (EAS)
 
 `eas.json` có 3 profile; mỗi profile đặt `EXPO_PUBLIC_API_URL` (thay tên miền chính thức khi có — TODO-CONFIRM):

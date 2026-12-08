@@ -3,7 +3,7 @@
 # Install (the gateway config is the very file docker compose uses, passed in so it is never copied):
 #   helm upgrade --install chotet deploy/helm/chotet -n chotet --create-namespace \
 #     -f deploy/helm/chotet/values.yaml -f deploy/helm/chotet/values-peak.yaml \
-#     --set-file gateway.conf=deploy/nginx/gateway.conf \
+#     --set-file gateway.conf=deploy/nginx/gateway.conf --set-file gateway.mainConf=deploy/nginx/nginx.conf \
 #     --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
 #
 # PostgreSQL (FEP in production), Redis and S3 storage are the provider's managed services reached over the private
@@ -82,6 +82,8 @@ gateway:
   # Object storage behind /s3/ (public product images); defaults to config.SH_MINIO_ENDPOINT
   minioUpstream: ""
   conf: ""                     # --set-file gateway.conf=deploy/nginx/gateway.conf
+  # Main nginx.conf (worker_connections 16384 — the image default of 1024 runs out under the peak load model)
+  mainConf: ""                 # --set-file gateway.mainConf=deploy/nginx/nginx.conf
   securityHeaders: ""          # --set-file gateway.securityHeaders=deploy/nginx/security-headers.inc
   autoscaling:
     enabled: true

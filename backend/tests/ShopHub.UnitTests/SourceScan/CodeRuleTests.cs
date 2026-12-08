@@ -207,9 +207,27 @@ public class NginxConfigParityTests
         "error_page 429",
     ];
 
+    // Server-block configs; deploy/nginx/nginx.conf is the gateway's main config (events / http) and has its own test
     public static IEnumerable<object[]> Configs() =>
         Directory.EnumerateFiles(Path.Combine(RepoFiles.RepoRoot, "deploy", "nginx"), "*.conf", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(f) != "nginx.conf")
             .Select(f => new object[] { RepoFiles.Relative(f) });
+
+    /// <summary>
+    /// The gateway's main config: enough connections for the peak load model (the image default of 1024 per worker made
+    /// the gateway itself answer 500 at ~500 req/s), and no http-level log format that could write the query string.
+    /// </summary>
+    [Fact]
+    public void The_gateway_main_config_has_room_for_peak_load_and_no_query_string_log()
+    {
+        var lines = File.ReadAllLines(Path.Combine(RepoFiles.RepoRoot, "deploy", "nginx", "nginx.conf"));
+        var text = string.Join(Environment.NewLine, lines.Select(l => l.Split('#')[0]));
+        var connections = Regex.Match(text, @"worker_connections\s+(\d+);");
+        connections.Success.Should().BeTrue();
+        int.Parse(connections.Groups[1].Value).Should().BeGreaterThanOrEqualTo(8192);
+        text.Should().Contain("include /etc/nginx/conf.d/*.conf;");
+        text.Should().NotContain("log_format").And.NotContain("$request");
+    }
 
     [Theory]
     [MemberData(nameof(Configs))]
