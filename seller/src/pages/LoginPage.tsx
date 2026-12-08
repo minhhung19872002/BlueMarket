@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Form, Input, Typography } from 'antd'
+import { Alert, Button, Card, Form, Input, Tabs, Typography } from 'antd'
 import { CheckCircleFilled } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from '../api/seller'
@@ -8,6 +8,8 @@ import Captcha, { captchaChallengeOf, type CaptchaChallenge } from '../component
 import TwoFactorStep, { twoFactorTicketOf } from '../components/TwoFactorStep'
 import { useAuthStore } from '../stores/auth'
 import BrandMark from '../components/BrandMark'
+import OtpLoginForm from '../components/OtpLoginForm'
+import ForgotPasswordModal from '../components/ForgotPasswordModal'
 
 const BENEFITS = [
   'Quản lý đơn hàng, in phiếu giao hàng loạt',
@@ -32,6 +34,7 @@ const LoginPage = () => {
   const [attempt, setAttempt] = useState(0)
   // UC01: the password was right but the account has two-step sign-in on
   const [ticket, setTicket] = useState<string | null>(null)
+  const [forgot, setForgot] = useState(false)
 
   const onFinish = async (values: LoginForm) => {
     setError('')
@@ -87,6 +90,7 @@ const LoginPage = () => {
                 setError(expired ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : '')
               }} />
           ) : (
+          <Tabs items={[{ key: 'password', label: 'Mật khẩu', children: (
           <Form<LoginForm> layout="vertical" onFinish={onFinish} requiredMark={false}>
             <Form.Item label="Số điện thoại / Email / Tên đăng nhập" name="identifier" rules={[{ required: true, message: 'Vui lòng nhập tên đăng nhập.' }]}>
               <Input autoComplete="username" aria-label="Tên đăng nhập" />
@@ -96,8 +100,13 @@ const LoginPage = () => {
             </Form.Item>
             {challenge && <Captcha key={attempt} challenge={challenge} onToken={setCaptchaToken} />}
             <Button type="primary" htmlType="submit" block loading={busy} data-testid="login-submit">Đăng nhập</Button>
+            <Button type="link" block onClick={() => setForgot(true)} data-testid="forgot-password">Quên mật khẩu?</Button>
           </Form>
+          ) }, { key: 'otp', label: 'Mã OTP qua SMS', children: (
+            <OtpLoginForm onError={setError} onTwoFactor={setTicket} onSignedIn={(r) => { setSession(r); queryClient.clear() }} />
+          ) }]} onChange={() => setError('')} />
           )}
+          <ForgotPasswordModal open={forgot} onClose={() => setForgot(false)} />
         </Card>
       </main>
     </div>

@@ -42,4 +42,5 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC13–UC16 Màu / Size / Đơn vị tính / Kệ hàng | ✅ | Một khuôn chung `ShopMasterItem` + danh mục chung `SystemMasterItem` (seed sẵn 19 màu, 23 size, 16 đơn vị, 5 kệ mẫu); seller `/danh-muc/{mau,size,don-vi-tinh,ke-hang}`: tìm kiếm, lọc trạng thái trên URL, phân trang 10/20/50/100, chọn nhiều bật/tắt/xoá, "Thêm từ dữ liệu hệ thống" bỏ qua mục đã có; admin `/danh-muc-chung`. Chưa gắn vào editor sản phẩm (làm cùng UC09) |
 | UC04 Quản lý cửa hàng | ✅ | Admin tạo shop (đã duyệt) + tự tạo / gắn tài khoản chủ shop, mật khẩu tạm gửi email/SMS, bắt đổi khi đăng nhập; MST không trùng; tìm theo tên/MST/chủ shop/SĐT, lọc tỉnh, chọn 10/20/50/100 dòng; drawer chi tiết có chi nhánh (+ "Thêm chi nhánh") và nhân viên shop. Hồ sơ pháp lý dạng danh sách để UC07 |
 | UC05 Shop liên kết | ✅ | Nhóm liên kết (≥ 2 shop, mỗi shop 1 nhóm, thứ tự, bật/tắt), admin `/shop-lien-ket`; trang shop người mua có khối "Shop liên kết". Dùng chung voucher: Phase 5 (Q16) |
-| UC06–UC11 | ⬜ | |
+| UC06 Truy cập (người bán) | ✅ | Trang đăng nhập seller: tab mật khẩu (captcha, 2 lớp) + tab mã OTP SMS (cũng qua bước 2 lớp nếu bật), "Quên mật khẩu" (mã → đặt lại, đăng xuất mọi phiên) |
+| UC07–UC11 | ⬜ | |

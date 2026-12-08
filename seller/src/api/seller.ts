@@ -225,6 +225,15 @@ export const sellerApi = {
   login: (identifier: string, password: string, captchaToken?: string | null) =>
     apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
   logout: () => apiCommand('/auth/logout', { method: 'POST', body: {}, auth: false }),
+  // UC06: sign in with an SMS code; forgot password (code → ticket → new password)
+  sendOtp: (target: string, purpose: 'Login' | 'Register' | 'ResetPassword') =>
+    apiRequest<{ expiresInSeconds: number; resendAfterSeconds: number }>('/auth/otp/send', { method: 'POST', body: { target, purpose }, auth: false }),
+  loginOtp: (phone: string, code: string) => apiRequest<AuthResult>('/auth/login-otp', { method: 'POST', body: { phone, code }, auth: false }),
+  verifyOtp: (target: string, purpose: 'Register' | 'ResetPassword', code: string) =>
+    apiRequest<{ ticket: string }>('/auth/otp/verify', { method: 'POST', body: { target, purpose, code }, auth: false }),
+  forgotPassword: (target: string) => apiCommand('/auth/forgot-password', { method: 'POST', body: { target }, auth: false }),
+  resetPassword: (target: string, ticket: string, newPassword: string) =>
+    apiCommand('/auth/reset-password', { method: 'POST', body: { target, ticket, newPassword }, auth: false }),
 
   myShops: () => apiRequest<MyShop[]>('/seller/shops'),
   carriers: () => apiRequest<CarrierOption[]>('/site/carriers', { auth: false }),
