@@ -50,12 +50,15 @@ public sealed class ProviderSettings
                 : null,
             CallbackBaseUrl = Value(c, "SH_CALLBACK_BASE_URL")?.TrimEnd('/'),
             Fcm = Value(c, "SH_FCM_SERVICE_ACCOUNT") is { } account ? FcmOptions.Parse(account, Value(c, "SH_FCM_API_BASE")) : null,
-            Esms = Value(c, "SH_ESMS_API_KEY") is { } esmsKey && Value(c, "SH_ESMS_SECRET_KEY") is { } esmsSecret
-                ? new EsmsOptions(esmsKey, esmsSecret,
-                    Value(c, "SH_ESMS_BRANDNAME") ?? throw new InvalidOperationException("Bật eSMS cần SH_ESMS_BRANDNAME (tên thương hiệu đã đăng ký với eSMS)."),
+            // The keys may instead be typed in the admin screen (ATTT 4.4, ISecretStore); the brandname is not a secret
+            Esms = (Value(c, "SH_ESMS_API_KEY"), Value(c, "SH_ESMS_SECRET_KEY"), Value(c, "SH_ESMS_BRANDNAME")) switch
+            {
+                (null, null, null) => null,
+                (_, _, null) => throw new InvalidOperationException("Bật eSMS cần SH_ESMS_BRANDNAME (tên thương hiệu đã đăng ký với eSMS)."),
+                var (esmsKey, esmsSecret, brandname) => new EsmsOptions(esmsKey ?? "", esmsSecret ?? "", brandname,
                     Value(c, "SH_ESMS_ENDPOINT") ?? "https://rest.esms.vn/MainService.svc/json/SendMultipleMessage_V4_post_json/",
-                    Value(c, "SH_ESMS_SMS_TYPE") ?? "2")
-                : null,
+                    Value(c, "SH_ESMS_SMS_TYPE") ?? "2"),
+            },
         };
     }
 }

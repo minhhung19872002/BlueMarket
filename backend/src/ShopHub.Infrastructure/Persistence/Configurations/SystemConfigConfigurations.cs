@@ -7,6 +7,19 @@ using ShopHub.Domain.SystemConfig;
 
 namespace ShopHub.Infrastructure.Persistence.Configurations;
 
+internal sealed class SecretSettingConfiguration : IEntityTypeConfiguration<SecretSetting>
+{
+    public void Configure(EntityTypeBuilder<SecretSetting> b)
+    {
+        b.ToTable("secret_settings", "sys");
+        b.HasKey(s => s.Id);
+        b.Property(s => s.Key).HasMaxLength(100).IsRequired();
+        b.Property(s => s.SecretValue).HasMaxLength(4000).IsRequired();
+        b.Property(s => s.Hint).HasMaxLength(20).IsRequired();
+        b.HasIndex(s => s.Key).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_secret_settings_key");
+    }
+}
+
 internal sealed class SystemParameterConfiguration : IEntityTypeConfiguration<SystemParameter>
 {
     public void Configure(EntityTypeBuilder<SystemParameter> b)

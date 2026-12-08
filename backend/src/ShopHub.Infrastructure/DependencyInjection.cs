@@ -62,7 +62,7 @@ public static class DependencyInjection
         {
             "simulated" => ActivatorUtilities.CreateInstance<SimulatedSmsSender>(sp),
             "esms" => ActivatorUtilities.CreateInstance<EsmsSmsSender>(sp,
-                settings.Providers.Esms ?? throw new InvalidOperationException("SH_SMS_PROVIDER=esms cần SH_ESMS_API_KEY và SH_ESMS_SECRET_KEY.")),
+                settings.Providers.Esms ?? throw new InvalidOperationException("SH_SMS_PROVIDER=esms cần SH_ESMS_BRANDNAME (khoá nhập ở màn hình Khoá bí mật hoặc SH_ESMS_API_KEY / SH_ESMS_SECRET_KEY).")),
             _ => throw new InvalidOperationException($"Nhà cung cấp SMS '{settings.SmsProvider}' chưa được hỗ trợ."),
         });
         services.AddHostedService<SessionsChangedSubscriber>();
@@ -106,6 +106,8 @@ public static class DependencyInjection
         services.AddSingleton<ShopHub.Application.Features.Admin.IAdminIpAllowList, AdminIpAllowList>();
         services.AddSingleton<IUnknownLoginCounter, RedisUnknownLoginCounter>();
         services.AddSingleton<ITwoFactorChallengeStore, RedisTwoFactorChallengeStore>();
+        services.AddSingleton<Application.Features.Admin.IEnvironmentSecrets, EnvironmentSecrets>();
+        services.AddSingleton<ISecretStore, SecretStore>();
         services.AddHttpClient(CaptchaVerifier.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5));
         services.AddSingleton<ICaptchaVerifier, CaptchaVerifier>();
         services.AddSingleton<ISecretGenerator, SecretGenerator>();

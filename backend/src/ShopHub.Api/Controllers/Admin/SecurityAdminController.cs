@@ -56,6 +56,34 @@ public sealed class SecurityAdminController : ApiControllerBase
         return OkData<object?>(null, "Đã cập nhật quyền riêng của người dùng.");
     }
 
+    // ---------- ATTT 4.4: provider credentials ----------
+
+    /// <summary>Which credentials are set and where (screen or environment) — never their values.</summary>
+    [HttpGet("security/secrets")]
+    [RequirePermission(Permissions.SecurityManage)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<SecretSettingDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Secrets(CancellationToken ct) => OkData(await Sender.Send(new ListSecretSettingsQuery(), ct));
+
+    public record SecretValueRequest(string Value);
+
+    [HttpPut("security/secrets/{key}")]
+    [RequirePermission(Permissions.SecurityManage)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetSecret(string key, [FromBody] SecretValueRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new SetSecretSettingCommand(key, body.Value), ct);
+        return OkData<object?>(null, "Đã lưu khoá (mã hoá).");
+    }
+
+    [HttpDelete("security/secrets/{key}")]
+    [RequirePermission(Permissions.SecurityManage)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ClearSecret(string key, CancellationToken ct)
+    {
+        await Sender.Send(new ClearSecretSettingCommand(key), ct);
+        return OkData<object?>(null, "Đã xoá khoá đã nhập. Hệ thống dùng biến môi trường (nếu có).");
+    }
+
     public record ResetTwoFactorRequest(string Reason);
 
     /// <summary>Turn off a user's two-step sign-in (lost phone); every session of that user ends.</summary>

@@ -15,6 +15,7 @@ namespace ShopHub.Application.Abstractions;
 public interface IApplicationDbContext
 {
     DbSet<SystemParameter> SystemParameters { get; }
+    DbSet<SecretSetting> SecretSettings { get; }
     DbSet<OutboxMessage> OutboxMessages { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<UserIdentity> UserIdentities { get; }

@@ -3,7 +3,7 @@
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | 0 | Xong | `GAP_ANALYSIS.md`, `PLAN.md`, `QUESTIONS.md` |
-| 1 | Đang làm | Xem chi tiết bên dưới |
+| 1 | Xong (trừ đổi thương hiệu) | Xem chi tiết bên dưới |
 | 2–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
@@ -30,6 +30,7 @@
 | `/api/v1` (alias của `/api`) | ✅ | |
 | Badge mã UC ở chế độ Demo (`SITE.MODE = demo`) — admin, seller, web | ✅ | |
 | Tách worker | ✅ | Có sẵn: `SH_JOBS_ENABLED=false` cho instance chỉ phục vụ API |
-| Nhập khoá SMS/SMTP qua UI (4.4), đổi thương hiệu giao diện | ⬜ | Đổi thương hiệu làm một lượt trước khi chụp ảnh minh chứng (~105 chuỗi "ShopHub" ở 3 app, e2e kiểm theo chữ) |
+| 4.4 Nhập khoá eSMS / SMTP qua UI, lưu mã hoá | ✅ | |
+| Đổi thương hiệu giao diện | ⬜ | Đổi thương hiệu làm một lượt trước khi chụp ảnh minh chứng (~105 chuỗi "ShopHub" ở 3 app, e2e kiểm theo chữ) |
 
 Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPolicy 12/12 sau các thay đổi cuối; vitest admin 35, seller 44, web 73.

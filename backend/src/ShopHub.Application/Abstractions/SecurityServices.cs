@@ -52,6 +52,16 @@ public interface ITwoFactorChallengeStore
     Task RemoveAsync(string ticket, CancellationToken ct);
 }
 
+/// <summary>
+/// ATTT 4.4: provider credentials entered in the admin screen (encrypted in the database), falling back to the
+/// environment variable of the same credential. Values are cached briefly in each instance.
+/// </summary>
+public interface ISecretStore
+{
+    Task<string?> GetAsync(string key, CancellationToken ct = default);
+    void Invalidate(string? key = null);
+}
+
 /// <summary>Random secrets and their one-way hashes (OTP codes, refresh tokens, one-time tickets).</summary>
 public interface ISecretGenerator
 {

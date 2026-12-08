@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.Tokens;
+using ShopHub.Application.Security;
 using ShopHub.Domain.Engage;
 using ShopHub.Infrastructure.Configuration;
 using ShopHub.Infrastructure.Notifications;
@@ -135,5 +137,37 @@ public class PushSmsProviderTests(ApiFactory factory)
 
         var refused = () => sender.SendAsync("0900000000", "x", CancellationToken.None);
         (await refused.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("CodeResult 99");
+    }
+
+    [Fact]
+    public async Task Esms_keys_typed_in_the_admin_screen_win_over_the_environment_and_are_never_shown()
+    {
+        var admin = await factory.CreateUserAsync(Permissions.SecurityManage);
+        var key = ShopHub.Application.SystemConfig.SecretKeys.EsmsApiKey;
+        try
+        {
+            (await admin.Client.PutAsJsonAsync($"/api/admin/security/secrets/{key}", new { value = "screen-api-key-1234" }))
+                .StatusCode.Should().Be(HttpStatusCode.OK);
+            var listed = await admin.Client.GetAsync("/api/admin/security/secrets");
+            var raw = await listed.Content.ReadAsStringAsync();
+            raw.Should().NotContain("screen-api-key", "giá trị khoá không bao giờ trả về giao diện");
+            var row = (await listed.ReadEnvelopeAsync()).Data.EnumerateArray().Single(r => r.GetProperty("key").GetString() == key);
+            row.GetProperty("source").GetString().Should().Be("database");
+            row.GetProperty("hint").GetString().Should().Be("••••1234");
+            var stored = await factory.WithDbAsync(db => db.SecretSettings.Where(x => x.Key == key).Select(x => x.SecretValue).SingleAsync());
+            stored.Should().NotContain("screen-api-key", "lưu bản mã hoá");
+
+            var fake = new FakeEsms();
+            var sender = new EsmsSmsSender(new OneClientFactory(fake), new EsmsOptions("", "env-secret", "SHOPHUB", "https://esms.fake.test/send", "2"),
+                NullLogger<EsmsSmsSender>.Instance, factory.Services.GetRequiredService<ShopHub.Application.Abstractions.ISecretStore>());
+            await sender.SendAsync("0912345678", "x", CancellationToken.None);
+            fake.Requests.Single().GetProperty("ApiKey").GetString().Should().Be("screen-api-key-1234");
+            fake.Requests.Single().GetProperty("SecretKey").GetString().Should().Be("env-secret");
+        }
+        finally
+        {
+            (await admin.Client.DeleteAsync($"/api/admin/security/secrets/{key}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        (await factory.WithDbAsync(db => db.SecretSettings.IgnoreQueryFilters().CountAsync(x => x.Key == key))).Should().Be(0, "xoá hẳn, không giữ bản mã");
     }
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, App as AntApp, Button, Form, Input, Modal, Popconfirm, Space, Switch, Table, Tabs, Tag, Typography } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { adminApi, type AdminIpRule } from '../api/admin'
+import { adminApi, type AdminIpRule, type SecretSetting } from '../api/admin'
 import { ApiError } from '../api/http'
 import { formatDateTime } from '../lib/datetime'
 import { P, can } from '../permissions'
@@ -23,7 +23,10 @@ const SecurityPage = ({ permissions }: { permissions: string[] }) => {
       ),
     },
     ...(can(permissions, P.SecurityManage)
-      ? [{ key: 'ip', label: 'Địa chỉ IP quản trị', children: <IpRulesPanel /> }]
+      ? [
+          { key: 'ip', label: 'Địa chỉ IP quản trị', children: <IpRulesPanel /> },
+          { key: 'secrets', label: 'Khoá bí mật', children: <SecretsPanel /> },
+        ]
       : []),
   ]
   return <Tabs items={tabs} destroyInactiveTabPane />
@@ -111,6 +114,73 @@ const IpRulesPanel = () => {
             <Switch />
           </Form.Item>
         </Form>
+      </Modal>
+    </Space>
+  )
+}
+
+const SOURCE = {
+  database: <Tag color="green">Đã nhập (mã hoá)</Tag>,
+  environment: <Tag color="blue">Biến môi trường</Tag>,
+}
+
+/** ATTT 4.4: provider credentials typed here are stored AES-256-GCM encrypted and never shown again. */
+const SecretsPanel = () => {
+  const { message } = AntApp.useApp()
+  const queryClient = useQueryClient()
+  const secrets = useQuery({ queryKey: ['secrets'], queryFn: adminApi.secrets })
+  const [editing, setEditing] = useState<SecretSetting | null>(null)
+  const [value, setValue] = useState('')
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['secrets'] })
+  const fail = (err: unknown) => void message.error(err instanceof ApiError ? err.fieldErrors[0]?.message ?? err.message : 'Thao tác thất bại.')
+
+  const save = useMutation({
+    mutationFn: () => adminApi.setSecret(editing!.key, value),
+    onSuccess: (r) => {
+      void message.success(r.message)
+      setEditing(null)
+      setValue('')
+      refresh()
+    },
+    onError: fail,
+  })
+  const clear = useMutation({
+    mutationFn: (key: string) => adminApi.clearSecret(key),
+    onSuccess: (r) => {
+      void message.success(r.message)
+      refresh()
+    },
+    onError: fail,
+  })
+
+  return (
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Alert type="info" showIcon message="Khoá của nhà cung cấp dịch vụ (SMS, email) nhập tại đây được mã hoá AES-256 trước khi lưu và không bao giờ hiển thị lại. Khoá nhập ở đây được ưu tiên hơn biến môi trường; mỗi lần thay đổi được ghi nhật ký (không ghi giá trị)." />
+      <Table<SecretSetting> rowKey="key" loading={secrets.isPending} dataSource={secrets.data ?? []} pagination={false}
+        columns={[
+          { title: 'Khoá', render: (_, s) => <><span className="cell-main">{s.label}</span><span className="cell-sub">{s.description}</span></> },
+          { title: 'Trạng thái', render: (_, s) => s.source ? <>{SOURCE[s.source]}{s.hint && <Typography.Text code>{s.hint}</Typography.Text>}</> : <Tag>Chưa có</Tag> },
+          { title: 'Biến môi trường', dataIndex: 'environmentVariable', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
+          { title: 'Cập nhật', dataIndex: 'updatedAt', render: (v: string | null) => (v ? formatDateTime(v) : '—') },
+          {
+            title: '', key: 'actions', align: 'right',
+            render: (_, s) => (
+              <Space>
+                <Button size="small" icon={<EditOutlined aria-hidden />} onClick={() => { setEditing(s); setValue('') }}>Nhập khoá</Button>
+                {s.source === 'database' && (
+                  <Popconfirm title="Xoá khoá đã nhập? Hệ thống sẽ dùng biến môi trường (nếu có)." okText="Xoá" cancelText="Không"
+                    onConfirm={() => clear.mutateAsync(s.key).catch(() => undefined)}>
+                    <Button size="small" danger icon={<DeleteOutlined aria-hidden />}>Xoá</Button>
+                  </Popconfirm>
+                )}
+              </Space>
+            ),
+          },
+        ]} />
+      <Modal title={editing?.label} open={!!editing} onCancel={() => setEditing(null)} okText="Lưu" cancelText="Huỷ"
+        okButtonProps={{ disabled: !value.trim(), loading: save.isPending }} onOk={() => save.mutate()} destroyOnClose>
+        <Typography.Paragraph type="secondary">Giá trị mới thay thế giá trị cũ. Sau khi lưu sẽ không xem lại được.</Typography.Paragraph>
+        <Input.Password autoComplete="new-password" value={value} onChange={(e) => setValue(e.target.value)} data-testid="secret-value" />
       </Modal>
     </Space>
   )

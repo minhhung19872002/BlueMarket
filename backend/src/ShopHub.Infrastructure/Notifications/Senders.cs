@@ -40,7 +40,8 @@ public sealed class SimulatedSmsSender(ShopHubDbContext db, IClock clock) : ISms
 /// eSMS brandname SMS (G3) — on with SH_SMS_PROVIDER=esms. eSMS answers HTTP 200 with CodeResult "100" when it accepted
 /// the message; anything else throws so the outbox retries the message.
 /// </summary>
-public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, Microsoft.Extensions.Logging.ILogger<EsmsSmsSender> logger) : ISmsSender
+public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, Microsoft.Extensions.Logging.ILogger<EsmsSmsSender> logger,
+    ISecretStore? secrets = null) : ISmsSender
 {
     public const string HttpClientName = "esms";
     // eSMS reads the field names as written (ApiKey, Phone…), not camelCase
@@ -48,9 +49,14 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
 
     public async Task SendAsync(string to, string text, CancellationToken ct)
     {
+        // Keys typed in the admin screen win over the environment (ATTT 4.4)
+        var apiKey = (secrets is null ? null : await secrets.GetAsync(SecretKeys.EsmsApiKey, ct)) ?? NonEmpty(options.ApiKey);
+        var secretKey = (secrets is null ? null : await secrets.GetAsync(SecretKeys.EsmsSecretKey, ct)) ?? NonEmpty(options.SecretKey);
+        if (apiKey is null || secretKey is null)
+            throw new InvalidOperationException("Chưa cấu hình khoá eSMS (Quản trị → Chính sách bảo mật → Khoá bí mật, hoặc SH_ESMS_API_KEY / SH_ESMS_SECRET_KEY).");
         using var response = await http.CreateClient(HttpClientName).PostAsJsonAsync(options.Endpoint, new
         {
-            ApiKey = options.ApiKey, SecretKey = options.SecretKey, Phone = to, Content = text, Brandname = options.Brandname, SmsType = options.SmsType,
+            ApiKey = apiKey, SecretKey = secretKey, Phone = to, Content = text, Brandname = options.Brandname, SmsType = options.SmsType,
         }, Exact, ct);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
@@ -63,9 +69,11 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
         }
         logger.LogDebug("eSMS accepted SMS {SmsId}", body.TryGetProperty("SMSID", out var id) ? id.ToString() : "?");
     }
+
+    private static string? NonEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }
 
-public sealed class SmtpEmailSender(ShopHubSettings settings) : IEmailSender
+public sealed class SmtpEmailSender(ShopHubSettings settings, ISecretStore? secrets = null) : IEmailSender
 {
     public async Task SendAsync(string to, string subject, string html, CancellationToken ct)
     {
@@ -77,6 +85,10 @@ public sealed class SmtpEmailSender(ShopHubSettings settings) : IEmailSender
 
         using var client = new SmtpClient();
         await client.ConnectAsync(settings.SmtpHost, settings.SmtpPort, SecureSocketOptions.Auto, ct);
+        // Sign in when the server needs it: account and password from the admin screen or SH_SMTP_USER / SH_SMTP_PASSWORD
+        if (secrets is not null && await secrets.GetAsync(SecretKeys.SmtpUsername, ct) is { } user
+            && await secrets.GetAsync(SecretKeys.SmtpPassword, ct) is { } password)
+            await client.AuthenticateAsync(user, password, ct);
         await client.SendAsync(message, ct);
         await client.DisconnectAsync(true, ct);
     }

@@ -20,6 +20,7 @@ namespace ShopHub.Infrastructure.Persistence;
 public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbContext(options), IApplicationDbContext
 {
     public DbSet<SystemParameter> SystemParameters => Set<SystemParameter>();
+    public DbSet<SecretSetting> SecretSettings => Set<SecretSetting>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<User> Users => Set<User>();

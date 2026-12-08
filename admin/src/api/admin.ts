@@ -62,6 +62,17 @@ export interface AdminUser {
   position?: string | null
 }
 
+export interface SecretSetting {
+  key: string
+  group: string
+  label: string
+  description: string
+  environmentVariable: string
+  source: 'database' | 'environment' | null
+  hint: string | null
+  updatedAt: string | null
+}
+
 export interface CreateStaffInput {
   fullName: string
   phone?: string
@@ -155,6 +166,10 @@ export const adminApi = {
   saveIpRule: (id: string | null, body: { cidr: string; note: string | null; isActive: boolean }) =>
     apiCommand<string>(id ? `/admin/security/ip-rules/${id}` : '/admin/security/ip-rules', { method: id ? 'PUT' : 'POST', body }),
   deleteIpRule: (id: string) => apiCommand(`/admin/security/ip-rules/${id}`, { method: 'DELETE' }),
+  // ATTT 4.4 provider credentials — values are write-only
+  secrets: () => apiRequest<SecretSetting[]>('/admin/security/secrets'),
+  setSecret: (key: string, value: string) => apiCommand(`/admin/security/secrets/${encodeURIComponent(key)}`, { method: 'PUT', body: { value } }),
+  clearSecret: (key: string) => apiCommand(`/admin/security/secrets/${encodeURIComponent(key)}`, { method: 'DELETE' }),
 
   permissions: () => apiRequest<Permission[]>('/admin/permissions'),
   roles: () => apiRequest<Role[]>('/admin/roles'),
