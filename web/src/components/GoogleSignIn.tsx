@@ -89,7 +89,7 @@ const GoogleSignIn = ({ onSignedIn, text = 'signin_with' }: { onSignedIn: (resul
         <div className="auth-google-consent" data-testid="google-consent">
           <label>
             <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-            Tôi đồng ý với Điều khoản sử dụng và Chính sách xử lý dữ liệu cá nhân của ShopHub
+            Tôi đồng ý với Điều khoản sử dụng và Chính sách xử lý dữ liệu cá nhân của Chợ Tết Công đoàn
           </label>
           <button type="button" className="auth-submit" disabled={!accepted || busy} onClick={() => void submit(pending, true)}>
             Tạo tài khoản với Google

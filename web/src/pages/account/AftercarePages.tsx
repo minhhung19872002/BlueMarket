@@ -106,7 +106,7 @@ const ReviewForm = ({ code, item, onDone }: { code: string; item: ReviewableItem
         ))}
       </div>
       <textarea rows={4} maxLength={1000} value={content} onChange={(e) => setContent(e.target.value)}
-        placeholder="Hãy chia sẻ cảm nhận của bạn (từ 50 ký tự kèm ảnh để nhận ShopHub Xu)" aria-label="Nội dung đánh giá" />
+        placeholder="Hãy chia sẻ cảm nhận của bạn (từ 50 ký tự kèm ảnh để nhận Xu Chợ Tết)" aria-label="Nội dung đánh giá" />
       <MediaPicker purpose="review" value={media} onChange={setMedia} max={7} testId="review-media" />
       <label className="account-radio">
         <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> Đánh giá ẩn danh
@@ -312,7 +312,7 @@ export const ReturnDetailPage = () => {
       {data.returnTrackingNo && <p>Mã vận đơn trả hàng: <Link to={`/tra-cuu-van-don/${data.returnTrackingNo}`}>{data.returnTrackingNo}</Link> (mang hàng ra bưu cục gần nhất)</p>}
       {message && <div className="account-message" role="status">{message}</div>}
       <div className="order-actions">
-        {canDispute && !disputing && <button className="account-btn" onClick={() => setDisputing(true)} data-testid="open-dispute">Khiếu nại lên ShopHub</button>}
+        {canDispute && !disputing && <button className="account-btn" onClick={() => setDisputing(true)} data-testid="open-dispute">Khiếu nại lên Chợ Tết Công đoàn</button>}
         {canCancel && (
           <ConfirmButton className="account-btn-outline" message="Huỷ yêu cầu trả hàng / hoàn tiền này?" confirmLabel="Huỷ yêu cầu" onConfirm={() => act('cancel')}
             testId="cancel-return">Huỷ yêu cầu</ConfirmButton>

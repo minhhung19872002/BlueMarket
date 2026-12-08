@@ -21,16 +21,16 @@ public sealed class WalletPins(IApplicationDbContext db, IPasswordHasher hasher,
     {
         var now = clock.UtcNow;
         var wallet = await db.Wallets.FirstOrDefaultAsync(w => w.UserId == userId, ct)
-                     ?? throw new ConflictException("Bạn chưa tạo mật khẩu Ví ShopHub.", "WALLET_NO_PIN");
+                     ?? throw new ConflictException("Bạn chưa tạo mật khẩu Ví Chợ Tết.", "WALLET_NO_PIN");
         if (wallet.IsLocked(now))
-            throw new ConflictException("Ví ShopHub đang tạm khoá do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau 15 phút.", "WALLET_LOCKED");
+            throw new ConflictException("Ví Chợ Tết đang tạm khoá do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau 15 phút.", "WALLET_LOCKED");
         if (!Wallet.IsValidPin(pin) || !hasher.Verify(pin!, wallet.PinHash))
         {
             var left = wallet.RecordFailedPin(now);
             await db.SaveChangesAsync(ct);
             throw new ConflictException(left == 0
-                ? "Sai mật khẩu Ví ShopHub quá 5 lần, ví tạm khoá 15 phút."
-                : $"Mật khẩu Ví ShopHub không đúng, còn {left} lần thử.", "WALLET_BAD_PIN");
+                ? "Sai mật khẩu Ví Chợ Tết quá 5 lần, ví tạm khoá 15 phút."
+                : $"Mật khẩu Ví Chợ Tết không đúng, còn {left} lần thử.", "WALLET_BAD_PIN");
         }
         if (wallet.FailedPinAttempts > 0)
         {
@@ -193,7 +193,7 @@ public sealed class CreateTopupHandler(
         db.WalletTopups.Add(topup);
         db.Payments.Add(payment);
         var start = await gateway.CreatePaymentAsync(
-            new GatewayPaymentRequest(payment.Id, topup.Id, payment.Amount, $"Nạp ₫{request.Amount:N0} vào Ví ShopHub", payment.ExpiresAt,
+            new GatewayPaymentRequest(payment.Id, topup.Id, payment.Amount, $"Nạp ₫{request.Amount:N0} vào Ví Chợ Tết", payment.ExpiresAt,
                 $"/tai-khoan/vi?topup={topup.Id}", currentUser.IpAddress, payment.CreatedAt), ct);
         payment.SetRedirect(start.RedirectUrl);
         await db.SaveChangesAsync(ct);
@@ -230,13 +230,13 @@ public sealed class TopupProcessor(IApplicationDbContext db, Ledger ledger, IClo
             return;
         }
         topup.Succeed(now);
-        await ledger.PostAsync(LedgerKinds.Topup, LedgerRefs.Topup, topup.Id, $"Nạp ₫{topup.Amount:N0} vào Ví ShopHub",
+        await ledger.PostAsync(LedgerKinds.Topup, LedgerRefs.Topup, topup.Id, $"Nạp ₫{topup.Amount:N0} vào Ví Chợ Tết",
         [
             new LedgerLine(AccountKey.Platform(LedgerAccountType.PlatformCash), LedgerDirection.Debit, topup.Amount),
             new LedgerLine(AccountKey.Wallet(topup.UserId), LedgerDirection.Credit, topup.Amount),
         ], $"topup:{topup.Id}", ct);
         db.Notifications.Add(new Domain.Engage.Notification(topup.UserId, Domain.Engage.NotificationCategory.Wallet, "Nạp tiền thành công",
-            $"Đã nạp ₫{topup.Amount:N0} vào Ví ShopHub.", "/tai-khoan/vi", LedgerRefs.Topup, topup.Id, now, $"topup:{topup.Id}"));
+            $"Đã nạp ₫{topup.Amount:N0} vào Ví Chợ Tết.", "/tai-khoan/vi", LedgerRefs.Topup, topup.Id, now, $"topup:{topup.Id}"));
     }
 }
 

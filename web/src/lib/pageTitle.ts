@@ -9,7 +9,7 @@ export const pageTitle = (title: string | null | undefined, platform: string): s
 /** The home page's tab: "<platform> - Sàn thương mại điện tử", as the static index.html says before the bundle runs. */
 export const useHomeTitle = () => {
   const site = useQuery({ queryKey: ['site'], queryFn: contentApi.site, staleTime: 3_600_000 });
-  const platform = site.data?.platformName ?? 'ShopHub';
+  const platform = site.data?.platformName ?? 'Chợ Tết Công đoàn';
   useEffect(() => {
     document.title = `${platform} - Sàn thương mại điện tử`;
   }, [platform]);
@@ -18,7 +18,7 @@ export const useHomeTitle = () => {
 /** The browser tab follows the page (F6): product, shop, category, search, orders… */
 export const usePageTitle = (title: string | null | undefined) => {
   const site = useQuery({ queryKey: ['site'], queryFn: contentApi.site, staleTime: 3_600_000 });
-  const platform = site.data?.platformName ?? 'ShopHub';
+  const platform = site.data?.platformName ?? 'Chợ Tết Công đoàn';
   useEffect(() => {
     document.title = pageTitle(title, platform);
   }, [title, platform]);

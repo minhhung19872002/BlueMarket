@@ -28,7 +28,7 @@ const AppDownloadPage = () => {
       <PageBand className="app-band">
         <div className="app-band-grid">
           <div>
-            <h1>Ứng dụng ShopHub</h1>
+            <h1>Ứng dụng Chợ Tết Công đoàn</h1>
             <p className="app-page-soon" data-testid="app-coming-soon">Sắp ra mắt trên iOS và Android.</p>
           </div>
           <PhoneArt />
@@ -39,14 +39,14 @@ const AppDownloadPage = () => {
           <div className="app-page-text">
             <h2>Trong lúc chờ ứng dụng</h2>
             <p>
-              Bạn mua sắm đầy đủ trên trình duyệt điện thoại: quét mã để mở ShopHub, đăng nhập bằng tài khoản hiện có — giỏ hàng,
-              đơn mua, voucher và ShopHub Xu đều giữ nguyên khi ứng dụng ra mắt.
+              Bạn mua sắm đầy đủ trên trình duyệt điện thoại: quét mã để mở Chợ Tết Công đoàn, đăng nhập bằng tài khoản hiện có — giỏ hàng,
+              đơn mua, voucher và Xu Chợ Tết đều giữ nguyên khi ứng dụng ra mắt.
             </p>
             <p><Link to="/" className="app-page-continue">Tiếp tục mua sắm</Link></p>
           </div>
           <div className="app-page-qr">
             {qr ? <img src={qr} alt={`Mã QR mở ${siteUrl}`} width={200} height={200} data-testid="app-qr" /> : <div className="app-page-qr-empty" />}
-            <span>Quét để mở ShopHub trên điện thoại</span>
+            <span>Quét để mở Chợ Tết Công đoàn trên điện thoại</span>
           </div>
         </section>
       </div>

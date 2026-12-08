@@ -234,7 +234,7 @@ public class FulfilmentTests(ApiFactory factory)
         });
         var wallet = await p.Buyer.Client.PostAsJsonAsync("/api/account/delete", new { password });
         wallet.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await wallet.ReadEnvelopeAsync()).Message.Should().Contain("Ví ShopHub còn");
+        (await wallet.ReadEnvelopeAsync()).Message.Should().Contain("Ví Chợ Tết còn");
         await factory.WithDbAsync(db => db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE finance.ledger_accounts SET balance = 0 WHERE owner_id = {p.Buyer.Id} AND type = 'BuyerWallet'"));
 

@@ -64,7 +64,7 @@ public class FoundationTests(ApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.ReadEnvelopeAsync<SiteInfoDto>();
         body.Success.Should().BeTrue();
-        body.Data!.PlatformName.Should().Be("ShopHub");
+        body.Data!.PlatformName.Should().Be("Chợ Tết Công đoàn");
     }
 
     [Fact]

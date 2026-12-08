@@ -73,13 +73,13 @@ const LoginPage = () => {
             {BENEFITS.map((b) => <li key={b}><CheckCircleFilled aria-hidden="true" /> {b}</li>)}
           </ul>
         </div>
-        <small className="login-hero-foot">Một tài khoản ShopHub cho cả mua và bán.</small>
+        <small className="login-hero-foot">Một tài khoản Chợ Tết Công đoàn cho cả mua và bán.</small>
       </aside>
       <main className="login-main">
         <Card className="login-card">
           <div className="login-card-brand"><BrandMark /></div>
           <Typography.Title level={1} className="login-title">Đăng nhập Kênh Người Bán</Typography.Title>
-          <Typography.Paragraph type="secondary">Đăng nhập bằng tài khoản ShopHub của bạn.</Typography.Paragraph>
+          <Typography.Paragraph type="secondary">Đăng nhập bằng tài khoản Chợ Tết Công đoàn của bạn.</Typography.Paragraph>
           {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} data-testid="login-error" />}
           {ticket ? (
             <TwoFactorStep

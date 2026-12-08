@@ -246,8 +246,8 @@ export const OrderDetailPage = () => {
     ['Phí vận chuyển', data.shippingFee],
     ['Giảm giá phí vận chuyển', -data.shippingDiscount],
     ['Voucher của shop', -data.shopDiscount],
-    ['ShopHub Voucher', -data.platformDiscount],
-    ['ShopHub Xu', -data.coinUsed],
+    ['Voucher Chợ Tết', -data.platformDiscount],
+    ['Xu Chợ Tết', -data.coinUsed],
   ];
   return (
     <div className="account-card" data-testid="order-detail">
@@ -338,7 +338,7 @@ export const OrderDetailPage = () => {
             <tr key={label}><td>{label}</td><td>{v < 0 ? `−${formatPrice(-v)}` : formatPrice(v)}</td></tr>
           ))}
           <tr className="order-money-total"><td>Thành tiền</td><td data-testid="order-grand-total">{formatPrice(data.grandTotal)}</td></tr>
-          <tr><td>Phương thức thanh toán</td><td>{data.paymentMethod === 'Cod' ? 'Thanh toán khi nhận hàng' : data.paymentMethod === 'Wallet' ? 'Ví ShopHub' : 'Thẻ / Ví điện tử'}</td></tr>
+          <tr><td>Phương thức thanh toán</td><td>{data.paymentMethod === 'Cod' ? 'Thanh toán khi nhận hàng' : data.paymentMethod === 'Wallet' ? 'Ví Chợ Tết' : 'Thẻ / Ví điện tử'}</td></tr>
         </tbody>
       </table>
     </div>
@@ -393,7 +393,7 @@ export const VouchersPage = () => {
       <div className="voucher-list">
         {list.map((w) => (
           <div key={w.voucher.id} className="voucher-ticket" data-testid="my-voucher">
-            <div className="voucher-ticket-side">{w.voucher.owner === 'Platform' ? 'ShopHub' : w.voucher.shopName ?? 'Shop'}</div>
+            <div className="voucher-ticket-side">{w.voucher.owner === 'Platform' ? 'Chợ Tết Công đoàn' : w.voucher.shopName ?? 'Shop'}</div>
             <div className="voucher-ticket-body">
               <strong>{describe(w.voucher)}</strong>
               <span>Mã {w.voucher.code} · HSD {formatDate(w.voucher.endAt)}</span>
@@ -409,7 +409,7 @@ export const VouchersPage = () => {
       <div className="voucher-list">
         {(available.data ?? []).filter((w) => !w.claimed).map((w) => (
           <div key={w.voucher.id} className="voucher-ticket" data-testid="available-voucher">
-            <div className="voucher-ticket-side">ShopHub</div>
+            <div className="voucher-ticket-side">Chợ Tết Công đoàn</div>
             <div className="voucher-ticket-body">
               <strong>{describe(w.voucher)}</strong>
               <span>Mã {w.voucher.code} · HSD {formatDate(w.voucher.endAt)}</span>
@@ -479,7 +479,7 @@ const LoyaltyPanel = () => {
 };
 
 export const CoinsPage = () => {
-  usePageTitle('ShopHub Xu');
+  usePageTitle('Xu Chợ Tết');
   const [page, setPage] = useState(1);
   const coins = useQuery({ queryKey: ['coins', page], queryFn: () => walletApi.coins(page), placeholderData: keepPreviousData });
   return (
@@ -488,7 +488,7 @@ export const CoinsPage = () => {
         const pages = Math.max(1, Math.ceil(data.history.totalCount / data.history.pageSize));
         return (
     <div className="account-card" data-testid="coins-page">
-      <h2 className="account-title">ShopHub Xu</h2>
+      <h2 className="account-title">Xu Chợ Tết</h2>
       <LoyaltyPanel />
       <div className="coins-balance">
         <span className="coins-amount" data-testid="coin-balance">{formatCount(data.balance)}</span> xu đang có

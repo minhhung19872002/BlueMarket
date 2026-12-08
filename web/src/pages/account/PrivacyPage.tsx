@@ -60,13 +60,13 @@ const PrivacyPage = () => {
       <div className="account-card">
         <div className="account-card-head">
           <h1 className="account-card-title">Quyền riêng tư</h1>
-          <p className="account-card-sub">Dữ liệu cá nhân của bạn được xử lý theo Chính sách bảo mật của ShopHub</p>
+          <p className="account-card-sub">Dữ liệu cá nhân của bạn được xử lý theo Chính sách bảo mật của Chợ Tết Công đoàn</p>
         </div>
         {notice && <div className="account-notice" role="status">{notice}</div>}
         {error && <div className="account-error" role="alert">{error}</div>}
         <div className="account-form">
           <h2 className="account-section-title">Tải dữ liệu của tôi</h2>
-          <p>Một tệp JSON gồm hồ sơ, sổ địa chỉ, thiết bị đăng nhập, đơn hàng, đánh giá, sản phẩm yêu thích, shop theo dõi, số dư Ví ShopHub và lịch sử Xu.</p>
+          <p>Một tệp JSON gồm hồ sơ, sổ địa chỉ, thiết bị đăng nhập, đơn hàng, đánh giá, sản phẩm yêu thích, shop theo dõi, số dư Ví Chợ Tết và lịch sử Xu.</p>
           <div className="account-actions">
             <button type="button" className="account-btn-outline" onClick={() => void download()} disabled={busy} data-testid="privacy-export">
               Tải dữ liệu
@@ -80,7 +80,7 @@ const PrivacyPage = () => {
           <h2 className="account-card-title">Xoá tài khoản</h2>
           <p className="account-card-sub">
             Thông tin cá nhân sẽ được ẩn danh, không khôi phục được. Đơn hàng cũ vẫn được giữ (ẩn danh) cho nghĩa vụ kế toán.
-            Bạn cần hoàn tất mọi đơn hàng, yêu cầu trả hàng và rút hết số dư Ví ShopHub trước; Xu còn lại sẽ mất.
+            Bạn cần hoàn tất mọi đơn hàng, yêu cầu trả hàng và rút hết số dư Ví Chợ Tết trước; Xu còn lại sẽ mất.
           </p>
         </div>
         {!confirming ? (

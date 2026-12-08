@@ -275,12 +275,12 @@ public sealed class PlaceOrderHandler(
         checkout.MarkPaid(now);
         foreach (var order in orders)
         {
-            OrderStateMachine.Transition(order, OrderStatus.PendingConfirmation, OrderActor.Buyer, userId, "Đã thanh toán bằng Ví ShopHub", now);
+            OrderStateMachine.Transition(order, OrderStatus.PendingConfirmation, OrderActor.Buyer, userId, "Đã thanh toán bằng Ví Chợ Tết", now);
             outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Paid, null));
             if (order.GrandTotal == 0) continue;
             try
             {
-                await ledger.PostAsync(LedgerKinds.WalletPay, LedgerRefs.Order, order.Id, $"Thanh toán đơn {order.Code} bằng Ví ShopHub",
+                await ledger.PostAsync(LedgerKinds.WalletPay, LedgerRefs.Order, order.Id, $"Thanh toán đơn {order.Code} bằng Ví Chợ Tết",
                 [
                     new LedgerLine(AccountKey.Wallet(userId), LedgerDirection.Debit, order.GrandTotal),
                     new LedgerLine(AccountKey.Platform(LedgerAccountType.PlatformEscrow), LedgerDirection.Credit, order.GrandTotal),
@@ -288,7 +288,7 @@ public sealed class PlaceOrderHandler(
             }
             catch (ConflictException e) when (e.Code == "INSUFFICIENT_BALANCE")
             {
-                throw new ConflictException("Số dư Ví ShopHub không đủ, vui lòng nạp thêm hoặc chọn cách thanh toán khác.", "WALLET_INSUFFICIENT");
+                throw new ConflictException("Số dư Ví Chợ Tết không đủ, vui lòng nạp thêm hoặc chọn cách thanh toán khác.", "WALLET_INSUFFICIENT");
             }
         }
     }

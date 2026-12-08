@@ -89,7 +89,7 @@ public class StorefrontTests(ApiFactory factory)
         Count("categories", "Áo thun").Should().Be(sql.Shirts);
         Count("categories", "Thời trang nam").Should().Be(sql.Fashion);
         Count("provinces", "Hồ Chí Minh").Should().Be(sql.Total);
-        Count("shopTypes", "ShopHub Mall").Should().Be(sql.Total);
+        Count("shopTypes", "Chợ Tết Mall").Should().Be(sql.Total);
         facets.GetProperty("attributes").GetProperty("Chất liệu").EnumerateArray()
             .Single(v => v.Str("label") == "Cotton").GetProperty("count").GetInt32().Should().Be(sql.Cotton);
 

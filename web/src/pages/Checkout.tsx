@@ -273,14 +273,14 @@ const Checkout = () => {
             ))}
 
             <div className="checkout-box">
-              <VoucherPicker title="ShopHub Voucher" options={quote.platformVouchers} value={platformCode} onChange={setPlatformCode} testId="platform-voucher" />
+              <VoucherPicker title="Voucher Chợ Tết" options={quote.platformVouchers} value={platformCode} onChange={setPlatformCode} testId="platform-voucher" />
               <VoucherPicker title="Mã miễn phí vận chuyển" options={quote.freeshipVouchers} value={freeshipCode} onChange={setFreeshipCode} testId="freeship-voucher" />
               <label className="checkout-coins">
-                <span><Coins size={18} aria-hidden /> ShopHub Xu <small>(có {formatCount(quote.coins.balance)} xu)</small></span>
+                <span><Coins size={18} aria-hidden /> Xu Chợ Tết <small>(có {formatCount(quote.coins.balance)} xu)</small></span>
                 <span>
                   {useCoins && quote.coins.used > 0 && <span className="checkout-coins-used">−{formatPrice(quote.coins.used)}</span>}
                   <input type="checkbox" role="switch" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} disabled={quote.coins.balance === 0}
-                    aria-label="Dùng ShopHub Xu" data-testid="use-coins" />
+                    aria-label="Dùng Xu Chợ Tết" data-testid="use-coins" />
                 </span>
               </label>
             </div>
@@ -316,7 +316,7 @@ const Checkout = () => {
                     </label>
                   ))}
                   {(option === 'Installment' || option === 'PayLater') && (
-                    <small className="checkout-options-note">Kỳ hạn, lãi suất và việc duyệt khoản do cổng thanh toán và đối tác tài chính quyết định; ShopHub không cấp tín dụng.</small>
+                    <small className="checkout-options-note">Kỳ hạn, lãi suất và việc duyệt khoản do cổng thanh toán và đối tác tài chính quyết định; Chợ Tết Công đoàn không cấp tín dụng.</small>
                   )}
                 </div>
               )}
@@ -331,8 +331,8 @@ const Checkout = () => {
             {quote.shippingDiscount > 0 && <div className="checkout-summary-row"><span>Giảm giá phí vận chuyển</span><span data-testid="checkout-shipping-discount">−{formatPrice(quote.shippingDiscount)}</span></div>}
             {quote.comboDiscount > 0 && <div className="checkout-summary-row"><span>Ưu đãi combo</span><span>−{formatPrice(quote.comboDiscount)}</span></div>}
             {quote.shopDiscount > 0 && <div className="checkout-summary-row"><span>Voucher của shop</span><span>−{formatPrice(quote.shopDiscount)}</span></div>}
-            {quote.platformDiscount > 0 && <div className="checkout-summary-row"><span>ShopHub Voucher</span><span>−{formatPrice(quote.platformDiscount)}</span></div>}
-            {quote.coinUsed > 0 && <div className="checkout-summary-row"><span>ShopHub Xu</span><span>−{formatPrice(quote.coinUsed)}</span></div>}
+            {quote.platformDiscount > 0 && <div className="checkout-summary-row"><span>Voucher Chợ Tết</span><span>−{formatPrice(quote.platformDiscount)}</span></div>}
+            {quote.coinUsed > 0 && <div className="checkout-summary-row"><span>Xu Chợ Tết</span><span>−{formatPrice(quote.coinUsed)}</span></div>}
             {quote.coinCashback > 0 && <div className="checkout-summary-row"><span>Hoàn xu sau khi nhận hàng</span><span>+{formatCount(quote.coinCashback)} xu</span></div>}
             <div className="checkout-summary-row checkout-summary-total">
               <span>Tổng thanh toán</span>
@@ -341,13 +341,13 @@ const Checkout = () => {
             {savings > 0 && <div className="checkout-summary-saving">Tiết kiệm {formatPrice(savings)}</div>}
             {method === 'Wallet' && (
               <label className="checkout-wallet-pin">
-                Mật khẩu Ví ShopHub
+                Mật khẩu Ví Chợ Tết
                 <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={walletPin}
                   onChange={(e) => setWalletPin(e.target.value.replace(/\D/g, ''))} data-testid="wallet-pin" />
               </label>
             )}
             <div className="checkout-summary-foot">
-              <p className="checkout-terms">Nhấn "Đặt hàng" đồng nghĩa với việc bạn đồng ý tuân theo <Link to="/trang/dieu-khoan-su-dung">Điều khoản ShopHub</Link>.</p>
+              <p className="checkout-terms">Nhấn "Đặt hàng" đồng nghĩa với việc bạn đồng ý tuân theo <Link to="/trang/dieu-khoan-su-dung">Điều khoản Chợ Tết Công đoàn</Link>.</p>
               <div className="checkout-place-bar">
                 <span className="checkout-place-bar-total">Tổng: <strong>{formatPrice(quote.grandTotal)}</strong></span>
                 <button type="button" className="checkout-place" onClick={place} disabled={placeDisabled} data-testid="place-order">

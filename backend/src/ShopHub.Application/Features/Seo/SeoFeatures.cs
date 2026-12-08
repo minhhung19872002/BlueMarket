@@ -214,7 +214,7 @@ public sealed class SeoRenderHandler(ISender sender, IApplicationDbContext db, I
         if (s.Shop.LogoUrl is { } logo) org["logo"] = logo;
         var body = $"<h1>{E(s.Shop.Name)}</h1><p>{E(Plain(s.Description, 500))}</p>" +
                    $"<p>{s.Shop.ProductCount} sản phẩm · {s.Shop.FollowerCount} người theo dõi</p>" + Cards(products.Items);
-        return new Page($"{s.Shop.Name} — Shop trên ShopHub", Plain(s.Description, 160) is { Length: > 0 } d ? d : $"Sản phẩm của {s.Shop.Name}",
+        return new Page($"{s.Shop.Name} — Shop trên Chợ Tết Công đoàn", Plain(s.Description, 160) is { Length: > 0 } d ? d : $"Sản phẩm của {s.Shop.Name}",
             SeoPaths.Shop(s.Shop.Slug), s.Shop.LogoUrl ?? s.CoverUrl, "website", body, [org]);
     }
 
@@ -225,7 +225,7 @@ public sealed class SeoRenderHandler(ISender sender, IApplicationDbContext db, I
         var result = await sender.Send(new SearchProductsQuery(Q: q, PageSize: 60), ct);
         var body = $"<h1>Kết quả tìm kiếm cho \"{E(q)}\"</h1><p>{result.TotalCount} sản phẩm</p>" + Cards(result.Items);
         // Result pages are crawlable for links but not indexed themselves (thin, endless variations)
-        return new Page($"{q} — giá tốt", $"{result.TotalCount} sản phẩm {q} giá tốt trên ShopHub.", $"/tim-kiem?q={Uri.EscapeDataString(q)}", null, "website", body, [],
+        return new Page($"{q} — giá tốt", $"{result.TotalCount} sản phẩm {q} giá tốt trên Chợ Tết Công đoàn.", $"/tim-kiem?q={Uri.EscapeDataString(q)}", null, "website", body, [],
             Index: false);
     }
 

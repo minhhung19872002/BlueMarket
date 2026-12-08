@@ -37,7 +37,7 @@ public class JobDashboardTests(ApiFactory factory)
         page.Headers.Add("Cookie", cookie.Split(';')[0]);
         var dashboard = await browser.SendAsync(page);
         dashboard.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await dashboard.Content.ReadAsStringAsync()).Should().Contain("ShopHub — Việc nền");
+        (await dashboard.Content.ReadAsStringAsync()).Should().Contain("Chợ Tết Công đoàn — Việc nền");
 
         (await browser.GetAsync(ticket)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "mã chỉ dùng được một lần");
 

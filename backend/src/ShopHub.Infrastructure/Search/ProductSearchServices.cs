@@ -55,7 +55,7 @@ internal sealed class FacetLabeler(ShopHubDbContext db)
             Sorted(provinces.Select(kv => new FacetValue(kv.Key, ProductCards.ShortProvince(provinceNames.GetValueOrDefault(kv.Key)) ?? kv.Key, kv.Value))),
             Sorted(brands.Where(kv => brandNames.ContainsKey(kv.Key)).Select(kv => new FacetValue(kv.Key, brandNames[kv.Key], kv.Value))),
             ratings,
-            new[] { new FacetValue("mall", "ShopHub Mall", mall), new FacetValue("preferred", "Shop Yêu thích", preferred) }.Where(f => f.Count > 0).ToList(),
+            new[] { new FacetValue("mall", "Chợ Tết Mall", mall), new FacetValue("preferred", "Shop Yêu thích", preferred) }.Where(f => f.Count > 0).ToList(),
             Sorted(conditions.Select(kv => new FacetValue(kv.Key, kv.Key == "New" ? "Mới" : "Đã sử dụng", kv.Value))),
             attributes.Where(kv => kv.Value.Count > 1 || kv.Value.Values.Sum() > 0)
                 .OrderBy(kv => kv.Key)

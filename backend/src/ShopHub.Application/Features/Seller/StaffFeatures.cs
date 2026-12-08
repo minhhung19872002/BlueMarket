@@ -100,7 +100,7 @@ public sealed class AddShopStaffHandler(IApplicationDbContext db, SellerAccess a
         var login = Identifiers.NormaliseOtpTarget(request.Login)!;
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Phone == login || u.Email == login, ct);
         if (user is null || user.Status != UserStatus.Active)
-            throw new NotFoundException("Không tìm thấy tài khoản ShopHub đang hoạt động với thông tin này. Nhân viên cần đăng ký tài khoản trước.");
+            throw new NotFoundException("Không tìm thấy tài khoản Chợ Tết Công đoàn đang hoạt động với thông tin này. Nhân viên cần đăng ký tài khoản trước.");
         if (await db.ShopStaff.AnyAsync(s => s.ShopId == request.ShopId && s.UserId == user.Id, ct))
             throw new ConflictException("Tài khoản này đã là nhân viên của shop.", "STAFF_EXISTS");
         if (await db.ShopStaff.CountAsync(s => s.ShopId == request.ShopId, ct) >= StaffRules.MaxStaff)

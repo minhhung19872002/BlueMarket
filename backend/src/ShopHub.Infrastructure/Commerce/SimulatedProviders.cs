@@ -95,7 +95,7 @@ public sealed class SimulatedGatewayDesk(ShopHubDbContext db, SimulatedGateway g
         var payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == paymentId && p.Method == PaymentMethod.Simulated, ct)
                       ?? throw new NotFoundException("Không tìm thấy giao dịch.");
         if (payment.Purpose == PaymentPurpose.WalletTopup)
-            return new SimulatedPaymentView(payment.Id, payment.Amount, "Nạp tiền vào Ví ShopHub", payment.ExpiresAt, payment.Status, payment.CheckoutId,
+            return new SimulatedPaymentView(payment.Id, payment.Amount, "Nạp tiền vào Ví Chợ Tết", payment.ExpiresAt, payment.Status, payment.CheckoutId,
                 $"/tai-khoan/vi?topup={payment.CheckoutId}");
         var codes = await db.Orders.AsNoTracking().Where(o => o.CheckoutId == payment.CheckoutId).OrderBy(o => o.Code).Select(o => o.Code).ToListAsync(ct);
         return new SimulatedPaymentView(payment.Id, payment.Amount, $"Thanh toán đơn hàng {string.Join(", ", codes)}", payment.ExpiresAt, payment.Status,

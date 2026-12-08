@@ -8,7 +8,7 @@ const BrandMark = ({ label = 'Kênh Người Bán', inverse = false, size = 'md'
       </svg>
     </span>
     <span className="brand-mark-text">
-      <span className="brand-mark-name">ShopHub</span>
+      <span className="brand-mark-name">Chợ Tết Công đoàn</span>
       {label && <span className="brand-mark-label">{label}</span>}
     </span>
   </span>

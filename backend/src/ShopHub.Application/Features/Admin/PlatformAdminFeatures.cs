@@ -319,7 +319,7 @@ public sealed class ResolveFailedRefundHandler(IApplicationDbContext db, OrderLo
         else
         {
             var payment = await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.Id == failed.PaymentId, ct)
-                          ?? throw new ConflictException("Không có giao dịch gốc để hoàn qua cổng, hãy hoàn về Ví ShopHub.", "NO_PAYMENT");
+                          ?? throw new ConflictException("Không có giao dịch gốc để hoàn qua cổng, hãy hoàn về Ví Chợ Tết.", "NO_PAYMENT");
             retry = new Refund(order.Id, payment.Id, failed.Amount, RefundDestination.Gateway, note, now);
             retry.Complete(await gateways.For(payment.Method).RefundAsync(payment, failed.Amount, note, ct), payment.ProviderTxnId, now);
         }

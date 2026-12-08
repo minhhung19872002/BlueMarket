@@ -13,7 +13,7 @@ const ACRONYMS = new Set(['COD', 'VND', 'SKU', 'OTP', 'CCCD', 'API', 'FAQ', 'KYC
 const TITLE_RUN = /(?<![\p{L}\d])\p{Lu}\p{Ll}+(?:[  ]+\p{Lu}\p{Ll}+){2,}(?![\p{L}\d])/gu;
 const PROPER_NAMES = new Set(['Be Vietnam Pro', 'Ant Design', 'Hồ Chí Minh', 'Thành Phố Hồ Chí Minh']);
 // Product names that may follow a capitalised first word ("Khung Flash Sale")
-const PRODUCT_NAMES = /Flash Sale|ShopHub Mall|ShopHub Xu|Ví ShopHub|Freeship Xtra|Voucher Xtra/g;
+const PRODUCT_NAMES = /Flash Sale|Chợ Tết Mall|Xu Chợ Tết|Ví Chợ Tết|Chợ Tết Công đoàn|Freeship Xtra|Voucher Xtra/g;
 const CAPS_RUN = /(?<![\p{L}\d.\-/_])\p{Lu}{2,}(?:[  ]+(?:&[  ]+)?\p{Lu}{2,})+(?![\p{L}\d])/gu;
 
 describe('sentence case', () => {
@@ -54,7 +54,7 @@ const indexHtmlTexts = (): string[] => {
 
 describe('sentence case in index.html', () => {
   it('reads the title of the page', () => {
-    expect(indexHtmlTexts().some((t) => t.startsWith('ShopHub'))).toBe(true);
+    expect(indexHtmlTexts().some((t) => t.startsWith('Chợ Tết'))).toBe(true);
   });
 
   it('has no ALL-CAPS phrase', () => {

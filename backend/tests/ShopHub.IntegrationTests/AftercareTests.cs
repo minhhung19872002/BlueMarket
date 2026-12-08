@@ -253,7 +253,7 @@ public class AftercareTests(ApiFactory factory)
         decide.StatusCode.Should().Be(HttpStatusCode.OK, await decide.Content.ReadAsStringAsync());
         after.Str("status").Should().Be("Refunded");
         after.GetProperty("refundAmount").GetInt64().Should().Be(created.GetProperty("requestedAmount").GetInt64());
-        after.Str("refundDestination").Should().Be("Ví ShopHub", "đơn COD hoàn vào ví");
+        after.Str("refundDestination").Should().Be("Ví Chợ Tết", "đơn COD hoàn vào ví");
         (await factory.WithDbAsync(db => db.Refunds.Where(r => r.OrderId == b.OrderId).Select(r => new { r.Destination, r.Status }).SingleAsync()))
             .Should().Be(new { Destination = RefundDestination.Wallet, Status = RefundStatus.Pending });
         // L140: losing a dispute costs the shop the points set for it (SHOP.PENALTY_POINTS_DISPUTE_LOST)

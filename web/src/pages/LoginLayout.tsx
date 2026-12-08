@@ -7,7 +7,7 @@ const BENEFITS = [
   { icon: ShieldCheck, title: 'Mua sắm an tâm', text: 'Người bán được xác minh, tiền chỉ đến tay shop khi bạn đã nhận hàng.' },
   { icon: Truck, title: 'Giao hàng toàn quốc', text: 'Nhiều đơn vị vận chuyển, theo dõi hành trình đơn hàng theo thời gian thực.' },
   { icon: BadgePercent, title: 'Voucher mỗi ngày', text: 'Mã giảm giá, miễn phí vận chuyển và Flash Sale theo khung giờ.' },
-  { icon: Coins, title: 'Tích ShopHub Xu', text: 'Nhận xu khi đánh giá, điểm danh và dùng xu để trừ tiền đơn sau.' },
+  { icon: Coins, title: 'Tích Xu Chợ Tết', text: 'Nhận xu khi đánh giá, điểm danh và dùng xu để trừ tiền đơn sau.' },
 ];
 
 /**
@@ -18,10 +18,10 @@ const LoginLayout = ({ headline, children }: { headline: string; children: React
   <div className="auth-page">
     <div className="auth-hero">
       <div className="container auth-hero-inner">
-        <section className="auth-benefits" aria-label="Lợi ích khi mua sắm tại ShopHub">
+        <section className="auth-benefits" aria-label="Lợi ích khi mua sắm tại Chợ Tết Công đoàn">
           <div className="auth-brand">
             <BrandMark size={96} className="auth-brand-mark" />
-            <span className="auth-brand-name">ShopHub</span>
+            <span className="auth-brand-name">Chợ Tết Công đoàn</span>
           </div>
           <h1 className="auth-benefits-title">{headline}</h1>
           <ul className="auth-benefits-list">

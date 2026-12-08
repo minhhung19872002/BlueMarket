@@ -25,7 +25,7 @@ const LoginBrand = ({ inverse = false }: { inverse?: boolean }) => (
       </svg>
     </span>
     <span className="login-brand-text">
-      <span className="login-brand-name">ShopHub</span>
+      <span className="login-brand-name">Chợ Tết Công đoàn</span>
       <span className="login-brand-label">Quản trị sàn</span>
     </span>
   </span>
@@ -78,7 +78,7 @@ const LoginPage = () => {
       <aside className="admin-login-hero" aria-label="Giới thiệu trang quản trị">
         <LoginBrand inverse />
         <div>
-          <p className="admin-login-hero-title">Vận hành sàn ShopHub ở một nơi</p>
+          <p className="admin-login-hero-title">Vận hành sàn Chợ Tết Công đoàn ở một nơi</p>
           <ul className="admin-login-hero-list">
             {BENEFITS.map((b) => <li key={b}><CheckCircleFilled aria-hidden="true" /> {b}</li>)}
           </ul>

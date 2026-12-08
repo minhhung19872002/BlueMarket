@@ -48,7 +48,7 @@ const StaffPage = ({ shopId }: { shopId: string }) => {
       }
     >
       <Typography.Paragraph type="secondary">
-        Nhân viên đăng nhập Kênh Người Bán bằng tài khoản ShopHub của chính họ và chỉ thấy các mục được cấp quyền. Người được mời vào shop sau khi
+        Nhân viên đăng nhập Kênh Người Bán bằng tài khoản Chợ Tết Công đoàn của chính họ và chỉ thấy các mục được cấp quyền. Người được mời vào shop sau khi
         đồng ý lời mời. Gỡ nhân viên có hiệu lực ngay.
         {data && ` Tối đa ${data.maxStaff} tài khoản.`}
       </Typography.Paragraph>
@@ -121,7 +121,7 @@ const StaffPage = ({ shopId }: { shopId: string }) => {
         {draft && data && (
           <Form layout="vertical">
             {!draft.id && (
-              <Form.Item label="Số điện thoại hoặc email của tài khoản ShopHub" required>
+              <Form.Item label="Số điện thoại hoặc email của tài khoản Chợ Tết Công đoàn" required>
                 <Input value={draft.login} onChange={(e) => setDraft({ ...draft, login: e.target.value })} data-testid="staff-login" autoFocus />
               </Form.Item>
             )}

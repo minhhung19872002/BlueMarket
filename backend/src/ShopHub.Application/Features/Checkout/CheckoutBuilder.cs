@@ -390,8 +390,8 @@ public sealed class CheckoutBuilder(
         var walletBalance = await db.LedgerAccounts.Where(a => a.OwnerType == Domain.Finance.LedgerOwnerType.Buyer && a.OwnerId == userId
                                                               && a.Type == Domain.Finance.LedgerAccountType.BuyerWallet)
             .Select(a => (long?)a.Balance).FirstOrDefaultAsync(ct) ?? 0;
-        var walletProblem = !hasWallet ? "Bạn chưa kích hoạt Ví ShopHub (tạo mật khẩu ví ở Tài khoản → Ví ShopHub)."
-            : walletBalance < grand ? $"Số dư Ví ShopHub ({Domain.Common.Money.Vnd(walletBalance)}) không đủ cho đơn này." : null;
+        var walletProblem = !hasWallet ? "Bạn chưa kích hoạt Ví Chợ Tết (tạo mật khẩu ví ở Tài khoản → Ví Chợ Tết)."
+            : walletBalance < grand ? $"Số dư Ví Chợ Tết ({Domain.Common.Money.Vnd(walletBalance)}) không đủ cho đơn này." : null;
         var methods = new List<PaymentMethodDto> { new(PaymentMethod.Cod, "Thanh toán khi nhận hàng", codProblem is null, codProblem) };
         // Real gateways (VNPay, MoMo) appear only when their keys are configured and an admin has not switched them off
         var enabled = await gateways.EnabledAsync(ct);
@@ -405,7 +405,7 @@ public sealed class CheckoutBuilder(
         var simulated = enabled.FirstOrDefault(g => g.Method == PaymentMethod.Simulated);
         methods.Add(new(PaymentMethod.Simulated, "Thẻ / Ví điện tử (cổng thanh toán giả lập)", simulated is not null,
             simulated is not null ? null : "Cổng thanh toán giả lập đang tắt.", simulated is null ? null : OptionsOf(simulated)));
-        methods.Add(new(PaymentMethod.Wallet, $"Ví ShopHub (số dư {Domain.Common.Money.Vnd(walletBalance)})", walletProblem is null, walletProblem));
+        methods.Add(new(PaymentMethod.Wallet, $"Ví Chợ Tết (số dư {Domain.Common.Money.Vnd(walletBalance)})", walletProblem is null, walletProblem));
         var method = methods.FirstOrDefault(m => m.Code == request.PaymentMethod);
         if (method is null) problems.Add("Phương thức thanh toán này hiện không khả dụng.");
         else if (!method.Available) problems.Add(method.Reason!);

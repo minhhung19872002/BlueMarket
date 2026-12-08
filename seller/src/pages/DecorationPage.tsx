@@ -171,7 +171,7 @@ const DecorationPage = ({ shopId, shopSlug }: { shopId: string; shopSlug: string
                 {b.images.map((img, n) => (
                   <Space key={img.key} align="center" wrap>
                     <img src={img.asset?.thumbnailUrl ?? img.asset?.url ?? img.url} alt={`Ảnh ${n + 1}`} style={{ width: 160, height: 60, objectFit: 'cover' }} />
-                    <Input placeholder="Liên kết trong ShopHub, vd. /tim-kiem?q=ao" style={{ width: 300 }} value={img.link}
+                    <Input placeholder="Liên kết trong Chợ Tết Công đoàn, vd. /tim-kiem?q=ao" style={{ width: 300 }} value={img.link}
                       onChange={(e) => update(b.key, { images: b.images.map((x) => (x.key === img.key ? { ...x, link: e.target.value } : x)) })} />
                     <Button size="small" onClick={() => update(b.key, { images: b.images.filter((x) => x.key !== img.key) })}>Bỏ ảnh</Button>
                   </Space>

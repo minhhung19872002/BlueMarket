@@ -97,7 +97,7 @@ const Login = () => {
   };
 
   return (
-    <LoginLayout headline="Mua sắm thông minh hơn cùng ShopHub">
+    <LoginLayout headline="Mua sắm thông minh hơn cùng Chợ Tết Công đoàn">
       <h2 className="auth-title">Đăng nhập</h2>
       <div className="auth-tabs" role="tablist">
         <button
@@ -205,7 +205,7 @@ const Login = () => {
       </div>
       <GoogleSignIn text="signin_with" onSignedIn={(r) => { signIn(r); navigate(redirectTo, { replace: true }); }} />
       <div className="auth-footer">
-        Bạn mới biết đến ShopHub? <Link to="/dang-ky">Đăng ký</Link>
+        Bạn mới biết đến Chợ Tết Công đoàn? <Link to="/dang-ky">Đăng ký</Link>
       </div>
     </LoginLayout>
   );

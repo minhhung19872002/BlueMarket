@@ -132,7 +132,7 @@ public sealed class PlatformAdminController : ApiControllerBase
     public async Task<IActionResult> ResolveRefund(Guid id, [FromBody] RefundBody body, CancellationToken ct)
     {
         var status = await Sender.Send(new ResolveFailedRefundCommand(id, body.ToWallet, body.Reason), ct);
-        return OkData(status, status == RefundStatus.Failed ? "Cổng vẫn từ chối hoàn tiền — hãy hoàn về Ví ShopHub." : "Đã xử lý hoàn tiền.");
+        return OkData(status, status == RefundStatus.Failed ? "Cổng vẫn từ chối hoàn tiền — hãy hoàn về Ví Chợ Tết." : "Đã xử lý hoàn tiền.");
     }
 
     // ---------- catalog ----------

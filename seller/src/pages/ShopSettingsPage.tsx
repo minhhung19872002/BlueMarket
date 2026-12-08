@@ -64,7 +64,7 @@ const ShopSettingsPage = ({ shop }: { shop: MyShop }) => {
         <Descriptions column={1} size="small">
           <Descriptions.Item label="Tên shop">{shop.name}</Descriptions.Item>
           <Descriptions.Item label="Trạng thái"><Tag color={STATUS[shop.status].color}>{STATUS[shop.status].text}</Tag></Descriptions.Item>
-          <Descriptions.Item label="Loại">{shop.type === 'Mall' ? 'ShopHub Mall' : shop.type === 'Business' ? 'Doanh nghiệp' : 'Cá nhân'}</Descriptions.Item>
+          <Descriptions.Item label="Loại">{shop.type === 'Mall' ? 'Chợ Tết Mall' : shop.type === 'Business' ? 'Doanh nghiệp' : 'Cá nhân'}</Descriptions.Item>
           <Descriptions.Item label="Vai trò của bạn">{ROLE_LABELS[shop.role as StaffRole] ?? shop.role}</Descriptions.Item>
           <Descriptions.Item label="Tạo lúc">{formatDateTime(shop.createdAt)}</Descriptions.Item>
         </Descriptions>

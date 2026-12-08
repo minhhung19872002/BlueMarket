@@ -168,7 +168,7 @@ export const ChatThread = ({ conversation, productId, onProductSent }: { convers
         {more && messages.length > 0 && <button className="chat-older" onClick={older}>Xem tin cũ hơn</button>}
         {messages.map((m) => (
           <div key={m.id} className={`chat-msg chat-msg-${m.senderRole.toLowerCase()}`} data-testid="chat-message">
-            {m.flagged && <span className="chat-warning"><TriangleAlert size={14} aria-hidden /> Tin này có thông tin liên hệ ngoài sàn — giao dịch ngoài ShopHub không được bảo vệ.</span>}
+            {m.flagged && <span className="chat-warning"><TriangleAlert size={14} aria-hidden /> Tin này có thông tin liên hệ ngoài sàn — giao dịch ngoài Chợ Tết Công đoàn không được bảo vệ.</span>}
             <Card m={m} />
             <small>{formatDateTime(m.createdAt)}</small>
           </div>

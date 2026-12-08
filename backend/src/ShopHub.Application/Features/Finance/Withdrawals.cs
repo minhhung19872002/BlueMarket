@@ -103,7 +103,7 @@ public sealed class WithdrawalService(
         var result = accountNoEncrypted is null
             ? new BankTransferResult(false, null, "Tài khoản nhận không còn tồn tại.")
             : await bank.TransferAsync(new BankTransferRequest(w.Id, w.BankCode, encryptor.Decrypt(accountNoEncrypted), w.AccountName, w.Amount,
-                $"ShopHub rut tien {w.Id.ToString("N")[..8]}"), ct);
+                $"ChoTet rut tien {w.Id.ToString("N")[..8]}"), ct);
 
         await using (var tx = await db.BeginTransactionAsync(ct))
         {

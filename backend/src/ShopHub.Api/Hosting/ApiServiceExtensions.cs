@@ -213,9 +213,9 @@ public static class ApiServiceExtensions
         {
             o.SwaggerDoc("v1", new OpenApiInfo
             {
-                Title = "ShopHub API",
+                Title = "Chợ Tết Công đoàn API",
                 Version = "v1",
-                Description = "API sàn TMĐT ShopHub. Mọi phản hồi theo khuôn { success, data, message, errors }.",
+                Description = "API sàn TMĐT Chợ Tết Công đoàn. Mọi phản hồi theo khuôn { success, data, message, errors }.",
             });
             o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {

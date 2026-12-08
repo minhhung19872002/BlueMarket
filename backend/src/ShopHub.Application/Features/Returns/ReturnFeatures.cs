@@ -81,7 +81,7 @@ internal static class ReturnViews
             r.Evidence.Select(e => new ReturnEvidenceDto(e.Party, e.Type, e.AssetId is { } id && links.TryGetValue(id, out var link) ? link : e.Url, e.Note)).ToList(),
             r.History.OrderBy(h => h.OccurredAt).ThenBy(h => h.Id).Select(h => new ReturnHistoryDto(h.ToStatus, ReturnRequest.Label(h.ToStatus), h.By, h.Note, h.OccurredAt)).ToList(),
             tracking, dispute?.Reason, dispute?.Decision?.ToString(), dispute?.DecisionReason,
-            order.PaymentMethod == PaymentMethod.Cod ? "Ví ShopHub" : "Phương thức thanh toán ban đầu");
+            order.PaymentMethod == PaymentMethod.Cod ? "Ví Chợ Tết" : "Phương thức thanh toán ban đầu");
     }
 
     public static IQueryable<ReturnRequest> WithDetails(IApplicationDbContext db) =>

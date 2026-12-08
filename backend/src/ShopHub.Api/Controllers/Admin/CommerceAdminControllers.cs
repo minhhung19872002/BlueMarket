@@ -47,7 +47,7 @@ public sealed class CoinsAdminController : ApiControllerBase
     [RequirePermission(Permissions.CoinGrant)]
     [ProducesResponseType<ApiResponse<long>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Grant(Guid userId, [FromBody] GrantRequest body, CancellationToken ct) =>
-        OkData(await Sender.Send(new GrantCoinsCommand(userId, body.Delta, body.Reason), ct), "Đã cập nhật ShopHub Xu.");
+        OkData(await Sender.Send(new GrantCoinsCommand(userId, body.Delta, body.Reason), ct), "Đã cập nhật Xu Chợ Tết.");
 }
 
 public record JobRowDto(string Id, string Cron, string? TimeZone, DateTime? NextExecution, DateTime? LastExecution, string? LastState, string? LastError,

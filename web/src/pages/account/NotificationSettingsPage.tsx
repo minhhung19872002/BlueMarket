@@ -9,7 +9,7 @@ import { usePageTitle } from '../../lib/pageTitle';
 const CATEGORIES: { value: NotificationCategory; label: string }[] = [
   { value: 'Order', label: 'Cập nhật đơn hàng' },
   { value: 'Promotion', label: 'Khuyến mãi' },
-  { value: 'Wallet', label: 'Ví & ShopHub Xu' },
+  { value: 'Wallet', label: 'Ví & Xu Chợ Tết' },
   { value: 'Activity', label: 'Hoạt động (shop, tài khoản)' },
 ];
 const CHANNELS: { value: NotificationChannel; label: string }[] = [

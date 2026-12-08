@@ -90,7 +90,7 @@ export const SimulatedGatewayPage = () => {
             <button className="gateway-leave" disabled={busy} onClick={() => navigate(result)} data-testid="gateway-abandon">Bỏ đi</button>
           </div>
         ) : (
-          <Link to={result} className="gateway-leave">Quay về ShopHub</Link>
+          <Link to={result} className="gateway-leave">Quay về Chợ Tết Công đoàn</Link>
         )}
       </div>
     </div>

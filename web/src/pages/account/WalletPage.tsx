@@ -46,7 +46,7 @@ const OtpField = ({ value, onChange }: { value: string; onChange: (v: string) =>
 
 /** /tai-khoan/vi — Ví ShopHub: balance (sum of its ledger), history, top-up via the gateway, PIN, bank accounts, withdrawals. */
 const WalletPage = () => {
-  usePageTitle('Ví ShopHub');
+  usePageTitle('Ví Chợ Tết');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -104,7 +104,7 @@ const WalletPage = () => {
 
   return (
     <div className="account-card" data-testid="wallet-page">
-      <h2 className="account-title">Ví ShopHub</h2>
+      <h2 className="account-title">Ví Chợ Tết</h2>
       {topup.data && (
         <div className="order-detail-alert" data-testid="topup-status">
           {topup.data.status === 'Succeeded' ? `Đã nạp ${formatPrice(topup.data.amount)} vào ví.`
@@ -128,7 +128,7 @@ const WalletPage = () => {
           <button className="account-btn-outline" onClick={() => setPanel('bank')} data-testid="wallet-bank-open">Thêm ngân hàng</button>
         </div>
       </div>
-      {!data.hasPin && <p className="account-empty">Tạo mật khẩu ví (6 số) để thanh toán đơn hàng bằng Ví ShopHub và rút tiền.</p>}
+      {!data.hasPin && <p className="account-empty">Tạo mật khẩu ví (6 số) để thanh toán đơn hàng bằng Ví Chợ Tết và rút tiền.</p>}
       {data.locked && <p className="account-error">Ví đang tạm khoá do nhập sai mật khẩu nhiều lần, vui lòng thử lại sau 15 phút.</p>}
       {notice && <div className="account-message" role="status" data-testid="wallet-notice">{notice}</div>}
       {error && <div className="account-error" role="alert" data-testid="wallet-error">{error}</div>}

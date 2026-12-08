@@ -73,7 +73,7 @@ export const POSITION_LABEL: Record<BannerPosition, string> = {
   Shortcut: 'Lối tắt',
   Category: 'Đầu trang danh mục',
   Popup: 'Popup',
-  Mall: 'Banner dọc ShopHub Mall',
+  Mall: 'Banner dọc Chợ Tết Mall',
   HomeStrip: 'Dải 3 banner dưới Flash Sale',
 }
 

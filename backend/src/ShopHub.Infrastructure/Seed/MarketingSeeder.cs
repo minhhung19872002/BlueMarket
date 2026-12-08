@@ -27,7 +27,7 @@ public sealed class MarketingSeeder(ShopHubDbContext db, IClock clock, IObjectSt
         ("Freeship mọi đơn — mã FREESHIP giảm đến ₫30.000", "/tai-khoan/voucher", "hero-2.webp"),
         ("Mỹ phẩm chính hãng — mã SHOPHUB50 giảm ₫50.000", "/danh-muc/sac-dep", "hero-3.webp"),
         ("Siêu sale 10.10 — mã SALE12 giảm 12%", "/su-kien/sieu-sale-10-10", "hero-4.webp"),
-        ("ShopHub Mall — công nghệ chính hãng, trả hàng 15 ngày", "/tim-kiem?mall=true", "hero-5.webp"),
+        ("Chợ Tết Mall — công nghệ chính hãng, trả hàng 15 ngày", "/tim-kiem?mall=true", "hero-5.webp"),
         ("Nhà đẹp mỗi ngày — deal dưới ₫200.000", "/tim-kiem?maxPrice=200000", "hero-6.webp"),
     ];
 
@@ -41,7 +41,7 @@ public sealed class MarketingSeeder(ShopHubDbContext db, IClock clock, IObjectSt
     public static readonly (string Title, string Link, string Art)[] StripBanners =
     [
         ("Deal thương hiệu giảm đến 50%", "/flash-sale", "strip-1.webp"),
-        ("ShopHub Mall — chính hãng 100%", "/tim-kiem?mall=true", "strip-2.webp"),
+        ("Chợ Tết Mall — chính hãng 100%", "/tim-kiem?mall=true", "strip-2.webp"),
         ("Thời trang thu đông — mã giảm ₫50.000", "/tim-kiem?q=%C3%A1o%20kho%C3%A1c", "strip-3.webp"),
     ];
 
@@ -52,7 +52,7 @@ public sealed class MarketingSeeder(ShopHubDbContext db, IClock clock, IObjectSt
     [
         // Sentence case (#209, L192): migration SentenceCaseSeedNames renames the rows seeded before
         ("Mã giảm giá", "voucher", "/tai-khoan/voucher"), ("Freeship", "freeship", "/tim-kiem?freeship=true"), ("Deal sốc", "deal", "/flash-sale"),
-        ("ShopHub Mall", "mall", "/tim-kiem?mall=true"), ("Shop yêu thích", "preferred", "/tim-kiem?preferred=true"),
+        ("Chợ Tết Mall", "mall", "/tim-kiem?mall=true"), ("Shop yêu thích", "preferred", "/tim-kiem?preferred=true"),
         ("Hàng 4 sao", "star", "/tim-kiem?minRating=4"), ("Bán chạy", "hot", "/tim-kiem?sort=BestSelling"),
         ("Hàng mới về", "new", "/tim-kiem?sort=Newest"), ("Giá từ thấp", "price", "/tim-kiem?sort=PriceAsc"),
         ("Có sẵn hàng", "stock", "/tim-kiem?inStock=true"),
@@ -135,7 +135,7 @@ public sealed class MarketingSeeder(ShopHubDbContext db, IClock clock, IObjectSt
         for (var i = 0; i < StripBanners.Length; i++)
             db.Banners.Add(new Banner(BannerPosition.HomeStrip, StripBanners[i].Title, await DesignedArtAsync(StripBanners[i].Art, ct), StripBanners[i].Link, from,
                 to, i, null, now, hasTextInImage: true));
-        db.Banners.Add(new Banner(BannerPosition.Mall, "ShopHub Mall — săn deal siêu hot", await DesignedArtAsync("mall-deal.webp", ct), "/tim-kiem?mall=true",
+        db.Banners.Add(new Banner(BannerPosition.Mall, "Chợ Tết Mall — săn deal siêu hot", await DesignedArtAsync("mall-deal.webp", ct), "/tim-kiem?mall=true",
             from, to, 0, null, now, hasTextInImage: true));
         // The 10.10 popup ends with the sale (L206: it ran a year); the home page also hides a banner whose campaign is over
         if (saleEnd > from)

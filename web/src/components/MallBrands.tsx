@@ -21,7 +21,7 @@ export const mallOffer = (maxDiscountPercent: number, offer?: string | null): st
 const MallBrandsSkeleton = () => (
   <section className="mall-brands" aria-hidden data-testid="mall-brands-loading">
     <div className="mall-brands-header">
-      <h2 className="mall-brands-title"><span className="mall-brands-badge">Mall</span> ShopHub Mall</h2>
+      <h2 className="mall-brands-title"><span className="mall-brands-badge">Mall</span> Chợ Tết Mall</h2>
     </div>
     <div className="mall-brands-body">
       <div className="mall-slides sh-skeleton" />
@@ -55,9 +55,9 @@ const MallBrands = () => {
     <section className="mall-brands" data-testid="mall-brands">
       <div className="mall-brands-header">
         <h2 className="mall-brands-title">
-          <span className="mall-brands-badge">Mall</span> ShopHub Mall
+          <span className="mall-brands-badge">Mall</span> Chợ Tết Mall
         </h2>
-        <ul className="mall-brands-promises" aria-label="Cam kết của ShopHub Mall">
+        <ul className="mall-brands-promises" aria-label="Cam kết của Chợ Tết Mall">
           <li><BadgeCheck size={16} aria-hidden /> Chính hãng 100%</li>
           <li><RotateCcw size={16} aria-hidden /> Trả hàng 15 ngày</li>
           <li><Truck size={16} aria-hidden /> Voucher Freeship mỗi ngày</li>
@@ -66,7 +66,7 @@ const MallBrands = () => {
       </div>
       <div className="mall-brands-body">
         {slides.length > 0 && (
-          <div className="mall-slides" aria-label="Banner ShopHub Mall">
+          <div className="mall-slides" aria-label="Banner Chợ Tết Mall">
             {/* The dots sit under the artwork, never over the lines drawn at its bottom (G4-A1) */}
             <div className="mall-slides-frame">
               {slides.map((b, i) => (

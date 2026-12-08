@@ -182,7 +182,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
         </Space>
       </Modal>
 
-      <Modal title={`ShopHub Xu — ${granting?.fullName ?? ''}`} open={!!granting} onCancel={() => setGranting(null)} cancelText="Huỷ"
+      <Modal title={`Xu Chợ Tết — ${granting?.fullName ?? ''}`} open={!!granting} onCancel={() => setGranting(null)} cancelText="Huỷ"
         okText="Cập nhật" okButtonProps={{ disabled: !coins || !coinReason.trim(), loading: grant.isPending }} onOk={() => grant.mutate()}>
         <Space direction="vertical" style={{ width: '100%' }}>
           <InputNumber value={coins} onChange={setCoins} step={1000} style={{ width: '100%' }} addonAfter="xu" placeholder="Số âm để thu hồi" />

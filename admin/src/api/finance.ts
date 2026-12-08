@@ -83,7 +83,7 @@ export const FEE_TYPE_LABEL: Record<FeeType, string> = {
 }
 
 export const ISSUE_LABEL: Record<string, string> = {
-  MissingInSystem: 'ShopHub không có',
+  MissingInSystem: 'Chợ Tết Công đoàn không có',
   MissingInStatement: 'Tệp không có',
   AmountMismatch: 'Lệch số tiền',
   RefundMismatch: 'Lệch tiền hoàn',

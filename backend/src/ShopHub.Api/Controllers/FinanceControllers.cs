@@ -33,7 +33,7 @@ public sealed class ShopHubWalletController : ApiControllerBase
     public async Task<IActionResult> SetPin([FromBody] PinBody body, CancellationToken ct)
     {
         await Sender.Send(new SetWalletPinCommand(body.OtpCode, body.Pin), ct);
-        return OkData<object?>(null, "Đã đặt mật khẩu Ví ShopHub.");
+        return OkData<object?>(null, "Đã đặt mật khẩu Ví Chợ Tết.");
     }
 
     public record TopupBody(long Amount, Domain.Sales.PaymentMethod? Method);

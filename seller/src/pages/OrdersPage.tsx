@@ -23,7 +23,7 @@ const TABS: { key: ShopOrderTab; label: string }[] = [
 
 const PAYMENT_OPTIONS: { value: OrderPaymentMethod; label: string }[] = [
   { value: 'Cod', label: 'Thanh toán khi nhận hàng (COD)' },
-  { value: 'Wallet', label: 'Ví ShopHub' },
+  { value: 'Wallet', label: 'Ví Chợ Tết' },
   { value: 'VnPay', label: 'VNPay' },
   { value: 'MoMo', label: 'MoMo' },
   { value: 'ZaloPay', label: 'ZaloPay' },

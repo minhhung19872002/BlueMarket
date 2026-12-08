@@ -177,7 +177,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
             </Space>
             {can(permissions, P.ShopLabel) && (d.status === 'Active' || d.status === 'Vacation') && (
               <Space>
-                <Checkbox checked={d.type === 'Mall'} onChange={(e) => labels.mutate({ id: d.id, isMall: e.target.checked, isPreferred: d.isPreferred })}>ShopHub Mall</Checkbox>
+                <Checkbox checked={d.type === 'Mall'} onChange={(e) => labels.mutate({ id: d.id, isMall: e.target.checked, isPreferred: d.isPreferred })}>Chợ Tết Mall</Checkbox>
                 <Checkbox checked={d.isPreferred} onChange={(e) => labels.mutate({ id: d.id, isMall: d.type === 'Mall', isPreferred: e.target.checked })}>Shop yêu thích</Checkbox>
               </Space>
             )}

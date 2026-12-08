@@ -293,7 +293,7 @@ const ProductView = ({ product }: { product: ProductPage }) => {
     <div className="product-detail">
       <div className="container">
         <nav className="breadcrumb" aria-label="Đường dẫn" data-testid="product-breadcrumb">
-          <Link to="/">ShopHub</Link>
+          <Link to="/">Chợ Tết Công đoàn</Link>
           {product.breadcrumb.map((c) => (
             <span key={c.id} className="breadcrumb-step">
               <span aria-hidden>›</span>

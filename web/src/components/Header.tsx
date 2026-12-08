@@ -187,7 +187,7 @@ const Header = () => {
         <Link to="/" className="header-logo">
           {/* ShopHub mark: a white shopping bag with an "H" cut in the header orange */}
           <BrandMark size={50} />
-          <span className="header-logo-text">ShopHub</span>
+          <span className="header-logo-text">Chợ Tết<small className="header-logo-sub">Công đoàn 2027</small></span>
         </Link>
 
         <div className="header-search-block" ref={searchRef}>

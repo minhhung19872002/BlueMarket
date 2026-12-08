@@ -50,7 +50,7 @@ public class SentenceCaseMigrationTests
     public void Every_old_shortcut_label_is_renamed_to_the_seeders_label()
     {
         var renamedTo = UpPairs().Select(p => p.New).ToHashSet();
-        MarketingSeeder.Shortcuts.Select(s => s.Label).Where(l => l.Contains(' ') && l != "ShopHub Mall").Where(l => !renamedTo.Contains(l))
+        MarketingSeeder.Shortcuts.Select(s => s.Label).Where(l => l.Contains(' ') && l != "Chợ Tết Mall").Where(l => !renamedTo.Contains(l))
             .Should().BeEmpty();
     }
 }

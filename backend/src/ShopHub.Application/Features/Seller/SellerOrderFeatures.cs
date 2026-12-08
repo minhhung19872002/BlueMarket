@@ -339,7 +339,7 @@ public sealed class CarrierLabelHandler(IApplicationDbContext db, SellerAccess a
         var carrier = await db.Carriers.AsNoTracking().SingleAsync(c => c.Code == shipment.CarrierCode, ct);
         var provider = carriers.FirstOrDefault(c => c.Provider == carrier.Provider);
         var pdf = provider is null ? null : await provider.GetLabelAsync(carrier, shipment.TrackingNo, ct);
-        return pdf ?? throw new NotFoundException("Đơn vị vận chuyển này dùng phiếu giao hàng của ShopHub.");
+        return pdf ?? throw new NotFoundException("Đơn vị vận chuyển này dùng phiếu giao hàng của Chợ Tết Công đoàn.");
     }
 }
 

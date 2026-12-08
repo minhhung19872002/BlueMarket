@@ -48,6 +48,7 @@ builder.Services
     .AddInfrastructure(settings)
     .AddSingleton<ShopHub.Application.Abstractions.IShippingDocuments, ShopHub.Reporting.ShippingDocuments>()
     .AddSingleton<ShopHub.Application.Abstractions.IFinanceDocuments, ShopHub.Reporting.FinanceDocuments>()
+    .AddSingleton<ShopHub.Application.Abstractions.IProductLabels, ShopHub.Reporting.ProductLabels>()
     .AddSingleton<ShopHub.Application.Abstractions.IReportDocuments, ShopHub.Reporting.ReportDocuments>()
     .AddSingleton<ShopHub.Application.Abstractions.IProductSheets, ShopHub.Reporting.ProductSheets>()
     .AddApi(builder.Configuration);
@@ -101,7 +102,7 @@ app.UseMiddleware<ShopHub.Api.Security.JobDashboardTicketMiddleware>();
 app.MapHangfireDashboard(ShopHub.Api.Security.JobDashboardAccess.Path, new DashboardOptions
 {
     AsyncAuthorization = [new ShopHub.Api.Security.JobDashboardAuthorizationFilter()],
-    DashboardTitle = "ShopHub — Việc nền",
+    DashboardTitle = "Chợ Tết Công đoàn — Việc nền",
 }).AllowAnonymous();
 
 app.MapControllers();

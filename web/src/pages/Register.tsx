@@ -176,7 +176,7 @@ const Register = () => {
               aria-label="Đồng ý điều khoản"
             />
             <span>
-              Tôi đồng ý với Điều khoản sử dụng và Chính sách xử lý dữ liệu cá nhân của ShopHub (Nghị định 13/2023/NĐ-CP).
+              Tôi đồng ý với Điều khoản sử dụng và Chính sách xử lý dữ liệu cá nhân của Chợ Tết Công đoàn (Nghị định 13/2023/NĐ-CP).
             </span>
           </label>
           {fieldErrors.acceptTerms && <div className="auth-field-error">{fieldErrors.acceptTerms}</div>}

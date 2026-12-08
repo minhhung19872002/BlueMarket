@@ -16,9 +16,9 @@ const AuthHeader = ({ title }: { title: string }) => {
   return (
     <header className="auth-header">
       <div className="container auth-header-inner">
-        <Link to="/" className="auth-header-logo" aria-label="Về trang chủ ShopHub">
+        <Link to="/" className="auth-header-logo" aria-label="Về trang chủ Chợ Tết Công đoàn">
           <BrandMark size={44} />
-          <span className="auth-header-brand">ShopHub</span>
+          <span className="auth-header-brand">Chợ Tết Công đoàn</span>
         </Link>
         <span className="auth-header-title">{title}</span>
         <DemoNotice variant="badge" />

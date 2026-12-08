@@ -121,7 +121,7 @@ export const HelpCenter = () => {
   return (
     <>
       <PageBand className="help-band">
-        <h1>Xin chào, ShopHub có thể giúp gì cho bạn?</h1>
+        <h1>Xin chào, Chợ Tết Công đoàn có thể giúp gì cho bạn?</h1>
         <BandSearch value={q} onChange={setQ} onSubmit={() => setTerm(q.trim())} placeholder="Nhập từ khoá, ví dụ: huỷ đơn, hoàn tiền"
           label="Tìm câu hỏi" testId="help-search" />
       </PageBand>

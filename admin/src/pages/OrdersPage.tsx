@@ -170,7 +170,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
                 ]} />
               <Table size="small" rowKey="id" pagination={false} dataSource={d.refunds} style={{ marginTop: 8 }} data-testid="admin-refunds"
                 columns={[
-                  { title: 'Hoàn về', dataIndex: 'destination', render: (v: string) => (v === 'Wallet' ? 'Ví ShopHub' : 'Cổng thanh toán') },
+                  { title: 'Hoàn về', dataIndex: 'destination', render: (v: string) => (v === 'Wallet' ? 'Ví Chợ Tết' : 'Cổng thanh toán') },
                   { title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <StatusTag map={REFUND_STATUS} value={v} /> },
                   { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: (v: number) => formatPrice(v) },
                   { title: 'Lý do', dataIndex: 'reason' },
@@ -232,7 +232,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
           </Space>
         )}
       </Modal>
-      <Modal open={!!refund} title={refund?.toWallet ? 'Hoàn về Ví ShopHub' : 'Thử hoàn lại qua cổng'} okText="Xác nhận"
+      <Modal open={!!refund} title={refund?.toWallet ? 'Hoàn về Ví Chợ Tết' : 'Thử hoàn lại qua cổng'} okText="Xác nhận"
         okButtonProps={{ disabled: !refund?.reason.trim() }} confirmLoading={resolve.isPending} onCancel={() => setRefund(null)} onOk={() => resolve.mutate()}>
         <Input.TextArea rows={3} value={refund?.reason ?? ''} onChange={(e) => setRefund((r) => (r ? { ...r, reason: e.target.value } : r))} placeholder="Lý do" />
       </Modal>

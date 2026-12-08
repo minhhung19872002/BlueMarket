@@ -18,16 +18,16 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: 'Hướng dẫn bán hàng', to: '/tro-giup/tro-giup-dang-ky-ban-hang' },
       { label: 'Trả hàng & hoàn tiền', to: '/trang/chinh-sach-tra-hang' },
       { label: 'Tra cứu vận đơn', to: '/tra-cuu-van-don' },
-      { label: 'ShopHub Xu', to: '/tai-khoan/xu' },
+      { label: 'Xu Chợ Tết', to: '/tai-khoan/xu' },
     ],
   },
   {
-    title: 'Về ShopHub',
+    title: 'Về Chợ Tết Công đoàn',
     links: [
       { label: 'Điều khoản sử dụng', to: '/trang/dieu-khoan-su-dung' },
       { label: 'Quy chế hoạt động', to: '/trang/quy-che-hoat-dong' },
       { label: 'Chính sách bảo mật', to: '/trang/chinh-sach-bao-mat' },
-      { label: 'ShopHub Mall', to: '/tim-kiem?mall=true' },
+      { label: 'Chợ Tết Mall', to: '/tim-kiem?mall=true' },
       { label: 'Flash Sale', to: '/flash-sale' },
       { label: 'Kênh Người Bán', href: '/seller/' },
     ],
@@ -35,7 +35,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
 ];
 
 // Accepted payment methods (spec IV) — drawn as neutral chips, not copies of the networks' logos
-const PAYMENTS = ['VISA', 'Mastercard', 'JCB', 'COD', 'Ví ShopHub', 'VNPay', 'MoMo', 'ZaloPay'];
+const PAYMENTS = ['VISA', 'Mastercard', 'JCB', 'COD', 'Ví Chợ Tết', 'VNPay', 'MoMo', 'ZaloPay'];
 
 const SOCIAL_ICONS: Record<string, LucideIcon> = {
   Facebook, Instagram, LinkedIn: Linkedin, YouTube: Youtube, TikTok: Music2, Zalo: MessageCircle,
@@ -58,7 +58,7 @@ const Footer = () => {
   const site = useQuery({ queryKey: ['site'], queryFn: contentApi.site, staleTime: 3_600_000 });
   const s = site.data;
   const qr = useQr(`${window.location.origin}/tai-ung-dung`);
-  const platform = s?.platformName ?? 'ShopHub';
+  const platform = s?.platformName ?? 'Chợ Tết Công đoàn';
 
   return (
     <footer className="footer">

@@ -31,7 +31,7 @@ public sealed class WalletBalanceDeletionGuard(IApplicationDbContext db) : IAcco
         var balance = await db.LedgerAccounts.AsNoTracking()
             .Where(a => a.OwnerType == LedgerOwnerType.Buyer && a.OwnerId == userId && a.Type == LedgerAccountType.BuyerWallet)
             .Select(a => (long?)a.Balance).FirstOrDefaultAsync(ct) ?? 0;
-        if (balance > 0) return $"Ví ShopHub còn ₫{balance:N0}. Vui lòng rút hết số dư về tài khoản ngân hàng trước khi xoá tài khoản.";
+        if (balance > 0) return $"Ví Chợ Tết còn ₫{balance:N0}. Vui lòng rút hết số dư về tài khoản ngân hàng trước khi xoá tài khoản.";
         var withdrawing = await db.Withdrawals.AnyAsync(w => w.OwnerType == LedgerOwnerType.Buyer && w.OwnerId == userId
                                                              && (w.Status == WithdrawalStatus.Pending || w.Status == WithdrawalStatus.Processing), ct);
         return withdrawing ? "Bạn có yêu cầu rút tiền đang xử lý. Vui lòng chờ hoàn tất trước khi xoá tài khoản." : null;

@@ -179,7 +179,7 @@ public static class TemplateCatalog
             "{{platform}}: Shop \"{{shop}}\" bi ghi diem phat. Ly do: {{reason}}. Xem tai Kenh Nguoi Ban > Hieu qua hoat dong.", ShopEventPlaceholders),
         new(AdminBackupFailed, TemplateChannel.InApp, "Cảnh báo quản trị: sao lưu thất bại", "Sao lưu CSDL thất bại", "Bản {{file}}: {{error}}", "file,error"),
         new(Notification, TemplateChannel.Email, "Thư thông báo (đơn hàng, ví, khuyến mãi…)", "{{title}}",
-            "<p>{{body}}</p><p><a href=\"{{link}}\">Xem chi tiết trên ShopHub</a></p><p style=\"color:#888;font-size:12px\">Bạn nhận thư này vì đã bật thông báo qua email. Tắt tại {{settings}}.</p>",
+            "<p>{{body}}</p><p><a href=\"{{link}}\">Xem chi tiết trên Chợ Tết Công đoàn</a></p><p style=\"color:#888;font-size:12px\">Bạn nhận thư này vì đã bật thông báo qua email. Tắt tại {{settings}}.</p>",
             "title,body,link,settings"),
         new(OrderKey("PLACED_COD", "BUYER"), TemplateChannel.InApp, "Thông báo đơn hàng: Người mua — đặt hàng COD thành công", "Đặt hàng thành công",
             "Đơn {{code}} ({{total}}) đã được đặt, đang chờ {{shop}} xác nhận.", OrderPlaceholders),

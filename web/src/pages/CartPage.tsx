@@ -293,12 +293,12 @@ const CartPage = () => {
           <div className="cart-footer-voucher" data-testid="cart-platform-voucher">
             {!isLoggedIn ? (
               <span className="cart-footer-voucher-note">
-                <Link to="/dang-nhap" state={{ from: '/gio-hang' }}>Đăng nhập</Link> để dùng ShopHub Voucher
+                <Link to="/dang-nhap" state={{ from: '/gio-hang' }}>Đăng nhập</Link> để dùng Voucher Chợ Tết
               </span>
             ) : !priced ? (
-              <span className="cart-footer-voucher-note">ShopHub Voucher · chọn sản phẩm để dùng mã</span>
+              <span className="cart-footer-voucher-note">Voucher Chợ Tết · chọn sản phẩm để dùng mã</span>
             ) : (
-              <VoucherPicker title="ShopHub Voucher" options={priced.platformVouchers} value={platformCode} onChange={setPlatformCode} testId="cart-platform-voucher-picker" />
+              <VoucherPicker title="Voucher Chợ Tết" options={priced.platformVouchers} value={platformCode} onChange={setPlatformCode} testId="cart-platform-voucher-picker" />
             )}
             <span className="cart-footer-coins-amount" data-testid="cart-platform-discount">
               {priced && priced.platformDiscount > 0 ? `−${formatPrice(priced.platformDiscount)}` : formatPrice(0)}
@@ -307,11 +307,11 @@ const CartPage = () => {
           {/* ShopHub Xu (#221): the buyer's coins, how many the ticked lines can take; the checkout settles the exact figure */}
           <div className="cart-footer-coins" data-testid="cart-coins">
             <Coins size={18} aria-hidden className="cart-footer-coins-icon" />
-            <span className="cart-footer-coins-name">ShopHub Xu</span>
+            <span className="cart-footer-coins-name">Xu Chợ Tết</span>
             <span className="cart-footer-coins-note">
               {!isLoggedIn ? 'Đăng nhập để dùng xu' : coinUsable > 0 ? `Dùng ${formatCount(priced?.coins.applied ? coinsOff : coinUsable)} xu` : (cart.coinBalance ?? 0) > 0 ? 'Chọn sản phẩm để dùng xu' : 'Bạn chưa có xu'}
             </span>
-            <Switch checked={useCoins && coinUsable > 0} onChange={setUseCoins} disabled={coinUsable === 0} label="Dùng ShopHub Xu" data-testid="cart-use-coins" />
+            <Switch checked={useCoins && coinUsable > 0} onChange={setUseCoins} disabled={coinUsable === 0} label="Dùng Xu Chợ Tết" data-testid="cart-use-coins" />
             <span className="cart-footer-coins-amount">{useCoins && coinUsable > 0 ? `−${formatPrice(priced?.coins.applied ? coinsOff : coinUsable)}` : formatPrice(0)}</span>
           </div>
           <div className="cart-summary">

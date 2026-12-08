@@ -85,7 +85,7 @@ public sealed class OrderLedger(IApplicationDbContext db, Ledger ledger, FeeSche
     private static string Describe(string kind, string code) => kind switch
     {
         LedgerKinds.Release => $"Giải ngân đơn {code}",
-        LedgerKinds.WalletPay => $"Thanh toán đơn {code} bằng Ví ShopHub",
+        LedgerKinds.WalletPay => $"Thanh toán đơn {code} bằng Ví Chợ Tết",
         _ => $"Cập nhật tiền đơn {code}",
     };
 

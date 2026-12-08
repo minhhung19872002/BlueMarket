@@ -232,14 +232,14 @@ const ReconcileTab = () => {
       {result && (
         <>
           <Alert type={result.issues.length === 0 ? 'success' : 'warning'} showIcon
-            message={`${result.statementLines} dòng trong tệp, khớp ${result.matched}; ${result.issues.length} chênh lệch. Tổng tệp ${formatPrice(result.statementTotal)} · tổng ShopHub ${formatPrice(result.systemTotal)}${result.statementFees > 0 ? ` · phí cổng ${formatPrice(result.statementFees)}` : ''}.`} />
+            message={`${result.statementLines} dòng trong tệp, khớp ${result.matched}; ${result.issues.length} chênh lệch. Tổng tệp ${formatPrice(result.statementTotal)} · tổng Chợ Tết Công đoàn ${formatPrice(result.systemTotal)}${result.statementFees > 0 ? ` · phí cổng ${formatPrice(result.statementFees)}` : ''}.`} />
           <DataTable<ReconcileResult['issues'][number]> rowKey={(r) => `${r.reference}-${r.issue}`} size="small" dataSource={result.issues} paging="client"
             emptyText="Không có chênh lệch"
             columns={[
               { title: 'Mã giao dịch / vận đơn', dataIndex: 'reference' },
               { title: 'Chênh lệch', dataIndex: 'issue', render: (v: string) => <ToneTag tone="error">{ISSUE_LABEL[v] ?? v}</ToneTag> },
               { title: 'Theo tệp', dataIndex: 'providerAmount', align: 'right', render: (v: number | null) => (v === null ? '' : formatPrice(v)) },
-              { title: 'Theo ShopHub', dataIndex: 'systemAmount', align: 'right', render: (v: number | null) => (v === null ? '' : formatPrice(v)) },
+              { title: 'Theo Chợ Tết Công đoàn', dataIndex: 'systemAmount', align: 'right', render: (v: number | null) => (v === null ? '' : formatPrice(v)) },
               { title: 'Ghi chú', dataIndex: 'note' },
             ]} />
         </>

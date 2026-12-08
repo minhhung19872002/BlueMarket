@@ -76,7 +76,7 @@ export function activeFilters(sp: URLSearchParams, facets: SearchFacets | undefi
   }
   const rating = num(sp.get('minRating'));
   if (rating) chips.push({ key: 'minRating', label: rating === 5 ? '5 sao' : `Từ ${rating} sao` });
-  if (sp.get('mall') === 'true') chips.push({ key: 'mall', label: 'ShopHub Mall' });
+  if (sp.get('mall') === 'true') chips.push({ key: 'mall', label: 'Chợ Tết Mall' });
   if (sp.get('preferred') === 'true') chips.push({ key: 'preferred', label: 'Shop yêu thích' });
   if (sp.get('inStock') === 'true') chips.push({ key: 'inStock', label: 'Còn hàng' });
   const condition = sp.get('condition');
@@ -274,7 +274,7 @@ const SearchView = ({ category }: { category?: CategoryPage }) => {
     : category
       ? category.category.name
       : params.mall
-        ? 'ShopHub Mall'
+        ? 'Chợ Tết Mall'
         : 'Tất cả sản phẩm';
 
   return (
@@ -283,7 +283,7 @@ const SearchView = ({ category }: { category?: CategoryPage }) => {
         {category && (
           <>
             <nav className="breadcrumb" aria-label="Đường dẫn" data-testid="category-breadcrumb">
-              <Link to="/">ShopHub</Link>
+              <Link to="/">Chợ Tết Công đoàn</Link>
               {category.breadcrumb.map((c) => (
                 <span key={c.id} className="breadcrumb-step">
                   <span aria-hidden>›</span>
@@ -373,7 +373,7 @@ const SearchView = ({ category }: { category?: CategoryPage }) => {
             <div className="filter-cats">
               <label className="filter-cat">
                 <input type="checkbox" checked={!!params.mall} onChange={(e) => setFlag('mall', e.target.checked)} data-testid="filter-mall" />
-                <span>ShopHub Mall {facets && <span className="filter-count">({facets.shopTypes.find((s) => s.value === 'mall')?.count ?? 0})</span>}</span>
+                <span>Chợ Tết Mall {facets && <span className="filter-count">({facets.shopTypes.find((s) => s.value === 'mall')?.count ?? 0})</span>}</span>
               </label>
               <label className="filter-cat">
                 <input type="checkbox" checked={!!params.preferred} onChange={(e) => setFlag('preferred', e.target.checked)} />

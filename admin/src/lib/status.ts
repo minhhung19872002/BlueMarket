@@ -54,7 +54,7 @@ export const REFUND_STATUS: StatusMap = {
 export const PAYMENT_METHOD: Record<string, string> = {
   Cod: 'COD',
   Simulated: 'Cổng giả lập',
-  Wallet: 'Ví ShopHub',
+  Wallet: 'Ví Chợ Tết',
   VnPay: 'VNPay',
   MoMo: 'MoMo',
   ZaloPay: 'ZaloPay',

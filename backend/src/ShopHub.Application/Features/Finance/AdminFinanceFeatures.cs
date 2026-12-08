@@ -216,7 +216,7 @@ public sealed class ReconcileGatewayHandler(IApplicationDbContext db) : IRequest
         {
             if (!byTxn.TryGetValue(row.TxnId, out var p))
             {
-                issues.Add(new ReconcileLine(row.TxnId, ReconcileIssue.MissingInSystem, row.Amount, null, "Cổng có giao dịch nhưng ShopHub không ghi nhận."));
+                issues.Add(new ReconcileLine(row.TxnId, ReconcileIssue.MissingInSystem, row.Amount, null, "Cổng có giao dịch nhưng Chợ Tết Công đoàn không ghi nhận."));
                 continue;
             }
             if (p.Amount != row.Amount)
@@ -227,7 +227,7 @@ public sealed class ReconcileGatewayHandler(IApplicationDbContext db) : IRequest
         }
         var seen = statement.Payments.Select(r => r.TxnId).ToHashSet();
         foreach (var p in system.Where(p => !seen.Contains(p.ProviderTxnId!)))
-            issues.Add(new ReconcileLine(p.ProviderTxnId!, ReconcileIssue.MissingInStatement, null, p.Amount, "ShopHub ghi nhận nhưng tệp của cổng không có."));
+            issues.Add(new ReconcileLine(p.ProviderTxnId!, ReconcileIssue.MissingInStatement, null, p.Amount, "Chợ Tết Công đoàn ghi nhận nhưng tệp của cổng không có."));
         return new ReconcileResult(statement.Lines, matched, issues, statement.Payments.Sum(r => r.Amount), system.Sum(p => p.Amount),
             statement.Payments.Sum(r => r.Fee));
     }

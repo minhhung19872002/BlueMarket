@@ -101,7 +101,7 @@ public sealed class ShopHubSettings
                 : throw new InvalidOperationException("SH_JWT_SECRET phải có ít nhất 32 ký tự."),
             SmtpHost = config["SH_SMTP_HOST"] ?? "localhost",
             SmtpPort = int.TryParse(config["SH_SMTP_PORT"], out var smtpPort) ? smtpPort : 18125,
-            SmtpFrom = config["SH_SMTP_FROM"] ?? "ShopHub <no-reply@shophub.local>",
+            SmtpFrom = config["SH_SMTP_FROM"] ?? "Chợ Tết Công đoàn <no-reply@shophub.local>",
             SmsProvider = config["SH_SMS_PROVIDER"] ?? "simulated",
             E2eOtpKey = string.IsNullOrWhiteSpace(config["SH_E2E_OTP_KEY"]) ? null : config["SH_E2E_OTP_KEY"],
             SeedSampleData = !string.Equals(config["SH_SEED_SAMPLE"], "false", StringComparison.OrdinalIgnoreCase),

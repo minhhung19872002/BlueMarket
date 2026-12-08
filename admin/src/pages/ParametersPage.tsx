@@ -28,7 +28,7 @@ const GROUP_LABEL: Record<string, string> = {
   PRODUCT: 'Sản phẩm',
   MEDIA: 'Ảnh & video',
   REVIEW: 'Đánh giá',
-  COIN: 'ShopHub Xu',
+  COIN: 'Xu Chợ Tết',
   MEMBER: 'Hạng thành viên',
   CHAT: 'Chat',
   SEARCH: 'Tìm kiếm',

@@ -13,7 +13,7 @@ public static class SeedText
 
     // Names that stay capitalised inside a phrase (brands, a standard); words with an inner capital (iPad, SpO2) or in
     // capitals (DSLR) are kept by the rule itself
-    private static readonly HashSet<string> Keep = new(StringComparer.Ordinal) { "Bluetooth", "Lego", "Omega-3", "Mall" };
+    private static readonly HashSet<string> Keep = new(StringComparer.Ordinal) { "Bluetooth", "Lego", "Omega-3", "Mall", "Tết" };
 
     public static string SentenceCase(string name)
     {
