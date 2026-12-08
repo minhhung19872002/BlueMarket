@@ -124,7 +124,8 @@ jobs:
           # Ad-hoc signature ("-", no Apple account): an unsigned app has no keychain entitlement on the simulator and
           # expo-secure-store (the session's refresh token) fails with errSecMissingEntitlement right after login
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO \
             | tail -40
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1); test -d "$APP"
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
@@ -148,6 +149,11 @@ jobs:
             select o.code, o.status from sales.orders o join iam.users u on u.id = o.buyer_id
             where u.phone = '0970000000' order by o.created_at desc limit 1" | tee "$RUNNER_TEMP/shots/order.txt"
           grep -q PendingConfirmation "$RUNNER_TEMP/shots/order.txt"
+
+      - name: App log on failure
+        if: failure()
+        run: |
+          find ~/.maestro/tests -name device-simulator.log -exec grep -hE "ReactNativeJS|\[dang-nhap\]" {} + | tail -40 || true
 
       - name: Artifacts
         if: always()

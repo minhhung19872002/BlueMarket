@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { biometricAvailable, DEVICE, useAuth } from '@/lib/auth';
+import { ApiError } from '@/lib/api';
 import { auth } from '@/lib/endpoints';
 import { session } from '@/lib/session';
 import { colors, space } from '@/lib/theme';
@@ -31,7 +32,12 @@ export default function SignIn() {
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
-    try { await fn(); } catch (e) { Alert.alert('Đăng nhập', errorMessage(e)); } finally { setBusy(false); }
+    try { await fn(); } catch (e) {
+      // A non-API failure only shows a generic message: keep the cause in the device log for support
+      if (!(e instanceof ApiError)) console.error('[dang-nhap]', e instanceof Error ? `${e.name}: ${e.message}
+${e.stack}` : e);
+      Alert.alert('Đăng nhập', errorMessage(e));
+    } finally { setBusy(false); }
   };
 
   return (
