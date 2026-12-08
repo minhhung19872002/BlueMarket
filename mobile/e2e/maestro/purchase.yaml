@@ -1,0 +1,67 @@
+# Purchase flow on a device / simulator against a running stack (spec 9, Phase 8 "luồng mua hàng").
+# maestro test -e PHONE=0970000000 -e PASSWORD=… -e PRODUCT_ID=<uuid of a single-SKU product in stock> purchase.yaml
+appId: vn.congdoan.chotet
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Tìm sản phẩm Tết"
+    timeout: 60000
+- takeScreenshot: ios01_home
+- tapOn: "Tôi"
+- tapOn:
+    id: "me-login"
+- tapOn:
+    id: "login-identifier"
+- inputText: ${PHONE}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+- extendedWaitUntil:
+    visible: "Đơn mua"
+    timeout: 30000
+- takeScreenshot: ios02_logged_in
+- openLink: chotetcongdoan://product/${PRODUCT_ID}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "buy-now"
+    timeout: 30000
+- takeScreenshot: ios03_product
+- tapOn:
+    id: "buy-now"
+- extendedWaitUntil:
+    visible:
+      id: "cart-checkout"
+    timeout: 30000
+- takeScreenshot: ios04_cart
+- tapOn:
+    id: "cart-checkout"
+- extendedWaitUntil:
+    visible:
+      id: "place-order"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Thanh toán khi nhận hàng"
+    commands:
+      - tapOn: "Thanh toán khi nhận hàng"
+- takeScreenshot: ios05_checkout
+- tapOn:
+    id: "place-order"
+- extendedWaitUntil:
+    visible: "Đặt hàng thành công"
+    timeout: 30000
+- takeScreenshot: ios06_placed
+- tapOn: "Xem đơn mua"
+- extendedWaitUntil:
+    visible: "Chờ xác nhận"
+    timeout: 30000
+- takeScreenshot: ios07_orders
