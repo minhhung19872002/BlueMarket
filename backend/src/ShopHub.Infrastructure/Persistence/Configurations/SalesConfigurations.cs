@@ -220,6 +220,9 @@ internal sealed class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
         b.Property(v => v.Name).HasMaxLength(100).IsRequired();
         b.Property(v => v.CategoryIds).HasColumnType("uuid[]");
         b.Property(v => v.ProductIds).HasColumnType("uuid[]");
+        b.Property(v => v.TargetUnionIds).HasColumnType("uuid[]");
+        b.Property(v => v.TargetProvinceCodes).HasColumnType("text[]");
+        b.Property(v => v.TargetTierIds).HasColumnType("uuid[]");
         b.HasOne<Shop>().WithMany().HasForeignKey(v => v.ShopId).OnDelete(DeleteBehavior.Restrict);
         // ux_voucher_code is UNIQUE (upper(code)) WHERE deleted_at IS NULL (spec 4.10) — an expression index, created in
         // migration VoucherCodeUpperIndex (EF cannot model it)

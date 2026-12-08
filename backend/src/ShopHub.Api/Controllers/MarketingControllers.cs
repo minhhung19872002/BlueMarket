@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ShopHub.Api.Common;
 using ShopHub.Api.Security;
+using ShopHub.Application.Common;
 using ShopHub.Application.Features.Marketing;
 using ShopHub.Application.Security;
 using ShopHub.Domain.Promo;
@@ -179,6 +180,78 @@ public sealed class MarketingAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateSlot([FromBody] CreateFlashSlotCommand body, CancellationToken ct) =>
         OkData(await Sender.Send(body, ct), "Đã mở khung Flash Sale.");
+
+    // ---------- UC59 chương trình Flash Sale (CRM) ----------
+
+    [HttpGet("flash-programs")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<PagedResult<FlashProgramRowDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Programs([FromQuery] FlashProgramsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
+
+    [HttpGet("flash-programs/{id:guid}")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<FlashSlotDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Program(Guid id, CancellationToken ct) => OkData(await Sender.Send(new FlashProgramQuery(id), ct));
+
+    public record NameBody(string? Name);
+
+    [HttpPut("flash-programs/{id:guid}/name")]
+    [RequirePermission(Permissions.MarketingManage)]
+    public async Task<IActionResult> RenameProgram(Guid id, [FromBody] NameBody body, CancellationToken ct)
+    {
+        await Sender.Send(new RenameFlashProgramCommand(id, body.Name), ct);
+        return OkData<object?>(null, "Đã lưu tên chương trình.");
+    }
+
+    public record ItemsBody(IReadOnlyList<FlashItemInput> Items);
+
+    [HttpPost("flash-programs/{id:guid}/items")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<int>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AddProgramItems(Guid id, [FromBody] ItemsBody body, CancellationToken ct)
+    {
+        var added = await Sender.Send(new AddFlashProgramItemsCommand(id, body.Items ?? []), ct);
+        return OkData(added, $"Đã thêm {added} sản phẩm vào Flash Sale.");
+    }
+
+    [HttpDelete("flash-programs/{id:guid}/items/{itemId:guid}")]
+    [RequirePermission(Permissions.MarketingManage)]
+    public async Task<IActionResult> RemoveProgramItem(Guid id, Guid itemId, CancellationToken ct)
+    {
+        await Sender.Send(new RemoveFlashProgramItemCommand(id, itemId), ct);
+        return OkData<object?>(null, "Đã gỡ sản phẩm khỏi Flash Sale.");
+    }
+
+    public record CopyBody(DateOnly Date, int Hour);
+
+    [HttpPost("flash-programs/{id:guid}/copy")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CopyProgram(Guid id, [FromBody] CopyBody body, CancellationToken ct) =>
+        OkData(await Sender.Send(new CopyFlashProgramCommand(id, body.Date, body.Hour), ct), "Đã sao chép Flash Sale (sản phẩm chờ duyệt).");
+
+    public record StatusBody(bool Open);
+
+    [HttpPut("flash-programs/{id:guid}/status")]
+    [RequirePermission(Permissions.MarketingManage)]
+    public async Task<IActionResult> SetProgramStatus(Guid id, [FromBody] StatusBody body, CancellationToken ct)
+    {
+        await Sender.Send(new SetFlashProgramStatusCommand(id, body.Open), ct);
+        return OkData<object?>(null, body.Open ? "Đã mở lại Flash Sale." : "Đã huỷ Flash Sale.");
+    }
+
+    [HttpDelete("flash-programs/{id:guid}")]
+    [RequirePermission(Permissions.MarketingManage)]
+    public async Task<IActionResult> DeleteProgram(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteFlashProgramCommand(id), ct);
+        return OkData<object?>(null, "Đã xoá Flash Sale.");
+    }
+
+    [HttpGet("skus")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PlatformSkuDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Skus([FromQuery] string? q, CancellationToken ct) => OkData(await Sender.Send(new PlatformSkusQuery(q), ct));
 
     [HttpPost("flash-items/{itemId:guid}/approve")]
     [RequirePermission(Permissions.MarketingManage)]

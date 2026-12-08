@@ -5781,6 +5781,11 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("min_rating");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
                     b.Property<string>("Owner")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -6180,6 +6185,21 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("StartAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_at");
+
+                    b.Property<List<string>>("TargetProvinceCodes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("target_province_codes");
+
+                    b.Property<List<Guid>>("TargetTierIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("target_tier_ids");
+
+                    b.Property<List<Guid>>("TargetUnionIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("target_union_ids");
 
                     b.Property<int?>("TotalQuota")
                         .HasColumnType("integer")

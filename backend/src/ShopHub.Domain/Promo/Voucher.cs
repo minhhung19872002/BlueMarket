@@ -74,6 +74,10 @@ public class Voucher : AuditableEntity
     // Optional scope: only these leaf categories / products count towards the voucher (empty = all)
     public List<Guid> CategoryIds { get; private set; } = [];
     public List<Guid> ProductIds { get; private set; } = [];
+    // UC58 đối tượng: empty = no restriction; several kinds set = the buyer must match each of them
+    public List<Guid> TargetUnionIds { get; private set; } = [];
+    public List<string> TargetProvinceCodes { get; private set; } = [];
+    public List<Guid> TargetTierIds { get; private set; } = [];
     public DateTimeOffset StartAt { get; private set; }
     public DateTimeOffset EndAt { get; private set; }
     public int? TotalQuota { get; private set; }
@@ -105,6 +109,11 @@ public class Voucher : AuditableEntity
             throw new BusinessRuleException("Voucher miễn phí vận chuyển chỉ do sàn phát hành.");
         if (Owner == VoucherOwner.Shop && type == VoucherType.CoinCashback)
             throw new BusinessRuleException("Voucher hoàn xu chỉ do sàn phát hành.");
+        // UC58: what a buyer gets is fixed once the voucher has been used
+        if (UsedCount > 0 && (type != Type || discountValue != DiscountValue && type == VoucherType.Amount
+                              || discountPercentBp != DiscountPercentBp && type is VoucherType.Percent or VoucherType.CoinCashback
+                              || maxDiscount != MaxDiscount && type != VoucherType.Amount || minOrder != MinOrder))
+            throw new BusinessRuleException("Voucher đã có lượt dùng: không sửa được loại, giá trị giảm, mức giảm tối đa và đơn tối thiểu.");
         if (Owner == VoucherOwner.Platform && audience == VoucherAudience.ShopFollowers)
             throw new BusinessRuleException("Voucher của sàn không dành riêng cho người theo dõi shop.");
         switch (type)
@@ -134,6 +143,23 @@ public class Voucher : AuditableEntity
     }
 
     public void Rename(string name) => Name = name.Trim();
+
+    public void SetTargets(IEnumerable<Guid>? unionIds, IEnumerable<string>? provinceCodes, IEnumerable<Guid>? tierIds)
+    {
+        TargetUnionIds = (unionIds ?? []).Distinct().Take(200).ToList();
+        TargetProvinceCodes = (provinceCodes ?? []).Select(c => c.Trim()).Where(c => c.Length > 0).Distinct().Take(100).ToList();
+        TargetTierIds = (tierIds ?? []).Distinct().Take(20).ToList();
+    }
+
+    public bool HasTargets => TargetUnionIds.Count > 0 || TargetProvinceCodes.Count > 0 || TargetTierIds.Count > 0;
+
+    /// <summary>UC58 Thay đổi trạng thái: a stopped voucher runs again while its end time is still ahead.</summary>
+    public void Resume(DateTimeOffset now)
+    {
+        if (IsActive) return;
+        if (EndAt <= now) throw new BusinessRuleException("Voucher đã hết thời gian — sửa thời gian kết thúc rồi bật lại.");
+        IsActive = true;
+    }
 
     /// <summary>Stop early: the voucher can no longer be used (orders already placed keep their discount).</summary>
     public void Stop(DateTimeOffset now)

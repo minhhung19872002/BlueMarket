@@ -74,6 +74,28 @@ public sealed class VouchersAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<VoucherDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Stop(Guid id, CancellationToken ct) =>
         OkData(await Sender.Send(new StopPlatformVoucherCommand(id), ct), "Đã dừng voucher.");
+
+    [HttpPost("{id:guid}/resume")]
+    [RequirePermission(Permissions.VoucherManage)]
+    [ProducesResponseType<ApiResponse<VoucherDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Resume(Guid id, CancellationToken ct) =>
+        OkData(await Sender.Send(new ResumePlatformVoucherCommand(id), ct), "Đã bật lại voucher.");
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission(Permissions.VoucherManage)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeletePlatformVoucherCommand(id), ct);
+        return OkData<object?>(null, "Đã xoá voucher.");
+    }
+
+    /// <summary>UC58: người dùng đã sử dụng voucher.</summary>
+    [HttpGet("{id:guid}/usages")]
+    [RequirePermission(Permissions.VoucherManage)]
+    [ProducesResponseType<ApiResponse<PagedResult<VoucherUsageRowDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Usages(Guid id, [FromQuery] string? q, [FromQuery] int page = 1, [FromQuery] int pageSize = PagingLimits.DefaultPageSize,
+        CancellationToken ct = default) =>
+        OkData(await Sender.Send(new VoucherUsagesQuery(id, q, page, pageSize), ct));
 }
 
 [Route("api/admin/users/{userId:guid}/coins")]

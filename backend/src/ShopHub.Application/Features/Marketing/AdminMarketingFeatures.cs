@@ -24,13 +24,14 @@ public sealed class AdminFlashSlotsHandler(IApplicationDbContext db, IClock cloc
         var items = await db.FlashSaleItems.AsNoTracking().Where(i => ids.Contains(i.SlotId)).OrderBy(i => i.CreatedAt).ToListAsync(ct);
         var views = await FlashViews.ItemsAsync(db, items, ct);
         return slots.Select(s => new FlashSlotDto(s.Id, s.Owner, null, s.StartAt, s.EndAt, s.MinDiscountBp, s.MinRating, s.CategoryIds, s.Status,
-            MarketingViews.State(s.StartAt, s.EndAt, s.Status == FlashSlotStatus.Cancelled, now), views.Where(v => v.SlotId == s.Id).ToList())).ToList();
+            MarketingViews.State(s.StartAt, s.EndAt, s.Status == FlashSlotStatus.Cancelled, now), views.Where(v => v.SlotId == s.Id).ToList(), s.Name)).ToList();
     }
 }
 
 /// <param name="Date">Vietnam calendar day of the slot.</param>
 /// <param name="Hour">One of FLASH.SLOT_HOURS (Vietnam time); the slot lasts FLASH.SLOT_LENGTH_HOURS.</param>
-public record CreateFlashSlotCommand(DateOnly Date, int Hour, int MinDiscountBp, double MinRating, IReadOnlyList<Guid>? CategoryIds) : IRequest<Guid>;
+public record CreateFlashSlotCommand(DateOnly Date, int Hour, int MinDiscountBp, double MinRating, IReadOnlyList<Guid>? CategoryIds, string? Name = null)
+    : IRequest<Guid>;
 
 public sealed class CreateFlashSlotHandler(IApplicationDbContext db, ISystemParameters parameters, IClock clock) : IRequestHandler<CreateFlashSlotCommand, Guid>
 {
@@ -47,6 +48,7 @@ public sealed class CreateFlashSlotHandler(IApplicationDbContext db, ISystemPara
             throw new ConflictException("Đã có khung Flash Sale của sàn ở giờ này.", "SLOT_EXISTS");
         var slot = new FlashSaleSlot(FlashSaleOwner.Platform, null, start, start.AddHours(length), request.MinDiscountBp, request.MinRating,
             request.CategoryIds ?? [], now);
+        slot.Rename(request.Name);
         db.FlashSaleSlots.Add(slot);
         await db.SaveChangesAsync(ct);
         return slot.Id;

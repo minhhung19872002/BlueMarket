@@ -30,7 +30,11 @@ public record VoucherInput(
     bool IsPublic,
     VoucherChannel Channel,
     // Platform vouchers only: covers just the shops in Freeship Xtra (free shipping) / Voucher Xtra (other types)
-    bool XtraOnly = false);
+    bool XtraOnly = false,
+    // UC58 đối tượng: đơn vị công đoàn (gồm đơn vị con), tỉnh của đoàn viên, hạng khách hàng CRM
+    IReadOnlyList<Guid>? TargetUnionIds = null,
+    IReadOnlyList<string>? TargetProvinceCodes = null,
+    IReadOnlyList<Guid>? TargetTierIds = null);
 
 public record VoucherDto(
     Guid Id,
@@ -57,7 +61,10 @@ public record VoucherDto(
     bool IsActive,
     string State,
     bool XtraOnly,
-    VoucherStatsDto? Stats = null);
+    VoucherStatsDto? Stats = null,
+    IReadOnlyList<Guid>? TargetUnionIds = null,
+    IReadOnlyList<string>? TargetProvinceCodes = null,
+    IReadOnlyList<Guid>? TargetTierIds = null);
 
 /// <summary>Hiệu quả mã (III.5): saved into wallets, uses not given back, orders it was used on and their sales.</summary>
 public record VoucherStatsDto(int Claims, int Uses, int Orders, long Sales);
@@ -75,6 +82,9 @@ public sealed class VoucherInputValidator : AbstractValidator<VoucherInput>
         RuleFor(x => x.EndAt).GreaterThan(x => x.StartAt).WithMessage("Thời gian kết thúc phải sau thời gian bắt đầu.");
         RuleFor(x => x.CategoryIds).Must(c => c is null || c.Count <= 50).WithMessage("Tối đa 50 danh mục.");
         RuleFor(x => x.ProductIds).Must(c => c is null || c.Count <= 100).WithMessage("Tối đa 100 sản phẩm.");
+        RuleFor(x => x.TargetUnionIds).Must(c => c is null || c.Count <= 200).WithMessage("Tối đa 200 đơn vị công đoàn.");
+        RuleFor(x => x.TargetProvinceCodes).Must(c => c is null || c.Count <= 100).WithMessage("Tối đa 100 tỉnh, thành phố.");
+        RuleFor(x => x.TargetTierIds).Must(c => c is null || c.Count <= 20).WithMessage("Tối đa 20 hạng khách hàng.");
     }
 }
 
@@ -86,19 +96,24 @@ internal static class VoucherMapping
 
     public static VoucherDto ToDto(Voucher v, string? shopName, DateTimeOffset now) => new(v.Id, v.Owner, v.ShopId, shopName, v.Code, v.Name, v.Type,
         v.DiscountValue, v.DiscountPercentBp, v.MaxDiscount, v.MinOrder, v.Audience, v.CategoryIds, v.ProductIds, v.StartAt, v.EndAt, v.TotalQuota,
-        v.UsedCount, v.PerUserLimit, v.IsPublic, v.Channel, v.IsActive, State(v, now), v.XtraOnly);
+        v.UsedCount, v.PerUserLimit, v.IsPublic, v.Channel, v.IsActive, State(v, now), v.XtraOnly,
+        TargetUnionIds: v.TargetUnionIds, TargetProvinceCodes: v.TargetProvinceCodes, TargetTierIds: v.TargetTierIds);
 
     public static void Apply(Voucher v, VoucherInput i)
     {
         v.Configure(i.Type, i.DiscountValue, i.DiscountPercentBp, i.MaxDiscount, i.MinOrder, i.Audience, i.CategoryIds ?? [], i.ProductIds ?? [],
             i.StartAt, i.EndAt, i.TotalQuota, i.PerUserLimit, i.IsPublic, i.Channel);
         v.SetXtraOnly(i.XtraOnly);
+        v.SetTargets(i.TargetUnionIds, i.TargetProvinceCodes, i.TargetTierIds);
     }
 }
 
 // ---------- platform vouchers (admin) ----------
 
-public record ListPlatformVouchersQuery(string? Q = null, int Page = 1, int PageSize = 20) : IRequest<PagedResult<VoucherDto>>, IPagedRequest;
+public enum VoucherStateFilter { Upcoming, Running, Ended, Stopped }
+
+public record ListPlatformVouchersQuery(string? Q = null, int Page = 1, int PageSize = 20, VoucherStateFilter? State = null, VoucherType? Type = null)
+    : IRequest<PagedResult<VoucherDto>>, IPagedRequest;
 
 public sealed class ListPlatformVouchersValidator : AbstractValidator<ListPlatformVouchersQuery>
 {
@@ -116,6 +131,15 @@ public sealed class ListPlatformVouchersHandler(IApplicationDbContext db, IClock
             q = q.Where(v => v.Code.Contains(term) || v.Name.ToUpper().Contains(term));
         }
         var now = clock.UtcNow;
+        if (request.Type is { } type) q = q.Where(v => v.Type == type);
+        q = request.State switch
+        {
+            VoucherStateFilter.Upcoming => q.Where(v => v.IsActive && v.StartAt > now),
+            VoucherStateFilter.Running => q.Where(v => v.IsActive && v.StartAt <= now && v.EndAt > now),
+            VoucherStateFilter.Ended => q.Where(v => v.IsActive && v.EndAt <= now),
+            VoucherStateFilter.Stopped => q.Where(v => !v.IsActive),
+            _ => q,
+        };
         var page = await q.OrderByDescending(v => v.EndAt).ThenBy(v => v.Id).ToPagedResultAsync(request, ct);
         return new PagedResult<VoucherDto>(page.Items.Select(v => VoucherMapping.ToDto(v, null, now)).ToList(), page.TotalCount, page.Page, page.PageSize);
     }

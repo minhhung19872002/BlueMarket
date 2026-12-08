@@ -95,6 +95,7 @@ internal sealed class FlashSaleSlotConfiguration : IEntityTypeConfiguration<Flas
         b.Property(s => s.Owner).HasConversion<string>().HasMaxLength(20);
         b.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(s => s.CategoryIds).HasColumnType("uuid[]");
+        b.Property(s => s.Name).HasMaxLength(200);
         b.HasOne<Shop>().WithMany().HasForeignKey(s => s.ShopId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(s => new { s.Owner, s.StartAt }).HasDatabaseName("ix_flash_sale_slots_start");
     }

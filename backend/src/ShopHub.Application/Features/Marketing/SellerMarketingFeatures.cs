@@ -240,7 +240,7 @@ public record FlashItemDto(Guid Id, Guid SlotId, Guid SkuId, Guid ProductId, str
     int Sold, int PerUserLimit, FlashItemStatus Status, string? RejectReason);
 
 public record FlashSlotDto(Guid Id, FlashSaleOwner Owner, Guid? ShopId, DateTimeOffset StartAt, DateTimeOffset EndAt, int MinDiscountBp, double MinRating,
-    IReadOnlyList<Guid> CategoryIds, FlashSlotStatus Status, string State, IReadOnlyList<FlashItemDto> Items);
+    IReadOnlyList<Guid> CategoryIds, FlashSlotStatus Status, string State, IReadOnlyList<FlashItemDto> Items, string? Name = null);
 
 internal static class FlashViews
 {

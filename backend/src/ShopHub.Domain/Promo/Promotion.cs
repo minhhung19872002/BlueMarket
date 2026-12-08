@@ -276,10 +276,22 @@ public class FlashSaleSlot : Entity
     public List<Guid> CategoryIds { get; private set; } = [];
     public FlashSlotStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    // UC59: tên chương trình (platform slots run by the CRM)
+    public string? Name { get; private set; }
 
     public bool IsRunning(DateTimeOffset at) => Status == FlashSlotStatus.Open && StartAt <= at && at < EndAt;
 
     public void Cancel() => Status = FlashSlotStatus.Cancelled;
+
+    public void Rename(string? name) => Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim()[..Math.Min(name.Trim().Length, 200)];
+
+    /// <summary>UC59 Thay đổi trạng thái: a cancelled slot runs again while it has not ended.</summary>
+    public void Reopen(DateTimeOffset now)
+    {
+        if (Status == FlashSlotStatus.Open) return;
+        if (EndAt <= now) throw new BusinessRuleException("Khung Flash Sale đã qua, không mở lại được.");
+        Status = FlashSlotStatus.Open;
+    }
 
     /// <summary>A shop's own slot can be edited until it starts (D6).</summary>
     public bool CanEdit(DateTimeOffset now) => Owner == FlashSaleOwner.Shop && Status == FlashSlotStatus.Open && now < StartAt;

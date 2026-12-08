@@ -18,17 +18,34 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
     private Guid? _for;
     private Dictionary<Guid, int>? _uses;
     private bool? _hasOrdered;
+    private Target? _target;
+
+    // UC58 đối tượng: the buyer's union (with every ancestor — targeting a provincial federation covers its unions), province, CRM tier
+    private sealed record Target(HashSet<Guid> Unions, string? Province, Guid? Tier);
+
+    private async Task<Target> TargetAsync(Guid userId, CancellationToken ct)
+    {
+        if (_for != userId) (_for, _uses, _hasOrdered, _target) = (userId, null, null, null);
+        if (_target is not null) return _target;
+        var member = await db.MemberProfiles.AsNoTracking().Where(m => m.UserId == userId)
+            .Select(m => new { m.UnionOrganizationId, m.ProvinceCode }).FirstOrDefaultAsync(ct);
+        var unions = new HashSet<Guid>();
+        for (var id = member?.UnionOrganizationId; id is { } cur && unions.Add(cur) && unions.Count < 10;)
+            id = await db.UnionOrganizations.AsNoTracking().Where(o => o.Id == cur).Select(o => o.ParentId).FirstOrDefaultAsync(ct);
+        var tier = await db.CustomerProfiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.TierId).FirstOrDefaultAsync(ct);
+        return _target = new Target(unions, member?.ProvinceCode, tier);
+    }
 
     private async Task<int> UsesAsync(Guid voucherId, Guid userId, CancellationToken ct)
     {
-        if (_for != userId) (_for, _uses, _hasOrdered) = (userId, null, null);
+        if (_for != userId) (_for, _uses, _hasOrdered, _target) = (userId, null, null, null);
         _uses ??= await db.VoucherUserCounters.AsNoTracking().Where(c => c.UserId == userId).ToDictionaryAsync(c => c.VoucherId, c => c.UsedCount, ct);
         return _uses.GetValueOrDefault(voucherId);
     }
 
     private async Task<bool> HasOrderedAsync(Guid userId, CancellationToken ct)
     {
-        if (_for != userId) (_for, _uses, _hasOrdered) = (userId, null, null);
+        if (_for != userId) (_for, _uses, _hasOrdered, _target) = (userId, null, null, null);
         return _hasOrdered ??= await db.Orders.AnyAsync(o => o.BuyerId == userId && o.Status != OrderStatus.Cancelled, ct);
     }
 
@@ -54,6 +71,14 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
                 return "Mã dành cho thành viên hạng Vàng trở lên.";
             case VoucherAudience.MemberDiamond when (await membership.OfAsync(userId, ct)).Tier < Marketing.MemberTier.Diamond:
                 return "Mã dành cho thành viên hạng Kim cương.";
+        }
+        if (v.HasTargets)
+        {
+            var t = await TargetAsync(userId, ct);
+            if (v.TargetUnionIds.Count > 0 && !v.TargetUnionIds.Any(t.Unions.Contains)) return "Mã chỉ dành cho đoàn viên của một số đơn vị công đoàn.";
+            if (v.TargetProvinceCodes.Count > 0 && (t.Province is null || !v.TargetProvinceCodes.Contains(t.Province)))
+                return "Mã chỉ dành cho đoàn viên ở một số tỉnh, thành phố.";
+            if (v.TargetTierIds.Count > 0 && (t.Tier is null || !v.TargetTierIds.Contains(t.Tier.Value))) return "Mã chỉ dành cho một số hạng khách hàng.";
         }
         return null;
     }
