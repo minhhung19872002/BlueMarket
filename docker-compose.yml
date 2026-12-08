@@ -93,6 +93,19 @@ services:
       timeout: 3s
       retries: 20
 
+  # UC29 tìm kiếm theo ảnh (spec 7.3): CLIP ViT-B-32 on CPU + FAISS index on a volume; only the API calls it
+  image-search:
+    <<: *restart
+    image: shophub/image-search
+    build:
+      context: ./image-search
+    environment:
+      API_KEY: ${SH_IMAGE_SEARCH_KEY:-dev-image-search-key}
+      EMBEDDER: ${SH_IMAGE_SEARCH_EMBEDDER:-clip}
+      IMAGE_ALLOWED_PREFIXES: http://minio:9000/
+    volumes:
+      - imagesearchdata:/data
+
   mailpit:
     <<: *restart
     image: axllent/mailpit:v1.30.0
@@ -119,6 +132,8 @@ services:
       SH_MEDIA_PUBLIC_URL: ${SH_MEDIA_PUBLIC_URL:-http://localhost:18000/s3}
       SH_DATA_KEY: ${SH_DATA_KEY:?Thiếu SH_DATA_KEY trong .env (openssl rand -base64 32)}
       SH_MEILI_URL: http://meilisearch:7700
+      SH_IMAGE_SEARCH_URL: ${SH_IMAGE_SEARCH_URL:-http://image-search:8000}
+      SH_IMAGE_SEARCH_KEY: ${SH_IMAGE_SEARCH_KEY:-dev-image-search-key}
       SH_MEILI_MASTER_KEY: ${SH_MEILI_MASTER_KEY}
       SH_JWT_SECRET: ${SH_JWT_SECRET:?Thiếu SH_JWT_SECRET trong .env}
       SH_SMTP_HOST: mailpit
@@ -242,3 +257,4 @@ volumes:
   redisdata:
   miniodata:
   meilidata:
+  imagesearchdata:

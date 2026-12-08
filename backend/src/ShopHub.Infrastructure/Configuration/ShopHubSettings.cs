@@ -51,6 +51,10 @@ public sealed class ShopHubSettings
     // SH_SEED=perf: also SH_PERF_MEMBERS fake member accounts (spec 8: 300.000) through the import pipeline; 0 = none
     public int PerfMembers { get; init; }
 
+    // Image search service (spec 7.3, image-search/): base URL and shared key; empty URL = feature off
+    public string? ImageSearchUrl { get; init; }
+    public string? ImageSearchKey { get; init; }
+
     // SimulatedGateway (fake payment page that can mark any payment as paid): demo/test only, off unless set
     public bool PaymentSimulated { get; init; }
 
@@ -123,6 +127,8 @@ public sealed class ShopHubSettings
                 : 0,
             PerfMembers = string.Equals(config["SH_SEED"], "perf", StringComparison.OrdinalIgnoreCase)
                           && int.TryParse(config["SH_PERF_MEMBERS"], out var members) ? Math.Clamp(members, 0, 1_000_000) : 0,
+            ImageSearchUrl = string.IsNullOrWhiteSpace(config["SH_IMAGE_SEARCH_URL"]) ? null : config["SH_IMAGE_SEARCH_URL"]!.Trim().TrimEnd('/'),
+            ImageSearchKey = string.IsNullOrWhiteSpace(config["SH_IMAGE_SEARCH_KEY"]) ? null : config["SH_IMAGE_SEARCH_KEY"]!.Trim(),
         };
     }
 

@@ -45,6 +45,25 @@ public sealed class StorefrontController : ApiControllerBase
     [ProducesResponseType<ApiResponse<ProductSearchResult>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Search([FromQuery] SearchProductsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    /// <summary>UC29 tìm kiếm theo ảnh: a photo (JPG / PNG / WebP, ≤ 8 MB) → up to 24 visible products that look alike.</summary>
+    [HttpPost("search/image")]
+    [EnableRateLimiting(ApiServiceExtensions.UploadRateLimit)]
+    [RequestSizeLimit(9 * 1024 * 1024)]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ProductCardDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SearchByImage(IFormFile? image, CancellationToken ct)
+    {
+        byte[] bytes = [];
+        if (image is { Length: > 0 and <= SearchByImageValidator.MaxBytes })
+        {
+            using var buffer = new MemoryStream();
+            await image.CopyToAsync(buffer, ct);
+            bytes = buffer.ToArray();
+        }
+        else if (image is { Length: > SearchByImageValidator.MaxBytes }) bytes = new byte[SearchByImageValidator.MaxBytes + 1];
+        return OkData(await Sender.Send(new SearchByImageQuery(bytes, image?.FileName ?? "photo.jpg"), ct));
+    }
+
     [HttpGet("search/suggest")]
     [EnableRateLimiting(ApiServiceExtensions.SearchRateLimit)]
     [OutputCache(PolicyName = OutputCachePolicies.Storefront)]
@@ -215,4 +234,14 @@ public sealed class SearchAdminController(ISearchIndexer indexer) : ApiControlle
     [RequirePermission(Application.Security.Permissions.SearchReindex)]
     [ProducesResponseType<ApiResponse<int>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Reindex(CancellationToken ct) => OkData(await indexer.ReindexAllAsync(ct), "Đã lập lại chỉ mục tìm kiếm.");
+
+    /// <summary>Rebuild the image search index (spec 7.3) from every visible product, in the background.</summary>
+    [HttpPost("image-reindex")]
+    [RequirePermission(Application.Security.Permissions.SearchReindex)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ImageReindex(CancellationToken ct)
+    {
+        await Sender.Send(new ReindexImagesCommand(), ct);
+        return OkData<object?>(null, "Đã bắt đầu lập lại chỉ mục tìm kiếm theo ảnh (chạy nền).");
+    }
 }

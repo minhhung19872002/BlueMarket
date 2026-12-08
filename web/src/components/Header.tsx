@@ -13,7 +13,7 @@ import { cartBadge, recentLines } from '../lib/cart';
 import { badgeCount, highlightParts } from '../lib/text';
 import { clearSearchHistory, clearServerSearchHistory, pushSearchHistory, readSearchHistory, recordSearch, syncSearchHistory } from '../lib/searchHistory';
 import './Header.css';
-import { Bell, CircleHelp, History, Search, Store, TrendingUp, UserRound, Heart, ShoppingCart } from 'lucide-react';
+import { Bell, Camera, CircleHelp, History, Search, Store, TrendingUp, UserRound, Heart, ShoppingCart } from 'lucide-react';
 import DemoNotice from './DemoNotice';
 import BrandMark from './BrandMark';
 import { ShopLogo } from './ShopWordmark';
@@ -221,6 +221,21 @@ const Header = () => {
               }}
               aria-label="Tìm kiếm sản phẩm"
             />
+            {/* UC29 tìm kiếm theo ảnh: pick or take a photo, the results page runs the search */}
+            <label className="header-search-camera" title="Tìm kiếm bằng hình ảnh" data-testid="search-by-image">
+              <Camera size={18} aria-hidden />
+              <span className="sh-visually-hidden">Tìm kiếm bằng hình ảnh</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) navigate('/tim-kiem-theo-anh', { state: { file } });
+                }}
+              />
+            </label>
             <button type="submit" className="header-search-btn" aria-label="Tìm kiếm">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" />

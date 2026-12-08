@@ -1,0 +1,2 @@
+# CLIP model (installed in the Docker image; torch comes from the CPU wheel index there)
+open_clip_torch==2.29.0

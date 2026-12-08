@@ -45,6 +45,23 @@ jobs:
           name: backend-test-results
           path: backend/TestResults
 
+  image-search:
+    name: Image search service (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: image-search
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: image-search/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
   frontend:
     name: Frontend ${{ matrix.app }} (tsc, vitest)
     runs-on: ubuntu-latest

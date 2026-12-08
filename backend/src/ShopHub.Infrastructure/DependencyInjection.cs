@@ -99,6 +99,12 @@ public static class DependencyInjection
         services.AddScoped<SqlCounterRecomputer>();
         services.AddScoped<ICounterRecomputer>(sp => sp.GetRequiredService<SqlCounterRecomputer>());
         services.AddScoped<IOutboxHandler, SearchSyncProductsHandler>();
+        // Spec 7.3 image search: HTTP client of the Python service, index kept in step via Hangfire
+        services.AddHttpClient<Application.Features.Storefront.IImageSearch, ImageSearch.ImageSearchClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Application.Features.Storefront.ImageIndexSync>();
+        services.AddScoped<ImageSearch.ImageIndexJob>();
+        services.AddScoped<Application.Features.Storefront.IImageIndexQueue, ImageSearch.HangfireImageIndexQueue>();
+        services.AddScoped<IOutboxHandler, ImageSearch.ImageIndexSyncHandler>();
         services.AddScoped<IOutboxHandler, SearchSyncShopHandler>();
         services.AddScoped<IOutboxHandler, SearchSyncSkusHandler>();
         services.AddScoped<IOutboxHandler, SearchReindexAllHandler>();

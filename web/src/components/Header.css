@@ -97,6 +97,21 @@
   background: transparent;
 }
 
+/* UC29: camera button inside the search box (opens the file / camera picker) */
+.header-search-camera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  color: var(--sh-text-muted);
+  cursor: pointer;
+}
+
+.header-search-camera:hover,
+.header-search-camera:focus-within {
+  color: var(--sh-primary);
+}
+
 .header-search-btn {
   color: var(--sh-on-primary);
   background: var(--sh-primary);

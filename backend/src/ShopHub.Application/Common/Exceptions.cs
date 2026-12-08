@@ -26,3 +26,6 @@ public class AuthenticationFailedException(string message = "Thông tin đăng n
 
 /// <summary>The caller owns the resource but lacks the specific permission (e.g. shop staff role) — HTTP 403.</summary>
 public class ForbiddenException(string message = "Bạn không có quyền thực hiện thao tác này.") : Exception(message);
+
+/// <summary>An optional dependency (e.g. the image search service) is off or down — HTTP 503.</summary>
+public class ServiceUnavailableException(string message) : Exception(message);

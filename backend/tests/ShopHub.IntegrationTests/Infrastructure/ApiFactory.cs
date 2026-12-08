@@ -71,6 +71,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>VNPay / MoMo / ZaloPay / GHN / GHTK sandboxes, in process.</summary>
     public FakeProviders Providers { get; } = new();
 
+    /// <summary>Stands in for the Python image search service (image-search/ has its own tests).</summary>
+    public FakeImageSearch ImageSearch { get; } = new();
+
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
         builder.ConfigureServices(services =>
         {
@@ -78,6 +81,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<ShopHub.Infrastructure.Ops.IDatabaseDumper>(Dumper);
             services.RemoveAll<ShopHub.Infrastructure.Notifications.IEmailSender>();
             services.AddSingleton<ShopHub.Infrastructure.Notifications.IEmailSender>(Emails);
+            services.RemoveAll<ShopHub.Application.Features.Storefront.IImageSearch>();
+            services.AddSingleton<ShopHub.Application.Features.Storefront.IImageSearch>(ImageSearch);
+            services.RemoveAll<ShopHub.Application.Features.Storefront.IImageIndexQueue>();
+            services.AddSingleton<ShopHub.Application.Features.Storefront.IImageIndexQueue>(ImageSearch);
             foreach (var name in new[] { "vnpay", "momo", "zalopay", "ghn", "ghtk" })
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => new FakeProvidersHandler(Providers));
             // Image links of Excel imports: https://img.test/… serves a PNG, https://big.test/… is over the size limit

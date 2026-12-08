@@ -1,5 +1,5 @@
 // Buyer-site catalogue: search, product page, home sections, shop page, wishlist and follows.
-import { apiCommand, apiRequest } from './http';
+import { ApiError, apiCommand, apiRequest } from './http';
 import type {
   CategoryNode,
   CategoryPage,
@@ -47,6 +47,16 @@ export function searchQueryString(p: SearchParams): string {
   set('page', p.page && p.page > 1 ? p.page : undefined);
   set('pageSize', p.pageSize);
   return qs.toString();
+}
+
+/** UC29 tìm kiếm theo ảnh: up to 24 products that look like the photo (anonymous). */
+export async function searchByImage(image: File): Promise<ProductCard[]> {
+  const form = new FormData();
+  form.append('image', image);
+  const res = await fetch('/api/search/image', { method: 'POST', body: form, credentials: 'include' });
+  const body = (await res.json().catch(() => null)) as { success: boolean; data: ProductCard[]; message: string } | null;
+  if (!res.ok || !body?.success) throw new ApiError(res.status, body?.message ?? 'Không tìm được bằng ảnh, vui lòng thử lại.');
+  return body.data;
 }
 
 export const storefrontApi = {

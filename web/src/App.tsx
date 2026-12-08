@@ -17,6 +17,7 @@ import './App.css'
 const HomePage = lazy(() => import('./pages/HomePage'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const CartPage = lazy(() => import('./pages/CartPage'))
+const ImageSearchPage = lazy(() => import('./pages/ImageSearchPage'))
 const SearchResults = lazy(() => import('./pages/SearchResults'))
 const CategoryResults = lazy(() => import('./pages/SearchResults').then((m) => ({ default: m.CategoryResults })))
 const Login = lazy(() => import('./pages/Login'))
@@ -86,6 +87,7 @@ function App() {
                     <Route path="/san-pham/:id" element={<ProductDetail />} />
                     <Route path="/gio-hang" element={<CartPage />} />
                     <Route path="/tim-kiem" element={<SearchResults />} />
+                    <Route path="/tim-kiem-theo-anh" element={<ImageSearchPage />} />
                     <Route path="/danh-muc/:slug" element={<CategoryResults />} />
                     <Route path="/dang-nhap" element={<Login />} />
                     <Route path="/dang-ky" element={<Register />} />
