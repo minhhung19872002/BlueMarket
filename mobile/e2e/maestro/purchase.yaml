@@ -1,6 +1,7 @@
 # Purchase flow on a device / simulator against a running stack (spec 9, Phase 8 "luồng mua hàng").
 # maestro test -e PHONE=0970000000 -e PASSWORD=… -e PRODUCT_ID=<uuid of a single-SKU product in stock> purchase.yaml
 appId: vn.congdoan.chotet
+# iOS merges a row's texts into one accessibility label (", Đơn mua, "): texts are matched as substrings
 ---
 - launchApp:
     clearState: true
@@ -28,7 +29,7 @@ appId: vn.congdoan.chotet
     commands:
       - tapOn: "Not Now"
 - extendedWaitUntil:
-    visible: "Đơn mua"
+    visible: ".*Đơn mua.*"
     timeout: 30000
 - takeScreenshot: ios02_logged_in
 - openLink: chotetcongdoan://product/${PRODUCT_ID}
@@ -57,9 +58,9 @@ appId: vn.congdoan.chotet
     timeout: 30000
 - runFlow:
     when:
-      visible: "Thanh toán khi nhận hàng"
+      visible: ".*Thanh toán khi nhận hàng.*"
     commands:
-      - tapOn: "Thanh toán khi nhận hàng"
+      - tapOn: ".*Thanh toán khi nhận hàng.*"
 - takeScreenshot: ios05_checkout
 - tapOn:
     id: "place-order"
@@ -69,6 +70,6 @@ appId: vn.congdoan.chotet
 - takeScreenshot: ios06_placed
 - tapOn: "Xem đơn mua"
 - extendedWaitUntil:
-    visible: "Chờ xác nhận"
+    visible: ".*Chờ xác nhận.*"
     timeout: 30000
 - takeScreenshot: ios07_orders
