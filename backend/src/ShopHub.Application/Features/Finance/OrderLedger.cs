@@ -40,12 +40,14 @@ public sealed class OrderLedger(IApplicationDbContext db, Ledger ledger, FeeSche
         var escrow = AccountKey.Platform(LedgerAccountType.PlatformEscrow);
         var wallet = AccountKey.Wallet(order.BuyerId);
         var cash = AccountKey.Platform(LedgerAccountType.PlatformCash);
+        // SPEC 7.1: what members pay with e-gift vouchers is funded by TLĐ
+        var giftFund = AccountKey.Platform(LedgerAccountType.GiftVoucherFund);
 
         var collected = order.PaymentStatus is OrderPaymentStatus.Paid or OrderPaymentStatus.Refunded && order.GrandTotal > 0;
         if (collected)
         {
             // Debit the source (cash grows / wallet shrinks), credit escrow
-            Add(order.PaymentMethod == PaymentMethod.Wallet ? wallet : cash, -order.GrandTotal);
+            Add(order.PaymentMethod == PaymentMethod.Wallet ? wallet : order.PaymentMethod == PaymentMethod.GiftVoucher ? giftFund : cash, -order.GrandTotal);
             Add(escrow, order.GrandTotal);
         }
 
@@ -57,7 +59,7 @@ public sealed class OrderLedger(IApplicationDbContext db, Ledger ledger, FeeSche
             if (refund.Status != RefundStatus.Succeeded) continue;
             Add(escrow, -refund.Amount);
             // Wallet credit grows the wallet; a gateway refund is cash leaving the platform (credit cash)
-            Add(refund.Destination == RefundDestination.Wallet ? wallet : cash, refund.Amount);
+            Add(refund.Destination switch { RefundDestination.Wallet => wallet, RefundDestination.GiftVoucher => giftFund, _ => cash }, refund.Amount);
         }
 
         SettlementBreakdown? breakdown = null;

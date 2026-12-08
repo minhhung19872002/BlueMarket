@@ -120,7 +120,8 @@ public sealed class ReturnRefunder(
     ICounterRecomputer counters,
     IOutbox outbox,
     IClock clock,
-    Books.OnlineBookCopies books)
+    Books.OnlineBookCopies books,
+    Gift.GiftWallet giftWallet)
 {
     public async Task RefundAsync(ReturnRequest r, long money, long coins, ReturnParty by, string note, CancellationToken ct)
     {
@@ -133,17 +134,24 @@ public sealed class ReturnRefunder(
         {
             // Paid through a gateway → refund there; COD and Ví ShopHub → into the wallet (credited by the finance sync)
             var online = order.PaymentMethod.IsOnline();
+            var gift = order.PaymentMethod == PaymentMethod.GiftVoucher;
             // A COD parcel that never arrived was never paid for: the refund only takes it off what the carrier owes
             var uncollected = order.PaymentMethod == PaymentMethod.Cod && r.Reason == ReturnReason.UndeliveredParcel;
             var payment = online
                 ? await db.Payments.Where(p => p.CheckoutId == order.CheckoutId && p.Status == PaymentStatus.Succeeded).OrderByDescending(p => p.PaidAt).FirstOrDefaultAsync(ct)
                 : null;
             var refund = new Refund(order.Id, payment?.Id, money,
-                online ? RefundDestination.Gateway : uncollected ? RefundDestination.Uncollected : RefundDestination.Wallet,
+                online ? RefundDestination.Gateway : uncollected ? RefundDestination.Uncollected : gift ? RefundDestination.GiftVoucher : RefundDestination.Wallet,
                 $"Hoàn tiền trả hàng {r.Code}", now);
             refund.LinkReturn(r.Id);
             db.Refunds.Add(refund);
             if (uncollected) refund.Complete(true, "COD-KHONG-THU", now);
+            else if (gift)
+            {
+                // SPEC 7.1: back onto the e-gift vouchers that paid the order
+                await giftWallet.RefundAsync(order, money, r.BuyerId, $"Hoàn trả hàng {r.Code}", now, ct);
+                refund.Complete(true, "PHIEU-QUA-TANG", now);
+            }
             else if (payment is not null)
             {
                 var ok = await gateways.For(payment.Method).RefundAsync(payment, money, $"Trả hàng {r.Code}", ct);

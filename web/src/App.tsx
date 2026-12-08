@@ -29,6 +29,7 @@ const ViewedPage = lazy(() => import('./pages/account/BrowsingPages').then((m) =
 const FollowedShopsPage = lazy(() => import('./pages/account/BrowsingPages').then((m) => ({ default: m.FollowedShopsPage })))
 const OrderDetailPage = lazy(() => import('./pages/account/CommercePages').then((m) => ({ default: m.OrderDetailPage })))
 const VouchersPage = lazy(() => import('./pages/account/CommercePages').then((m) => ({ default: m.VouchersPage })))
+const UnionBuyPage = lazy(() => import('./pages/account/GiftPages').then((m) => ({ default: m.UnionBuyPage })))
 const TrackingPage = lazy(() => import('./pages/TrackingPage'))
 const CoinsPage = lazy(() => import('./pages/account/CommercePages').then((m) => ({ default: m.CoinsPage })))
 const OrderReviewPage = lazy(() => import('./pages/account/AftercarePages').then((m) => ({ default: m.OrderReviewPage })))
@@ -116,6 +117,7 @@ function App() {
                       <Route path="tra-hang" element={<ReturnsPage />} />
                       <Route path="tra-hang/:code" element={<ReturnDetailPage />} />
                       <Route path="voucher" element={<VouchersPage />} />
+                      <Route path="mua-ho" element={<UnionBuyPage />} />
                       <Route path="da-xem" element={<ViewedPage />} />
                       <Route path="shop-theo-doi" element={<FollowedShopsPage />} />
                       <Route path="xu" element={<CoinsPage />} />

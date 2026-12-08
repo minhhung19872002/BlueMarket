@@ -77,6 +77,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(o => o.PaymentMethod).HasConversion<string>().HasMaxLength(20);
         b.Property(o => o.CancelledBy).HasConversion<string>().HasMaxLength(20);
         b.Property(o => o.CarrierCode).HasMaxLength(30).IsRequired();
+        b.Property(o => o.ProxyForName).HasMaxLength(150);
+        b.Property(o => o.ProxyForPhone).HasMaxLength(20);
+        b.HasIndex(o => o.ProxyForUserId).HasFilter("proxy_for_user_id IS NOT NULL");
         b.Property(o => o.BuyerNote).HasMaxLength(500);
         b.Property(o => o.CancelReason).HasMaxLength(500);
         b.Property(o => o.Version).IsRowVersion();

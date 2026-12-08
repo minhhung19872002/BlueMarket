@@ -13,6 +13,8 @@ public enum PaymentMethod
     VnPay,
     MoMo,
     ZaloPay,
+    // Phiếu quà tặng Công đoàn (SPEC 7.1): paid at once from e-gift voucher balances after an OTP to the owner
+    GiftVoucher,
 }
 
 /// <summary>
@@ -195,6 +197,18 @@ public class Order : Entity
     internal void TransitionTo(OrderStatus to) => Status = to;
     public OrderPaymentStatus PaymentStatus { get; internal set; }
     public PaymentMethod PaymentMethod { get; private set; }
+    // UC53 mua hộ / nhận hộ: the member the order was placed for (BuyerId is the union officer who placed it)
+    public Guid? ProxyForUserId { get; private set; }
+    public string? ProxyForName { get; private set; }
+    public string? ProxyForPhone { get; private set; }
+
+    public void PlaceFor(Guid memberId, string name, string? phone)
+    {
+        ProxyForUserId = memberId;
+        ProxyForName = name;
+        ProxyForPhone = phone;
+    }
+
     public string CarrierCode { get; private set; } = string.Empty;
     public long Subtotal { get; private set; }
     public long ShopDiscount { get; private set; }

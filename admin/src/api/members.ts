@@ -55,6 +55,7 @@ export interface MemberRow {
   verification: MemberVerification
   rejectReason: string | null
   status: string
+  isUnionOfficer: boolean
   createdAt: string
 }
 

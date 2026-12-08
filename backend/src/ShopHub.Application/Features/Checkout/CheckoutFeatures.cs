@@ -36,7 +36,8 @@ public record CheckoutResultDto(
 
 /// <param name="ExpectedGrandTotal">What the buyer saw; a different server total is a 409 with the new quote.</param>
 // WalletPin: the 6-digit Ví ShopHub PIN, only for PaymentMethod.Wallet
-public record PlaceOrderCommand(string IdempotencyKey, CheckoutRequest Request, long ExpectedGrandTotal, string? WalletPin = null)
+// GiftTicket: proof of the OTP sent to the e-gift vouchers' owner (POST api/gift-vouchers/otp/verify), only for PaymentMethod.GiftVoucher
+public record PlaceOrderCommand(string IdempotencyKey, CheckoutRequest Request, long ExpectedGrandTotal, string? WalletPin = null, string? GiftTicket = null)
     : IRequest<CheckoutResultDto>;
 
 public sealed class PlaceOrderValidator : AbstractValidator<PlaceOrderCommand>
@@ -74,6 +75,8 @@ public sealed class PlaceOrderHandler(
     IOutbox outbox,
     ISystemParameters parameters,
     ICurrentUser currentUser,
+    Gift.GiftWallet giftWallet,
+    Identity.OtpService otp,
     IClock clock) : IRequestHandler<PlaceOrderCommand, CheckoutResultDto>
 {
     public async Task<CheckoutResultDto> Handle(PlaceOrderCommand request, CancellationToken ct)
@@ -96,6 +99,15 @@ public sealed class PlaceOrderHandler(
         var method = request.Request.PaymentMethod;
         // A wrong PIN is remembered (lockout) even though nothing is placed
         if (method == PaymentMethod.Wallet) await walletPins.VerifyAsync(userId, request.WalletPin, ct);
+        string? giftPhone = null;
+        if (method == PaymentMethod.GiftVoucher)
+        {
+            if (string.IsNullOrWhiteSpace(request.GiftTicket))
+                throw new ConflictException("Vui lòng xác thực mã OTP gửi tới số điện thoại của chủ phiếu quà tặng.", "GIFT_OTP_REQUIRED");
+            giftPhone = await db.Users.Where(u => u.Id == plan.GiftOwnerId).Select(u => u.Phone).FirstOrDefaultAsync(ct)
+                        ?? throw new ConflictException("Chủ phiếu quà tặng chưa có số điện thoại để nhận OTP.", "GIFT_NO_PHONE");
+        }
+        var proxy = plan.Quote.ProxyFor;
 
         var now = clock.UtcNow;
         var timeout = await parameters.GetIntAsync(ParameterKeys.PaymentTimeoutMinutes, ct);
@@ -163,6 +175,8 @@ public sealed class PlaceOrderHandler(
                 order.SetTotals(shop.Subtotal, shop.ShopDiscount + shop.ComboDiscount, shop.PlatformDiscount, shop.ShippingFee, shop.ShippingDiscount, shop.CoinUsed,
                     shop.ShopVoucherId, carrier.Days);
                 order.MarkXtra(xtra[shop.ShopId].Freeship, xtra[shop.ShopId].Voucher);
+                if (proxy is not null)
+                    order.PlaceFor(proxy.UserId, proxy.FullName, plan.Address?.Phone);
                 foreach (var pl in shop.Lines)
                 {
                     var info = plan.Lines[pl.Line.SkuId];
@@ -208,7 +222,7 @@ public sealed class PlaceOrderHandler(
                 await voucherLedger.ConsumeAsync(v, userId, checkout.Id, null, amount, ct);
             }
 
-            var expiresAt = method is PaymentMethod.Cod or PaymentMethod.Wallet ? (DateTimeOffset?)null : now.AddMinutes(timeout);
+            var expiresAt = method is PaymentMethod.Cod or PaymentMethod.Wallet or PaymentMethod.GiftVoucher ? (DateTimeOffset?)null : now.AddMinutes(timeout);
             checkout.SetTotals(pricing.Subtotal, pricing.ShippingFee, pricing.ShippingDiscount, pricing.ShopDiscount + pricing.ComboDiscount + pricing.PlatformDiscount,
                 pricing.CoinUsed, pricing.GrandTotal, plan.PlatformVoucher?.Id, plan.FreeshipVoucher?.Id, expiresAt);
 
@@ -246,6 +260,12 @@ public sealed class PlaceOrderHandler(
             // ----- payment attempt -----
             if (method.IsOnline()) await payments.StartAsync(checkout, orders.Select(o => o.Code), ct);
             if (method == PaymentMethod.Wallet) await PayFromWalletAsync(checkout, orders, userId, now, ct);
+            if (method == PaymentMethod.GiftVoucher)
+            {
+                // Inside the transaction: a failed checkout leaves the OTP ticket unused
+                await otp.RedeemTicketAsync(giftPhone!, Domain.Iam.OtpPurpose.GiftVoucher, request.GiftTicket!, ct);
+                await PayWithGiftAsync(checkout, orders, plan, userId, proxy is null ? null : userId, now, ct);
+            }
 
             // Stock holds were set-based: refresh "còn hàng" in the search index
             outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(plan.Lines.Values.Select(l => l.ProductId).Distinct().ToList()));
@@ -290,6 +310,27 @@ public sealed class PlaceOrderHandler(
             {
                 throw new ConflictException("Số dư Ví Chợ Tết không đủ, vui lòng nạp thêm hoặc chọn cách thanh toán khác.", "WALLET_INSUFFICIENT");
             }
+        }
+    }
+
+    /// <summary>
+    /// SPEC 7.1: the whole checkout is paid from the owner's e-gift vouchers in this transaction (voucher rows locked,
+    /// balances never below zero); the orders go straight to "Chờ xác nhận". The finance sync books the money from the
+    /// e-gift fund into escrow on the Paid event.
+    /// </summary>
+    private async Task PayWithGiftAsync(CheckoutSession checkout, List<Order> orders, CheckoutPlan plan, Guid userId, Guid? placedBy,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        await giftWallet.SpendAsync(plan.GiftOwnerId, plan.Quote.Gift?.Vouchers.Where(v => v.Selected).Select(v => v.Id).ToList() ?? [],
+            orders, userId, placedBy, now, ct);
+        var payment = new Payment(checkout.Id, PaymentMethod.GiftVoucher, checkout.GrandTotal, now, now);
+        payment.Succeed($"PQT{checkout.Id:N}", "{}", now);
+        db.Payments.Add(payment);
+        checkout.MarkPaid(now);
+        foreach (var order in orders)
+        {
+            OrderStateMachine.Transition(order, OrderStatus.PendingConfirmation, OrderActor.Buyer, userId, "Đã thanh toán bằng phiếu quà tặng Công đoàn", now);
+            outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Paid, null));
         }
     }
 

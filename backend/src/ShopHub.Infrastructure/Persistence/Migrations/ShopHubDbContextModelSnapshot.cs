@@ -3369,6 +3369,321 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftSettlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paid");
+
+                    b.Property<int>("Orders")
+                        .HasColumnType("integer")
+                        .HasColumnName("orders");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<Guid?>("PaidBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paid_by");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("payment_reference");
+
+                    b.Property<DateOnly>("PeriodFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("period_from");
+
+                    b.Property<DateOnly>("PeriodTo")
+                        .HasColumnType("date")
+                        .HasColumnName("period_to");
+
+                    b.Property<long>("Refunded")
+                        .HasColumnType("bigint")
+                        .HasColumnName("refunded");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shop_id");
+
+                    b.Property<long>("Spent")
+                        .HasColumnType("bigint")
+                        .HasColumnName("spent");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gift_settlements");
+
+                    b.HasIndex("ShopId", "PeriodFrom", "PeriodTo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_gift_settlements_period");
+
+                    b.ToTable("gift_settlements", "gift");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftVoucher", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<long>("Balance")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance");
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<long>("FaceValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("face_value");
+
+                    b.Property<DateTimeOffset?>("FirstUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_used_at");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gift_vouchers");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_gift_vouchers_code");
+
+                    b.HasIndex("BatchId", "OwnerUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_gift_vouchers_owner");
+
+                    b.HasIndex("OwnerUserId", "Status")
+                        .HasDatabaseName("ix_gift_vouchers_owner_user_id_status");
+
+                    b.ToTable("gift_vouchers", "gift", t =>
+                        {
+                            t.HasCheckConstraint("ck_gift_vouchers_balance", "balance >= 0 AND balance <= face_value");
+                        });
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftVoucherBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<long>("FaceValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("face_value");
+
+                    b.Property<DateTimeOffset?>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<Guid?>("IssuedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_by");
+
+                    b.Property<int>("IssuedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("issued_count");
+
+                    b.Property<long>("IssuedValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("issued_value");
+
+                    b.Property<bool>("MultiUse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("multi_use");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("NotifySms")
+                        .HasColumnType("boolean")
+                        .HasColumnName("notify_sms");
+
+                    b.Property<string>("RevokeReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("revoke_reason");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<List<Guid>>("ShopIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("shop_ids");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateTimeOffset>("ValidTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_to");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gift_voucher_batches");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_gift_batches_code");
+
+                    b.ToTable("gift_voucher_batches", "gift");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftVoucherTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid?>("PlacedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("placed_by_user_id");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shop_id");
+
+                    b.Property<Guid>("VoucherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voucher_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_gift_voucher_transactions");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_gift_voucher_transactions_created_at");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_gift_voucher_transactions_order_id");
+
+                    b.HasIndex("VoucherId")
+                        .HasDatabaseName("ix_gift_voucher_transactions_voucher_id");
+
+                    b.HasIndex("ShopId", "CreatedAt")
+                        .HasDatabaseName("ix_gift_voucher_transactions_shop_id_created_at");
+
+                    b.ToTable("gift_voucher_transactions", "gift", t =>
+                        {
+                            t.HasCheckConstraint("ck_gift_tx_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Iam.Address", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3711,6 +4026,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsEligible")
                         .HasColumnType("boolean")
                         .HasColumnName("is_eligible");
+
+                    b.Property<bool>("IsUnionOfficer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_union_officer");
 
                     b.Property<string>("MemberCode")
                         .HasMaxLength(30)
@@ -6134,6 +6453,20 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("platform_discount");
 
+                    b.Property<string>("ProxyForName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("proxy_for_name");
+
+                    b.Property<string>("ProxyForPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("proxy_for_phone");
+
+                    b.Property<Guid?>("ProxyForUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proxy_for_user_id");
+
                     b.Property<string>("SellerNote")
                         .HasColumnType("text")
                         .HasColumnName("seller_note");
@@ -6191,6 +6524,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("ux_orders_code");
+
+                    b.HasIndex("ProxyForUserId")
+                        .HasDatabaseName("ix_orders_proxy_for_user_id")
+                        .HasFilter("proxy_for_user_id IS NOT NULL");
 
                     b.HasIndex("BuyerId", "CreatedAt")
                         .IsDescending(false, true)
@@ -9162,6 +9499,43 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_wallet_topups_users_user_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftSettlement", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Shops.Shop", null)
+                        .WithMany()
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gift_settlements_shops_shop_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftVoucher", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Gift.GiftVoucherBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gift_vouchers_gift_voucher_batches_batch_id");
+
+                    b.HasOne("ShopHub.Domain.Iam.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gift_vouchers_users_owner_user_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Gift.GiftVoucherTransaction", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Gift.GiftVoucher", null)
+                        .WithMany()
+                        .HasForeignKey("VoucherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_gift_voucher_transactions_gift_vouchers_voucher_id");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Iam.Address", b =>

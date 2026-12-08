@@ -32,6 +32,10 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<Domain.Engage.SupportConversation> SupportConversations => Set<Domain.Engage.SupportConversation>();
     public DbSet<Domain.Engage.SupportMessage> SupportMessages => Set<Domain.Engage.SupportMessage>();
     public DbSet<Domain.Books.StockDocument> StockDocuments => Set<Domain.Books.StockDocument>();
+    public DbSet<Domain.Gift.GiftVoucherBatch> GiftVoucherBatches => Set<Domain.Gift.GiftVoucherBatch>();
+    public DbSet<Domain.Gift.GiftVoucher> GiftVouchers => Set<Domain.Gift.GiftVoucher>();
+    public DbSet<Domain.Gift.GiftVoucherTransaction> GiftVoucherTransactions => Set<Domain.Gift.GiftVoucherTransaction>();
+    public DbSet<Domain.Gift.GiftSettlement> GiftSettlements => Set<Domain.Gift.GiftSettlement>();
     public DbSet<Domain.Books.CashVoucher> CashVouchers => Set<Domain.Books.CashVoucher>();
     public DbSet<Domain.Books.DebtEntry> DebtEntries => Set<Domain.Books.DebtEntry>();
     public DbSet<Domain.Content.Post> Posts => Set<Domain.Content.Post>();

@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useUnionOfficer } from '../../api/gift';
 import { UserAvatar } from '../../components/AvatarEditor';
 import './Account.css';
 
@@ -24,6 +25,9 @@ const AccountLayout = () => {
   const { user, isLoggedIn, isChecking, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  // UC53: "Mua hộ đoàn viên" only for union officers
+  const officer = useUnionOfficer(isLoggedIn);
+  const links = officer.data?.isOfficer ? [...LINKS.slice(0, 3), { to: '/tai-khoan/mua-ho', label: 'Mua hộ đoàn viên' }, ...LINKS.slice(3)] : LINKS;
 
   if (isChecking) return <div className="page-loader"><div className="loading-spinner" /></div>;
   if (!isLoggedIn || !user) return <Navigate to="/dang-nhap" replace state={{ from: location.pathname }} />;
@@ -38,7 +42,7 @@ const AccountLayout = () => {
           </div>
           <div className="account-nav-title">Tài khoản của tôi</div>
           <nav className="account-nav">
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <NavLink key={l.to} to={l.to} className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}>
                 {l.label}
               </NavLink>

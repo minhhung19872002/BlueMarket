@@ -1346,3 +1346,35 @@ img.header-user-avatar {
   color: #666;
   margin-top: 4px;
 }
+
+/* SPEC 7.1 / UC43 phiếu quà tặng Công đoàn, UC53 mua hộ */
+.gift-section {
+  margin-bottom: 18px;
+}
+
+.gift-summary {
+  margin: 4px 0 10px;
+}
+
+.gift-ticket--off {
+  opacity: 0.6;
+}
+
+.gift-history {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.union-search {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.union-search input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}

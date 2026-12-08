@@ -22,8 +22,10 @@ import '../components/VoucherPicker.css';
 import { usePageTitle } from '../lib/pageTitle';
 import { useCoinChoice } from '../stores/coinChoice';
 import { usePlatformVoucher } from '../stores/platformVoucher';
+import { useProxyMember } from '../stores/proxyMember';
+import { giftApi, unionApi } from '../api/gift';
 
-const METHOD_ICONS: Partial<Record<PaymentMethod, LucideIcon>> = { Cod: Banknote, Wallet, Simulated: QrCode, VnPay: QrCode, MoMo: Wallet, ZaloPay: Wallet };
+const METHOD_ICONS: Partial<Record<PaymentMethod, LucideIcon>> = { Cod: Banknote, Wallet, Simulated: QrCode, VnPay: QrCode, MoMo: Wallet, ZaloPay: Wallet, GiftVoucher: Gift };
 
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
@@ -55,10 +57,23 @@ const Checkout = () => {
   const [method, setMethod] = useState<PaymentMethod>('Cod');
   const [option, setOption] = useState<PaymentOption>('Default');
   const [walletPin, setWalletPin] = useState('');
+  // SPEC 7.1: e-gift vouchers chosen (null = every usable one) and the OTP sent to their owner
+  const [giftIds, setGiftIds] = useState<string[] | null>(null);
+  const [giftOtp, setGiftOtp] = useState('');
+  const [giftOtpInfo, setGiftOtpInfo] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
+  // UC53: buying for a member of the officer's union
+  const proxy = useProxyMember((st) => st.member);
+  const setProxy = useProxyMember((st) => st.setMember);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
 
   const addresses = useQuery({ queryKey: ['addresses'], queryFn: accountApi.addresses, enabled: isLoggedIn });
+  const memberAddresses = useQuery({
+    queryKey: ['union-member-addresses', proxy?.userId],
+    queryFn: () => unionApi.addresses(proxy!.userId),
+    enabled: isLoggedIn && !!proxy,
+  });
 
   const request: CheckoutRequest = useMemo(
     () => ({
@@ -73,8 +88,10 @@ const Checkout = () => {
       useCoins,
       paymentMethod: method,
       paymentOption: option,
+      giftVoucherIds: method === 'GiftVoucher' ? giftIds : null,
+      proxyForUserId: proxy?.userId ?? null,
     }),
-    [addressId, carriers, shopVouchers, platformCode, freeshipCode, useCoins, method, option],
+    [addressId, carriers, shopVouchers, platformCode, freeshipCode, useCoins, method, option, giftIds, proxy],
   );
 
   const quoteQuery = useQuery({
@@ -116,7 +133,9 @@ const Checkout = () => {
           note: notes[s.shopId]?.trim() || null,
         })),
       };
-      const result = await checkoutApi.place(idempotencyKey.current, body, quote.grandTotal, method === 'Wallet' ? walletPin : undefined);
+      // The OTP is turned into a one-time ticket right before placing (it proves the voucher owner agreed)
+      const giftTicket = method === 'GiftVoucher' ? (await giftApi.verifyOtp(proxy?.userId ?? null, giftOtp)).ticket : undefined;
+      const result = await checkoutApi.place(idempotencyKey.current, body, quote.grandTotal, method === 'Wallet' ? walletPin : undefined, giftTicket);
       void queryClient.invalidateQueries({ queryKey: CART_KEY });
       if (result.payment?.redirectUrl) goTo(navigate, result.payment.redirectUrl);
       else navigate(`/dat-hang-thanh-cong?checkout=${result.checkoutId}`);
@@ -124,6 +143,7 @@ const Checkout = () => {
       if (e instanceof ApiError && e.status === 409) {
         // Prices / vouchers moved (or a wrong wallet PIN): show the new numbers and let the buyer confirm again
         setWalletPin('');
+        setGiftOtp('');
         await quoteQuery.refetch();
         idempotencyKey.current = newKey();
       }
@@ -137,7 +157,21 @@ const Checkout = () => {
   const payOptions = quote.paymentMethods.find((m) => m.code === method)?.options;
   const itemCount = quote.shops.reduce((n, s) => n + s.lines.reduce((m, l) => m + l.quantity, 0), 0);
   const savings = quote.shippingDiscount + quote.comboDiscount + quote.shopDiscount + quote.platformDiscount + quote.coinUsed;
-  const placeDisabled = !quote.canPlace || placing || quoteQuery.isFetching || (method === 'Wallet' && walletPin.length !== 6);
+  const placeDisabled = !quote.canPlace || placing || quoteQuery.isFetching || (method === 'Wallet' && walletPin.length !== 6)
+    || (method === 'GiftVoucher' && giftOtp.length !== 6);
+  const chosenGifts = quote.gift?.vouchers.filter((v) => v.selected).map((v) => v.id) ?? [];
+  const toggleGift = (id: string) =>
+    setGiftIds(chosenGifts.includes(id) ? chosenGifts.filter((x) => x !== id) : [...chosenGifts, id]);
+  const sendGiftOtp = async () => {
+    setSendingOtp(true);
+    try {
+      setGiftOtpInfo((await giftApi.sendOtp(proxy?.userId ?? null)).message);
+    } catch (e) {
+      setGiftOtpInfo(e instanceof ApiError ? e.message : 'Không gửi được mã xác thực.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
 
   return (
     <div className="checkout-page">
@@ -153,6 +187,34 @@ const Checkout = () => {
 
         <div className="checkout-layout">
           <div className="checkout-main">
+            {quote.proxyFor && (
+              <div className="checkout-box checkout-proxy" data-testid="checkout-proxy">
+                <h2 className="checkout-box-title">Mua hộ, nhận hộ cho đoàn viên</h2>
+                <p>
+                  <strong>{quote.proxyFor.fullName}</strong>
+                  {quote.proxyFor.maskedPhone && ` · ${quote.proxyFor.maskedPhone}`}
+                  {quote.proxyFor.memberCode && ` · Mã ĐV ${quote.proxyFor.memberCode}`}
+                  {quote.proxyFor.unionName && ` · ${quote.proxyFor.unionName}`}
+                </p>
+                {(memberAddresses.data?.length ?? 0) > 0 && (
+                  <div className="checkout-proxy-addresses">
+                    <span>Giao tới địa chỉ của đoàn viên:</span>
+                    {memberAddresses.data!.map((a) => (
+                      <button key={a.id} type="button" className={`checkout-proxy-address ${quote.address?.id === a.id ? 'active' : ''}`}
+                        onClick={() => setAddressId(a.id)} data-testid="proxy-address">
+                        {a.receiverName} · {[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <span className="checkout-address-actions">
+                  <Link to="/tai-khoan/mua-ho" className="checkout-address-manage">Đổi đoàn viên</Link>
+                  <button type="button" className="checkout-address-manage" onClick={() => { setProxy(null); setAddressId(null); setGiftIds(null); }}
+                    data-testid="proxy-clear">Mua cho chính tôi</button>
+                </span>
+              </div>
+            )}
+
             {/* Envelope-striped address card (G2-B4); "Thay đổi" opens the address book */}
             <div className="checkout-box checkout-address" data-testid="checkout-address">
               <h2 className="checkout-box-title"><MapPin size={18} aria-hidden /> Địa chỉ nhận hàng</h2>
@@ -346,6 +408,27 @@ const Checkout = () => {
                 <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={walletPin}
                   onChange={(e) => setWalletPin(e.target.value.replace(/\D/g, ''))} data-testid="wallet-pin" />
               </label>
+            )}
+            {method === 'GiftVoucher' && quote.gift && (
+              <div className="checkout-gift-pay" data-testid="checkout-gift-pay">
+                <strong>Phiếu quà tặng Công đoàn của {quote.gift.ownerName}</strong>
+                {quote.gift.vouchers.map((v) => (
+                  <label key={v.id} className={`checkout-gift-voucher ${v.applies ? '' : 'disabled'}`}>
+                    <input type="checkbox" checked={v.selected} disabled={!v.applies} onChange={() => toggleGift(v.id)} data-testid="gift-voucher" />
+                    <span>{v.batchName} · {v.code} · còn {formatPrice(v.balance)} · HSD {formatDate(v.expiresAt)}</span>
+                    {v.reason && <small>{v.reason}</small>}
+                  </label>
+                ))}
+                <span>Phiếu chi trả {formatPrice(quote.gift.covered)}{quote.gift.missing > 0 && ` · còn thiếu ${formatPrice(quote.gift.missing)}`}</span>
+                <div className="checkout-gift-otp">
+                  <button type="button" className="checkout-address-manage" onClick={sendGiftOtp} disabled={sendingOtp} data-testid="gift-otp-send">
+                    Gửi mã OTP tới {quote.gift.maskedPhone ?? 'số điện thoại chủ phiếu'}
+                  </button>
+                  <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Mã OTP 6 số" value={giftOtp}
+                    onChange={(e) => setGiftOtp(e.target.value.replace(/\D/g, ''))} data-testid="gift-otp" aria-label="Mã OTP" />
+                </div>
+                {giftOtpInfo && <small role="status">{giftOtpInfo}</small>}
+              </div>
             )}
             <div className="checkout-summary-foot">
               <p className="checkout-terms">Nhấn "Đặt hàng" đồng nghĩa với việc bạn đồng ý tuân theo <Link to="/trang/dieu-khoan-su-dung">Điều khoản Chợ Tết Công đoàn</Link>.</p>

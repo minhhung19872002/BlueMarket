@@ -73,6 +73,9 @@ public static class ParameterKeys
     public const string ShopPenaltyRestrictPoints = "SHOP.PENALTY_RESTRICT_POINTS";
     // UC22: a receivable older than this many days is overdue
     public const string ShopDebtDueDays = "SHOP.DEBT_DUE_DAYS";
+    // SPEC 7.1 phiếu quà tặng Công đoàn
+    public const string GiftRefundGraceDays = "GIFT.REFUND_GRACE_DAYS";
+    public const string GiftRequireVerified = "GIFT.REQUIRE_VERIFIED";
     public const string ShopPenaltyCampaignBanPoints = "SHOP.PENALTY_CAMPAIGN_BAN_POINTS";
     public const string ShopPenaltyLockPoints = "SHOP.PENALTY_LOCK_POINTS";
     public const string ShopPenaltyExpiryDays = "SHOP.PENALTY_EXPIRY_DAYS";
@@ -291,6 +294,10 @@ public static class ParameterCatalog
         new(ParameterKeys.ProductBannedKeywords, "[\"hàng giả\",\"hàng fake\",\"replica\",\"super fake\",\"vũ khí\",\"ma túy\"]",
             ParameterDataType.Json, ParameterGroups.Product,
             "Từ khoá cấm", "Sản phẩm có từ khoá này (không phân biệt dấu) bị gắn cờ khi gửi duyệt."),
+        new(ParameterKeys.GiftRefundGraceDays, "7", ParameterDataType.Int, ParameterGroups.Marketing,
+            "Gia hạn phiếu quà tặng khi hoàn (ngày)", "Huỷ đơn / trả hàng sau khi phiếu quà tặng Công đoàn đã hết hạn: phiếu được hoàn số dư và gia hạn thêm số ngày này (Q3)."),
+        new(ParameterKeys.GiftRequireVerified, "true", ParameterDataType.Bool, ParameterGroups.Marketing,
+            "Chỉ phát phiếu quà tặng cho đoàn viên đã xác minh", "Tài khoản tự đăng ký chưa được công đoàn cơ sở xác minh không được nhận phiếu quà tặng (Q7)."),
         new(ParameterKeys.ShopDebtDueDays, "30", ParameterDataType.Int, ParameterGroups.Shop,
             "Hạn thanh toán công nợ (ngày)", "Khoản phải thu của khách hàng quá số ngày này được tính là nợ quá hạn trong Tổng hợp công nợ (UC22)."),
         new(ParameterKeys.ShopPenaltyRestrictPoints, "6", ParameterDataType.Int, ParameterGroups.Shop,

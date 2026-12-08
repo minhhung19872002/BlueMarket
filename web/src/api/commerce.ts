@@ -57,7 +57,7 @@ export const cartApi = {
 
 // ---------- checkout ----------
 
-export type PaymentMethod = 'Cod' | 'Simulated' | 'Wallet' | 'VnPay' | 'MoMo' | 'ZaloPay';
+export type PaymentMethod = 'Cod' | 'Simulated' | 'Wallet' | 'VnPay' | 'MoMo' | 'ZaloPay' | 'GiftVoucher';
 // The way of paying at the gateway; instalments / pay later are run by the gateway, never by ShopHub
 export type PaymentOption = 'Default' | 'DomesticCard' | 'InternationalCard' | 'QrCode' | 'Installment' | 'PayLater';
 export type VoucherType = 'Amount' | 'Percent' | 'FreeShipping' | 'CoinCashback';
@@ -77,6 +77,21 @@ export interface CheckoutRequest {
   useCoins: boolean;
   paymentMethod: PaymentMethod;
   paymentOption?: PaymentOption;
+  // SPEC 7.1: the e-gift vouchers chosen (empty / null = every usable one)
+  giftVoucherIds?: string[] | null;
+  // UC53: the member a union officer buys for
+  proxyForUserId?: string | null;
+}
+
+export interface GiftOption {
+  id: string;
+  code: string;
+  batchName: string;
+  balance: number;
+  expiresAt: string;
+  selected: boolean;
+  applies: boolean;
+  reason: string | null;
 }
 
 export interface ShippingOption {
@@ -191,6 +206,8 @@ export interface CheckoutQuote {
   comboDiscount: number;
   // Goods after every discount and coin, before shipping: the cart's total (G8 C)
   itemsTotal: number;
+  gift: { ownerId: string; ownerName: string; maskedPhone: string | null; vouchers: GiftOption[]; usable: number; covered: number; missing: number } | null;
+  proxyFor: { userId: string; fullName: string; maskedPhone: string | null; memberCode: string | null; unionName: string | null } | null;
 }
 
 export type OrderStatus =
@@ -225,10 +242,11 @@ export interface CheckoutResult {
 export const checkoutApi = {
   quote: (request: CheckoutRequest) => apiRequest<CheckoutQuote>('/checkout/quote', { method: 'POST', body: request }),
   // walletPin: the 6-digit Ví ShopHub PIN when paying from the wallet (never stored by the client)
-  place: (idempotencyKey: string, checkout: CheckoutRequest, expectedGrandTotal: number, walletPin?: string) =>
+  // giftTicket: proof of the OTP sent to the e-gift vouchers' owner (giftApi.verifyOtp)
+  place: (idempotencyKey: string, checkout: CheckoutRequest, expectedGrandTotal: number, walletPin?: string, giftTicket?: string) =>
     apiRequest<CheckoutResult>('/checkout', {
       method: 'POST',
-      body: { checkout, expectedGrandTotal, walletPin: walletPin ?? null },
+      body: { checkout, expectedGrandTotal, walletPin: walletPin ?? null, giftTicket: giftTicket ?? null },
       headers: { 'Idempotency-Key': idempotencyKey },
     }),
   get: (id: string) => apiRequest<CheckoutResult>(`/checkout/${id}`),

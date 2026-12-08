@@ -29,6 +29,10 @@ public interface IApplicationDbContext
     DbSet<Domain.Content.Post> Posts { get; }
     DbSet<Domain.Content.PostComment> PostComments { get; }
     DbSet<Domain.Books.StockDocument> StockDocuments { get; }
+    DbSet<Domain.Gift.GiftVoucherBatch> GiftVoucherBatches { get; }
+    DbSet<Domain.Gift.GiftVoucher> GiftVouchers { get; }
+    DbSet<Domain.Gift.GiftVoucherTransaction> GiftVoucherTransactions { get; }
+    DbSet<Domain.Gift.GiftSettlement> GiftSettlements { get; }
     DbSet<Domain.Books.CashVoucher> CashVouchers { get; }
     DbSet<Domain.Books.DebtEntry> DebtEntries { get; }
     DbSet<UserIdentity> UserIdentities { get; }

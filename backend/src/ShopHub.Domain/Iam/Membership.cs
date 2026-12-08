@@ -98,6 +98,10 @@ public class MemberProfile : AuditableEntity
     public DateTimeOffset? VerifiedAt { get; private set; }
     public Guid? VerifiedBy { get; private set; }
     public string? RejectReason { get; private set; }
+    // UC53: cán bộ công đoàn — may buy for members of their union organisation and the ones below it (Q8)
+    public bool IsUnionOfficer { get; private set; }
+
+    public void SetUnionOfficer(bool value) => IsUnionOfficer = value;
 
     public void SetUnion(Guid? unionOrganizationId, string? provinceCode, string? wardCode)
     {

@@ -40,6 +40,8 @@ export const P = {
   ChatReview: 'ENGAGE.CHAT.REVIEW',
   SupportChat: 'ENGAGE.SUPPORT.CHAT',
   SecurityManage: 'SYS.SECURITY.MANAGE',
+  GiftView: 'PROMO.GIFT.VIEW',
+  GiftManage: 'PROMO.GIFT.MANAGE',
 } as const
 
 export const can = (permissions: readonly string[] | undefined, code: string): boolean =>

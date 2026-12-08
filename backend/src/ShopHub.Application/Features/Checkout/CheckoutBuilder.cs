@@ -21,7 +21,11 @@ public record CheckoutRequest(
     bool UseCoins,
     PaymentMethod PaymentMethod,
     // The way of paying at the gateway (cards, QR, instalments, pay later); Default = the gateway's own page
-    PaymentOption PaymentOption = PaymentOption.Default);
+    PaymentOption PaymentOption = PaymentOption.Default,
+    // SPEC 7.1: the e-gift vouchers chosen to pay with (PaymentMethod.GiftVoucher); empty = every usable one
+    IReadOnlyList<Guid>? GiftVoucherIds = null,
+    // UC53: a union officer buying for this member (their e-gift vouchers, their addresses or the officer's)
+    Guid? ProxyForUserId = null);
 
 // PriceLabel: "Flash Sale" / "Giảm giá" / "Mua kèm" when the unit price comes from a programme
 public record QuoteLineDto(Guid SkuId, Guid ProductId, string Name, string? ImageUrl, string? Variant, long UnitPrice, long OriginalPrice,
@@ -86,7 +90,17 @@ public record CheckoutQuoteDto(
     bool CanPlace,
     long ComboDiscount = 0,
     PaymentOption PaymentOption = PaymentOption.Default,
-    long ItemsTotal = 0);
+    long ItemsTotal = 0,
+    GiftInfoDto? Gift = null,
+    ProxyMemberDto? ProxyFor = null);
+
+/// <summary>An e-gift voucher the payer can use; <see cref="Applies"/> false says why it cannot pay for this cart.</summary>
+public record GiftOptionDto(Guid Id, string Code, string BatchName, long Balance, DateTimeOffset ExpiresAt, bool Selected, bool Applies, string? Reason);
+
+/// <summary>E-gift vouchers of whoever pays (the buyer, or the member an officer buys for): OTP goes to <see cref="MaskedPhone"/>.</summary>
+public record GiftInfoDto(Guid OwnerId, string OwnerName, string? MaskedPhone, IReadOnlyList<GiftOptionDto> Vouchers, long Usable, long Covered, long Missing);
+
+public record ProxyMemberDto(Guid UserId, string FullName, string? MaskedPhone, string? MemberCode, string? UnionName);
 
 /// <summary>Everything needed to place the orders exactly as quoted.</summary>
 public sealed record CheckoutPlan(
@@ -100,7 +114,10 @@ public sealed record CheckoutPlan(
     Voucher? FreeshipVoucher,
     IReadOnlyDictionary<Guid, ShippingOption> Carriers,
     IReadOnlyList<Marketing.GiftLine>? Gifts = null,
-    IReadOnlyDictionary<Guid, IReadOnlyList<PlanParcel>>? Parcels = null);
+    IReadOnlyDictionary<Guid, IReadOnlyList<PlanParcel>>? Parcels = null,
+    // UC53: the member this checkout is for, and the owner of the e-gift vouchers that pay it
+    Guid? ProxyForUserId = null,
+    Guid GiftOwnerId = default);
 
 public sealed record PlanLine(Guid SkuId, Guid ProductId, Guid ShopId, Guid CategoryId, string Name, string? Variant, string? ImageUrl,
     long UnitPrice, long OriginalPrice, int Quantity, Marketing.LinePrice? Price = null);
@@ -120,6 +137,8 @@ public sealed class CheckoutBuilder(
     ISystemParameters parameters,
     Features.Cart.PurchaseLimits purchaseLimits,
     IWorkingCalendar calendar,
+    Gift.GiftWallet giftWallet,
+    Gift.UnionScope unionScope,
     IClock clock)
 {
     private sealed record LineInfo(CartItem Item, Sku Sku, Product Product, Shop Shop, string? Variant, string? Image);
@@ -129,9 +148,21 @@ public sealed class CheckoutBuilder(
         var problems = new List<string>();
         var now = clock.UtcNow;
 
-        // ----- address -----
+        // ----- UC53: buying for a member of the officer's union organisation -----
+        ProxyMemberDto? proxy = null;
+        if (request.ProxyForUserId is { } memberId)
+        {
+            var (member, profile) = await unionScope.RequireMemberAsync(userId, memberId, ct);
+            var unionName = profile.UnionOrganizationId is { } orgId
+                ? await db.UnionOrganizations.Where(o => o.Id == orgId).Select(o => o.Name).FirstOrDefaultAsync(ct) : null;
+            proxy = new ProxyMemberDto(member.Id, member.FullName, member.Phone is null ? null : Identity.Identifiers.MaskPhone(member.Phone),
+                profile.MemberCode, unionName);
+        }
+        var giftOwnerId = proxy?.UserId ?? userId;
+
+        // ----- address (the officer may also ship to one of the member's own addresses) -----
         var address = request.AddressId is { } addressId
-            ? await db.Addresses.AsNoTracking().FirstOrDefaultAsync(a => a.Id == addressId && a.UserId == userId, ct)
+            ? await db.Addresses.AsNoTracking().FirstOrDefaultAsync(a => a.Id == addressId && (a.UserId == userId || a.UserId == giftOwnerId), ct)
               ?? throw new NotFoundException("Không tìm thấy địa chỉ nhận hàng.")
             : await db.Addresses.AsNoTracking().Where(a => a.UserId == userId).OrderByDescending(a => a.IsDefault).ThenBy(a => a.Id).FirstOrDefaultAsync(ct);
         CheckoutAddressDto? addressDto = null;
@@ -411,6 +442,16 @@ public sealed class CheckoutBuilder(
         methods.Add(new(PaymentMethod.Simulated, "Thẻ / Ví điện tử (cổng thanh toán giả lập)", simulated is not null,
             simulated is not null ? null : "Cổng thanh toán giả lập đang tắt.", simulated is null ? null : OptionsOf(simulated)));
         methods.Add(new(PaymentMethod.Wallet, $"Ví Chợ Tết (số dư {Domain.Common.Money.Vnd(walletBalance)})", walletProblem is null, walletProblem));
+
+        // ----- SPEC 7.1: e-gift vouchers of whoever pays -----
+        var gift = await GiftInfoAsync(giftOwnerId, request, pricing, now, ct);
+        var giftProblem = gift.Vouchers.Count == 0 ? (proxy is null ? "Bạn chưa có phiếu quà tặng Công đoàn còn hiệu lực." : "Đoàn viên chưa có phiếu quà tặng Công đoàn còn hiệu lực.")
+            : gift.Missing > 0 ? $"Số dư phiếu quà tặng áp dụng được còn thiếu {Domain.Common.Money.Vnd(gift.Missing)}, vui lòng chọn thêm phiếu hoặc bớt sản phẩm."
+            : null;
+        methods.Add(new(PaymentMethod.GiftVoucher, $"Phiếu quà tặng Công đoàn (số dư {Domain.Common.Money.Vnd(gift.Usable)})", giftProblem is null, giftProblem));
+        // Q2 (TODO-CONFIRM): e-gift vouchers combine with shop vouchers, not with the platform's discount code
+        if (request.PaymentMethod == PaymentMethod.GiftVoucher && platform is not null)
+            problems.Add("Phiếu quà tặng Công đoàn không dùng chung với mã giảm giá của sàn, vui lòng bỏ mã của sàn.");
         var method = methods.FirstOrDefault(m => m.Code == request.PaymentMethod);
         if (method is null) problems.Add("Phương thức thanh toán này hiện không khả dụng.");
         else if (!method.Available) problems.Add(method.Reason!);
@@ -429,12 +470,34 @@ public sealed class CheckoutBuilder(
             pricing?.Subtotal ?? 0, pricing?.ShopDiscount ?? 0, pricing?.ShippingFee ?? 0, pricing?.ShippingDiscount ?? 0,
             pricing?.PlatformDiscount ?? 0, pricing?.CoinUsed ?? 0, grand, pricing?.CoinCashback ?? 0,
             problems.Distinct().ToList(), problems.Count == 0 && pricing is not null, pricing?.ComboDiscount ?? 0, request.PaymentOption,
-            pricing?.ItemsTotal ?? 0);
+            pricing?.ItemsTotal ?? 0, gift, proxy);
 
         var planLines = buyable.ToDictionary(l => l.Sku.Id, l => new PlanLine(l.Sku.Id, l.Product.Id, l.Shop.Id, l.Product.CategoryId, l.Product.Name,
             l.Variant, l.Image, UnitPrice(l), Math.Max(l.Sku.OriginalPrice, l.Sku.Price), l.Item.Quantity, offers.Prices.GetValueOrDefault(l.Sku.Id)));
         return new CheckoutPlan(quote, address, snapshot, pricing, planLines, selectedShopVouchers, platform, freeship, chosenCarrier, offers.Gifts,
-            shopParcels);
+            shopParcels, proxy?.UserId, giftOwnerId);
+    }
+
+    private async Task<GiftInfoDto> GiftInfoAsync(Guid ownerId, CheckoutRequest request, PricingResult? pricing, DateTimeOffset now, CancellationToken ct)
+    {
+        var owner = await db.Users.AsNoTracking().Where(u => u.Id == ownerId).Select(u => new { u.FullName, u.Phone }).FirstAsync(ct);
+        var funds = await giftWallet.UsableAsync(ownerId, null, now, ct);
+        var batchNames = await (from v in db.GiftVouchers.AsNoTracking()
+                                join b in db.GiftVoucherBatches.AsNoTracking() on v.BatchId equals b.Id
+                                where v.OwnerUserId == ownerId
+                                select new { v.Id, b.Name }).ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+        var shops = pricing?.Shops.Select(s => new Gift.GiftNeed(s.ShopId, s.GrandTotal)).ToList() ?? [];
+        var chosenIds = request.GiftVoucherIds is { Count: > 0 } ids ? ids.ToHashSet() : funds.Select(f => f.VoucherId).ToHashSet();
+        var chosen = funds.Where(f => chosenIds.Contains(f.VoucherId)).ToList();
+        var allocation = Gift.GiftAllocator.Allocate(chosen, shops);
+        var options = funds.OrderBy(f => f.ExpiresAt).ThenBy(f => f.Code).Select(f =>
+        {
+            var applies = shops.Count == 0 || shops.Any(s => f.ShopIds.Count == 0 || f.ShopIds.Contains(s.ShopId));
+            return new GiftOptionDto(f.VoucherId, f.Code, batchNames.GetValueOrDefault(f.VoucherId, ""), f.Balance, f.ExpiresAt,
+                chosenIds.Contains(f.VoucherId), applies, applies ? null : "Không áp dụng cho cửa hàng trong đơn này.");
+        }).ToList();
+        return new GiftInfoDto(ownerId, owner.FullName, owner.Phone is null ? null : Identity.Identifiers.MaskPhone(owner.Phone), options,
+            chosen.Sum(f => f.Balance), allocation.Covered, allocation.Uncovered);
     }
 
     private async Task<List<LineInfo>> LoadLinesAsync(List<CartItem> items, CancellationToken ct)

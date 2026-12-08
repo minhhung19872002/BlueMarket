@@ -26,6 +26,7 @@ public enum LedgerAccountType
     FeeService,         // phí dịch vụ (Freeship Xtra / Voucher Xtra)
     CarrierPayable,     // shipping fees owed to carriers
     WithdrawalPayable,  // withdrawals approved / requested but not paid out yet
+    GiftVoucherFund,    // TLĐ e-gift vouchers spent on orders (what TLĐ funds), net of refunds
 }
 
 public enum LedgerDirection
@@ -61,7 +62,7 @@ public class LedgerAccount : Entity
     public bool AllowNegative { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static bool IsDebitNormal(LedgerAccountType type) => type is LedgerAccountType.PlatformCash or LedgerAccountType.PlatformSubsidy;
+    public static bool IsDebitNormal(LedgerAccountType type) => type is LedgerAccountType.PlatformCash or LedgerAccountType.PlatformSubsidy or LedgerAccountType.GiftVoucherFund;
 
     public static string Label(LedgerAccountType type) => type switch
     {
@@ -69,6 +70,7 @@ public class LedgerAccount : Entity
         LedgerAccountType.ShopAvailable => "Số dư khả dụng",
         LedgerAccountType.BuyerWallet => "Ví ShopHub",
         LedgerAccountType.PlatformCash => "Tiền của sàn (cổng / ngân hàng / COD)",
+        LedgerAccountType.GiftVoucherFund => "Phiếu quà tặng Công đoàn (TLĐ chi trả)",
         LedgerAccountType.PlatformEscrow => "Tiền người mua đang tạm giữ",
         LedgerAccountType.PlatformSubsidy => "Sàn trợ giá (voucher sàn, xu, freeship)",
         LedgerAccountType.FeeFixed => "Doanh thu phí cố định",

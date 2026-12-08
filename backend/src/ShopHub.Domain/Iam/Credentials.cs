@@ -59,6 +59,8 @@ public enum OtpPurpose
     Finance,
     // UC40: activating an imported member account
     Activate,
+    // SPEC 7.1: paying with e-gift vouchers, sent to the voucher owner's phone
+    GiftVoucher,
 }
 
 public class OtpCode : Entity

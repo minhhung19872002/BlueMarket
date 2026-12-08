@@ -52,6 +52,9 @@ public static class Permissions
     public const string ChatReview = "ENGAGE.CHAT.REVIEW";
     // UC55: answer buyers in the "Chat với CSKH" inbox
     public const string SupportChat = "ENGAGE.SUPPORT.CHAT";
+    // SPEC 7.1 phiếu quà tặng Công đoàn
+    public const string GiftView = "PROMO.GIFT.VIEW";
+    public const string GiftManage = "PROMO.GIFT.MANAGE";
     // ATTT cấp độ 2: admin address whitelist, per-user permissions overview
     public const string SecurityManage = "SYS.SECURITY.MANAGE";
 
@@ -72,6 +75,8 @@ public static class PermissionCatalog
         new(Permissions.JobRun, "Hệ thống", "Chạy ngay một việc nền"),
         new(Permissions.UserView, "Người dùng", "Xem người dùng"),
         new(Permissions.MemberManage, "Người dùng", "Quản lý đơn vị công đoàn, xác minh đoàn viên"),
+        new(Permissions.GiftView, "Phiếu quà tặng", "Xem đợt phát hành, phiếu quà tặng, đối soát và báo cáo phiếu quà tặng Công đoàn"),
+        new(Permissions.GiftManage, "Phiếu quà tặng", "Tạo, phát hành, thu hồi phiếu quà tặng Công đoàn; lập và đánh dấu thanh toán kỳ đối soát"),
         new(Permissions.UserLock, "Người dùng", "Khoá / mở khoá người dùng"),
         new(Permissions.UserAssignRole, "Người dùng", "Gán vai trò quản trị"),
         new(Permissions.RoleView, "Phân quyền", "Xem vai trò"),
@@ -134,13 +139,14 @@ public static class RoleCatalog
              Permissions.ChatReview, Permissions.SupportChat]),
         new("ACCOUNTING", "Kế toán", "Đối soát, giải ngân, báo cáo tài chính.",
             [Permissions.AuditLogView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.FinanceFeeManage,
-             Permissions.FinanceWithdrawalApprove, Permissions.FinanceReconcile, Permissions.JobRun, Permissions.ReportView, Permissions.OrderIntervene]),
+             Permissions.FinanceWithdrawalApprove, Permissions.FinanceReconcile, Permissions.JobRun, Permissions.ReportView, Permissions.OrderIntervene,
+             Permissions.GiftView]),
         new("MARKETING", "Marketing", "Voucher, Flash Sale, chiến dịch.",
             [Permissions.SystemParameterView, Permissions.VoucherManage, Permissions.CoinGrant, Permissions.MarketingManage, Permissions.ReportView,
              Permissions.HotKeywordManage]),
         new(TldAdmin, "Cán bộ TLĐ", "Chủ trì thuê dịch vụ: xem toàn bộ dữ liệu, báo cáo và nhật ký hệ thống (chỉ xem).",
             [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
-             Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView]),
+             Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
              Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),

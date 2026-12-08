@@ -30,6 +30,8 @@ public static class DependencyInjection
         services.AddScoped<Features.Books.StockDocumentWriter>();
         services.AddScoped<Features.Books.OnlineBookCopies>();
         services.AddScoped<Features.Books.XntReport>();
+        services.AddScoped<Features.Gift.GiftWallet>();
+        services.AddScoped<Features.Gift.UnionScope>();
         services.AddScoped<Features.Seller.SellerAccess>();
         services.AddScoped<Features.Seller.ProductWriter>();
 

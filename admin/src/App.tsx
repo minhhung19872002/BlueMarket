@@ -27,6 +27,7 @@ import ShopsPage from './pages/ShopsPage'
 import CategoriesPage from './pages/CategoriesPage'
 import SystemMasterDataPage from './pages/SystemMasterDataPage'
 import ShopLinksPage from './pages/ShopLinksPage'
+import GiftVouchersPage from './pages/GiftVouchersPage'
 import MembersPage from './pages/MembersPage'
 import DisputesPage from './pages/DisputesPage'
 import FinancePage from './pages/FinancePage'
@@ -77,6 +78,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
     group: 'Kinh doanh',
     items: [
       { path: '/voucher', label: 'Voucher của sàn', icon: <GiftOutlined aria-hidden />, permission: P.VoucherManage },
+      { path: '/phieu-qua-tang', label: 'Phiếu quà tặng Công đoàn', icon: <GiftOutlined aria-hidden />, permission: P.GiftView },
       { path: '/marketing', label: 'Marketing', icon: <NotificationOutlined aria-hidden />, permission: P.MarketingManage },
       { path: '/tai-chinh', label: 'Tài chính', icon: <WalletOutlined aria-hidden />, permission: P.FinanceLedgerView },
       { path: '/bao-cao', label: 'Báo cáo', icon: <BarChartOutlined aria-hidden />, permission: P.ReportView },
@@ -228,6 +230,7 @@ const Shell = () => {
             <Route path="/nganh-hang" element={guard(P.CategoryManage, <CategoriesPage />)} />
             <Route path="/danh-muc-chung" element={guard(P.CategoryManage, <SystemMasterDataPage />)} />
             <Route path="/voucher" element={guard(P.VoucherManage, <VouchersPage />)} />
+            <Route path="/phieu-qua-tang" element={guard(P.GiftView, <GiftVouchersPage canManage={can(perms, P.GiftManage)} />)} />
             <Route path="/marketing" element={guard(P.MarketingManage, <MarketingPage />)} />
             <Route path="/tu-khoa-hot" element={guard(P.HotKeywordManage, <HotKeywordsPage />)} />
             <Route path="/khieu-nai" element={guard(P.DisputeResolve, <DisputesPage />)} />

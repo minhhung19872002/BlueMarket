@@ -37,6 +37,7 @@ public sealed class OrderCanceller(
     IPaymentGatewayRegistry gateways,
     IEnumerable<ICarrier> carriers,
     IOutbox outbox,
+    Gift.GiftWallet giftWallet,
     IClock clock)
 {
     public async Task CancelAsync(Order order, OrderActor actor, Guid? actorId, string reason, CancellationToken ct)
@@ -84,6 +85,17 @@ public sealed class OrderCanceller(
     public async Task RefundIfPaidAsync(Order order, string reason, DateTimeOffset now, CancellationToken ct)
     {
         if (order.PaymentStatus != OrderPaymentStatus.Paid || order.PaymentMethod == PaymentMethod.Cod || order.GrandTotal == 0) return;
+        if (order.PaymentMethod == PaymentMethod.GiftVoucher)
+        {
+            // SPEC 7.1: back onto the e-gift vouchers that paid it, at once
+            var giftRefund = new Refund(order.Id, null, order.GrandTotal, RefundDestination.GiftVoucher, reason, clock.UtcNow);
+            await giftWallet.RefundAsync(order, order.GrandTotal, order.BuyerId, $"Hoàn do huỷ đơn {order.Code}", clock.UtcNow, ct);
+            giftRefund.Complete(true, "PHIEU-QUA-TANG", clock.UtcNow);
+            db.Refunds.Add(giftRefund);
+            order.MarkRefunded();
+            outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Refunded, null));
+            return;
+        }
         if (order.PaymentMethod == PaymentMethod.Wallet)
         {
             // Back into Ví ShopHub: the finance sync credits the wallet and completes the refund (same order event)

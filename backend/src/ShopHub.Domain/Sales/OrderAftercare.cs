@@ -74,6 +74,7 @@ public enum RefundDestination
     Gateway,   // về đúng nguồn thanh toán online
     Wallet,    // Ví ShopHub (Phase 8)
     Uncollected, // COD of a parcel that was never delivered: nothing to pay back, the money never came in
+    GiftVoucher, // back onto the e-gift vouchers it was paid with (SPEC 7.1)
 }
 
 public enum RefundStatus

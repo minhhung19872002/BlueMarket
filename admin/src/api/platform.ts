@@ -327,3 +327,4 @@ export const saveBlob = (blob: Blob, name: string) => {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
+export { file as fetchFile }

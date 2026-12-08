@@ -8,6 +8,7 @@ import {
   type MemberRow, type MemberVerification, type UnionInput, type UnionLevel, type UnionRow,
 } from '../api/members'
 import { formatDateTime } from '../lib/datetime'
+import { giftApi } from '../api/gift'
 import DataTable from '../components/DataTable'
 
 const VERIFICATION_COLOR: Record<MemberVerification, string> = { Unverified: 'gold', Verified: 'green', Rejected: 'red' }
@@ -40,6 +41,12 @@ const MembersTab = () => {
       setReason('')
       void queryClient.invalidateQueries({ queryKey: ['members'] })
     },
+    onError: (e) => void message.error(errorText(e)),
+  })
+  // UC53: cán bộ công đoàn cơ sở được mua hộ, nhận hộ cho đoàn viên trong đơn vị mình quản lý
+  const officer = useMutation({
+    mutationFn: (m: MemberRow) => giftApi.setOfficer(m.userId, !m.isUnionOfficer),
+    onSuccess: (r) => { void message.success(r.message); void queryClient.invalidateQueries({ queryKey: ['members'] }) },
     onError: (e) => void message.error(errorText(e)),
   })
 
@@ -82,6 +89,13 @@ const MembersTab = () => {
           },
           { title: 'Tài khoản', dataIndex: 'status', render: (v: string) => (v === 'PendingActivation' ? <Tag>Chờ kích hoạt</Tag> : v === 'Active' ? 'Hoạt động' : v) },
           { title: 'Tạo lúc', dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
+          {
+            title: 'Cán bộ công đoàn', dataIndex: 'isUnionOfficer',
+            render: (v: boolean, m) => (
+              <Switch size="small" checked={v} disabled={!m.unionOrganizationId} loading={officer.isPending && officer.variables?.userId === m.userId}
+                onChange={() => officer.mutate(m)} aria-label={`Cán bộ công đoàn: ${m.fullName}`} />
+            ),
+          },
         ]}
       />
       <Modal open={rejecting} title={`Từ chối xác minh ${selected.length} đoàn viên`} okText="Từ chối" cancelText="Huỷ"

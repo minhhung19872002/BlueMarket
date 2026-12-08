@@ -25,6 +25,7 @@ export const UC_BY_PATH: Record<string, string> = {
   '/tai-khoan/mat-khau': 'UC41',
   '/tai-khoan/dia-chi': 'UC42',
   '/tai-khoan/voucher': 'UC43',
+  '/tai-khoan/mua-ho': 'UC53',
   '/tai-khoan/don-mua': 'UC44 – UC48',
   '/tai-khoan/tra-hang': 'UC49',
   '/yeu-thich': 'UC50',

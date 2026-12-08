@@ -7,7 +7,8 @@
 | 2 | Xong | UC04–UC11, UC13–UC16 |
 | 3 | Xong | UC28–UC42, UC50–UC52, UC54–UC56, chat với shop và chat với CSKH; bản tin phía sàn của UC17–UC19 (phía shop làm ở Phase 6) |
 | 4 | Xong | UC20–UC27 (sổ sách cửa hàng: phiếu kho, thu chi, công nợ, XNT, thống kê), UC44–UC49 (có sẵn, đã đối chiếu); đơn trên sàn tự sinh phiếu xuất / phiếu trả |
-| 5–9 | Chưa bắt đầu | |
+| 5 | Đang làm | Phiếu quà tặng Công đoàn (7.1) + OTP, UC43, UC53, UC35 (có sẵn); còn giám sát SMS (7.2) |
+| 6–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
 
@@ -89,3 +90,19 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC27 Thống kê | ✅ | Doanh số / doanh thu theo biểu đồ: trang `/phan-tich` (ShopHub). Thêm `/thong-ke`: **doanh thu nhân viên** (biểu đồ cột chồng top 5 + bảng doanh thu, hàng trả, doanh thu thuần, giá vốn, lãi gộp) và **đơn hàng cảnh báo** (quá hạn xác nhận 24h, quá hạn gửi, quá hạn giao, khiếu nại / trả hàng, yêu cầu huỷ; sản phẩm bị huỷ nhiều 30 ngày) |
 | UC44–UC49 Đơn hàng người mua | ✅ | Có sẵn trong ShopHub, đã đối chiếu: huỷ đơn hoàn voucher shop / sàn và xu (`GiveBackPromotionsAsync`), mua lại, đánh giá, trả hàng; UC49 nối với UC25 như trên |
 | Kiểm thử | ✅ | Unit: Code 128, số tiền bằng chữ, dòng phiếu; integration `BooksTests` (nhập → duyệt → giá vốn → xuất → thu chi → công nợ → XNT → doanh thu nhân viên, cách ly shop, đơn sàn → phiếu xuất) |
+
+## Phase 5 — Voucher, phiếu quà tặng Công đoàn, OTP, mua hộ
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Mô hình dữ liệu | ✅ | Schema `gift`: `gift_voucher_batches` (đợt), `gift_vouchers` (mã 16 ký tự `CD…` có ký tự kiểm tra, một phiếu / đoàn viên / đợt, số dư ≥ 0), `gift_voucher_transactions` (chi / hoàn theo đơn, người đặt hộ), `gift_settlements` (kỳ đối soát). Đơn hàng thêm người được mua hộ (`proxy_for_*`); sổ cái thêm tài khoản "Phiếu quà tặng Công đoàn (TLĐ chi trả)" |
+| 7.1 Đợt phát hành (QTHT) | ✅ | Admin `/phieu-qua-tang`: tạo / sửa (đợt đã phát hành chỉ sửa tên, mô tả, gia hạn), mệnh giá, hiệu lực, dùng một lần / nhiều lần (Q1), phạm vi cửa hàng (Q24), gửi SMS; **phát hành** theo danh sách SĐT / mã đoàn viên, theo đơn vị công đoàn (gồm cấp dưới) hoặc toàn bộ — chỉ đoàn viên đủ điều kiện, đã xác minh / do công đoàn nhập; thông báo in-app + SMS tuỳ chọn; thu hồi đợt / từng phiếu; tra cứu phiếu, lịch sử dùng. Quyền mới `PROMO.GIFT.VIEW` / `PROMO.GIFT.MANAGE` |
+| 7.1 Thanh toán + OTP | ✅ | Checkout phương thức "Phiếu quà tặng Công đoàn": chọn phiếu, gửi OTP tới SĐT chủ phiếu (`OtpPurpose.GiftVoucher`), xác thực → vé dùng một lần, trừ số dư trong cùng giao dịch đặt hàng (khoá theo phiếu); phân bổ nhiều phiếu, phiếu giới hạn cửa hàng dùng trước; phải đủ cả đơn (Q23); không dùng chung mã của sàn (Q2) |
+| 7.1 Hoàn phiếu | ✅ | Huỷ đơn / trả hàng hoàn số dư vào phiếu đã trừ (phiếu hết hạn được gia hạn `GIFT.REFUND_GRACE_DAYS`, mặc định 7 ngày — Q3) |
+| 7.1 Đối soát với cửa hàng | ✅ | Tab "Đối soát cửa hàng": giá trị phiếu đã dùng / hoàn / thuần theo cửa hàng và kỳ, xuất Excel, lập kỳ đối soát, đánh dấu đã thanh toán (Q26) |
+| 7.1 Báo cáo cho TLĐ | ✅ | Tab "Báo cáo": số phiếu / giá trị phát hành, đoàn viên đã kích hoạt, đã dùng, còn lại, đã hết hạn; theo tỉnh, theo đơn vị công đoàn, top cửa hàng, theo ngày |
+| UC43 Kho voucher | ✅ | Web `/tai-khoan/voucher`: mục phiếu quà tặng (số dư, đếm ngược hạn dùng, lịch sử), cạnh voucher shop / sàn đã lưu |
+| UC53 Mua hộ, nhận hộ | ✅ | Admin chỉ định cán bộ công đoàn (cột "Cán bộ công đoàn" ở `/doan-vien`). Web `/tai-khoan/mua-ho`: tìm đoàn viên trong đơn vị mình quản lý (tên / SĐT / mã), chọn → mua hàng với địa chỉ của đoàn viên (đổi được), phiếu quà tặng của đoàn viên với OTP gửi tới **SĐT của đoàn viên**; đơn ghi rõ người đặt hộ; theo dõi đơn đã đặt hộ. Ngoài phạm vi → 404. Đặt gộp nhiều đoàn viên: chưa (Q25) |
+| UC35 Voucher | ✅ | Có sẵn trong ShopHub (danh sách, tìm, đếm ngược, lấy mã, mua ngay) |
+| Kiểm thử | ✅ | Unit `GiftVoucherTests` (mã, phân bổ, dùng một lần, hoàn + gia hạn, sửa đợt); integration `GiftVoucherTests` (OTP → thanh toán → huỷ hoàn phiếu và sổ cái → đối soát → báo cáo → thu hồi; cán bộ mua hộ với OTP của đoàn viên, phạm vi) |
+| 7.2 Giám sát SMS | ⏳ | Nhật ký tin, delivery report, hạn mức theo SĐT / IP / hệ thống, màn hình giám sát |

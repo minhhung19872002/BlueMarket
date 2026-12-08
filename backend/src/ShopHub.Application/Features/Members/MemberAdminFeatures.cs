@@ -119,7 +119,8 @@ public sealed class DeleteUnionOrganizationHandler(IApplicationDbContext db, ICl
 // ---------- Đoàn viên: danh sách, xác minh ----------
 
 public record MemberRowDto(Guid UserId, string FullName, string? PhoneMasked, string? MemberCode, Guid? UnionOrganizationId, string? UnionName,
-    string? ProvinceCode, MemberSource Source, MemberVerification Verification, string? RejectReason, UserStatus Status, DateTimeOffset CreatedAt);
+    string? ProvinceCode, MemberSource Source, MemberVerification Verification, string? RejectReason, UserStatus Status, DateTimeOffset CreatedAt,
+    bool IsUnionOfficer = false);
 
 public record ListMembersQuery(string? Keyword, MemberVerification? Verification, Guid? UnionOrganizationId, string? ProvinceCode,
     MemberSource? Source, UserStatus? Status, int Page = 1, int PageSize = PagingLimits.DefaultPageSize) : IRequest<PagedResult<MemberRowDto>>, IPagedRequest;
@@ -154,11 +155,11 @@ public sealed class ListMembersHandler(IApplicationDbContext db) : IRequestHandl
             {
                 x.u.Id, x.u.FullName, x.u.Phone, x.m.MemberCode, x.m.UnionOrganizationId,
                 UnionName = db.UnionOrganizations.Where(o => o.Id == x.m.UnionOrganizationId).Select(o => o.Name).FirstOrDefault(),
-                x.m.ProvinceCode, x.m.Source, x.m.Verification, x.m.RejectReason, x.u.Status, x.u.CreatedAt,
+                x.m.ProvinceCode, x.m.Source, x.m.Verification, x.m.RejectReason, x.u.Status, x.u.CreatedAt, x.m.IsUnionOfficer,
             }, r, ct);
         // Phone numbers are masked in lists (Nghị định 13/2023)
         return new PagedResult<MemberRowDto>(page.Items.Select(x => new MemberRowDto(x.Id, x.FullName, Identifiers.MaskPhone(x.Phone), x.MemberCode,
-            x.UnionOrganizationId, x.UnionName, x.ProvinceCode, x.Source, x.Verification, x.RejectReason, x.Status, x.CreatedAt)).ToList(),
+            x.UnionOrganizationId, x.UnionName, x.ProvinceCode, x.Source, x.Verification, x.RejectReason, x.Status, x.CreatedAt, x.IsUnionOfficer)).ToList(),
             page.TotalCount, page.Page, page.PageSize);
     }
 }
