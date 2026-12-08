@@ -62,3 +62,17 @@ export const vnWallTimeIso = (wall: string): string => new Date(`${wall}:00+07:0
 
 /** An instant as the Vietnam wall clock "YYYY-MM-DDTHH:mm" — to put a stored time back into a picker. */
 export const vnWallTime = (value: string): string => new Date(Date.parse(value) + VN_OFFSET_MS).toISOString().slice(0, 16);
+
+/** UC26 report periods in Vietnam days: today, this week (from Monday), this month, this quarter — [from, to] as yyyy-MM-dd. */
+export const periodPresetIso = (preset: 'today' | 'week' | 'month' | 'quarter', nowMs: number = Date.now()): [string, string] => {
+  const today = vnTodayIso(nowMs)
+  const [y, m] = today.split('-').map(Number)
+  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
+  const pad = (n: number) => String(n).padStart(2, '0')
+  switch (preset) {
+    case 'week': return [addDaysIso(today, -weekday), today]
+    case 'month': return [`${y}-${pad(m)}-01`, today]
+    case 'quarter': return [`${y}-${pad(Math.floor((m - 1) / 3) * 3 + 1)}-01`, today]
+    default: return [today, today]
+  }
+}

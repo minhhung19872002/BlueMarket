@@ -55,6 +55,9 @@ public class MoneyTypeTests
         ["Deals.cs"] = "free-gift threshold on the already-priced lines (feeds PricingEngine)",
         ["ReturnFeatures.cs"] = "declared value of a return parcel for the carrier",
         ["SellerOrderFeatures.cs"] = "COD amount split between the parcels of one order",
+        ["StockDocument.cs"] = "shop book documents (UC23–UC25): line and document totals from the prices the shop typed in",
+        ["StockDocumentFeatures.cs"] = "net unit cost of an approved receipt (weighted average cost)",
+        ["OnlineBookCopies.cs"] = "discount of a market order line copied into the shop's books",
     };
 
     private static readonly Regex PriceArithmetic = new(@"\b(UnitPrice|ShippingFee)\s*[-+*]\s*[\w(]|[\w)]\s*[-+*]\s*\(?\s*[\w.]*\b(UnitPrice|ShippingFee)\b");

@@ -22,3 +22,5 @@
 | Q18 | Loại hàng | Danh mục loại hàng của shop tối đa bao nhiêu cấp / bao nhiêu mục? | 3 cấp, 200 mục mỗi shop |
 | Q19 | Khách hàng / NCC | Đối tác đã phát sinh phiếu nhập/xuất/thu/chi thì có được xoá không? | Không, chỉ cho "Ngừng hoạt động" (áp dụng khi Phase 4 có chứng từ) |
 | Q20 | Đoàn viên | Đăng nhập bằng SĐT đã được import nhưng chưa kích hoạt: có được báo rõ "chưa kích hoạt" (lộ việc SĐT có trong danh sách) để hướng dẫn kích hoạt không? | Có — báo rõ và dẫn tới trang kích hoạt |
+| Q21 | Kho (UC23–UC26) | Có cho phép xuất âm kho không? Giá trị trong báo cáo xuất nhập tồn tính theo phương pháp nào? | Không cho xuất âm (tồn dùng chung với đơn trên sàn); giá vốn bình quân gia quyền, giá trị XNT theo giá vốn bình quân hiện tại |
+| Q22 | Công nợ (UC22) | Khách mua trên sàn có được tính công nợ không? Hạn thanh toán công nợ bao nhiêu ngày? | Không — chỉ khách hàng / NCC trong danh mục đối tác; hạn mặc định 30 ngày (tham số SHOP.DEBT_DUE_DAYS) |

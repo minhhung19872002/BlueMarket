@@ -224,6 +224,12 @@ public sealed class DeletePartnersHandler(IApplicationDbContext db, SellerAccess
         await access.RequireAsync(request.ShopId, ShopPermissions.PartnerManage, ct);
         if (request.Ids.Count is 0 or > 500) throw new BusinessRuleException("Chọn từ 1 đến 500 đối tác.");
         var partners = await db.Partners.Where(p => p.ShopId == request.ShopId && request.Ids.Contains(p.Id)).ToListAsync(ct);
+        // Q19: a partner on stock documents or cash vouchers stays (deactivate it instead)
+        var used = await db.Partners.Where(p => request.Ids.Contains(p.Id)
+                && (db.StockDocuments.Any(d => d.PartnerId == p.Id) || db.CashVouchers.Any(v => v.PartnerId == p.Id)))
+            .Select(p => p.Code).ToListAsync(ct);
+        if (used.Count > 0)
+            throw new BusinessRuleException($"Đối tác đã phát sinh chứng từ, không xoá được ({string.Join(", ", used.Take(5))}). Hãy chuyển sang \"Ngừng hoạt động\".");
         foreach (var p in partners) p.DeletedAt = clock.UtcNow;
         await db.SaveChangesAsync(ct);
         return partners.Count;

@@ -4,7 +4,7 @@ import { App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, S
 import {
   AppstoreAddOutlined, BarChartOutlined, BgColorsOutlined, DashboardOutlined, DownOutlined, FileExcelOutlined, FolderOutlined,
   LogoutOutlined, MessageOutlined, MoonOutlined, NotificationOutlined, PlusCircleOutlined, RollbackOutlined, SettingOutlined, ShopOutlined,
-  ShoppingOutlined, StarOutlined, SunOutlined, TagsOutlined, TeamOutlined, TruckOutlined, WalletOutlined, ProfileOutlined,
+  ShoppingOutlined, StarOutlined, SunOutlined, TagsOutlined, TeamOutlined, TruckOutlined, WalletOutlined, ProfileOutlined, AccountBookOutlined, InboxOutlined,
 } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from './api/seller'
@@ -36,6 +36,11 @@ import ShopCategoriesPage from './pages/ShopCategoriesPage'
 import MasterDataPage from './pages/MasterDataPage'
 import LegalDocumentsPage from './pages/LegalDocumentsPage'
 import PartnersPage from './pages/PartnersPage'
+import StockDocumentsPage from './pages/StockDocumentsPage'
+import CashVouchersPage from './pages/CashVouchersPage'
+import DebtsPage from './pages/DebtsPage'
+import XntReportPage from './pages/XntReportPage'
+import SalesStatsPage from './pages/SalesStatsPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import DecorationPage from './pages/DecorationPage'
 import BulkPage from './pages/BulkPage'
@@ -70,6 +75,13 @@ const MENU: { path: string; label: string; icon: ReactNode; perm?: string }[] = 
   { path: '/danh-muc/don-vi-tinh', label: 'Đơn vị tính', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
   { path: '/danh-muc/ke-hang', label: 'Kệ hàng', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
   { path: '/doi-tac', label: 'Khách hàng / NCC', icon: <TeamOutlined aria-hidden />, perm: 'PARTNER.MANAGE' },
+  { path: '/nhap-hang', label: 'Nhập hàng', icon: <InboxOutlined aria-hidden />, perm: 'INVENTORY.MANAGE' },
+  { path: '/xuat-ban', label: 'Xuất bán', icon: <InboxOutlined aria-hidden />, perm: 'INVENTORY.MANAGE' },
+  { path: '/phieu-tra-hang', label: 'Phiếu trả hàng', icon: <InboxOutlined aria-hidden />, perm: 'INVENTORY.MANAGE' },
+  { path: '/xuat-nhap-ton', label: 'Xuất nhập tồn', icon: <BarChartOutlined aria-hidden />, perm: 'INVENTORY.MANAGE' },
+  { path: '/thu-chi', label: 'Phiếu thu / chi', icon: <AccountBookOutlined aria-hidden />, perm: 'CASH.MANAGE' },
+  { path: '/cong-no', label: 'Công nợ', icon: <AccountBookOutlined aria-hidden />, perm: 'FINANCE.VIEW' },
+  { path: '/thong-ke', label: 'Thống kê bán hàng', icon: <BarChartOutlined aria-hidden />, perm: 'ORDER.VIEW' },
   { path: '/tai-khoan-phu', label: 'Tài khoản phụ', icon: <TeamOutlined aria-hidden />, perm: 'STAFF.MANAGE' },
   { path: '/dang-ky-ban-hang', label: 'Đăng ký shop mới', icon: <AppstoreAddOutlined aria-hidden /> },
 ]
@@ -213,6 +225,14 @@ const Shell = () => {
               <Route path="/danh-muc/don-vi-tinh" element={<MasterDataPage key={`${shop.id}-unit`} shopId={shop.id} kind="unit" />} />
               <Route path="/danh-muc/ke-hang" element={<MasterDataPage key={`${shop.id}-shelf`} shopId={shop.id} kind="shelf" />} />
               <Route path="/doi-tac" element={<PartnersPage key={shop.id} shopId={shop.id} />} />
+              <Route path="/nhap-hang" element={<StockDocumentsPage key={`${shop.id}-in`} shopId={shop.id} kinds={['Receipt']} title="Nhập hàng" />} />
+              <Route path="/xuat-ban" element={<StockDocumentsPage key={`${shop.id}-out`} shopId={shop.id} kinds={['SalesInvoice']} title="Xuất bán" />} />
+              <Route path="/phieu-tra-hang" element={
+                <StockDocumentsPage key={`${shop.id}-ret`} shopId={shop.id} kinds={['CustomerReturn', 'SupplierReturn']} title="Phiếu trả hàng" />} />
+              <Route path="/xuat-nhap-ton" element={<XntReportPage key={shop.id} shopId={shop.id} />} />
+              <Route path="/thu-chi" element={<CashVouchersPage key={shop.id} shopId={shop.id} />} />
+              <Route path="/cong-no" element={<DebtsPage key={shop.id} shopId={shop.id} />} />
+              <Route path="/thong-ke" element={<SalesStatsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/dang-ky-ban-hang" element={<RegisterShopPage />} />
               <Route path="*" element={<Navigate to="/san-pham" replace />} />
             </Routes>

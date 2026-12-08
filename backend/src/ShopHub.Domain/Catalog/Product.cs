@@ -483,6 +483,9 @@ public class Sku : Entity
     // UC09: EAN / UPC / internal barcode printed on labels
     public string? Barcode { get; private set; }
 
+    // UC23 / UC26: weighted average cost (VND), moved by approved stock receipts; values the XNT report
+    public long AverageCost { get; private set; }
+
     /// <summary>Blank clears it; digits, letters and '-' only (Code 39 / EAN printable).</summary>
     internal void SetBarcode(string barcode)
     {
@@ -572,6 +575,10 @@ public enum InventoryReason
     OrderShip,
     ReturnRestock,
     Seed,
+    // UC23–UC25: approved stock documents of the shop
+    StockReceipt,
+    StockIssue,
+    StockReturn,
 }
 
 // Journal of every stock/reservation change on a SKU

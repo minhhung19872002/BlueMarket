@@ -31,6 +31,9 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<Domain.Engage.SearchHistoryEntry> SearchHistory => Set<Domain.Engage.SearchHistoryEntry>();
     public DbSet<Domain.Engage.SupportConversation> SupportConversations => Set<Domain.Engage.SupportConversation>();
     public DbSet<Domain.Engage.SupportMessage> SupportMessages => Set<Domain.Engage.SupportMessage>();
+    public DbSet<Domain.Books.StockDocument> StockDocuments => Set<Domain.Books.StockDocument>();
+    public DbSet<Domain.Books.CashVoucher> CashVouchers => Set<Domain.Books.CashVoucher>();
+    public DbSet<Domain.Books.DebtEntry> DebtEntries => Set<Domain.Books.DebtEntry>();
     public DbSet<Domain.Content.Post> Posts => Set<Domain.Content.Post>();
     public DbSet<Domain.Content.PostComment> PostComments => Set<Domain.Content.PostComment>();
     public DbSet<User> Users => Set<User>();

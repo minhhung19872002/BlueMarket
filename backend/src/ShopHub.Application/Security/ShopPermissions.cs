@@ -17,16 +17,21 @@ public static class ShopPermissions
     public const string ChatManage = "CHAT.MANAGE";
     // UC10: khách hàng / nhà cung cấp of the shop
     public const string PartnerManage = "PARTNER.MANAGE";
+    // UC23–UC25: duyệt phiếu nhập / xuất / trả (moves stock and debt)
+    public const string StockApprove = "STOCK.APPROVE";
+    // UC20–UC21: lập / duyệt phiếu thu, phiếu chi
+    public const string CashManage = "CASH.MANAGE";
+    public const string CashApprove = "CASH.APPROVE";
 
     public static readonly IReadOnlyList<string> All =
         [ProductView, ProductManage, InventoryManage, SettingsManage, StaffManage, MarketingManage, OrderView, OrderManage, ReviewManage,
-         FinanceView, FinanceWithdraw, ChatManage, PartnerManage];
+         FinanceView, FinanceWithdraw, ChatManage, PartnerManage, StockApprove, CashManage, CashApprove];
 
     /// <summary>What a newly added staff member of each role gets unless the shop picks the grants by hand.</summary>
     public static IReadOnlyList<string> DefaultsFor(Domain.Shops.ShopStaffRole role) => role switch
     {
         Domain.Shops.ShopStaffRole.Owner => All,
-        Domain.Shops.ShopStaffRole.Manager => All.Where(p => p is not StaffManage and not FinanceWithdraw).ToList(),
+        Domain.Shops.ShopStaffRole.Manager => All.Where(p => p is not StaffManage and not FinanceWithdraw and not CashApprove).ToList(),
         Domain.Shops.ShopStaffRole.CustomerService => [ProductView, OrderView, ReviewManage, ChatManage],
         Domain.Shops.ShopStaffRole.Warehouse => [ProductView, InventoryManage, OrderView, OrderManage, PartnerManage],
         _ => [],

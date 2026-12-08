@@ -28,6 +28,9 @@ public interface IApplicationDbContext
     DbSet<SupportMessage> SupportMessages { get; }
     DbSet<Domain.Content.Post> Posts { get; }
     DbSet<Domain.Content.PostComment> PostComments { get; }
+    DbSet<Domain.Books.StockDocument> StockDocuments { get; }
+    DbSet<Domain.Books.CashVoucher> CashVouchers { get; }
+    DbSet<Domain.Books.DebtEntry> DebtEntries { get; }
     DbSet<UserIdentity> UserIdentities { get; }
 
     DbSet<User> Users { get; }

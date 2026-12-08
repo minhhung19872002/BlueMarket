@@ -119,7 +119,8 @@ public sealed class ReturnRefunder(
     ReviewRewards rewards,
     ICounterRecomputer counters,
     IOutbox outbox,
-    IClock clock)
+    IClock clock,
+    Books.OnlineBookCopies books)
 {
     public async Task RefundAsync(ReturnRequest r, long money, long coins, ReturnParty by, string note, CancellationToken ct)
     {
@@ -164,6 +165,8 @@ public sealed class ReturnRefunder(
         var lineIds = r.Items.Select(i => i.OrderItemId).ToList();
         foreach (var review in await db.Reviews.Where(x => lineIds.Contains(x.OrderItemId) && x.Rewarded).ToListAsync(ct))
             await rewards.RevokeAsync(review, ct);
+        // UC25: goods that came back are booked as an approved customer return
+        if (r.Type == ReturnType.ReturnAndRefund && r.Restock) await books.CustomerReturnAsync(r, order, now, ct);
         foreach (var item in r.Items) item.Close();
         outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.ReturnRefunded, r.Code));
         await db.SaveChangesAsync(ct);

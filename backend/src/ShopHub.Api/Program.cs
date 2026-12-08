@@ -51,6 +51,7 @@ builder.Services
     .AddSingleton<ShopHub.Application.Abstractions.IProductLabels, ShopHub.Reporting.ProductLabels>()
     .AddSingleton<ShopHub.Application.Abstractions.IReportDocuments, ShopHub.Reporting.ReportDocuments>()
     .AddSingleton<ShopHub.Application.Abstractions.IProductSheets, ShopHub.Reporting.ProductSheets>()
+    .AddSingleton<ShopHub.Application.Features.Books.IBookDocuments, ShopHub.Reporting.BookDocuments>()
     .AddApi(builder.Configuration);
 
 var app = builder.Build();

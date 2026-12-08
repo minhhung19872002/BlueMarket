@@ -185,7 +185,8 @@ public sealed class PrepareOrdersHandler(
     IOutbox outbox,
     ICurrentUser currentUser,
     IClock clock,
-    ILogger<PrepareOrdersHandler> logger) : IRequestHandler<PrepareOrdersCommand, IReadOnlyList<PrepareResultDto>>
+    ILogger<PrepareOrdersHandler> logger,
+    Books.OnlineBookCopies books) : IRequestHandler<PrepareOrdersCommand, IReadOnlyList<PrepareResultDto>>
 {
     public async Task<IReadOnlyList<PrepareResultDto>> Handle(PrepareOrdersCommand request, CancellationToken ct)
     {
@@ -280,6 +281,8 @@ public sealed class PrepareOrdersHandler(
             }
             var all = string.Join(", ", trackings);
             outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Confirmed, all));
+            // UC24: the confirmed order becomes an approved sales invoice in the shop's books
+            await books.SalesInvoiceAsync(order, currentUser.UserId, now, ct);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return all;

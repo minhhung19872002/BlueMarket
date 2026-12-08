@@ -9,6 +9,9 @@ public static class VietnamTime
 
     public static DateOnly Today(DateTimeOffset utcNow) => DateOnly.FromDateTime(ToLocal(utcNow).DateTime);
 
+    /// <summary>00:00 of the day in Vietnam (UTC+7, no daylight saving), as a UTC instant (Npgsql stores UTC only).</summary>
+    public static DateTimeOffset StartOf(DateOnly day) => new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7)).ToUniversalTime();
+
     /// <summary>"14:05 07/10/2026" — the same shape as the frontends' formatDateTime.</summary>
     public static string Format(DateTimeOffset utc) => ToLocal(utc).ToString("HH:mm dd/MM/yyyy");
 }

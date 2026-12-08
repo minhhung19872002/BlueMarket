@@ -48,6 +48,8 @@ public static class ParameterKeys
 
     public const string AccountMaxAddresses = "ACCOUNT.MAX_ADDRESSES";
     public const string AccountMemberVerification = "ACCOUNT.MEMBER_VERIFICATION";
+    // UC36 / 7.4: words masked in comments and chat (JSON list, accent-insensitive)
+    public const string ContentBannedWords = "CONTENT.BANNED_WORDS";
     public const string AccountPrivacyPolicyVersion = "ACCOUNT.PRIVACY_POLICY_VERSION";
 
     public const string ProductReviewOnEdit = "PRODUCT.REVIEW_ON_EDIT";
@@ -69,6 +71,8 @@ public static class ParameterKeys
     public const string ShopLowStockThreshold = "SHOP.LOW_STOCK_THRESHOLD";
     public const string ShopStaffInviteDays = "SHOP.STAFF_INVITE_DAYS";
     public const string ShopPenaltyRestrictPoints = "SHOP.PENALTY_RESTRICT_POINTS";
+    // UC22: a receivable older than this many days is overdue
+    public const string ShopDebtDueDays = "SHOP.DEBT_DUE_DAYS";
     public const string ShopPenaltyCampaignBanPoints = "SHOP.PENALTY_CAMPAIGN_BAN_POINTS";
     public const string ShopPenaltyLockPoints = "SHOP.PENALTY_LOCK_POINTS";
     public const string ShopPenaltyExpiryDays = "SHOP.PENALTY_EXPIRY_DAYS";
@@ -277,6 +281,8 @@ public static class ParameterCatalog
         // TODO-CONFIRM Q7: who verifies self-registered members (CĐ cơ sở or QTHT) and what an unverified member may not do
         new(ParameterKeys.AccountMemberVerification, "true", ParameterDataType.Bool, ParameterGroups.Account,
             "Xác minh đoàn viên tự đăng ký", "Bật: tài khoản tự đăng ký ở trạng thái \"Chưa xác minh đoàn viên\" cho tới khi được xác minh. Tắt: xác minh ngay khi đăng ký."),
+        new(ParameterKeys.ContentBannedWords, "[\"đồ ngu\",\"lừa đảo\",\"chết tiệt\",\"đm\",\"vcl\"]", ParameterDataType.Json, ParameterGroups.Site,
+            "Từ ngữ cấm", "Bình luận bài viết và tin nhắn chứa các từ này (không phân biệt dấu, khớp nguyên từ) bị che bằng dấu *."),
         new(ParameterKeys.AccountPrivacyPolicyVersion, "2027.1", ParameterDataType.String, ParameterGroups.Account,
             "Phiên bản chính sách xử lý DLCN", "Ghi vào bản ghi đồng ý xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP) khi đăng ký / kích hoạt."),
 
@@ -285,6 +291,8 @@ public static class ParameterCatalog
         new(ParameterKeys.ProductBannedKeywords, "[\"hàng giả\",\"hàng fake\",\"replica\",\"super fake\",\"vũ khí\",\"ma túy\"]",
             ParameterDataType.Json, ParameterGroups.Product,
             "Từ khoá cấm", "Sản phẩm có từ khoá này (không phân biệt dấu) bị gắn cờ khi gửi duyệt."),
+        new(ParameterKeys.ShopDebtDueDays, "30", ParameterDataType.Int, ParameterGroups.Shop,
+            "Hạn thanh toán công nợ (ngày)", "Khoản phải thu của khách hàng quá số ngày này được tính là nợ quá hạn trong Tổng hợp công nợ (UC22)."),
         new(ParameterKeys.ShopPenaltyRestrictPoints, "6", ParameterDataType.Int, ParameterGroups.Shop,
             "Điểm phạt: hạn chế hiển thị", "Từ số điểm này sản phẩm của shop không xuất hiện ở Gợi ý hôm nay và xếp sau trong tìm kiếm."),
         new(ParameterKeys.ShopPenaltyCampaignBanPoints, "9", ParameterDataType.Int, ParameterGroups.Shop,

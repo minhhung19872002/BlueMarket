@@ -6,7 +6,8 @@
 | 1 | Xong | Xem chi tiết bên dưới; đổi thương hiệu giao diện sang "Chợ Tết Công đoàn" (08/12) |
 | 2 | Xong | UC04–UC11, UC13–UC16 |
 | 3 | Xong | UC28–UC42, UC50–UC52, UC54–UC56, chat với shop và chat với CSKH; bản tin phía sàn của UC17–UC19 (phía shop làm ở Phase 6) |
-| 4–9 | Chưa bắt đầu | |
+| 4 | Xong | UC20–UC27 (sổ sách cửa hàng: phiếu kho, thu chi, công nợ, XNT, thống kê), UC44–UC49 (có sẵn, đã đối chiếu); đơn trên sàn tự sinh phiếu xuất / phiếu trả |
+| 5–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
 
@@ -73,3 +74,18 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC52 Mua hàng | ✅ (một phần) | Nền ShopHub (tách đơn theo shop, phí ship theo vùng, idempotency, giới hạn mua / người). Thêm **thời gian dự kiến gửi hàng** (`expectedShipDate` = hôm nay + `ORDER.SHIP_DEADLINE_DAYS` ngày làm việc) ở từng shop trong checkout. Thanh toán bằng phiếu quà tặng + OTP: Phase 5 |
 | UC54 Giới thiệu | ✅ | Bài chân trang "Giới thiệu chương trình", "Thông tin tuyển dụng" (dữ liệu mẫu) + trang chính sách sẵn có; nội dung trang mẫu đổi thương hiệu |
 | UC55 Chăm sóc khách hàng | ✅ | Trung tâm trợ giúp có tìm FAQ (ShopHub); thêm khối hỗ trợ: **gọi hotline** (`tel:` từ `SITE.HOTLINE`), email, **Chat với CSKH** — hội thoại người mua ↔ nhân viên vận hành (`engage.support_conversations`), hộp thư admin `/cskh` (quyền mới `ENGAGE.SUPPORT.CHAT`, gán cho TLD_OPERATOR và CUSTOMER_SERVICE), nhận xử lý / đóng, SĐT người mua được che |
+
+## Phase 4 — Đơn hàng, kho & tài chính của cửa hàng
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Mô hình sổ sách | ✅ | Schema `books`: `stock_documents` (+ dòng), `cash_vouchers`, `debt_entries`; `skus.average_cost` (giá vốn bình quân gia quyền). Số phiếu PN/PX/TH/TN/PT/PC + yyMM-số thứ tự theo shop, không dùng lại |
+| UC23 Nhập hàng | ✅ | Seller `/nhap-hang`: lập phiếu (NCC bắt buộc, chi nhánh, kệ, dòng SKU tìm theo tên / mã / quét mã vạch, SL, đơn giá, chiết khấu, VAT 0/5/8/10%), **duyệt** (quyền mới `STOCK.APPROVE`) → cộng tồn qua `InventoryWriter`, cập nhật giá vốn bình quân, ghi công nợ phải trả NCC; sửa / xoá / huỷ chỉ khi chờ duyệt; **In phiếu nhập** (PDF mẫu 01-VT), **In barcode** (tem Code 128, số tem = số lượng nhập) |
+| UC24 Xuất bán | ✅ | Seller `/xuat-ban`: bán tại cửa hàng / bán sỉ, duyệt → trừ tồn (không cho xuất âm, không lấn phần đơn trên sàn đang giữ — Q21), ghi công nợ phải thu; **đơn trên sàn khi shop xác nhận (chuẩn bị hàng) tự sinh phiếu xuất đã duyệt** `PX<mã đơn>` (không trừ tồn lần hai); lọc "Bán tại cửa hàng / Đơn trên sàn"; **Kết xuất Excel**, in phiếu xuất (02-VT), in barcode |
+| UC25 Trả hàng | ✅ | Seller `/phieu-tra-hang`: khách trả (nhập lại kho, giảm phải thu) và trả NCC (xuất kho, giảm phải trả), liên kết phiếu gốc; yêu cầu trả hàng trên sàn (UC49) khi hoàn tiền có nhập lại kho tự sinh phiếu `TH<mã yêu cầu>` |
+| UC20 / UC21 Phiếu thu / chi | ✅ | Seller `/thu-chi`: tab Phiếu thu / Phiếu chi / Thống kê; lập, sửa, xoá khi chờ duyệt, **duyệt** (`CASH.APPROVE`, chủ shop) → ghi công nợ đối tác; **In** mẫu 01-TT / 02-TT (TT 133) có số tiền bằng chữ; thống kê tổng thu / chi theo ngày hoặc tháng và theo hình thức |
+| UC22 Tổng hợp công nợ | ✅ | Seller `/cong-no`: nợ đầu kỳ, phát sinh tăng / giảm, cuối kỳ (phải thu / phải trả), cảnh báo vượt hạn mức, **sổ chi tiết** từng chứng từ có số dư luỹ kế, thống kê top nợ, nợ quá hạn (`SHOP.DEBT_DUE_DAYS`, mặc định 30 ngày — Q22), xuất Excel. Đối tác đã có chứng từ không xoá được (Q19) |
+| UC26 Báo cáo XNT | ✅ | Seller `/xuat-nhap-ton`: hôm nay / tuần / tháng / quý / tuỳ chọn; tổng hợp, theo NCC (NCC của lần nhập gần nhất), theo loại hàng, theo hàng hoá; SL + giá trị (giá vốn bình quân); neo theo tồn hiện tại nên luôn khớp tồn thực tế; xuất Excel / PDF |
+| UC27 Thống kê | ✅ | Doanh số / doanh thu theo biểu đồ: trang `/phan-tich` (ShopHub). Thêm `/thong-ke`: **doanh thu nhân viên** (biểu đồ cột chồng top 5 + bảng doanh thu, hàng trả, doanh thu thuần, giá vốn, lãi gộp) và **đơn hàng cảnh báo** (quá hạn xác nhận 24h, quá hạn gửi, quá hạn giao, khiếu nại / trả hàng, yêu cầu huỷ; sản phẩm bị huỷ nhiều 30 ngày) |
+| UC44–UC49 Đơn hàng người mua | ✅ | Có sẵn trong ShopHub, đã đối chiếu: huỷ đơn hoàn voucher shop / sàn và xu (`GiveBackPromotionsAsync`), mua lại, đánh giá, trả hàng; UC49 nối với UC25 như trên |
+| Kiểm thử | ✅ | Unit: Code 128, số tiền bằng chữ, dòng phiếu; integration `BooksTests` (nhập → duyệt → giá vốn → xuất → thu chi → công nợ → XNT → doanh thu nhân viên, cách ly shop, đơn sàn → phiếu xuất) |
