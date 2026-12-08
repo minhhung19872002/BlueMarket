@@ -36,6 +36,7 @@ import ShopCategoriesPage from './pages/ShopCategoriesPage'
 import MasterDataPage from './pages/MasterDataPage'
 import LegalDocumentsPage from './pages/LegalDocumentsPage'
 import PartnersPage from './pages/PartnersPage'
+import PostsPage from './pages/PostsPage'
 import StockDocumentsPage from './pages/StockDocumentsPage'
 import CashVouchersPage from './pages/CashVouchersPage'
 import DebtsPage from './pages/DebtsPage'
@@ -65,6 +66,7 @@ const MENU: { path: string; label: string; icon: ReactNode; perm?: string }[] = 
   { path: '/san-pham/hang-loat', label: 'Excel hàng loạt', icon: <FileExcelOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
   { path: '/ma-giam-gia', label: 'Mã giảm giá', icon: <TagsOutlined aria-hidden />, perm: 'MARKETING.MANAGE' },
   { path: '/marketing', label: 'Kênh Marketing', icon: <NotificationOutlined aria-hidden />, perm: 'MARKETING.MANAGE' },
+  { path: '/ban-tin', label: 'Bản tin', icon: <NotificationOutlined aria-hidden />, perm: 'MARKETING.MANAGE' },
   { path: '/thiet-lap', label: 'Thiết lập shop', icon: <SettingOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/ho-so-phap-ly', label: 'Hồ sơ pháp lý', icon: <SettingOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/kho-hang', label: 'Kho hàng & vận chuyển', icon: <TruckOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
@@ -225,6 +227,7 @@ const Shell = () => {
               <Route path="/danh-muc/don-vi-tinh" element={<MasterDataPage key={`${shop.id}-unit`} shopId={shop.id} kind="unit" />} />
               <Route path="/danh-muc/ke-hang" element={<MasterDataPage key={`${shop.id}-shelf`} shopId={shop.id} kind="shelf" />} />
               <Route path="/doi-tac" element={<PartnersPage key={shop.id} shopId={shop.id} />} />
+              <Route path="/ban-tin" element={<PostsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/nhap-hang" element={<StockDocumentsPage key={`${shop.id}-in`} shopId={shop.id} kinds={['Receipt']} title="Nhập hàng" />} />
               <Route path="/xuat-ban" element={<StockDocumentsPage key={`${shop.id}-out`} shopId={shop.id} kinds={['SalesInvoice']} title="Xuất bán" />} />
               <Route path="/phieu-tra-hang" element={

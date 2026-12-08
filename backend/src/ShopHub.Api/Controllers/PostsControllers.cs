@@ -107,3 +107,37 @@ public sealed class PostsAdminController : ApiControllerBase
         return OkData<object?>(null, body.Delete ? "Đã xoá bình luận." : body.Hidden == true ? "Đã ẩn bình luận." : "Đã hiện bình luận.");
     }
 }
+
+/// <summary>UC17–UC19 phía cửa hàng: bài tin tức, bài viết hàng hoá, bài chân trang của shop.</summary>
+[Route("api/seller/shops/{shopId:guid}/posts")]
+[OwnerGuarded("Kênh Người Bán: chỉ bài của shop mà người gọi là nhân viên có quyền Marketing; shop của người khác trả 404.")]
+public sealed class SellerPostsController : ApiControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType<ApiResponse<PagedResult<PostAdminRowDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List(Guid shopId, [FromQuery] PostKind? kind, [FromQuery] PostStatus? status, [FromQuery] string? q,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new SellerPostsQuery(shopId, kind, status, q, page, pageSize), ct));
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<ApiResponse<PostEditDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get(Guid shopId, Guid id, CancellationToken ct) => OkData(await Sender.Send(new SellerGetPostQuery(shopId, id), ct));
+
+    [HttpPost]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Create(Guid shopId, [FromBody] PostInput body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SellerSavePostCommand(shopId, null, body), ct), "Đã thêm bài viết.");
+
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Update(Guid shopId, Guid id, [FromBody] PostInput body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SellerSavePostCommand(shopId, id, body), ct), "Đã lưu bài viết.");
+
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Delete(Guid shopId, Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new SellerDeletePostCommand(shopId, id), ct);
+        return OkData<object?>(null, "Đã xoá bài viết.");
+    }
+}

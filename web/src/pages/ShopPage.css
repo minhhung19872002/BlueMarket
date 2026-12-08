@@ -618,3 +618,24 @@
   margin-top: 24px;
   border-radius: 4px;
 }
+
+/* UC17–UC19: the shop's articles and footer pages */
+.shop-posts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.shop-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 24px;
+  padding: 16px;
+  border-top: 1px solid var(--sh-tile-border);
+}
+
+.shop-footer-links a {
+  color: var(--sh-text-muted);
+}

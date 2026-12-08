@@ -13,6 +13,8 @@ import { formatDate } from '../lib/datetime';
 import type { ProductSort } from '../types';
 import ShopVouchers from '../components/ShopVouchers';
 import { marketingApi } from '../api/marketing';
+import { postsApi } from '../api/posts';
+import PostTile from '../components/PostTile';
 import './ShopPage.css';
 import { usePageTitle } from '../lib/pageTitle';
 import { ShopLogo } from '../components/ShopWordmark';
@@ -66,6 +68,18 @@ const ShopPage = () => {
     queryFn: () => storefrontApi.shopHome(shopId!),
     enabled: !!shopId && tab === 'dao',
   });
+  // UC17–UC19: the shop's own articles (tab Tin tức) and footer pages
+  const shopPosts = useQuery({
+    queryKey: ['shop-posts', shopId, page],
+    queryFn: () => postsApi.list({ shopId: shopId!, page, pageSize: 12 }),
+    enabled: !!shopId && tab === 'tin-tuc',
+  });
+  const footerPosts = useQuery({
+    queryKey: ['shop-footer-posts', shopId],
+    queryFn: () => postsApi.list({ shopId: shopId!, kind: 'Footer', pageSize: 20 }),
+    enabled: !!shopId,
+    staleTime: 300_000,
+  });
   const offers = useQuery({ queryKey: ['shop-offers', shopId], queryFn: () => marketingApi.shopOffers(shopId!), enabled: !!shopId, staleTime: 60_000 });
   const categoryProducts = useQuery({
     queryKey: ['shop-category', shopId, categoryId, page],
@@ -105,6 +119,7 @@ const ShopPage = () => {
     ...(hasDecoration ? [{ key: 'dao', label: 'Dạo' }] : []),
     { key: 'tat-ca', label: 'Tất cả sản phẩm' },
     ...categories.map((c) => ({ key: `dm-${c.id}`, label: c.name })),
+    { key: 'tin-tuc', label: 'Tin tức' },
     { key: 'ho-so', label: 'Hồ sơ shop' },
   ];
   const category = categories.find((c) => c.id === categoryId);
@@ -287,6 +302,27 @@ const ShopPage = () => {
             <button disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
             <span>Trang {page} / {totalPages}</span>
             <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>›</button>
+          </nav>
+        )}
+        {tab === 'tin-tuc' && (
+          <QueryState query={shopPosts} isEmpty={(d) => d.items.length === 0} emptyText="Shop chưa có bài viết.">
+            {(d) => (
+              <>
+                <div className="shop-posts" data-testid="shop-posts">{d.items.map((p) => <PostTile key={p.id} post={p} />)}</div>
+                {d.totalCount > 12 && (
+                  <nav className="shop-pager" aria-label="Phân trang bài viết">
+                    <button disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
+                    <span>Trang {page} / {Math.ceil(d.totalCount / 12)}</span>
+                    <button disabled={page >= Math.ceil(d.totalCount / 12)} onClick={() => setPage(page + 1)}>›</button>
+                  </nav>
+                )}
+              </>
+            )}
+          </QueryState>
+        )}
+        {(footerPosts.data?.items.length ?? 0) > 0 && (
+          <nav className="shop-footer-links" aria-label="Thông tin của shop" data-testid="shop-footer-posts">
+            {footerPosts.data!.items.map((p) => <Link key={p.id} to={`/tin-tuc/${p.slug}`}>{p.title}</Link>)}
           </nav>
         )}
         {footerImageUrl && <img className="shop-footer-image" src={footerImageUrl} alt={`Ảnh chân trang ${shop.name}`} loading="lazy" />}

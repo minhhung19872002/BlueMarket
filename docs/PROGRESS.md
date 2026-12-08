@@ -8,7 +8,8 @@
 | 3 | Xong | UC28–UC42, UC50–UC52, UC54–UC56, chat với shop và chat với CSKH; bản tin phía sàn của UC17–UC19 (phía shop làm ở Phase 6) |
 | 4 | Xong | UC20–UC27 (sổ sách cửa hàng: phiếu kho, thu chi, công nợ, XNT, thống kê), UC44–UC49 (có sẵn, đã đối chiếu); đơn trên sàn tự sinh phiếu xuất / phiếu trả |
 | 5 | Xong | Phiếu quà tặng Công đoàn (7.1) + OTP, UC43, UC53, UC35 (có sẵn), giám sát SMS và hạn mức OTP (7.2) |
-| 6–9 | Chưa bắt đầu | |
+| 6 | Đang làm | Bản tin phía shop (UC17–UC19) xong; CRM UC57–UC64 đang làm |
+| 7–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
 
@@ -109,3 +110,9 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | 7.2 Báo cáo trạng thái (webhook) | ✅ | `POST /api/sms/callback/{provider}?token=…` (JSON, mảng JSON hoặc form): xác thực mã bí mật `SMS.CALLBACK_TOKEN` (nhập ở màn Khoá bí mật, không có thì webhook trả 404) + danh sách IP `SMS.CALLBACK_IPS`; tìm tin theo request_id hoặc client_id; báo thất bại đến muộn không ghi đè "đã tới máy". eSMS tự nhận `CallbackUrl` khi có `SH_CALLBACK_BASE_URL` (Q27) |
 | 7.2 Hạn mức OTP | ✅ | Ngoài chờ gửi lại / số mã mỗi giờ / số lần nhập sai sẵn có: **mỗi ngày cho một SĐT** (`AUTH.OTP_MAX_PER_DAY`, 10), **mỗi giờ cho một IP** (`AUTH.OTP_MAX_PER_IP_HOUR`, 30), **toàn hệ thống mỗi phút** (`AUTH.OTP_MAX_SYSTEM_PER_MINUTE`, 12.000 = 200 tin/giây); chạm hạn mức IP / hệ thống ghi cảnh báo vào log (Loki). Captcha trước khi gửi OTP và cảnh báo Prometheus: Phase 9 |
 | 7.2 Màn hình giám sát | ✅ | Admin `/giam-sat-sms` (quyền mới `SYS.SMS.VIEW`, cấp cho TLĐ và Vận hành): tổng / tới máy / chờ báo cáo / thất bại, độ trễ trung bình, tỉ lệ gửi trong 5 giây, **gói SMS còn lại** (`SMS.PACKAGE_QUOTA` 600.000 tin từ `SMS.PACKAGE_START`), biểu đồ theo ngày, theo mục đích, số điện thoại nhận nhiều tin bất thường 24 giờ, tra cứu tin theo SĐT / trạng thái / mục đích. Kiểm thử: unit `SmsMonitorTests`, integration `SmsMonitorTests` |
+
+## Phase 6 — CRM, bản tin
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| UC17–UC19 phía cửa hàng | ✅ | Seller `/ban-tin` (quyền `MARKETING.MANAGE`): thêm / sửa / xoá, tìm, lọc loại / trạng thái, rich text (làm sạch HTML ở server), Nháp / Xuất bản / Hẹn giờ, thẻ, SEO, **bài viết hàng hoá chỉ gắn sản phẩm của shop** (chọn bằng hộp chọn sản phẩm); ô nổi bật / banner trang chủ vẫn là của sàn. Web trang shop: tab **Tin tức** (bài của shop) và dải liên kết **bài chân trang của shop**; bài của shop cũng hiện ở `/tin-tuc`. Admin xem bài của các shop (lọc "Bài của các shop"). Integration `SellerPostTests` (cách ly shop, quyền, sản phẩm shop khác bị chặn) |

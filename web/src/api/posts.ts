@@ -44,7 +44,7 @@ const qs = (p: Record<string, string | number | boolean | undefined>) =>
   Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
 
 export const postsApi = {
-  list: (p: { kind?: PostKind; featured?: boolean; banner?: boolean; q?: string; page?: number; pageSize?: number }) =>
+  list: (p: { kind?: PostKind; featured?: boolean; banner?: boolean; q?: string; shopId?: string; page?: number; pageSize?: number }) =>
     apiRequest<PagedResult<PostCard>>(`/posts?${qs(p)}`, { auth: false }),
   footer: () => apiRequest<{ slug: string; title: string }[]>('/posts/footer', { auth: false }),
   detail: (slug: string) => apiRequest<PostDetail>(`/posts/${encodeURIComponent(slug)}`, { auth: false }),
