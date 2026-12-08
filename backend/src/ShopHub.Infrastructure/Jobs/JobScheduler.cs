@@ -29,6 +29,7 @@ public static class JobIds
     public const string DemoSalesBoost = "demo.sales-boost";
     public const string AuditRetention = "sys.audit-retention";
     public const string VisitFlush = "engage.visit-flush";
+    public const string CustomerRanking = "crm.customer-ranking";
 
     /// <summary>The JOB.*_CRON parameter holding each job's schedule (Vietnam time).</summary>
     public static readonly IReadOnlyDictionary<string, string> ScheduleParameter = new Dictionary<string, string>
@@ -42,13 +43,13 @@ public static class JobIds
         [CarrierSync] = ParameterKeys.JobCarrierSyncCron, [BulkSweep] = ParameterKeys.JobBulkSweepCron, [PriceIndex] = ParameterKeys.JobPriceIndexCron,
         [Backup] = ParameterKeys.JobBackupCron, [FlashAutoOpen] = ParameterKeys.JobFlashAutoOpenCron,
         [DemoSalesBoost] = ParameterKeys.JobDemoSalesBoostCron, [AuditRetention] = ParameterKeys.JobAuditRetentionCron,
-        [VisitFlush] = ParameterKeys.JobVisitFlushCron,
+        [VisitFlush] = ParameterKeys.JobVisitFlushCron, [CustomerRanking] = ParameterKeys.JobCustomerRankingCron,
     };
 
     // Jobs an admin may trigger on demand (POST /api/admin/job-runs/{id})
     public static readonly IReadOnlyList<string> Runnable =
         [OutboxDispatch, CounterRecompute, PaymentExpiry, OrderAutomation, CarrierSimulator, Settlement, LedgerCheck, FlashReconcile, CoinExpiry, Reminders,
-            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush];
+            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush, CustomerRanking];
 }
 
 /// <summary>Hangfire entry for <see cref="Application.Features.Orders.OrderAutomationService"/>.</summary>
@@ -126,6 +127,13 @@ public sealed class AuditRetentionJob(Persistence.ShopHubDbContext db, ISystemPa
 public sealed class VisitFlushJob(Application.Features.Engage.VisitFlushService service)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 300)]
+    public Task RunJobAsync() => service.RunAsync(CancellationToken.None);
+}
+
+/// <summary>Hangfire entry for <see cref="Application.Features.Crm.CustomerRankingService"/> (UC62).</summary>
+public sealed class CustomerRankingJob(Application.Features.Crm.CustomerRankingService service)
+{
+    [DisableConcurrentExecution(timeoutInSeconds: 1800)]
     public Task RunJobAsync() => service.RunAsync(CancellationToken.None);
 }
 
@@ -255,6 +263,12 @@ public sealed class HangfireJobScheduler(IRecurringJobManager recurringJobs, ISy
             JobIds.VisitFlush,
             j => j.RunJobAsync(),
             await parameters.GetStringAsync(ParameterKeys.JobVisitFlushCron, ct),
+            options);
+
+        recurringJobs.AddOrUpdate<CustomerRankingJob>(
+            JobIds.CustomerRanking,
+            j => j.RunJobAsync(),
+            await parameters.GetStringAsync(ParameterKeys.JobCustomerRankingCron, ct),
             options);
 
         recurringJobs.AddOrUpdate<CartCleanupJob>(

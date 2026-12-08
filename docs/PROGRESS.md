@@ -8,7 +8,7 @@
 | 3 | Xong | UC28–UC42, UC50–UC52, UC54–UC56, chat với shop và chat với CSKH; bản tin phía sàn của UC17–UC19 (phía shop làm ở Phase 6) |
 | 4 | Xong | UC20–UC27 (sổ sách cửa hàng: phiếu kho, thu chi, công nợ, XNT, thống kê), UC44–UC49 (có sẵn, đã đối chiếu); đơn trên sàn tự sinh phiếu xuất / phiếu trả |
 | 5 | Xong | Phiếu quà tặng Công đoàn (7.1) + OTP, UC43, UC53, UC35 (có sẵn), giám sát SMS và hạn mức OTP (7.2) |
-| 6 | Đang làm | Bản tin phía shop (UC17–UC19) xong; CRM UC57–UC64 đang làm |
+| 6 | Đang làm | Bản tin phía shop (UC17–UC19), UC60–UC62 xong; UC57–UC59, UC63–UC64 đang làm |
 | 7–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
@@ -116,3 +116,6 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
 | UC17–UC19 phía cửa hàng | ✅ | Seller `/ban-tin` (quyền `MARKETING.MANAGE`): thêm / sửa / xoá, tìm, lọc loại / trạng thái, rich text (làm sạch HTML ở server), Nháp / Xuất bản / Hẹn giờ, thẻ, SEO, **bài viết hàng hoá chỉ gắn sản phẩm của shop** (chọn bằng hộp chọn sản phẩm); ô nổi bật / banner trang chủ vẫn là của sàn. Web trang shop: tab **Tin tức** (bài của shop) và dải liên kết **bài chân trang của shop**; bài của shop cũng hiện ở `/tin-tuc`. Admin xem bài của các shop (lọc "Bài của các shop"). Integration `SellerPostTests` (cách ly shop, quyền, sản phẩm shop khác bị chặn) |
+| UC60 Danh sách khách hàng | ✅ | Admin `/crm/khach-hang` (quyền `CRM.CUSTOMER.VIEW` / `CRM.CUSTOMER.MANAGE`, gán cho CRM_MANAGER, MARKETING; TLD_ADMIN chỉ xem): lọc trạng thái / hạng / khoảng chi tiêu, tìm không dấu theo tên, SĐT, email, mã đoàn viên, sắp xếp, phân trang; SĐT che trong danh sách. **Hồ sơ 360°** (drawer): tài khoản, công đoàn, chi tiêu, đơn hoàn thành / huỷ, voucher đã dùng, phiếu quà tặng, yêu thích; sửa trạng thái / thẻ / ghi chú. **Lịch sử mua hàng**, **voucher đã dùng** (phân trang). **Thêm mới** (tạo tài khoản đoàn viên chờ kích hoạt), **Import Excel** (tệp mẫu, SĐT có sẵn → cập nhật, mới → tạo; lỗi theo dòng), **Xuất Excel** theo bộ lọc |
+| UC61 Trạng thái khách hàng | ✅ | `/crm/trang-thai`: thêm / sửa / xoá / tìm, màu theo bảng màu; mã không trùng; không xoá trạng thái đang có khách hàng. Mặc định: Mới, Tiềm năng, Thân thiết, Ngừng hoạt động |
+| UC62 Hạng khách hàng | ✅ | `/crm/hang`: thêm / sửa / xoá / tìm; điều kiện chi tiêu + số đơn, quyền lợi, biểu tượng, màu. **Việc nền đêm** `crm.customer-ranking` (tham số `JOB.CUSTOMER_RANKING_CRON`, mặc định 01:30) + nút "Xếp hạng ngay". Mặc định: Thành viên, Bạc, Vàng, Kim cương. Xoá hạng → khách của hạng đó bỏ hạng, đêm xếp lại (Q28) |

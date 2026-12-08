@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<Identity.SessionService>();
         services.AddScoped<Features.Members.MemberEnrolment>();
         services.AddScoped<Features.Engage.VisitFlushService>();
+        services.AddScoped<Features.Crm.CustomerRankingService>();
         services.AddScoped<Features.Content.BannedWordFilter>();
         services.AddScoped<Features.Content.PostWriter>();
         services.AddScoped<Features.Books.StockDocumentWriter>();

@@ -34,6 +34,9 @@ public interface IApplicationDbContext
     DbSet<Domain.Gift.GiftVoucherTransaction> GiftVoucherTransactions { get; }
     DbSet<Domain.Gift.GiftSettlement> GiftSettlements { get; }
     DbSet<Domain.SystemConfig.SmsMessage> SmsMessages { get; }
+    DbSet<Domain.Crm.CustomerStatus> CustomerStatuses { get; }
+    DbSet<Domain.Crm.CustomerTier> CustomerTiers { get; }
+    DbSet<Domain.Crm.CustomerProfile> CustomerProfiles { get; }
     DbSet<Domain.Books.CashVoucher> CashVouchers { get; }
     DbSet<Domain.Books.DebtEntry> DebtEntries { get; }
     DbSet<UserIdentity> UserIdentities { get; }

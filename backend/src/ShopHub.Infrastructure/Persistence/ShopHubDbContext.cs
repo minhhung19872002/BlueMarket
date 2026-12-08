@@ -57,6 +57,9 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<AdminDivision> AdminDivisions => Set<AdminDivision>();
     public DbSet<SimulatedSms> SimulatedSms => Set<SimulatedSms>();
     public DbSet<SmsMessage> SmsMessages => Set<SmsMessage>();
+    public DbSet<Domain.Crm.CustomerStatus> CustomerStatuses => Set<Domain.Crm.CustomerStatus>();
+    public DbSet<Domain.Crm.CustomerTier> CustomerTiers => Set<Domain.Crm.CustomerTier>();
+    public DbSet<Domain.Crm.CustomerProfile> CustomerProfiles => Set<Domain.Crm.CustomerProfile>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<CategoryAttribute> CategoryAttributes => Set<CategoryAttribute>();

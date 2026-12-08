@@ -43,6 +43,8 @@ export const P = {
   GiftView: 'PROMO.GIFT.VIEW',
   GiftManage: 'PROMO.GIFT.MANAGE',
   SmsMonitor: 'SYS.SMS.VIEW',
+  CrmCustomerView: 'CRM.CUSTOMER.VIEW',
+  CrmCustomerManage: 'CRM.CUSTOMER.MANAGE',
 } as const
 
 export const can = (permissions: readonly string[] | undefined, code: string): boolean =>

@@ -65,6 +65,14 @@ public record MembershipQuery : IRequest<MembershipDto>;
 
 public sealed partial class Membership
 {
+    /// <summary>UC60 hồ sơ 360°: every completed order of one buyer and what was paid for their goods (refunds not deducted).</summary>
+    public static async Task<(int Count, long Paid)> CompletedOrdersAsync(IApplicationDbContext db, Guid buyerId, CancellationToken ct)
+    {
+        var totals = await db.Orders.Where(o => o.BuyerId == buyerId && o.Status == OrderStatus.Completed).GroupBy(_ => 1)
+            .Select(g => new { Count = g.Count(), Paid = g.Sum(o => o.GrandTotal - (o.ShippingFee - o.ShippingDiscount)) }).FirstOrDefaultAsync(ct);
+        return (totals?.Count ?? 0, totals?.Paid ?? 0);
+    }
+
     /// <summary>The same spending as <see cref="OfAsync"/> for every buyer with a completed order since <paramref name="since"/>.</summary>
     public static async Task<Dictionary<Guid, long>> SpendByBuyerAsync(IApplicationDbContext db, DateTimeOffset since, CancellationToken ct)
     {

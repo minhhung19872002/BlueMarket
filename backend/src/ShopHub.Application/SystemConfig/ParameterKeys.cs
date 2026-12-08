@@ -170,6 +170,7 @@ public static class ParameterKeys
     public const string JobDemoSalesBoostCron = "JOB.DEMO_SALES_BOOST_CRON";
     public const string JobAuditRetentionCron = "JOB.AUDIT_RETENTION_CRON";
     public const string JobVisitFlushCron = "JOB.VISIT_FLUSH_CRON";
+    public const string JobCustomerRankingCron = "JOB.CUSTOMER_RANKING_CRON";
 }
 
 public static class ParameterGroups
@@ -501,6 +502,8 @@ public static class ParameterCatalog
             "Lịch dọn nhật ký quá hạn giữ", "Cron theo giờ Việt Nam: xoá nhật ký thao tác cũ hơn SECURITY.AUDIT_RETENTION_MONTHS tháng."),
         new(ParameterKeys.JobVisitFlushCron, "*/10 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch ghi bộ đếm truy cập", "Cron theo giờ Việt Nam: chép số lượt truy cập hôm qua và hôm nay từ Redis vào cơ sở dữ liệu (UC56)."),
+        new(ParameterKeys.JobCustomerRankingCron, "30 1 * * *", ParameterDataType.Cron, ParameterGroups.Job,
+            "Lịch xếp hạng khách hàng", "Cron theo giờ Việt Nam: tính lại chi tiêu, số đơn trong MEMBER.WINDOW_DAYS ngày và xếp hạng khách hàng CRM (UC62)."),
         new(ParameterKeys.JobDemoSalesBoostCron, "20 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch gieo doanh số demo", "Cron theo giờ Việt Nam: mỗi lượt chạy tối đa 4 phút, lượt sau làm tiếp; không làm gì khi SITE.MODE = live."),
         new(ParameterKeys.SitePublicUrl, "http://localhost:18000", ParameterDataType.String, ParameterGroups.Site,

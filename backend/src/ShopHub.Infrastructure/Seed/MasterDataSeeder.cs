@@ -78,8 +78,35 @@ public sealed class MasterDataSeeder(ShopHubDbContext db, ILogger<MasterDataSeed
             Add(MasterDataKind.Shelf, x => x.Update(code, name, null, null, null, null, location, true, order), name);
         }
 
+        added += await SeedCrmAsync(ct);
+
         if (added == 0) return;
         await db.SaveChangesAsync(ct);
         logger.LogInformation("SEED system master data: {Count} item(s)", added);
+    }
+
+    /// <summary>UC61 / UC62 starting lists — only into an empty table (deleted rows count: admins' choices stand).</summary>
+    private async Task<int> SeedCrmAsync(CancellationToken ct)
+    {
+        var added = 0;
+        if (!await db.CustomerStatuses.IgnoreQueryFilters().AnyAsync(ct))
+        {
+            db.CustomerStatuses.AddRange(
+                new Domain.Crm.CustomerStatus("MOI", "Mới", "blue", "Khách hàng mới đăng ký / mới được thêm", 1, true),
+                new Domain.Crm.CustomerStatus("TIEM_NANG", "Tiềm năng", "gold", "Đã quan tâm, chưa mua nhiều", 2, true),
+                new Domain.Crm.CustomerStatus("THAN_THIET", "Thân thiết", "green", "Mua thường xuyên", 3, true),
+                new Domain.Crm.CustomerStatus("NGUNG", "Ngừng hoạt động", "default", "Lâu không mua hàng", 4, true));
+            added += 4;
+        }
+        if (!await db.CustomerTiers.IgnoreQueryFilters().AnyAsync(ct))
+        {
+            db.CustomerTiers.AddRange(
+                new Domain.Crm.CustomerTier("THANH_VIEN", "Thành viên", 0, 1, "Nhận thông báo ưu đãi Chợ Tết", null, "default", 1, true),
+                new Domain.Crm.CustomerTier("BAC", "Bạc", 1_000_000, 2, "Voucher hạng Bạc", null, "cyan", 2, true),
+                new Domain.Crm.CustomerTier("VANG", "Vàng", 3_000_000, 5, "Voucher hạng Vàng, ưu tiên Flash Sale", null, "gold", 3, true),
+                new Domain.Crm.CustomerTier("KIM_CUONG", "Kim cương", 10_000_000, 10, "Voucher hạng Kim cương, quà tặng riêng", null, "purple", 4, true));
+            added += 4;
+        }
+        return added;
     }
 }
