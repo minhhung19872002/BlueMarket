@@ -55,6 +55,9 @@ builder.Services
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseMiddleware<ApiVersionAliasMiddleware>();
+// Explicit, so routing sees the canonical path (the implicit UseRouting would run before the alias)
+app.UseRouting();
 // Outside the exception handler: the request log shows the status actually sent (400 / 409…), not 500 for every exception
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();

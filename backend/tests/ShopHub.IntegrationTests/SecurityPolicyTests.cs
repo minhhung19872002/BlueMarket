@@ -117,6 +117,89 @@ public class SecurityPolicyTests(ApiFactory factory)
         audit.Should().Be(2);
     }
 
+    [Fact]
+    public async Task Audit_entries_are_kept_at_least_twelve_months()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var marker = $"RT_{Guid.NewGuid():N}"[..20];
+        var key = ShopHub.Application.SystemConfig.ParameterKeys.SecurityAuditRetentionMonths;
+        var parameters = factory.Services.GetRequiredService<ISystemParameters>();
+        await factory.WithDbAsync(db =>
+        {
+            db.AuditLogs.Add(new AuditLog(null, null, null, marker, "Test", null, null, null, now.AddMonths(-30)));
+            db.AuditLogs.Add(new AuditLog(null, null, null, marker, "Test", null, null, null, now.AddMonths(-9)));
+            return db.SaveChangesAsync();
+        });
+        var old = await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == key).Select(p => p.Value).SingleAsync());
+        try
+        {
+            await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == key).ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, "6")));
+            parameters.Invalidate(key);
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ShopHub.Infrastructure.Jobs.AuditRetentionJob>().RunAsync(CancellationToken.None);
+            var left = await factory.WithDbAsync(db => db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == marker));
+            left.Should().Be(1, "cấu hình 6 tháng bị nâng lên mức tối thiểu 12 tháng: bản ghi 9 tháng trước còn, 30 tháng trước bị xoá");
+        }
+        finally
+        {
+            await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == key).ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, old)));
+            parameters.Invalidate(key);
+        }
+    }
+
+    [Fact]
+    public async Task Api_v1_is_an_alias_of_the_api()
+    {
+        var user = await factory.CreateUserAsync();
+        (await user.Client.GetAsync("/api/v1/account/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await factory.CreateClient().GetAsync("/api/v1/account/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await user.Client.GetAsync("/api/v1/admin/users")).StatusCode.Should().Be(HttpStatusCode.Forbidden, "quyền quản trị áp dụng như đường dẫn gốc");
+    }
+
+    [Fact]
+    public async Task Staff_account_gets_a_temporary_password_by_email_and_must_change_it()
+    {
+        var manager = await factory.CreateUserAsync(Permissions.UserAssignRole, Permissions.UserView);
+        var operatorRole = await factory.WithDbAsync(db => db.Roles.Where(r => r.Code == RoleCatalog.TldOperator).Select(r => r.Id).SingleAsync());
+        var email = $"nv{Guid.NewGuid():N}"[..14] + "@tld.vn";
+
+        var created = await manager.Client.PostAsJsonAsync("/api/admin/users/staff", new
+        {
+            fullName = "Nguyễn Văn Vận Hành", email, department = "Ban CSKH", position = "Chuyên viên", roleIds = new[] { operatorRole },
+        });
+        created.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = (await created.ReadEnvelopeAsync()).Data;
+        var temporary = result.GetProperty("temporaryPassword").GetString()!;
+        result.GetProperty("sentTo").GetString().Should().Be(email);
+        await factory.DispatchOutboxAsync();
+        factory.Emails.Sent.Should().Contain(m => m.To == email && m.Html.Contains(temporary));
+
+        var login = await factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { identifier = email, password = temporary });
+        (await login.ReadEnvelopeAsync()).Data.GetProperty("user").GetProperty("mustChangePassword").GetBoolean().Should().BeTrue();
+        var listed = (await (await manager.Client.GetAsync($"/api/admin/users?q={email}")).ReadEnvelopeAsync()).Data.GetProperty("items")[0];
+        listed.GetProperty("department").GetString().Should().Be("Ban CSKH");
+        listed.GetProperty("position").GetString().Should().Be("Chuyên viên");
+
+        (await manager.Client.PostAsJsonAsync("/api/admin/users/staff", new { fullName = "Trùng", email, roleIds = new[] { operatorRole } }))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Roles_cannot_be_self_assigned_and_full_access_needs_full_access()
+    {
+        var manager = await factory.CreateUserAsync(Permissions.UserAssignRole);
+        var target = await factory.CreateUserAsync();
+        var superAdmin = await factory.WithDbAsync(db => db.Roles.Where(r => r.Code == RoleCatalog.SuperAdmin).Select(r => r.Id).SingleAsync());
+        var tldAdmin = await factory.WithDbAsync(db => db.Roles.Where(r => r.Code == RoleCatalog.TldAdmin).Select(r => r.Id).SingleAsync());
+
+        (await manager.Client.PutAsJsonAsync($"/api/admin/users/{manager.Id}/roles", new { roleIds = new[] { tldAdmin } }))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict, "không tự gán vai trò cho mình");
+        (await manager.Client.PutAsJsonAsync($"/api/admin/users/{target.Id}/roles", new { roleIds = new[] { superAdmin } }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden, "vai trò toàn quyền chỉ do Quản trị cao nhất gán");
+        (await manager.Client.PutAsJsonAsync($"/api/admin/users/{target.Id}/roles", new { roleIds = new[] { tldAdmin } }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     private sealed class FakeCaptcha : ICaptchaVerifier
     {
         public const string Valid = "captcha-ok";

@@ -126,4 +126,27 @@ public static class SecurityAuditActions
     public const string AdminIpBlocked = "ADMIN_IP_BLOCKED";
     public const string TwoFactorEnabled = "TWO_FACTOR_ENABLED";
     public const string TwoFactorDisabled = "TWO_FACTOR_DISABLED";
+    public const string StaffCreated = "STAFF_CREATED";
+}
+
+/// <summary>UC03: work details of an operator / TLĐ staff account (one per user).</summary>
+public class StaffProfile : AuditableEntity
+{
+    private StaffProfile() { }
+
+    public StaffProfile(Guid userId, string? department, string? position)
+    {
+        UserId = userId;
+        Update(department, position);
+    }
+
+    public Guid UserId { get; private set; }
+    public string? Department { get; private set; }
+    public string? Position { get; private set; }
+
+    public void Update(string? department, string? position)
+    {
+        Department = string.IsNullOrWhiteSpace(department) ? null : department.Trim();
+        Position = string.IsNullOrWhiteSpace(position) ? null : position.Trim();
+    }
 }

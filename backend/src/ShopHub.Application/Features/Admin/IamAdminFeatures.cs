@@ -117,7 +117,10 @@ public record AdminUserDto(
     IReadOnlyList<string> Roles,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt,
-    bool TwoFactorEnabled = false);
+    bool TwoFactorEnabled = false,
+    // UC03 staff details
+    string? Department = null,
+    string? Position = null);
 
 public record ListUsersQuery(int Page = 1, int PageSize = PagingLimits.DefaultPageSize, string? Q = null, UserStatus? Status = null, bool? AdminsOnly = null)
     : IRequest<PagedResult<AdminUserDto>>, IPagedRequest;
@@ -150,23 +153,26 @@ public sealed class ListUsersHandler(IApplicationDbContext db) : IRequestHandler
         var ids = page.Items.Select(i => i.Id).ToList();
         var roles = await (from ur in db.UserRoles join r in db.Roles on ur.RoleId equals r.Id
                            where ids.Contains(ur.UserId) select new { ur.UserId, r.Code }).ToListAsync(ct);
+        var profiles = await db.StaffProfiles.AsNoTracking().Where(p => ids.Contains(p.UserId)).ToDictionaryAsync(p => p.UserId, ct);
 
         return new PagedResult<AdminUserDto>(
             page.Items.Select(u => new AdminUserDto(u.Id, u.FullName, u.Phone, u.Email, u.Username, u.Status, u.LockReason,
                 roles.Where(r => r.UserId == u.Id).Select(r => r.Code).Order().ToList(), u.CreatedAt, u.LastLoginAt,
-                u.TotpEnabledAt != null)).ToList(),
+                u.TotpEnabledAt != null, profiles.GetValueOrDefault(u.Id)?.Department, profiles.GetValueOrDefault(u.Id)?.Position)).ToList(),
             page.TotalCount, page.Page, page.PageSize);
     }
 }
 
 public record SetUserRolesCommand(Guid UserId, IReadOnlyList<Guid> RoleIds) : IRequest<Unit>;
 
-public sealed class SetUserRolesHandler(IApplicationDbContext db, SessionService sessions) : IRequestHandler<SetUserRolesCommand, Unit>
+public sealed class SetUserRolesHandler(IApplicationDbContext db, ICurrentUser currentUser, SessionService sessions) : IRequestHandler<SetUserRolesCommand, Unit>
 {
     public async Task<Unit> Handle(SetUserRolesCommand request, CancellationToken ct)
     {
         if (!await db.Users.AnyAsync(u => u.Id == request.UserId, ct)) throw new NotFoundException("Không tìm thấy người dùng.");
         var wanted = request.RoleIds.Distinct().ToList();
+        // No self-promotion; a full-access role only from someone with full access
+        await RoleGrantGuard.EnsureAsync(db, currentUser, request.UserId, wanted, ct);
         var validCount = await db.Roles.CountAsync(r => wanted.Contains(r.Id), ct);
         if (validCount != wanted.Count) throw new NotFoundException("Có vai trò không tồn tại.");
 

@@ -137,6 +137,7 @@ public static class DependencyInjection
             services.AddScoped<IPushSender, SimulatedPushSender>();
         services.AddScoped<Jobs.RemindersJob>();
         services.AddScoped<Jobs.CartCleanupJob>();
+        services.AddScoped<Jobs.AuditRetentionJob>();
         services.AddScoped<Jobs.CarrierSyncJob>();
         services.AddScoped<Jobs.OrderAutomationJob>();
         services.AddScoped<Jobs.CarrierSimulatorJob>();

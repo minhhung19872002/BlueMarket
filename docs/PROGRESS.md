@@ -24,6 +24,12 @@
 | `deploy/db/check-compat.sql` (FEP) | ✅ | `btree_gist` chờ xác nhận (Q9) |
 | `docs/ATTT_CAP_DO_2.md` | ✅ | |
 | UC01 xác thực 2 lớp (TOTP) | ✅ | Bật/tắt ở admin; bước nhập mã ở admin, seller, web. App mobile: Phase 8 |
-| Nhập secret qua UI, nhập secret qua UI, UC03 thêm nhân viên, đổi thương hiệu, badge UC, `/api/v1`, tách Worker | ⬜ | Việc còn lại của Phase 1 |
+| 3.1 Giữ nhật ký ≥ 12 tháng (job dọn theo tham số) | ✅ | |
+| UC03 Thêm nhân viên (phòng ban, chức vụ, mật khẩu tạm gửi email/SMS, bắt đổi lần đầu) | ✅ | |
+| Chặn tự gán vai trò / gán vai trò toàn quyền (L219) | ✅ | |
+| `/api/v1` (alias của `/api`) | ✅ | |
+| Badge mã UC ở chế độ Demo (`SITE.MODE = demo`) — admin, seller, web | ✅ | |
+| Tách worker | ✅ | Có sẵn: `SH_JOBS_ENABLED=false` cho instance chỉ phục vụ API |
+| Nhập khoá SMS/SMTP qua UI (4.4), đổi thương hiệu giao diện | ⬜ | Đổi thương hiệu làm một lượt trước khi chụp ảnh minh chứng (~105 chuỗi "ShopHub" ở 3 app, e2e kiểm theo chữ) |
 
-Kiểm thử: unit 291/291; integration toàn bộ 299/299 (trước khi thêm captcha) + SecurityPolicy 7/7 sau đó; vitest admin 34, seller 44, web 73.
+Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPolicy 12/12 sau các thay đổi cuối; vitest admin 35, seller 44, web 73.

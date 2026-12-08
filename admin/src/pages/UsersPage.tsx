@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { App as AntApp, Button, Checkbox, Input, InputNumber, Modal, Select, Space, Tag, Typography } from 'antd'
-import { DollarOutlined, KeyOutlined, LockOutlined, SafetyOutlined, UnlockOutlined } from '@ant-design/icons'
+import { DollarOutlined, EditOutlined, KeyOutlined, LockOutlined, SafetyOutlined, UnlockOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi, type AdminUser, type UserStatus } from '../api/admin'
 import { promoApi } from '../api/promo'
@@ -10,6 +10,7 @@ import { P, can } from '../permissions'
 import { USER_STATUS } from '../lib/status'
 import UserDetailDrawer from '../components/UserDetailDrawer'
 import UserPermissionsModal from '../components/UserPermissionsModal'
+import CreateStaffModal from '../components/CreateStaffModal'
 import DataTable from '../components/DataTable'
 import RowActions from '../components/RowActions'
 import StatusTag from '../components/StatusTag'
@@ -35,6 +36,10 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
   const [overriding, setOverriding] = useState<AdminUser | null>(null)
   const [resetting2fa, setResetting2fa] = useState<AdminUser | null>(null)
   const [resetReason, setResetReason] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [profiling, setProfiling] = useState<AdminUser | null>(null)
+  const [department, setDepartment] = useState('')
+  const [position, setPosition] = useState('')
 
   const users = useQuery({
     queryKey: ['users', page, pageSize, q, status, adminsOnly],
@@ -53,6 +58,14 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
     onSuccess: (r) => {
       setLocking(null)
       setLockReason('')
+      done(r.message)
+    },
+    onError: fail,
+  })
+  const saveProfile = useMutation({
+    mutationFn: () => adminApi.updateStaffProfile(profiling!.id, department, position),
+    onSuccess: (r) => {
+      setProfiling(null)
       done(r.message)
     },
     onError: fail,
@@ -88,7 +101,10 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
   return (
     <>
       <DataTable<AdminUser>
-        header={{ title: 'Người dùng', description: 'Tra cứu tài khoản người mua, người bán và quản trị; khoá, gán vai trò, tặng hoặc thu hồi xu' }}
+        header={{ title: 'Người dùng', description: 'Tra cứu tài khoản người mua, người bán và quản trị; thêm nhân viên, khoá, gán vai trò, tặng hoặc thu hồi xu' }}
+        actions={can(permissions, P.UserAssignRole) && roles.data
+          ? <Button type="primary" icon={<UserAddOutlined aria-hidden />} onClick={() => setCreating(true)} data-testid="create-staff">Thêm nhân viên</Button>
+          : undefined}
         search={{ value: q, onSearch: (v) => { setQ(v); setPage(1) }, placeholder: 'Tên, email, SĐT, tên đăng nhập' }}
         filters={(
           <>
@@ -109,7 +125,8 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
         columns={[
           { title: 'Họ tên', dataIndex: 'fullName', render: (v: string, u) => <><span className="cell-main">{v}</span>{u.username && <span className="cell-sub">@{u.username}</span>}{u.twoFactorEnabled && <Tag color="green" bordered={false}>2FA</Tag>}</> },
           { title: 'Liên hệ', render: (_, u) => <>{u.phone && <span className="cell-nowrap">{u.phone}</span>}{u.email && <span className="cell-sub">{u.email}</span>}</> },
-          { title: 'Vai trò', dataIndex: 'roles', render: (rs: string[]) => rs.map((r) => <Tag key={r} bordered={false}>{r}</Tag>) },
+          { title: 'Vai trò', dataIndex: 'roles', render: (rs: string[], u) => <>{rs.map((r) => <Tag key={r} bordered={false}>{r}</Tag>)}
+            {(u.department || u.position) && <span className="cell-sub">{[u.position, u.department].filter(Boolean).join(' · ')}</span>}</> },
           {
             title: 'Trạng thái',
             dataIndex: 'status',
@@ -130,6 +147,12 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
                       setRoleIds((roles.data ?? []).filter((r) => u.roles.includes(r.code)).map((r) => r.id))
                     },
                   },
+                  { key: 'profile', icon: <EditOutlined aria-hidden />, label: 'Phòng ban, chức vụ', hidden: !(can(permissions, P.UserAssignRole) && u.roles.length > 0),
+                    onClick: () => {
+                      setProfiling(u)
+                      setDepartment(u.department ?? '')
+                      setPosition(u.position ?? '')
+                    } },
                   { key: 'permissions', icon: <SafetyOutlined aria-hidden />, label: 'Quyền riêng', testId: 'user-permissions',
                     hidden: !can(permissions, P.UserAssignRole), onClick: () => setOverriding(u) },
                   // Opens the reason dialog: the reason is the confirmation
@@ -149,6 +172,15 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
 
       <UserDetailDrawer userId={viewing} onClose={() => setViewing(null)} permissions={permissions} />
       <UserPermissionsModal user={overriding} onClose={() => setOverriding(null)} />
+      <CreateStaffModal open={creating} roles={roles.data ?? []} onClose={() => setCreating(false)} />
+
+      <Modal title={`Thông tin công việc — ${profiling?.fullName ?? ''}`} open={!!profiling} onCancel={() => setProfiling(null)}
+        okText="Lưu" cancelText="Huỷ" onOk={() => saveProfile.mutate()} okButtonProps={{ loading: saveProfile.isPending }}>
+        <Space direction="vertical" style={{ width: '100%' }}>
+          <Input addonBefore="Phòng ban" maxLength={150} value={department} onChange={(e) => setDepartment(e.target.value)} />
+          <Input addonBefore="Chức vụ" maxLength={150} value={position} onChange={(e) => setPosition(e.target.value)} />
+        </Space>
+      </Modal>
 
       <Modal title={`ShopHub Xu — ${granting?.fullName ?? ''}`} open={!!granting} onCancel={() => setGranting(null)} cancelText="Huỷ"
         okText="Cập nhật" okButtonProps={{ disabled: !coins || !coinReason.trim(), loading: grant.isPending }} onOk={() => grant.mutate()}>

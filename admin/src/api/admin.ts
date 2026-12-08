@@ -58,6 +58,19 @@ export interface AdminUser {
   createdAt: string
   lastLoginAt: string | null
   twoFactorEnabled?: boolean
+  department?: string | null
+  position?: string | null
+}
+
+export interface CreateStaffInput {
+  fullName: string
+  phone?: string
+  email?: string
+  username?: string
+  department?: string
+  position?: string
+  roleIds: string[]
+  sendCredentials: boolean
 }
 
 export interface Permission {
@@ -130,6 +143,11 @@ export const adminApi = {
   lockUser: (id: string, reason: string) => apiCommand(`/admin/users/${id}/lock`, { method: 'POST', body: { reason } }),
   unlockUser: (id: string) => apiCommand(`/admin/users/${id}/unlock`, { method: 'POST' }),
   setUserRoles: (id: string, roleIds: string[]) => apiCommand(`/admin/users/${id}/roles`, { method: 'PUT', body: { roleIds } }),
+  // UC03 staff accounts
+  createStaff: (body: CreateStaffInput) =>
+    apiRequest<{ userId: string; temporaryPassword: string; sentTo: string | null }>('/admin/users/staff', { method: 'POST', body }),
+  updateStaffProfile: (id: string, department: string, position: string) =>
+    apiCommand(`/admin/users/${id}/staff-profile`, { method: 'PUT', body: { department, position } }),
   userPermissions: (id: string) => apiRequest<UserPermissions>(`/admin/users/${id}/permissions`),
   setUserPermissions: (id: string, granted: string[], denied: string[]) =>
     apiCommand(`/admin/users/${id}/permissions`, { method: 'PUT', body: { granted, denied } }),

@@ -554,3 +554,20 @@ body {
     display: none;
   }
 }
+
+/* SPEC 5: HSMT use-case code in the corner, Demo environment only (UcBadge) */
+.uc-badge {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2000;
+  padding: 2px 10px;
+  border-radius: 4px;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.5px;
+}

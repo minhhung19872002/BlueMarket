@@ -44,6 +44,7 @@ public static class ParameterKeys
     public const string SecurityShowRemainingAttempts = "SECURITY.SHOW_REMAINING_ATTEMPTS";
     public const string SecurityIdleTimeoutMinutes = "SECURITY.IDLE_TIMEOUT_MINUTES";
     public const string SecurityCaptchaAfterFailures = "SECURITY.CAPTCHA_AFTER_FAILURES";
+    public const string SecurityAuditRetentionMonths = "SECURITY.AUDIT_RETENTION_MONTHS";
 
     public const string AccountMaxAddresses = "ACCOUNT.MAX_ADDRESSES";
 
@@ -150,6 +151,7 @@ public static class ParameterKeys
     public const string JobFlashAutoOpenCron = "JOB.FLASH_AUTO_OPEN_CRON";
     public const string DemoSalesBoostMaxUnits = "DEMO.SALES_BOOST_MAX_UNITS";
     public const string JobDemoSalesBoostCron = "JOB.DEMO_SALES_BOOST_CRON";
+    public const string JobAuditRetentionCron = "JOB.AUDIT_RETENTION_CRON";
 }
 
 public static class ParameterGroups
@@ -260,6 +262,9 @@ public static class ParameterCatalog
         new(ParameterKeys.SecurityIdleTimeoutMinutes, "30", ParameterDataType.Int, ParameterGroups.Security,
             "Hết phiên khi không thao tác (phút)",
             "Không thao tác trong số phút này thì giao diện báo hết phiên, đóng phiên và yêu cầu đăng nhập lại. 0 = tắt."),
+        new(ParameterKeys.SecurityAuditRetentionMonths, "24", ParameterDataType.Int, ParameterGroups.Security,
+            "Thời gian giữ nhật ký (tháng)",
+            "ATTT 3.1: nhật ký thao tác / đăng nhập được giữ ít nhất số tháng này rồi mới xoá (tối thiểu 12, nhỏ hơn vẫn tính là 12)."),
         new(ParameterKeys.SecurityCaptchaAfterFailures, "3", ParameterDataType.Int, ParameterGroups.Security,
             "Hỏi captcha sau số lần đăng nhập sai",
             "Từ lần sai thứ này (trong khoảng tính đăng nhập sai) phải qua captcha mới được thử tiếp. Cần cấu hình SH_CAPTCHA_PROVIDER / SH_CAPTCHA_SITE_KEY / SH_CAPTCHA_SECRET; chưa cấu hình thì không hỏi."),
@@ -449,6 +454,8 @@ public static class ParameterCatalog
             "Lịch tự mở khung Flash Sale", "Cron theo giờ Việt Nam: mở các khung còn thiếu trong FLASH.AUTO_OPEN_DAYS ngày tới (không mở trùng)."),
         new(ParameterKeys.DemoSalesBoostMaxUnits, "2000", ParameterDataType.Int, ParameterGroups.Marketing,
             "Demo: số đã bán mục tiêu của sản phẩm bán chạy nhất", "Chỉ ở chế độ demo: việc nền đặt thêm đơn thật (qua đúng các lệnh đặt hàng / giao / nhận) cho 20% sản phẩm bán chạy, sản phẩm đứng đầu tới bấy nhiêu đơn vị, các sản phẩm sau giảm dần (≥ 100). 0 = tắt."),
+        new(ParameterKeys.JobAuditRetentionCron, "15 3 1 * *", ParameterDataType.Cron, ParameterGroups.Job,
+            "Lịch dọn nhật ký quá hạn giữ", "Cron theo giờ Việt Nam: xoá nhật ký thao tác cũ hơn SECURITY.AUDIT_RETENTION_MONTHS tháng."),
         new(ParameterKeys.JobDemoSalesBoostCron, "20 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch gieo doanh số demo", "Cron theo giờ Việt Nam: mỗi lượt chạy tối đa 4 phút, lượt sau làm tiếp; không làm gì khi SITE.MODE = live."),
         new(ParameterKeys.SitePublicUrl, "http://localhost:18000", ParameterDataType.String, ParameterGroups.Site,

@@ -150,6 +150,19 @@ internal sealed class AdminIpRuleConfiguration : IEntityTypeConfiguration<AdminI
     }
 }
 
+internal sealed class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
+{
+    public void Configure(EntityTypeBuilder<StaffProfile> b)
+    {
+        b.ToTable("staff_profiles", "iam");
+        b.HasKey(p => p.Id);
+        b.Property(p => p.Department).HasMaxLength(150);
+        b.Property(p => p.Position).HasMaxLength(150);
+        b.HasIndex(p => p.UserId).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_staff_profiles_user");
+        b.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class AddressConfiguration : IEntityTypeConfiguration<Address>
 {
     public void Configure(EntityTypeBuilder<Address> b)

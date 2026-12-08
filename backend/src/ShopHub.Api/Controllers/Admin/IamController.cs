@@ -48,6 +48,24 @@ public sealed class IamController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<AdminUserDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Users([FromQuery] ListUsersQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    /// <summary>UC03: a staff account with its roles and a temporary password (changed at first sign-in), sent by e-mail / SMS.</summary>
+    [HttpPost("users/staff")]
+    [RequirePermission(Permissions.UserAssignRole)]
+    [ProducesResponseType<ApiResponse<CreateStaffResult>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CreateStaff([FromBody] CreateStaffCommand body, CancellationToken ct) =>
+        OkData(await Sender.Send(body, ct), "Đã tạo tài khoản nhân viên.");
+
+    public record StaffProfileRequest(string? Department, string? Position);
+
+    [HttpPut("users/{id:guid}/staff-profile")]
+    [RequirePermission(Permissions.UserAssignRole)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateStaffProfile(Guid id, [FromBody] StaffProfileRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new UpdateStaffProfileCommand(id, body.Department, body.Position), ct);
+        return OkData<object?>(null, "Đã cập nhật thông tin công việc.");
+    }
+
     public record UserRolesRequest(IReadOnlyList<Guid> RoleIds);
 
     [HttpPut("users/{id:guid}/roles")]
