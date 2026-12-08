@@ -18,11 +18,14 @@ interface Envelope<T> {
 export class ApiError extends Error {
   readonly status: number
   readonly fieldErrors: FieldError[]
+  // Extra payload of some errors (e.g. the captcha a sign-in now requires)
+  readonly data: unknown
 
-  constructor(status: number, message: string, fieldErrors: FieldError[] = []) {
+  constructor(status: number, message: string, fieldErrors: FieldError[] = [], data: unknown = null) {
     super(message)
     this.status = status
     this.fieldErrors = fieldErrors
+    this.data = data
   }
 }
 
@@ -58,7 +61,7 @@ async function send<T>(path: string, { method = 'GET', body, auth = true }: Requ
 
   const envelope = (await response.json().catch(() => null)) as Envelope<T> | null
   if (!response.ok || !envelope?.success) {
-    throw new ApiError(response.status, envelope?.message || 'Yêu cầu không thành công.', envelope?.errors ?? [])
+    throw new ApiError(response.status, envelope?.message || 'Yêu cầu không thành công.', envelope?.errors ?? [], envelope?.data ?? null)
   }
   return envelope
 }

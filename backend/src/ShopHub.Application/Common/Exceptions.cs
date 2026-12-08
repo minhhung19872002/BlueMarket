@@ -19,6 +19,9 @@ public class ConflictException(string message, string? code = null) : Exception(
 public class AuthenticationFailedException(string message = "Thông tin đăng nhập không đúng.", string? code = null) : Exception(message)
 {
     public string? Code { get; } = code;
+
+    // Sent to the client as the envelope's data (e.g. which captcha to show)
+    public object? Details { get; init; }
 }
 
 /// <summary>The caller owns the resource but lacks the specific permission (e.g. shop staff role) — HTTP 403.</summary>

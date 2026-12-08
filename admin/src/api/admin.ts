@@ -8,6 +8,33 @@ export interface Me {
   mustChangePassword: boolean
   roles: string[]
   permissions: string[]
+  // ATTT 1.3c-d: null when the password never expires for this account
+  passwordExpiry?: { expiresAt: string; daysLeft: number; shouldWarn: boolean } | null
+  // ATTT 2.1: sign out after this many idle minutes (0 = off)
+  idleTimeoutMinutes?: number
+}
+
+export interface AdminIpRule {
+  id: string
+  cidr: string
+  note: string | null
+  isActive: boolean
+  createdAt: string
+}
+
+export interface AdminIpRules {
+  yourIp: string | null
+  yourIpAllowed: boolean
+  items: AdminIpRule[]
+}
+
+export interface UserPermissions {
+  userId: string
+  roleCodes: string[]
+  fromRoles: string[]
+  granted: string[]
+  denied: string[]
+  effective: string[]
 }
 
 export interface PagedResult<T> {
@@ -81,8 +108,8 @@ const query = (params: Record<string, string | number | boolean | undefined | nu
 }
 
 export const adminApi = {
-  login: (identifier: string, password: string) =>
-    apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password }, auth: false }),
+  login: (identifier: string, password: string, captchaToken?: string | null) =>
+    apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
   logout: () => apiCommand('/auth/logout', { method: 'POST', body: {}, auth: false }),
   me: () => apiRequest<Me>('/account/me'),
   changePassword: (currentPassword: string, newPassword: string) =>
@@ -93,6 +120,13 @@ export const adminApi = {
   lockUser: (id: string, reason: string) => apiCommand(`/admin/users/${id}/lock`, { method: 'POST', body: { reason } }),
   unlockUser: (id: string) => apiCommand(`/admin/users/${id}/unlock`, { method: 'POST' }),
   setUserRoles: (id: string, roleIds: string[]) => apiCommand(`/admin/users/${id}/roles`, { method: 'PUT', body: { roleIds } }),
+  userPermissions: (id: string) => apiRequest<UserPermissions>(`/admin/users/${id}/permissions`),
+  setUserPermissions: (id: string, granted: string[], denied: string[]) =>
+    apiCommand(`/admin/users/${id}/permissions`, { method: 'PUT', body: { granted, denied } }),
+  ipRules: () => apiRequest<AdminIpRules>('/admin/security/ip-rules'),
+  saveIpRule: (id: string | null, body: { cidr: string; note: string | null; isActive: boolean }) =>
+    apiCommand<string>(id ? `/admin/security/ip-rules/${id}` : '/admin/security/ip-rules', { method: id ? 'PUT' : 'POST', body }),
+  deleteIpRule: (id: string) => apiCommand(`/admin/security/ip-rules/${id}`, { method: 'DELETE' }),
 
   permissions: () => apiRequest<Permission[]>('/admin/permissions'),
   roles: () => apiRequest<Role[]>('/admin/roles'),

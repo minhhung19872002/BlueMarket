@@ -37,6 +37,7 @@ export const P = {
   ContentManage: 'SYS.CONTENT.MANAGE',
   ProviderManage: 'SYS.PROVIDER.MANAGE',
   ChatReview: 'ENGAGE.CHAT.REVIEW',
+  SecurityManage: 'SYS.SECURITY.MANAGE',
 } as const
 
 export const can = (permissions: readonly string[] | undefined, code: string): boolean =>

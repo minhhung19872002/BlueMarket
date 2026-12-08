@@ -18,8 +18,8 @@ export const authApi = {
   register: (body: { target: string; ticket: string; password: string; fullName: string; acceptTerms: boolean }) =>
     apiRequest<AuthResult>('/auth/register', { method: 'POST', body, auth: false }),
 
-  login: (identifier: string, password: string) =>
-    apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password }, auth: false }),
+  login: (identifier: string, password: string, captchaToken?: string | null) =>
+    apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
 
   loginWithOtp: (phone: string, code: string) =>
     apiRequest<AuthResult>('/auth/login-otp', { method: 'POST', body: { phone, code }, auth: false }),

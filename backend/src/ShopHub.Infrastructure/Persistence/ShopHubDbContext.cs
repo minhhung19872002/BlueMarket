@@ -28,6 +28,9 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+    public DbSet<PasswordHistory> PasswordHistories => Set<PasswordHistory>();
+    public DbSet<AdminIpRule> AdminIpRules => Set<AdminIpRule>();
     public DbSet<Address> Addresses => Set<Address>();
     public DbSet<AdminDivision> AdminDivisions => Set<AdminDivision>();
     public DbSet<SimulatedSms> SimulatedSms => Set<SimulatedSms>();

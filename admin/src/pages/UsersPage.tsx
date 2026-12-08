@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { App as AntApp, Button, Checkbox, Input, InputNumber, Modal, Select, Space, Tag, Typography } from 'antd'
-import { DollarOutlined, KeyOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
+import { DollarOutlined, KeyOutlined, LockOutlined, SafetyOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi, type AdminUser, type UserStatus } from '../api/admin'
 import { promoApi } from '../api/promo'
@@ -9,6 +9,7 @@ import { formatDateTime } from '../lib/datetime'
 import { P, can } from '../permissions'
 import { USER_STATUS } from '../lib/status'
 import UserDetailDrawer from '../components/UserDetailDrawer'
+import UserPermissionsModal from '../components/UserPermissionsModal'
 import DataTable from '../components/DataTable'
 import RowActions from '../components/RowActions'
 import StatusTag from '../components/StatusTag'
@@ -31,6 +32,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
   const [coins, setCoins] = useState<number | null>(10000)
   const [coinReason, setCoinReason] = useState('')
   const [viewing, setViewing] = useState<string | null>(null)
+  const [overriding, setOverriding] = useState<AdminUser | null>(null)
 
   const users = useQuery({
     queryKey: ['users', page, pageSize, q, status, adminsOnly],
@@ -117,6 +119,8 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
                       setRoleIds((roles.data ?? []).filter((r) => u.roles.includes(r.code)).map((r) => r.id))
                     },
                   },
+                  { key: 'permissions', icon: <SafetyOutlined aria-hidden />, label: 'Quyền riêng', testId: 'user-permissions',
+                    hidden: !can(permissions, P.UserAssignRole), onClick: () => setOverriding(u) },
                   { key: 'coins', icon: <DollarOutlined aria-hidden />, label: 'Tặng / thu hồi xu', testId: 'grant-coins', hidden: !can(permissions, P.CoinGrant), onClick: () => setGranting(u) },
                   { key: 'unlock', icon: <UnlockOutlined aria-hidden />, label: 'Mở khoá', hidden: !(can(permissions, P.UserLock) && u.status === 'Locked'),
                     confirm: { title: `Mở khoá tài khoản ${u.fullName}?`, okText: 'Mở khoá' }, onClick: () => unlock.mutateAsync(u.id).catch(() => undefined) },
@@ -130,6 +134,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
       />
 
       <UserDetailDrawer userId={viewing} onClose={() => setViewing(null)} permissions={permissions} />
+      <UserPermissionsModal user={overriding} onClose={() => setOverriding(null)} />
 
       <Modal title={`ShopHub Xu — ${granting?.fullName ?? ''}`} open={!!granting} onCancel={() => setGranting(null)} cancelText="Huỷ"
         okText="Cập nhật" okButtonProps={{ disabled: !coins || !coinReason.trim(), loading: grant.isPending }} onOk={() => grant.mutate()}>

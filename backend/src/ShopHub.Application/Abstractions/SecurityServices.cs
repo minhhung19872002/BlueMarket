@@ -7,6 +7,36 @@ public interface IPasswordHasher
 
     // Spend the same time as a real verification (unknown account) so timing reveals nothing
     void SimulateVerify(string password);
+
+    // The stored hash uses an older algorithm or weaker parameters and should be replaced at the next sign-in
+    bool NeedsRehash(string hash);
+}
+
+/// <summary>
+/// ATTT 1.4 shows "còn x lần thử" after a wrong password. A sign-in with an identifier that has no account gets the
+/// same countdown and the same temporary lock from this shared counter, so the answers never tell the two apart.
+/// </summary>
+public interface IUnknownLoginCounter
+{
+    /// <returns>Tries left in the window, or the lock end once the limit is reached.</returns>
+    Task<(int Remaining, DateTimeOffset? LockedUntil)> RegisterFailureAsync(string identifier, int maxFailures, TimeSpan window,
+        TimeSpan lockout, CancellationToken ct);
+
+    /// <summary>Failures counted in the current window (0 when none).</summary>
+    Task<int> FailuresAsync(string identifier, CancellationToken ct);
+}
+
+/// <summary>
+/// ATTT 1.4: a captcha (Cloudflare Turnstile or Google reCAPTCHA v2, chosen by SH_CAPTCHA_PROVIDER) before a sign-in
+/// that follows several failures. Off ("none") when no provider is configured.
+/// </summary>
+public interface ICaptchaVerifier
+{
+    // "none" | "turnstile" | "recaptcha"
+    string Provider { get; }
+    string? SiteKey { get; }
+    bool Enabled { get; }
+    Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken ct);
 }
 
 /// <summary>Random secrets and their one-way hashes (OTP codes, refresh tokens, one-time tickets).</summary>

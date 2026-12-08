@@ -48,6 +48,8 @@ public static class Permissions
     public const string ContentManage = "SYS.CONTENT.MANAGE";
     public const string ProviderManage = "SYS.PROVIDER.MANAGE";
     public const string ChatReview = "ENGAGE.CHAT.REVIEW";
+    // ATTT cấp độ 2: admin address whitelist, per-user permissions overview
+    public const string SecurityManage = "SYS.SECURITY.MANAGE";
 
     public const string ClaimType = "perm";
 }
@@ -95,6 +97,7 @@ public static class PermissionCatalog
         new(Permissions.ContentManage, "Hệ thống", "Trang tĩnh, trợ giúp, mẫu thư / SMS"),
         new(Permissions.ProviderManage, "Hệ thống", "Bật / tắt đơn vị vận chuyển và cổng thanh toán"),
         new(Permissions.ChatReview, "Chat", "Xem hội thoại bị báo cáo và xử lý (có ghi nhật ký mỗi lần xem)"),
+        new(Permissions.SecurityManage, "Hệ thống", "Chính sách bảo mật: danh sách địa chỉ IP được vào phân hệ quản trị"),
     ];
 }
 
@@ -104,6 +107,10 @@ public record RoleDefinition(string Code, string Name, string Description, IRead
 public static class RoleCatalog
 {
     public const string SuperAdmin = "SUPER_ADMIN";
+    // Chợ Tết Công đoàn 2027 (SPEC 2.3)
+    public const string TldAdmin = "TLD_ADMIN";
+    public const string TldOperator = "TLD_OPERATOR";
+    public const string CrmManager = "CRM_MANAGER";
 
     public static readonly IReadOnlyList<RoleDefinition> All =
     [
@@ -125,5 +132,14 @@ public static class RoleCatalog
         new("MARKETING", "Marketing", "Voucher, Flash Sale, chiến dịch.",
             [Permissions.SystemParameterView, Permissions.VoucherManage, Permissions.CoinGrant, Permissions.MarketingManage, Permissions.ReportView,
              Permissions.HotKeywordManage]),
+        new(TldAdmin, "Cán bộ TLĐ", "Chủ trì thuê dịch vụ: xem toàn bộ dữ liệu, báo cáo và nhật ký hệ thống (chỉ xem).",
+            [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
+             Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView]),
+        new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
+            [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
+             Permissions.ReviewModerate, Permissions.ChatReview]),
+        new(CrmManager, "Cán bộ CRM", "Khuyến mãi, Flash Sale, khách hàng, chiến dịch, landing page.",
+            [Permissions.UserView, Permissions.VoucherManage, Permissions.CoinGrant, Permissions.MarketingManage, Permissions.HotKeywordManage,
+             Permissions.ReportView]),
     ];
 }

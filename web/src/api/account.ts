@@ -19,6 +19,8 @@ export interface Me {
   createdAt: string;
   /** Signs in with Google: an account it made has no password the person knows (L143) */
   hasGoogle: boolean;
+  /** ATTT 2.1: sign out after this many idle minutes (0 = off) */
+  idleTimeoutMinutes?: number;
 }
 
 export interface Session {

@@ -14,7 +14,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(u => u.Phone).HasMaxLength(15);
         b.Property(u => u.Email).HasMaxLength(254);
         b.Property(u => u.Username).HasMaxLength(30);
-        b.Property(u => u.PasswordHash).HasMaxLength(100).IsRequired();
+        // PBKDF2-SHA512 hashes ("pbkdf2-sha512$iterations$salt$hash", ~135 chars) and legacy BCrypt (60)
+        b.Property(u => u.PasswordHash).HasMaxLength(200).IsRequired();
         b.Property(u => u.FullName).HasMaxLength(100).IsRequired();
         b.Property(u => u.AvatarUrl).HasMaxLength(500);
         b.Property(u => u.Gender).HasConversion<string>().HasMaxLength(10);
@@ -107,6 +108,42 @@ internal sealed class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
         b.HasKey(ur => new { ur.UserId, ur.RoleId });
         b.HasOne<User>().WithMany().HasForeignKey(ur => ur.UserId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<Role>().WithMany().HasForeignKey(ur => ur.RoleId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class UserPermissionConfiguration : IEntityTypeConfiguration<UserPermission>
+{
+    public void Configure(EntityTypeBuilder<UserPermission> b)
+    {
+        b.ToTable("user_permissions", "iam");
+        b.HasKey(up => new { up.UserId, up.PermissionCode });
+        b.Property(up => up.PermissionCode).HasMaxLength(100);
+        b.HasOne<User>().WithMany().HasForeignKey(up => up.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Permission>().WithMany().HasForeignKey(up => up.PermissionCode).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class PasswordHistoryConfiguration : IEntityTypeConfiguration<PasswordHistory>
+{
+    public void Configure(EntityTypeBuilder<PasswordHistory> b)
+    {
+        b.ToTable("password_histories", "iam");
+        b.HasKey(h => h.Id);
+        b.Property(h => h.PasswordHash).HasMaxLength(200).IsRequired();
+        b.HasIndex(h => new { h.UserId, h.CreatedAt }).HasDatabaseName("ix_password_histories_user_created");
+        b.HasOne<User>().WithMany().HasForeignKey(h => h.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class AdminIpRuleConfiguration : IEntityTypeConfiguration<AdminIpRule>
+{
+    public void Configure(EntityTypeBuilder<AdminIpRule> b)
+    {
+        b.ToTable("admin_ip_rules", "iam");
+        b.HasKey(r => r.Id);
+        b.Property(r => r.Cidr).HasMaxLength(50).IsRequired();
+        b.Property(r => r.Note).HasMaxLength(200);
+        b.HasIndex(r => r.Cidr).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_admin_ip_rules_cidr");
     }
 }
 

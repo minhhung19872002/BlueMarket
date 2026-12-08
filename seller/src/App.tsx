@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Result, Select, Space, Spin, Tag, Tooltip } from 'antd'
+import { App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, Select, Space, Spin, Tag, Tooltip } from 'antd'
 import {
   AppstoreAddOutlined, BarChartOutlined, BgColorsOutlined, DashboardOutlined, DownOutlined, FileExcelOutlined, FolderOutlined,
   LogoutOutlined, MessageOutlined, MoonOutlined, NotificationOutlined, PlusCircleOutlined, RollbackOutlined, SettingOutlined, ShopOutlined,
@@ -8,7 +8,8 @@ import {
 } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from './api/seller'
-import { refreshSession } from './api/http'
+import { apiRequest, refreshSession } from './api/http'
+import { useIdleTimeout } from './lib/useIdleTimeout'
 import { useAuthStore } from './stores/auth'
 import { useShopStore } from './stores/shop'
 import LoginPage from './pages/LoginPage'
@@ -91,6 +92,19 @@ const Shell = () => {
     queryClient.clear()
   }
 
+  // ATTT 2.1: the idle limit comes with the account (SECURITY.IDLE_TIMEOUT_MINUTES)
+  const { modal } = AntApp.useApp()
+  const account = useQuery({ queryKey: ['me'], queryFn: () => apiRequest<{ idleTimeoutMinutes?: number }>('/account/me') })
+  const idle = useIdleTimeout(account.data?.idleTimeoutMinutes, () => {
+    void logout().then(() => {
+      modal.info({
+        title: 'Phiên làm việc đã kết thúc',
+        content: 'Bạn không thao tác trong thời gian quy định nên hệ thống đã đóng phiên. Vui lòng đăng nhập lại.',
+        okText: 'Đăng nhập lại',
+      })
+    })
+  })
+
   if (shops.isPending) return <div className="center-screen"><Spin size="large" /></div>
   if (shops.isError) return <Result status="error" title="Không tải được danh sách shop" extra={<Button onClick={() => shops.refetch()}>Thử lại</Button>} />
 
@@ -147,6 +161,10 @@ const Shell = () => {
           </Space>
         </Header>
         <Content className="app-content">
+          <Modal open={idle.warning} title="Phiên làm việc sắp hết" closable={false} maskClosable={false}
+            okText="Tiếp tục làm việc" cancelText="Đăng xuất" onOk={idle.stay} onCancel={() => void logout()}>
+            Bạn đã không thao tác một thời gian. Phiên sẽ tự đóng sau <b>{idle.secondsLeft}</b> giây.
+          </Modal>
           {onInvitations ? (
             <InvitationsPage />
           ) : !shop ? (

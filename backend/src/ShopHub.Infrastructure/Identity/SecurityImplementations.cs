@@ -14,18 +14,60 @@ using ShopHub.Infrastructure.Persistence;
 
 namespace ShopHub.Infrastructure.Identity;
 
-public sealed class BCryptPasswordHasher : IPasswordHasher
+/// <summary>
+/// ATTT cấp độ 2, mục 1.2: PBKDF2-HMAC-SHA512 (a SHA-512 based hash), 210,000 iterations (OWASP 2023), 16-byte
+/// random salt, 64-byte output. Stored as "pbkdf2-sha512$iterations$salt$hash" (base64). Hashes written by ShopHub
+/// before (BCrypt, "$2…") still verify and are replaced at the next successful sign-in (NeedsRehash).
+/// </summary>
+public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
-    // Spec 6.1: work factor ≥ 12
-    public const int WorkFactor = 12;
+    public const string Prefix = "pbkdf2-sha512";
+    public const int Iterations = 210_000;
+    private const int SaltBytes = 16;
+    private const int HashBytes = 64;
 
-    private static readonly Lazy<string> DummyHash = new(() => BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString(), WorkFactor));
+    private static readonly Lazy<string> DummyHash = new(() => Create(Guid.NewGuid().ToString(), Iterations));
 
-    public string Hash(string password) => BCrypt.Net.BCrypt.HashPassword(password, WorkFactor);
+    public string Hash(string password) => Create(password, Iterations);
 
     public bool Verify(string password, string hash)
     {
         if (string.IsNullOrEmpty(hash)) return false;
+        if (hash.StartsWith("$2", StringComparison.Ordinal)) return VerifyBCrypt(password, hash);
+
+        var parts = hash.Split('$');
+        if (parts.Length != 4 || parts[0] != Prefix || !int.TryParse(parts[1], out var iterations) || iterations <= 0)
+            return false;
+        try
+        {
+            var salt = Convert.FromBase64String(parts[2]);
+            var expected = Convert.FromBase64String(parts[3]);
+            var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA512, expected.Length);
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    public void SimulateVerify(string password) => Verify(password, DummyHash.Value);
+
+    public bool NeedsRehash(string hash)
+    {
+        var parts = hash.Split('$');
+        return parts.Length != 4 || parts[0] != Prefix || !int.TryParse(parts[1], out var iterations) || iterations < Iterations;
+    }
+
+    private static string Create(string password, int iterations)
+    {
+        var salt = RandomNumberGenerator.GetBytes(SaltBytes);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA512, HashBytes);
+        return $"{Prefix}${iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+    }
+
+    private static bool VerifyBCrypt(string password, string hash)
+    {
         try
         {
             return BCrypt.Net.BCrypt.Verify(password, hash);
@@ -35,8 +77,6 @@ public sealed class BCryptPasswordHasher : IPasswordHasher
             return false;
         }
     }
-
-    public void SimulateVerify(string password) => BCrypt.Net.BCrypt.Verify(password, DummyHash.Value);
 }
 
 /// <summary>

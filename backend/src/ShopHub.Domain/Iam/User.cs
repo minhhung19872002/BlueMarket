@@ -33,6 +33,7 @@ public class User : AuditableEntity
             PhoneVerifiedAt = phone is null ? null : now,
             EmailVerifiedAt = email is null ? null : now,
             ConsentedAt = now,
+            PasswordChangedAt = now,
         };
     }
 
@@ -49,9 +50,14 @@ public class User : AuditableEntity
     public DateTimeOffset? PhoneVerifiedAt { get; private set; }
     public DateTimeOffset? EmailVerifiedAt { get; private set; }
     public int FailedLoginCount { get; private set; }
+    // Start of the current failed-login window (ATTT 1.4: N failures within M minutes)
+    public DateTimeOffset? FirstFailedLoginAt { get; private set; }
     public DateTimeOffset? LockedUntil { get; private set; }
     public DateTimeOffset? LastLoginAt { get; private set; }
     public bool MustChangePassword { get; private set; }
+
+    // Last time the password was set by its owner or an admin (ATTT 1.3c-e: expiry); null = since CreatedAt
+    public DateTimeOffset? PasswordChangedAt { get; private set; }
 
     // Consent to personal data processing (Decree 13/2023/NĐ-CP), captured at registration
     public DateTimeOffset? ConsentedAt { get; private set; }
@@ -64,17 +70,24 @@ public class User : AuditableEntity
 
     public void RequirePasswordChange() => MustChangePassword = true;
 
-    public void ChangePassword(string newHash)
+    public void ChangePassword(string newHash, DateTimeOffset now)
     {
         PasswordHash = newHash;
+        PasswordChangedAt = now;
         MustChangePassword = false;
         FailedLoginCount = 0;
+        FirstFailedLoginAt = null;
         LockedUntil = null;
     }
+
+    /// <summary>The password is older than <paramref name="maxAgeDays"/> (0 = never expires).</summary>
+    public bool IsPasswordExpired(DateTimeOffset now, int maxAgeDays) =>
+        maxAgeDays > 0 && now - (PasswordChangedAt ?? CreatedAt) >= TimeSpan.FromDays(maxAgeDays);
 
     public void RecordSuccessfulLogin(DateTimeOffset now)
     {
         FailedLoginCount = 0;
+        FirstFailedLoginAt = null;
         LockedUntil = null;
         LastLoginAt = now;
     }
@@ -113,6 +126,7 @@ public class User : AuditableEntity
         Status = UserStatus.Active;
         LockReason = null;
         FailedLoginCount = 0;
+        FirstFailedLoginAt = null;
         LockedUntil = null;
     }
 

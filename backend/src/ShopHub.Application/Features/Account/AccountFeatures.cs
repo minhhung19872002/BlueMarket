@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.Identity;
+using ShopHub.Application.SystemConfig;
 using ShopHub.Domain.Iam;
 
 namespace ShopHub.Application.Features.Account;
@@ -31,11 +32,16 @@ public record MeDto(
     IReadOnlyCollection<string> Permissions,
     DateTimeOffset CreatedAt,
     // Signs in with Google: an account it created has no password the person knows — the page points to "Quên mật khẩu" (L143)
-    bool HasGoogle = false);
+    bool HasGoogle = false,
+    // ATTT 1.3c-d: when the password expires and whether to remind now (null = never expires for this account)
+    PasswordExpiryDto? PasswordExpiry = null,
+    // ATTT 2.1: the UI ends the session after this many idle minutes (0 = off)
+    int IdleTimeoutMinutes = 0);
 
 public record GetMeQuery : IRequest<MeDto>;
 
-public sealed class GetMeHandler(IApplicationDbContext db, ICurrentUser currentUser, SessionService sessions)
+public sealed class GetMeHandler(IApplicationDbContext db, ICurrentUser currentUser, SessionService sessions,
+    PasswordPolicy passwordPolicy, ISystemParameters parameters)
     : IRequestHandler<GetMeQuery, MeDto>
 {
     public async Task<MeDto> Handle(GetMeQuery request, CancellationToken ct)
@@ -47,7 +53,9 @@ public sealed class GetMeHandler(IApplicationDbContext db, ICurrentUser currentU
         var permissions = await sessions.GetPermissionsAsync(userId, ct);
         var hasGoogle = await db.UserIdentities.AnyAsync(i => i.UserId == userId && i.Provider == Domain.Iam.ExternalProvider.Google, ct);
         return new MeDto(user.Id, user.FullName, user.Phone, user.Email, user.Username, user.AvatarUrl, user.Gender,
-            user.DateOfBirth, user.MustChangePassword, roles, permissions, user.CreatedAt, hasGoogle);
+            user.DateOfBirth, user.MustChangePassword, roles, permissions, user.CreatedAt, hasGoogle,
+            await passwordPolicy.GetExpiryAsync(user, ct),
+            (int)await parameters.GetIntAsync(ParameterKeys.SecurityIdleTimeoutMinutes, ct));
     }
 }
 
@@ -92,7 +100,8 @@ public sealed class ChangePasswordValidator : AbstractValidator<ChangePasswordCo
 }
 
 public sealed class ChangePasswordHandler(
-    IApplicationDbContext db, ICurrentUser currentUser, IPasswordHasher hasher, SessionService sessions)
+    IApplicationDbContext db, ICurrentUser currentUser, IPasswordHasher hasher, SessionService sessions,
+    PasswordPolicy passwordPolicy, SecurityAudit audit)
     : IRequestHandler<ChangePasswordCommand, Unit>
 {
     public async Task<Unit> Handle(ChangePasswordCommand request, CancellationToken ct)
@@ -102,8 +111,10 @@ public sealed class ChangePasswordHandler(
         if (!hasher.Verify(request.CurrentPassword, user.PasswordHash))
             throw new ValidationException([new ValidationFailure("currentPassword", "Mật khẩu hiện tại không đúng.")]);
 
-        user.ChangePassword(hasher.Hash(request.NewPassword));
+        // Rules, last-N history and the expiry clock (a changed password unlocks an expired account, ATTT 1.3e)
+        await passwordPolicy.ChangeAsync(user, request.NewPassword, "newPassword", ct);
         await db.SaveChangesAsync(ct);
+        await audit.RecordAsync(SecurityAuditActions.PasswordChanged, userId, new { method = "SELF" }, ct);
         // Every other device must sign in again; this one stays
         await sessions.RevokeAllAsync(userId, RevokeReasons.PasswordChanged, currentUser.SessionId, ct);
         return Unit.Value;

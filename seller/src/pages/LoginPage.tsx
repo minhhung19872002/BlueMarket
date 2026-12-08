@@ -4,6 +4,7 @@ import { CheckCircleFilled } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from '../api/seller'
 import { ApiError } from '../api/http'
+import Captcha, { captchaChallengeOf, type CaptchaChallenge } from '../components/Captcha'
 import { useAuthStore } from '../stores/auth'
 import BrandMark from '../components/BrandMark'
 
@@ -24,15 +25,25 @@ const LoginPage = () => {
   const queryClient = useQueryClient()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // ATTT 1.4: after several failures the API asks for a captcha; a fresh widget for every try (tokens are single-use)
+  const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   const onFinish = async (values: LoginForm) => {
     setError('')
     setBusy(true)
     try {
-      setSession(await sellerApi.login(values.identifier.trim(), values.password))
+      setSession(await sellerApi.login(values.identifier.trim(), values.password, captchaToken))
       queryClient.clear()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Đăng nhập thất bại.')
+      const next = err instanceof ApiError ? captchaChallengeOf(err.data) : null
+      if (next || challenge) {
+        setChallenge(next ?? challenge)
+        setCaptchaToken(null)
+        setAttempt((n) => n + 1)
+      }
     } finally {
       setBusy(false)
     }
@@ -63,6 +74,7 @@ const LoginPage = () => {
             <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: 'Vui lòng nhập mật khẩu.' }]}>
               <Input.Password autoComplete="current-password" aria-label="Mật khẩu" />
             </Form.Item>
+            {challenge && <Captcha key={attempt} challenge={challenge} onToken={setCaptchaToken} />}
             <Button type="primary" htmlType="submit" block loading={busy} data-testid="login-submit">Đăng nhập</Button>
           </Form>
         </Card>

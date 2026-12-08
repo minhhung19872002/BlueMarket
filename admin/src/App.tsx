@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Result, Space, Spin, Tooltip } from 'antd'
+import { Alert, App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, Space, Spin, Tooltip } from 'antd'
 import {
   AppstoreOutlined, AuditOutlined, BarChartOutlined, CarOutlined, CommentOutlined, DashboardOutlined, DownOutlined,
   FileSearchOutlined, FileTextOutlined, FireOutlined, GiftOutlined, KeyOutlined, LockOutlined, LogoutOutlined, MoonOutlined, NotificationOutlined,
-  ProfileOutlined, RightOutlined, SafetyCertificateOutlined, ScheduleOutlined, SettingOutlined, ShopOutlined, StarOutlined, SunOutlined, TeamOutlined,
+  ProfileOutlined, RightOutlined, SafetyCertificateOutlined, SafetyOutlined, ScheduleOutlined, SettingOutlined, ShopOutlined, StarOutlined, SunOutlined, TeamOutlined,
   WalletOutlined, WarningOutlined,
 } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -36,6 +36,8 @@ import ProvidersPage from './pages/ProvidersPage'
 import CatalogExtrasPage from './pages/CatalogExtrasPage'
 import JobsPage from './pages/JobsPage'
 import HotKeywordsPage from './pages/HotKeywordsPage'
+import SecurityPage from './pages/SecurityPage'
+import { useIdleTimeout } from './lib/useIdleTimeout'
 import { useThemeMode } from './stores/themeMode'
 import BrandMark from './components/BrandMark'
 import './App.css'
@@ -77,6 +79,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/nganh-hang', label: 'Ngành hàng', icon: <AppstoreOutlined aria-hidden />, permission: P.CategoryManage },
       { path: '/noi-dung', label: 'Nội dung & mẫu tin', icon: <FileTextOutlined aria-hidden />, permission: P.ContentManage },
       { path: '/tham-so', label: 'Tham số hệ thống', icon: <SettingOutlined aria-hidden />, permission: P.SystemParameterView },
+      { path: '/chinh-sach-bao-mat', label: 'Chính sách bảo mật', icon: <SafetyOutlined aria-hidden />, permission: null, anyOf: [P.SystemParameterView, P.SecurityManage] },
       { path: '/kiem-tra-mo-ban', label: 'Kiểm tra trước khi mở bán', icon: <SafetyCertificateOutlined aria-hidden />, permission: P.SystemParameterView },
       { path: '/vai-tro', label: 'Vai trò & quyền', icon: <KeyOutlined aria-hidden />, permission: P.RoleView },
       { path: '/nhat-ky', label: 'Nhật ký thao tác', icon: <FileSearchOutlined aria-hidden />, permission: P.AuditLogView },
@@ -98,6 +101,7 @@ const Shell = () => {
   const { mode, toggle } = useThemeMode()
   const me = useQuery({ queryKey: ['me'], queryFn: adminApi.me })
   const perms = me.data?.permissions ?? []
+  const { modal } = AntApp.useApp()
   const allowed = (m: MenuEntry) => (m.anyOf ? m.anyOf.some((c) => can(perms, c)) : m.permission === null || can(perms, m.permission))
   const groups = MENU.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length > 0)
   const guard = (permission: string, element: JSX.Element) => (can(perms, permission) ? element : <Forbidden />)
@@ -108,6 +112,18 @@ const Shell = () => {
     clear()
     queryClient.clear()
   }
+
+  // ATTT 2.1: end the session after the configured idle minutes, with a one-minute warning
+  const idle = useIdleTimeout(me.data?.idleTimeoutMinutes, () => {
+    void logout().then(() => {
+      modal.info({
+        title: 'Phiên làm việc đã kết thúc',
+        content: 'Bạn không thao tác trong thời gian quy định nên hệ thống đã đóng phiên. Vui lòng đăng nhập lại.',
+        okText: 'Đăng nhập lại',
+      })
+    })
+  })
+  const expiry = me.data?.passwordExpiry
 
   if (me.isPending) return <div className="center-screen"><Spin size="large" /></div>
   if (me.data && me.data.permissions.length === 0) {
@@ -173,6 +189,17 @@ const Shell = () => {
           </Space>
         </Header>
         <Content className="app-content">
+          {expiry?.shouldWarn && location.pathname !== '/doi-mat-khau' && (
+            <Alert type="warning" showIcon style={{ marginBottom: 16 }} data-testid="password-expiry-warning"
+              message={expiry.daysLeft > 0
+                ? `Mật khẩu của bạn sẽ hết hạn sau ${expiry.daysLeft} ngày.`
+                : 'Mật khẩu của bạn hết hạn hôm nay.'}
+              action={<Button size="small" onClick={() => navigate('/doi-mat-khau')}>Đổi mật khẩu</Button>} />
+          )}
+          <Modal open={idle.warning} title="Phiên làm việc sắp hết" closable={false} maskClosable={false}
+            okText="Tiếp tục làm việc" cancelText="Đăng xuất" onOk={idle.stay} onCancel={() => void logout()}>
+            Bạn đã không thao tác một thời gian. Phiên sẽ tự đóng sau <b>{idle.secondsLeft}</b> giây.
+          </Modal>
           <Routes>
             <Route path="/" element={<DashboardPage permissions={perms} />} />
             <Route path="/bao-cao" element={guard(P.ReportView, <ReportsPage />)} />
@@ -193,6 +220,7 @@ const Shell = () => {
             <Route path="/nguoi-dung" element={guard(P.UserView, <UsersPage permissions={perms} />)} />
             <Route path="/vai-tro" element={guard(P.RoleView, <RolesPage permissions={perms} />)} />
             <Route path="/tham-so" element={guard(P.SystemParameterView, <ParametersPage permissions={perms} />)} />
+            <Route path="/chinh-sach-bao-mat" element={can(perms, P.SystemParameterView) || can(perms, P.SecurityManage) ? <SecurityPage permissions={perms} /> : <Forbidden />} />
             <Route path="/kiem-tra-mo-ban" element={guard(P.SystemParameterView, <LaunchChecklistPage />)} />
             <Route path="/nhat-ky" element={guard(P.AuditLogView, <AuditLogsPage />)} />
             <Route path="/viec-nen" element={guard(P.JobDashboardView, <JobsPage permissions={perms} />)} />

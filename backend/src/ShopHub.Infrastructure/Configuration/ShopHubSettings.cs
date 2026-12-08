@@ -58,6 +58,11 @@ public sealed class ShopHubSettings
     public string? GoogleClientId { get; init; }
     public string GoogleCertsUrl { get; init; } = "https://www.googleapis.com/oauth2/v3/certs";
 
+    // ATTT 1.4 captcha: "none" (default) | "turnstile" | "recaptcha"; the secret never leaves the server
+    public string CaptchaProvider { get; init; } = "none";
+    public string? CaptchaSiteKey { get; init; }
+    public string? CaptchaSecret { get; init; }
+
     public static ShopHubSettings FromConfiguration(IConfiguration config)
     {
         var csb = new NpgsqlConnectionStringBuilder
@@ -107,6 +112,9 @@ public sealed class ShopHubSettings
             Providers = ProviderSettings.FromConfiguration(config),
             GoogleClientId = string.IsNullOrWhiteSpace(config["SH_GOOGLE_CLIENT_ID"]) ? null : config["SH_GOOGLE_CLIENT_ID"]!.Trim(),
             GoogleCertsUrl = config["SH_GOOGLE_CERTS_URL"] ?? "https://www.googleapis.com/oauth2/v3/certs",
+            CaptchaProvider = (config["SH_CAPTCHA_PROVIDER"] ?? "none").Trim().ToLowerInvariant(),
+            CaptchaSiteKey = string.IsNullOrWhiteSpace(config["SH_CAPTCHA_SITE_KEY"]) ? null : config["SH_CAPTCHA_SITE_KEY"]!.Trim(),
+            CaptchaSecret = string.IsNullOrWhiteSpace(config["SH_CAPTCHA_SECRET"]) ? null : config["SH_CAPTCHA_SECRET"]!.Trim(),
             PerfProducts = string.Equals(config["SH_SEED"], "perf", StringComparison.OrdinalIgnoreCase)
                 ? int.TryParse(config["SH_PERF_PRODUCTS"], out var perf) ? Math.Clamp(perf, 1, 5_000_000) : 1_000_000
                 : 0,

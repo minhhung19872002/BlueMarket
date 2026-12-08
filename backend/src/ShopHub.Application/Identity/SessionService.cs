@@ -152,12 +152,22 @@ public sealed class SessionService(
     public Task<bool> IsActiveAsync(Guid userId, CancellationToken ct) =>
         db.Users.AnyAsync(u => u.Id == userId && u.Status == UserStatus.Active, ct);
 
-    public async Task<IReadOnlyCollection<string>> GetPermissionsAsync(Guid userId, CancellationToken ct) =>
-        await (from ur in db.UserRoles
-               join r in db.Roles on ur.RoleId equals r.Id
-               from p in r.Permissions
-               where ur.UserId == userId
-               select p.PermissionCode).Distinct().ToListAsync(ct);
+    /// <summary>Effective permissions (UC02): role permissions ∪ per-user grants − per-user denies.</summary>
+    public async Task<IReadOnlyCollection<string>> GetPermissionsAsync(Guid userId, CancellationToken ct)
+    {
+        var fromRoles = await (from ur in db.UserRoles
+                               join r in db.Roles on ur.RoleId equals r.Id
+                               from p in r.Permissions
+                               where ur.UserId == userId
+                               select p.PermissionCode).Distinct().ToListAsync(ct);
+        var overrides = await db.UserPermissions.AsNoTracking().Where(p => p.UserId == userId).ToListAsync(ct);
+        if (overrides.Count == 0) return fromRoles;
+
+        var effective = fromRoles.ToHashSet();
+        effective.UnionWith(overrides.Where(o => o.IsGranted).Select(o => o.PermissionCode));
+        effective.ExceptWith(overrides.Where(o => !o.IsGranted).Select(o => o.PermissionCode));
+        return effective;
+    }
 
     private async Task<(AuthResult Result, Guid RefreshTokenId)> IssueCoreAsync(User user, Guid familyId, string? device, CancellationToken ct)
     {

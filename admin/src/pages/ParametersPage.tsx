@@ -14,7 +14,8 @@ import RowActions from '../components/RowActions'
 // Names of the known groups; any other group the API returns is listed under its own code
 const GROUP_LABEL: Record<string, string> = {
   SITE: 'Thông tin sàn',
-  AUTH: 'Đăng nhập & bảo mật',
+  AUTH: 'Đăng nhập & OTP',
+  SECURITY: 'Chính sách bảo mật',
   ACCOUNT: 'Người dùng',
   JOB: 'Việc nền',
   PAYMENT: 'Thanh toán',
@@ -37,7 +38,15 @@ const GROUP_LABEL: Record<string, string> = {
 /** Case- and accent-insensitive "contains". */
 const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 
-const ParametersPage = ({ permissions }: { permissions: string[] }) => {
+interface ParametersPageProps {
+  permissions: string[]
+  // Show only these groups (the "Chính sách bảo mật" screen reuses this page for SECURITY + AUTH)
+  groupsOnly?: string[]
+  title?: string
+  description?: string
+}
+
+const ParametersPage = ({ permissions, groupsOnly, title, description }: ParametersPageProps) => {
   const navigate = useNavigate()
   const { message } = AntApp.useApp()
   const queryClient = useQueryClient()
@@ -48,8 +57,9 @@ const ParametersPage = ({ permissions }: { permissions: string[] }) => {
   const [error, setError] = useState('')
   // Every parameter at once (a few hundred at most): groups and search filter on the client
   const params = useQuery({ queryKey: ['parameters', ''], queryFn: () => adminApi.parameters() })
-  const groups = [...new Set((params.data ?? []).map((p) => p.group))].sort((a, b) => (GROUP_LABEL[a] ?? a).localeCompare(GROUP_LABEL[b] ?? b, 'vi'))
-  const rows = (params.data ?? []).filter((p) => (!group || p.group === group) && (!q || [p.key, p.name, p.description].some((v) => fold(v).includes(fold(q)))))
+  const visible = (params.data ?? []).filter((p) => !groupsOnly || groupsOnly.includes(p.group))
+  const groups = [...new Set(visible.map((p) => p.group))].sort((a, b) => (GROUP_LABEL[a] ?? a).localeCompare(GROUP_LABEL[b] ?? b, 'vi'))
+  const rows = visible.filter((p) => (!group || p.group === group) && (!q || [p.key, p.name, p.description].some((v) => fold(v).includes(fold(q)))))
   // Next run of each schedule as Hangfire computes it (only for admins who may see the jobs)
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: jobsApi.list, enabled: can(permissions, P.JobDashboardView) })
   const nextRun = (key: string) => jobs.data?.find((j) => j.parameterKey === key)?.nextExecution ?? null
@@ -67,7 +77,10 @@ const ParametersPage = ({ permissions }: { permissions: string[] }) => {
   return (
     <>
       <DataTable<SystemParameter>
-        header={{ title: 'Tham số hệ thống', description: 'Cấu hình vận hành của sàn theo nhóm; mỗi lần sửa được ghi nhật ký, lịch việc nền đăng ký lại ngay' }}
+        header={{
+          title: title ?? 'Tham số hệ thống',
+          description: description ?? 'Cấu hình vận hành của sàn theo nhóm; mỗi lần sửa được ghi nhật ký, lịch việc nền đăng ký lại ngay',
+        }}
         search={{ value: q, onSearch: setQ, placeholder: 'Tên, khoá hoặc mô tả tham số' }}
         filters={(
           <Select allowClear placeholder="Mọi nhóm" style={{ width: 200 }} value={group} onChange={setGroup} aria-label="Lọc theo nhóm"

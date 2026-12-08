@@ -60,6 +60,8 @@ app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages(StatusCodeEnvelope.WriteAsync);
 app.UseMiddleware<NullCharacterMiddleware>();
+// ATTT 2.2: before authentication, so a refused address learns nothing about tokens or accounts
+app.UseMiddleware<AdminIpWhitelistMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

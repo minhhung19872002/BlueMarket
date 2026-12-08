@@ -2506,6 +2506,59 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.ToTable("admin_divisions", "iam");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Iam.AdminIpRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Cidr")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("cidr");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_admin_ip_rules");
+
+                    b.HasIndex("Cidr")
+                        .IsUnique()
+                        .HasDatabaseName("ux_admin_ip_rules_cidr")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("admin_ip_rules", "iam");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Iam.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2636,6 +2689,36 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_otp_codes_attempts", "attempts >= 0");
                         });
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Iam.PasswordHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_password_histories");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_password_histories_user_created");
+
+                    b.ToTable("password_histories", "iam");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Iam.Permission", b =>
@@ -2850,6 +2933,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("failed_login_count");
 
+                    b.Property<DateTimeOffset?>("FirstFailedLoginAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_failed_login_at");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2878,10 +2965,14 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("must_change_password");
 
+                    b.Property<DateTimeOffset?>("PasswordChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("password_changed_at");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("password_hash");
 
                     b.Property<string>("Phone")
@@ -2985,6 +3076,30 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_user_identities_provider_key");
 
                     b.ToTable("user_identities", "iam");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Iam.UserPermission", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("PermissionCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("permission_code");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_granted");
+
+                    b.HasKey("UserId", "PermissionCode")
+                        .HasName("pk_user_permissions");
+
+                    b.HasIndex("PermissionCode")
+                        .HasDatabaseName("ix_user_permissions_permission_code");
+
+                    b.ToTable("user_permissions", "iam");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Iam.UserRole", b =>
@@ -7216,6 +7331,16 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_admin_divisions_admin_divisions_parent_code");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Iam.PasswordHistory", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Iam.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_password_histories_users_user_id");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Iam.RefreshToken", b =>
                 {
                     b.HasOne("ShopHub.Domain.Iam.User", null)
@@ -7244,6 +7369,23 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_identities_users_user_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Iam.UserPermission", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Iam.Permission", null)
+                        .WithMany()
+                        .HasForeignKey("PermissionCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_permissions_permissions_permission_code");
+
+                    b.HasOne("ShopHub.Domain.Iam.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_permissions_users_user_id");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Iam.UserRole", b =>

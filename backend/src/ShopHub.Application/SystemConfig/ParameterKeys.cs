@@ -30,6 +30,21 @@ public static class ParameterKeys
     public const string AuthOtpResendSeconds = "AUTH.OTP_RESEND_SECONDS";
     public const string AuthOtpMaxPerHour = "AUTH.OTP_MAX_PER_HOUR";
 
+    // ATTT cấp độ 2 (QĐ 742/QĐ-BTTTT) — màn hình "Chính sách bảo mật"
+    public const string SecurityPasswordMinLength = "SECURITY.PASSWORD_MIN_LENGTH";
+    public const string SecurityPasswordRequireUpper = "SECURITY.PASSWORD_REQUIRE_UPPER";
+    public const string SecurityPasswordRequireLower = "SECURITY.PASSWORD_REQUIRE_LOWER";
+    public const string SecurityPasswordRequireDigit = "SECURITY.PASSWORD_REQUIRE_DIGIT";
+    public const string SecurityPasswordRequireSpecial = "SECURITY.PASSWORD_REQUIRE_SPECIAL";
+    public const string SecurityPasswordHistoryCount = "SECURITY.PASSWORD_HISTORY_COUNT";
+    public const string SecurityPasswordMaxAgeDaysStaff = "SECURITY.PASSWORD_MAX_AGE_DAYS_STAFF";
+    public const string SecurityPasswordMaxAgeDaysMember = "SECURITY.PASSWORD_MAX_AGE_DAYS_MEMBER";
+    public const string SecurityPasswordExpiryWarnDays = "SECURITY.PASSWORD_EXPIRY_WARN_DAYS";
+    public const string SecurityFailedLoginWindowMinutes = "SECURITY.FAILED_LOGIN_WINDOW_MINUTES";
+    public const string SecurityShowRemainingAttempts = "SECURITY.SHOW_REMAINING_ATTEMPTS";
+    public const string SecurityIdleTimeoutMinutes = "SECURITY.IDLE_TIMEOUT_MINUTES";
+    public const string SecurityCaptchaAfterFailures = "SECURITY.CAPTCHA_AFTER_FAILURES";
+
     public const string AccountMaxAddresses = "ACCOUNT.MAX_ADDRESSES";
 
     public const string ProductReviewOnEdit = "PRODUCT.REVIEW_ON_EDIT";
@@ -142,6 +157,7 @@ public static class ParameterGroups
     public const string Site = "SITE";
     public const string Job = "JOB";
     public const string Auth = "AUTH";
+    public const string Security = "SECURITY";
     public const string Account = "ACCOUNT";
     public const string Product = "PRODUCT";
     public const string Shop = "SHOP";
@@ -217,6 +233,36 @@ public static class ParameterCatalog
             "Chờ gửi lại OTP (giây)", "Khoảng cách tối thiểu giữa hai lần gửi mã cho cùng một đích."),
         new(ParameterKeys.AuthOtpMaxPerHour, "5", ParameterDataType.Int, ParameterGroups.Auth,
             "Số OTP tối đa mỗi giờ", "Số mã tối đa gửi tới một số điện thoại/email trong 60 phút."),
+        new(ParameterKeys.SecurityPasswordMinLength, "8", ParameterDataType.Int, ParameterGroups.Security,
+            "Độ dài mật khẩu tối thiểu", "Số ký tự tối thiểu của mật khẩu (không dưới 8)."),
+        new(ParameterKeys.SecurityPasswordRequireUpper, "true", ParameterDataType.Bool, ParameterGroups.Security,
+            "Bắt buộc chữ hoa", "Mật khẩu phải có ít nhất một chữ cái in hoa."),
+        new(ParameterKeys.SecurityPasswordRequireLower, "true", ParameterDataType.Bool, ParameterGroups.Security,
+            "Bắt buộc chữ thường", "Mật khẩu phải có ít nhất một chữ cái thường."),
+        new(ParameterKeys.SecurityPasswordRequireDigit, "true", ParameterDataType.Bool, ParameterGroups.Security,
+            "Bắt buộc chữ số", "Mật khẩu phải có ít nhất một chữ số."),
+        new(ParameterKeys.SecurityPasswordRequireSpecial, "false", ParameterDataType.Bool, ParameterGroups.Security,
+            "Bắt buộc ký tự đặc biệt", "Mật khẩu phải có ít nhất một ký tự không phải chữ hoặc số."),
+        new(ParameterKeys.SecurityPasswordHistoryCount, "5", ParameterDataType.Int, ParameterGroups.Security,
+            "Không trùng N mật khẩu gần nhất", "Mật khẩu mới không được trùng số mật khẩu gần nhất này. 0 = không kiểm tra."),
+        new(ParameterKeys.SecurityPasswordMaxAgeDaysStaff, "90", ParameterDataType.Int, ParameterGroups.Security,
+            "Hạn mật khẩu tài khoản quản trị (ngày)",
+            "Tài khoản có vai trò quản trị phải đổi mật khẩu sau số ngày này; hết hạn thì chỉ được vào màn đổi mật khẩu, đổi xong tự mở. 0 = không hết hạn."),
+        new(ParameterKeys.SecurityPasswordMaxAgeDaysMember, "0", ParameterDataType.Int, ParameterGroups.Security,
+            "Hạn mật khẩu tài khoản người dùng (ngày)", "Như trên cho tài khoản đoàn viên / người bán. 0 = không hết hạn."),
+        new(ParameterKeys.SecurityPasswordExpiryWarnDays, "7", ParameterDataType.Int, ParameterGroups.Security,
+            "Nhắc đổi mật khẩu trước (ngày)", "Bắt đầu nhắc người dùng đổi mật khẩu khi còn số ngày này."),
+        new(ParameterKeys.SecurityFailedLoginWindowMinutes, "15", ParameterDataType.Int, ParameterGroups.Security,
+            "Khoảng tính đăng nhập sai (phút)",
+            "Đăng nhập sai AUTH.MAX_FAILED_LOGIN lần trong khoảng này thì khoá tạm AUTH.LOCKOUT_MINUTES phút; quá khoảng thì đếm lại từ đầu."),
+        new(ParameterKeys.SecurityShowRemainingAttempts, "true", ParameterDataType.Bool, ParameterGroups.Security,
+            "Báo số lần thử còn lại", "Khi đăng nhập sai mật khẩu, báo người dùng còn bao nhiêu lần thử trước khi bị khoá tạm."),
+        new(ParameterKeys.SecurityIdleTimeoutMinutes, "30", ParameterDataType.Int, ParameterGroups.Security,
+            "Hết phiên khi không thao tác (phút)",
+            "Không thao tác trong số phút này thì giao diện báo hết phiên, đóng phiên và yêu cầu đăng nhập lại. 0 = tắt."),
+        new(ParameterKeys.SecurityCaptchaAfterFailures, "3", ParameterDataType.Int, ParameterGroups.Security,
+            "Hỏi captcha sau số lần đăng nhập sai",
+            "Từ lần sai thứ này (trong khoảng tính đăng nhập sai) phải qua captcha mới được thử tiếp. Cần cấu hình SH_CAPTCHA_PROVIDER / SH_CAPTCHA_SITE_KEY / SH_CAPTCHA_SECRET; chưa cấu hình thì không hỏi."),
 
         new(ParameterKeys.AccountMaxAddresses, "10", ParameterDataType.Int, ParameterGroups.Account,
             "Số địa chỉ tối đa", "Số địa chỉ nhận hàng tối đa của một tài khoản."),

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { ApiError } from '../api/http';
+import Captcha, { captchaChallengeOf, type CaptchaChallenge } from '../components/Captcha';
 import { useAuth } from '../context/AuthContext';
 import { useCountdown } from '../lib/useCountdown';
 import GoogleSignIn from '../components/GoogleSignIn';
@@ -21,6 +22,10 @@ const Login = () => {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  // ATTT 1.4: after several failures the API asks for a captcha; a fresh widget for every try (tokens are single-use)
+  const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [resendIn, startResend] = useCountdown();
 
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/';
@@ -33,6 +38,12 @@ const Login = () => {
       await action();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Đã có lỗi xảy ra, vui lòng thử lại.');
+      const next = err instanceof ApiError ? captchaChallengeOf(err.data) : null;
+      if (next || challenge) {
+        setChallenge(next ?? challenge);
+        setCaptchaToken(null);
+        setAttempt((n) => n + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -45,7 +56,7 @@ const Login = () => {
       return;
     }
     void run(async () => {
-      signIn(await authApi.login(identifier.trim(), password));
+      signIn(await authApi.login(identifier.trim(), password, captchaToken));
       navigate(redirectTo, { replace: true });
     });
   };
@@ -113,6 +124,7 @@ const Login = () => {
             aria-label="Mật khẩu"
             autoComplete="current-password"
           />
+          {challenge && <Captcha key={attempt} challenge={challenge} onToken={setCaptchaToken} />}
           <button type="submit" className="auth-submit" data-testid="login-submit" disabled={busy}>
             {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </button>

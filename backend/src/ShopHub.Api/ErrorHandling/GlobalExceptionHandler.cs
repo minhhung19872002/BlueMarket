@@ -19,7 +19,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 "Dữ liệu gửi lên chưa hợp lệ.",
                 ve.Errors.Select(e => new ApiError(ToCamel(e.PropertyName), e.ErrorMessage)).ToList())),
             NotFoundException nf => (StatusCodes.Status404NotFound, ApiResponse.Fail(nf.Message)),
-            AuthenticationFailedException af => (StatusCodes.Status401Unauthorized, ApiResponse.Fail(af.Message)),
+            AuthenticationFailedException af => (StatusCodes.Status401Unauthorized, ApiResponse.Fail(af.Message, data: af.Details)),
             ForbiddenException fe => (StatusCodes.Status403Forbidden, ApiResponse.Fail(fe.Message)),
             ConflictException ce => (StatusCodes.Status409Conflict, ApiResponse.Fail(ce.Message, data: ce.Payload)),
             BusinessRuleException be => (StatusCodes.Status409Conflict, ApiResponse.Fail(be.Message)),

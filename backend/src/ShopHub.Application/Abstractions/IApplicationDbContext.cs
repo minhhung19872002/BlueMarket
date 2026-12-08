@@ -25,6 +25,9 @@ public interface IApplicationDbContext
     DbSet<Role> Roles { get; }
     DbSet<Permission> Permissions { get; }
     DbSet<UserRole> UserRoles { get; }
+    DbSet<UserPermission> UserPermissions { get; }
+    DbSet<PasswordHistory> PasswordHistories { get; }
+    DbSet<AdminIpRule> AdminIpRules { get; }
     DbSet<Address> Addresses { get; }
     DbSet<AdminDivision> AdminDivisions { get; }
 

@@ -220,8 +220,8 @@ export const productListQuery = (p: ProductListFilter): URLSearchParams => {
 }
 
 export const sellerApi = {
-  login: (identifier: string, password: string) =>
-    apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password }, auth: false }),
+  login: (identifier: string, password: string, captchaToken?: string | null) =>
+    apiRequest<AuthResult>('/auth/login', { method: 'POST', body: { identifier, password, captchaToken: captchaToken ?? undefined }, auth: false }),
   logout: () => apiCommand('/auth/logout', { method: 'POST', body: {}, auth: false }),
 
   myShops: () => apiRequest<MyShop[]>('/seller/shops'),

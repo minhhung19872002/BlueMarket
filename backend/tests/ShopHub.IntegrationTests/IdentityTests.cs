@@ -620,7 +620,7 @@ public class IdentityTests(ApiFactory factory)
         {
             var hasher = factory.Services.GetRequiredService<IPasswordHasher>();
             var admin = await db.Users.SingleAsync(u => u.Username == "admin");
-            admin.ChangePassword(hasher.Hash("Khoitao123"));
+            admin.ChangePassword(hasher.Hash("Khoitao123"), DateTimeOffset.UtcNow);
             admin.RequirePasswordChange();
             await db.SaveChangesAsync();
         });

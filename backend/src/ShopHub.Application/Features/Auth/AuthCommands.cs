@@ -93,12 +93,14 @@ public sealed class RegisterHandler(
     OtpService otp,
     SessionService sessions,
     IPasswordHasher hasher,
+    PasswordPolicy passwordPolicy,
     IClock clock) : IRequestHandler<RegisterCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(RegisterCommand request, CancellationToken ct)
     {
         var target = Identifiers.NormaliseOtpTarget(request.Target)!;
         var isPhone = Identifiers.IsPhone(target);
+        await passwordPolicy.EnsureRulesAsync(request.Password, "password", ct);
 
         if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Phone == target || u.Email == target, ct))
             throw new ConflictException(isPhone ? "Số điện thoại đã được đăng ký." : "Email đã được đăng ký.", "ALREADY_REGISTERED");
@@ -118,7 +120,8 @@ public sealed class RegisterHandler(
 
 // ---------- Login ----------
 
-public record LoginCommand(string Identifier, string Password, string? Device) : IRequest<AuthResult>;
+// CaptchaToken: answer of the captcha widget, required after SECURITY.CAPTCHA_AFTER_FAILURES failures (ATTT 1.4)
+public record LoginCommand(string Identifier, string Password, string? Device, string? CaptchaToken = null) : IRequest<AuthResult>;
 
 public sealed class LoginValidator : AbstractValidator<LoginCommand>
 {
@@ -134,42 +137,123 @@ public sealed class LoginHandler(
     SessionService sessions,
     IPasswordHasher hasher,
     ISystemParameters parameters,
+    PasswordPolicy passwordPolicy,
+    SecurityAudit audit,
+    IUnknownLoginCounter unknownLogins,
+    ICaptchaVerifier captcha,
+    ICurrentUser currentUser,
     IClock clock) : IRequestHandler<LoginCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(LoginCommand request, CancellationToken ct)
     {
         var now = clock.UtcNow;
         var user = await FindAsync(request.Identifier, ct);
+        var key = Identifiers.Classify(request.Identifier)?.Value ?? request.Identifier;
+
+        // ATTT 1.4: after N failures in the window a captcha answer is required — for unknown identifiers too
+        if (captcha.Enabled)
+        {
+            var failures = user is null
+                ? await unknownLogins.FailuresAsync(key, ct)
+                : await RecentFailuresAsync(user, now, ct);
+            if (failures >= await CaptchaThresholdAsync(ct) && !await captcha.VerifyAsync(request.CaptchaToken, currentUser.IpAddress, ct))
+                throw new AuthenticationFailedException(
+                    string.IsNullOrEmpty(request.CaptchaToken)
+                        ? "Vui lòng xác nhận bạn không phải là máy trước khi đăng nhập."
+                        : "Xác nhận captcha không thành công. Vui lòng thử lại.", "CAPTCHA_REQUIRED")
+                { Details = CaptchaDetails() };
+        }
+
         if (user is null)
         {
             hasher.SimulateVerify(request.Password);
-            throw new AuthenticationFailedException();
+            // Same countdown and lock as a real account (ATTT 1.4) — the answer never reveals whether the account exists
+            var (left, lockEnd) = await unknownLogins.RegisterFailureAsync(key,
+                (int)await parameters.GetIntAsync(ParameterKeys.AuthMaxFailedLogin, ct),
+                TimeSpan.FromMinutes(await parameters.GetIntAsync(ParameterKeys.SecurityFailedLoginWindowMinutes, ct)),
+                TimeSpan.FromMinutes(await parameters.GetIntAsync(ParameterKeys.AuthLockoutMinutes, ct)), ct);
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, null,
+                new { identifier = MaskIdentifier(request.Identifier), reason = "UNKNOWN_ACCOUNT" }, ct);
+            throw await WrongCredentialsAsync(left, lockEnd, now, ct);
         }
 
         if (user.IsTemporarilyLocked(now))
         {
-            var minutes = (int)Math.Ceiling((user.LockedUntil!.Value - now).TotalMinutes);
-            throw new AuthenticationFailedException(
-                $"Tài khoản tạm khoá do đăng nhập sai nhiều lần. Vui lòng thử lại sau {minutes} phút.", "TEMPORARILY_LOCKED");
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, user.Id, new { reason = "TEMPORARILY_LOCKED" }, ct);
+            throw TemporarilyLocked(user.LockedUntil!.Value, now);
         }
 
         if (!hasher.Verify(request.Password, user.PasswordHash))
         {
-            await RegisterFailureAsync(user.Id, now, ct);
-            throw new AuthenticationFailedException();
+            var (remaining, lockedUntil) = await RegisterFailureAsync(user.Id, now, ct);
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, user.Id, new { reason = "WRONG_PASSWORD", remaining }, ct);
+            throw await WrongCredentialsAsync(remaining, lockedUntil, now, ct);
         }
 
         if (user.Status == UserStatus.Locked)
+        {
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, user.Id, new { reason = "ACCOUNT_LOCKED" }, ct);
             throw new AuthenticationFailedException("Tài khoản đã bị khoá. Vui lòng liên hệ bộ phận hỗ trợ.", "ACCOUNT_LOCKED");
+        }
 
+        // ATTT 1.2: hashes from before PBKDF2-SHA512 are replaced while the plain password is at hand
+        if (hasher.NeedsRehash(user.PasswordHash))
+        {
+            var rehashed = hasher.Hash(request.Password);
+            await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, rehashed), ct);
+        }
+
+        await PasswordExpiry.ApplyAsync(db, passwordPolicy, audit, user, now, ct);
         await LoginStamp.RecordAsync(db, user, now, ct);
+        await audit.RecordAsync(SecurityAuditActions.Login, user.Id, new { method = "PASSWORD" }, ct);
         return await sessions.StartAsync(user, request.Device, ct);
+    }
+
+    private async Task<AuthenticationFailedException> WrongCredentialsAsync(int remaining, DateTimeOffset? lockedUntil,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        if (lockedUntil is { } until && until > now) return TemporarilyLocked(until, now);
+        // Tell the form to show the captcha for the next try once the threshold is reached
+        var max = (int)await parameters.GetIntAsync(ParameterKeys.AuthMaxFailedLogin, ct);
+        var details = captcha.Enabled && max - remaining >= await CaptchaThresholdAsync(ct) ? CaptchaDetails() : null;
+        if (remaining > 0 && await parameters.GetBoolAsync(ParameterKeys.SecurityShowRemainingAttempts, ct))
+            return new AuthenticationFailedException(
+                $"Thông tin đăng nhập không đúng. Bạn còn {remaining} lần thử trước khi tài khoản bị khoá tạm.", "WRONG_PASSWORD")
+            { Details = details };
+        return new AuthenticationFailedException { Details = details };
+    }
+
+    private object CaptchaDetails() => new { captchaRequired = true, captchaProvider = captcha.Provider, captchaSiteKey = captcha.SiteKey };
+
+    private async Task<int> CaptchaThresholdAsync(CancellationToken ct) =>
+        (int)await parameters.GetIntAsync(ParameterKeys.SecurityCaptchaAfterFailures, ct);
+
+    // Failures of a real account that still count (inside the window)
+    private async Task<int> RecentFailuresAsync(User user, DateTimeOffset now, CancellationToken ct)
+    {
+        var windowStart = now.AddMinutes(-await parameters.GetIntAsync(ParameterKeys.SecurityFailedLoginWindowMinutes, ct));
+        return user.FirstFailedLoginAt is { } first && first >= windowStart ? user.FailedLoginCount : 0;
+    }
+
+    private static AuthenticationFailedException TemporarilyLocked(DateTimeOffset until, DateTimeOffset now)
+    {
+        var minutes = (int)Math.Ceiling((until - now).TotalMinutes);
+        return new AuthenticationFailedException(
+            $"Tài khoản tạm khoá do đăng nhập sai nhiều lần. Vui lòng thử lại sau {minutes} phút.", "TEMPORARILY_LOCKED");
+    }
+
+    // The log keeps enough to spot a guessing run without storing a full phone number / email of a stranger
+    private static string MaskIdentifier(string identifier)
+    {
+        var value = identifier.Trim();
+        return value.Length <= 4 ? new string('*', value.Length) : value[..2] + new string('*', value.Length - 4) + value[^2..];
     }
 
     private async Task<User?> FindAsync(string identifier, CancellationToken ct)
     {
         if (Identifiers.Classify(identifier) is not var (kind, value)) return null;
-        var users = db.Users.AsQueryable();
+        // Not tracked: sign-in writes the user row only with set-based UPDATEs (a tracked copy would hold a stale version)
+        var users = db.Users.AsNoTracking();
         users = kind switch
         {
             IdentifierKind.Phone => users.Where(u => u.Phone == value),
@@ -179,15 +263,51 @@ public sealed class LoginHandler(
         return await users.FirstOrDefaultAsync(ct);
     }
 
-    // One atomic UPDATE: parallel wrong guesses cannot slip past the limit
-    private async Task RegisterFailureAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
+    /// <summary>
+    /// ATTT 1.4: N wrong passwords within M minutes lock the account for T minutes. One atomic UPDATE (every SET reads
+    /// the row as it was), so parallel wrong guesses cannot slip past the limit. Returns the tries left and the lock.
+    /// </summary>
+    private async Task<(int Remaining, DateTimeOffset? LockedUntil)> RegisterFailureAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
     {
         var max = (int)await parameters.GetIntAsync(ParameterKeys.AuthMaxFailedLogin, ct);
         var lockUntil = now.AddMinutes(await parameters.GetIntAsync(ParameterKeys.AuthLockoutMinutes, ct));
+        var windowStart = now.AddMinutes(-await parameters.GetIntAsync(ParameterKeys.SecurityFailedLoginWindowMinutes, ct));
         await db.Users.Where(u => u.Id == userId)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(u => u.LockedUntil, u => u.FailedLoginCount + 1 >= max ? lockUntil : u.LockedUntil)
-                .SetProperty(u => u.FailedLoginCount, u => u.FailedLoginCount + 1 >= max ? 0 : u.FailedLoginCount + 1), ct);
+                .SetProperty(u => u.LockedUntil, u =>
+                    (u.FirstFailedLoginAt == null || u.FirstFailedLoginAt < windowStart ? 0 : u.FailedLoginCount) + 1 >= max
+                        ? lockUntil : u.LockedUntil)
+                .SetProperty(u => u.FirstFailedLoginAt, u =>
+                    (u.FirstFailedLoginAt == null || u.FirstFailedLoginAt < windowStart ? 0 : u.FailedLoginCount) + 1 >= max
+                        ? null
+                        : u.FirstFailedLoginAt == null || u.FirstFailedLoginAt < windowStart ? now : u.FirstFailedLoginAt)
+                .SetProperty(u => u.FailedLoginCount, u =>
+                    (u.FirstFailedLoginAt == null || u.FirstFailedLoginAt < windowStart ? 0 : u.FailedLoginCount) + 1 >= max
+                        ? 0
+                        : (u.FirstFailedLoginAt == null || u.FirstFailedLoginAt < windowStart ? 0 : u.FailedLoginCount) + 1), ct);
+
+        var state = await db.Users.AsNoTracking().Where(u => u.Id == userId)
+            .Select(u => new { u.FailedLoginCount, u.LockedUntil }).SingleAsync(ct);
+        return (Math.Max(max - state.FailedLoginCount, 0), state.LockedUntil);
+    }
+}
+
+/// <summary>
+/// ATTT 1.3đ-e: a password past its age puts the account in "must change password" (the gate middleware then lets
+/// it reach only the change-password endpoint); changing it clears the flag and the account is usable again.
+/// </summary>
+internal static class PasswordExpiry
+{
+    public static async Task ApplyAsync(IApplicationDbContext db, PasswordPolicy policy, SecurityAudit audit, User user,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        if (user.MustChangePassword) return;
+        var maxAge = await policy.MaxAgeDaysAsync(user.Id, ct);
+        if (!user.IsPasswordExpired(now, maxAge)) return;
+
+        user.RequirePasswordChange();
+        await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.MustChangePassword, true), ct);
+        await audit.RecordAsync(SecurityAuditActions.PasswordExpired, user.Id, new { maxAgeDays = maxAge }, ct);
     }
 }
 
@@ -203,7 +323,8 @@ public sealed class LoginWithOtpValidator : AbstractValidator<LoginWithOtpComman
     }
 }
 
-public sealed class LoginWithOtpHandler(IApplicationDbContext db, OtpService otp, SessionService sessions, IClock clock)
+public sealed class LoginWithOtpHandler(
+    IApplicationDbContext db, OtpService otp, SessionService sessions, PasswordPolicy passwordPolicy, SecurityAudit audit, IClock clock)
     : IRequestHandler<LoginWithOtpCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(LoginWithOtpCommand request, CancellationToken ct)
@@ -212,11 +333,17 @@ public sealed class LoginWithOtpHandler(IApplicationDbContext db, OtpService otp
         var code = await otp.VerifyAsync(phone, OtpPurpose.Login, request.Code, ct);
         await otp.ConsumeAsync(code, ct);
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Phone == phone, ct) ?? throw new AuthenticationFailedException();
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Phone == phone, ct) ?? throw new AuthenticationFailedException();
         if (user.Status != UserStatus.Active)
+        {
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, user.Id, new { method = "OTP", reason = "ACCOUNT_LOCKED" }, ct);
             throw new AuthenticationFailedException("Tài khoản đã bị khoá. Vui lòng liên hệ bộ phận hỗ trợ.", "ACCOUNT_LOCKED");
+        }
 
-        await LoginStamp.RecordAsync(db, user, clock.UtcNow, ct);
+        var now = clock.UtcNow;
+        await PasswordExpiry.ApplyAsync(db, passwordPolicy, audit, user, now, ct);
+        await LoginStamp.RecordAsync(db, user, now, ct);
+        await audit.RecordAsync(SecurityAuditActions.Login, user.Id, new { method = "OTP" }, ct);
         return await sessions.StartAsync(user, request.Device, ct);
     }
 }
@@ -254,7 +381,8 @@ public sealed class RefreshHandler(SessionService sessions) : IRequestHandler<Re
 
 public record LogoutCommand(string? RefreshToken) : IRequest<Unit>;
 
-public sealed class LogoutHandler(IApplicationDbContext db, SessionService sessions, ISecretGenerator secrets, ICurrentUser currentUser)
+public sealed class LogoutHandler(
+    IApplicationDbContext db, SessionService sessions, ISecretGenerator secrets, ICurrentUser currentUser, SecurityAudit audit)
     : IRequestHandler<LogoutCommand, Unit>
 {
     public async Task<Unit> Handle(LogoutCommand request, CancellationToken ct)
@@ -263,11 +391,16 @@ public sealed class LogoutHandler(IApplicationDbContext db, SessionService sessi
         {
             var hash = secrets.Hash(request.RefreshToken);
             var token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
-            if (token is not null) await sessions.RevokeFamilyAsync(token.UserId, token.FamilyId, RevokeReasons.Logout, ct);
+            if (token is not null)
+            {
+                await sessions.RevokeFamilyAsync(token.UserId, token.FamilyId, RevokeReasons.Logout, ct);
+                await audit.RecordAsync(SecurityAuditActions.Logout, token.UserId, null, ct);
+            }
         }
         else if (currentUser is { UserId: { } userId, SessionId: { } sessionId })
         {
             await sessions.RevokeFamilyAsync(userId, sessionId, RevokeReasons.Logout, ct);
+            await audit.RecordAsync(SecurityAuditActions.Logout, userId, null, ct);
         }
         return Unit.Value;
     }
@@ -288,18 +421,22 @@ public sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordComm
     }
 }
 
-public sealed class ResetPasswordHandler(IApplicationDbContext db, OtpService otp, SessionService sessions, IPasswordHasher hasher)
+public sealed class ResetPasswordHandler(
+    IApplicationDbContext db, OtpService otp, SessionService sessions, PasswordPolicy passwordPolicy, SecurityAudit audit)
     : IRequestHandler<ResetPasswordCommand, Unit>
 {
     public async Task<Unit> Handle(ResetPasswordCommand request, CancellationToken ct)
     {
         var target = Identifiers.NormaliseOtpTarget(request.Target)!;
+        // Rules first: a rejected password must not burn the one-time ticket
+        await passwordPolicy.EnsureRulesAsync(request.NewPassword, "newPassword", ct);
         await otp.RedeemTicketAsync(target, OtpPurpose.ResetPassword, request.Ticket, ct);
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Phone == target || u.Email == target, ct)
             ?? throw new ConflictException("Phiên xác thực đã hết hạn. Vui lòng xác thực lại.", "TICKET_INVALID");
-        user.ChangePassword(hasher.Hash(request.NewPassword));
+        await passwordPolicy.ChangeAsync(user, request.NewPassword, "newPassword", ct);
         await db.SaveChangesAsync(ct);
+        await audit.RecordAsync(SecurityAuditActions.PasswordChanged, user.Id, new { method = "OTP_RESET" }, ct);
 
         // A reset means the old password may be known to someone else: end every session
         await sessions.RevokeAllAsync(user.Id, RevokeReasons.PasswordChanged, keepFamilyId: null, ct);

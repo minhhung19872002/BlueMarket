@@ -102,7 +102,11 @@ public static class DependencyInjection
         services.AddScoped<PriceIndexJob>();
 
         // Identity
-        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<ShopHub.Application.Features.Admin.IAdminIpAllowList, AdminIpAllowList>();
+        services.AddSingleton<IUnknownLoginCounter, RedisUnknownLoginCounter>();
+        services.AddHttpClient(CaptchaVerifier.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5));
+        services.AddSingleton<ICaptchaVerifier, CaptchaVerifier>();
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         services.AddSingleton<ISessionValidator, CachedSessionValidator>();

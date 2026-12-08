@@ -65,7 +65,7 @@ public sealed class AuthController : ApiControllerBase
     public async Task<IActionResult> Google([FromBody] GoogleRequest body, CancellationToken ct) =>
         await SignedInAsync(await Sender.Send(new GoogleLoginCommand(body.IdToken, DeviceOf(body.Device), body.AcceptTerms), ct), ct);
 
-    public record LoginRequest(string Identifier, string Password, string? Device);
+    public record LoginRequest(string Identifier, string Password, string? Device, string? CaptchaToken = null);
 
     /// <summary>Phone / email / username + password. Wrong credentials always get the same message.</summary>
     [HttpPost("login")]
@@ -75,7 +75,7 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType<ApiResponse<AuthResult>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequest body, CancellationToken ct) =>
-        await SignedInAsync(await Sender.Send(new LoginCommand(body.Identifier, body.Password, DeviceOf(body.Device)), ct), ct);
+        await SignedInAsync(await Sender.Send(new LoginCommand(body.Identifier, body.Password, DeviceOf(body.Device), body.CaptchaToken), ct), ct);
 
     public record LoginOtpRequest(string Phone, string Code, string? Device);
 

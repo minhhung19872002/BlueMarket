@@ -19,6 +19,8 @@ public static class DependencyInjection
         ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
         services.AddScoped<Identity.OtpService>();
+        services.AddScoped<Identity.PasswordPolicy>();
+        services.AddScoped<Identity.SecurityAudit>();
         services.AddScoped<Identity.SessionService>();
         services.AddScoped<Features.Seller.SellerAccess>();
         services.AddScoped<Features.Seller.ProductWriter>();

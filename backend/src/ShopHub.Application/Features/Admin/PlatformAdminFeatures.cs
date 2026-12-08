@@ -70,7 +70,7 @@ public record AdminResetPasswordCommand(Guid UserId) : IRequest<ResetPasswordRes
 /// Đặt lại mật khẩu (spec VI.2): a one-time password shown once to the operator (never stored in clear, never logged),
 /// the user must change it at next sign-in, and every open session is cut now.
 /// </summary>
-public sealed class AdminResetPasswordHandler(IApplicationDbContext db, IPasswordHasher hasher, SessionService sessions)
+public sealed class AdminResetPasswordHandler(IApplicationDbContext db, PasswordPolicy passwordPolicy, SessionService sessions)
     : IRequestHandler<AdminResetPasswordCommand, ResetPasswordResult>
 {
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -81,7 +81,7 @@ public sealed class AdminResetPasswordHandler(IApplicationDbContext db, IPasswor
         // Letters + digits, 12 characters: meets the password rule and is easy to read out
         var chars = System.Security.Cryptography.RandomNumberGenerator.GetItems<char>(Alphabet, 10);
         var temporary = new string(chars) + System.Security.Cryptography.RandomNumberGenerator.GetInt32(10, 100);
-        user.ChangePassword(hasher.Hash(temporary));
+        passwordPolicy.SetGenerated(user, temporary);
         user.RequirePasswordChange();
         await db.SaveChangesAsync(ct);
         await sessions.RevokeAllAsync(user.Id, "Quản trị đặt lại mật khẩu", null, ct);
