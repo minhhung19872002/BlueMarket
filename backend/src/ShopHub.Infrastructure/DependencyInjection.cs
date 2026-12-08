@@ -176,6 +176,7 @@ public static class DependencyInjection
         services.AddScoped<MarketingSeeder>();
         services.AddScoped<ContentSeeder>();
         services.AddScoped<PerfSeeder>();
+        services.AddScoped<PerfMemberSeeder>();
         services.AddScoped<LoadUserSeeder>();
 
         services.AddHangfire(cfg => cfg
@@ -192,6 +193,8 @@ public static class DependencyInjection
         if (settings.JobsEnabled) services.AddHangfireServer(o => o.ServerName = $"shophub-{Environment.MachineName}");
         services.AddScoped<IJobScheduler, HangfireJobScheduler>();
         services.AddScoped<IBackgroundTasks, HangfireBackgroundTasks>();
+        services.AddScoped<Application.Features.Members.IImportJobQueue, Members.HangfireImportJobQueue>();
+        services.AddScoped<Application.Features.Members.IMemberImporter, Members.MemberImporter>();
         services.AddScoped<BulkTaskJob>();
         services.AddHttpClient(Media.RemoteImageFetcher.HttpClientName, c =>
             {

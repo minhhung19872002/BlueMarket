@@ -306,3 +306,30 @@ internal sealed class UserIdentityConfiguration : IEntityTypeConfiguration<UserI
         b.HasIndex(i => i.UserId).HasDatabaseName("ix_user_identities_user");
     }
 }
+
+internal sealed class ImportJobConfiguration : IEntityTypeConfiguration<ImportJob>
+{
+    public void Configure(EntityTypeBuilder<ImportJob> b)
+    {
+        b.ToTable("import_jobs", "iam");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+        b.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+        b.Property(x => x.Error).HasMaxLength(1000);
+        b.HasIndex(x => new { x.Kind, x.CreatedAt }).HasDatabaseName("ix_import_jobs_kind");
+    }
+}
+
+internal sealed class ImportJobErrorConfiguration : IEntityTypeConfiguration<ImportJobError>
+{
+    public void Configure(EntityTypeBuilder<ImportJobError> b)
+    {
+        b.ToTable("import_job_errors", "iam");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Message).HasMaxLength(500).IsRequired();
+        b.Property(x => x.RowText).HasMaxLength(1000).IsRequired();
+        b.HasOne<ImportJob>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.JobId, x.RowNumber }).HasDatabaseName("ix_import_job_errors_job");
+    }
+}

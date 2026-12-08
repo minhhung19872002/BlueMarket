@@ -87,4 +87,47 @@ public sealed class AdminMembersController : ApiControllerBase
         var n = await Sender.Send(body, ct);
         return OkData(n, body.Approve ? $"Đã xác minh {n} đoàn viên." : $"Đã từ chối {n} đoàn viên.");
     }
+
+    // ---------- SPEC 8: Import tài khoản đoàn viên ----------
+
+    [HttpGet("import/template")]
+    [RequirePermission(Permissions.MemberManage)]
+    public async Task<IActionResult> ImportTemplate(CancellationToken ct) =>
+        File(await Sender.Send(new MemberImportTemplateQuery(), ct), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "mau-import-doan-vien.xlsx");
+
+    /// <summary>Upload (.csv or .xlsx, up to 80 MB): the job runs in the background; follow it with GET import/{id}.</summary>
+    [HttpPost("import")]
+    [RequirePermission(Permissions.MemberManage)]
+    [RequestSizeLimit(MemberImportColumns.MaxFileBytes + 64 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MemberImportColumns.MaxFileBytes + 64 * 1024)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> StartImport(IFormFile? file, [FromForm] bool sendInvites, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp.", [new ApiError("file", "Vui lòng chọn tệp .csv hoặc .xlsx.")]));
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        // Magic bytes (spec 6, 4.1): .xlsx is a zip; .csv is text without NUL bytes
+        var isXlsx = file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
+        if (isXlsx ? bytes.Length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B : bytes.AsSpan(0, Math.Min(bytes.Length, 4096)).Contains((byte)0))
+            return BadRequest(ApiResponse.Fail("Nội dung tệp không đúng định dạng.", [new ApiError("file", "Nội dung tệp không đúng định dạng.")]));
+        var id = await Sender.Send(new StartMemberImportCommand(file.FileName, bytes, sendInvites), ct);
+        return OkData(id, "Đã nhận tệp, đang import nền.");
+    }
+
+    [HttpGet("import")]
+    [RequirePermission(Permissions.MemberManage)]
+    [ProducesResponseType<ApiResponse<PagedResult<ImportJobDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ImportJobs([FromQuery] MemberImportJobsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
+
+    [HttpGet("import/{id:guid}")]
+    [RequirePermission(Permissions.MemberManage)]
+    [ProducesResponseType<ApiResponse<ImportJobDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ImportJob(Guid id, CancellationToken ct) => OkData(await Sender.Send(new MemberImportJobQuery(id), ct));
+
+    [HttpGet("import/{id:guid}/errors")]
+    [RequirePermission(Permissions.MemberManage)]
+    public async Task<IActionResult> ImportErrors(Guid id, CancellationToken ct) =>
+        File(await Sender.Send(new MemberImportErrorsFileQuery(id), ct), "text/csv; charset=utf-8", "loi-import-doan-vien.csv");
 }

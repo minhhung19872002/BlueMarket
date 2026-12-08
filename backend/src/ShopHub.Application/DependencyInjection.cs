@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Auth.TwoFactorGate>();
         services.AddScoped<Identity.SessionService>();
         services.AddScoped<Features.Members.MemberEnrolment>();
+        services.AddScoped<Features.Members.MemberImportReader>();
         services.AddScoped<Features.Engage.VisitFlushService>();
         services.AddScoped<Features.Crm.CustomerRankingService>();
         services.AddScoped<Features.Crm.CampaignDelivery>();

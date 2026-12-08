@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { Alert, App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, Space, Spin, Tooltip } from 'antd'
 import {
   AppstoreOutlined, AuditOutlined, BarChartOutlined, CarOutlined, CommentOutlined, DashboardOutlined, DownOutlined,
-  FileSearchOutlined, FileTextOutlined, FireOutlined, GiftOutlined, KeyOutlined, LockOutlined, LogoutOutlined, MoonOutlined, NotificationOutlined,
+  CloudUploadOutlined, FileSearchOutlined, FileTextOutlined, FireOutlined, GiftOutlined, KeyOutlined, LockOutlined, LogoutOutlined, MoonOutlined, NotificationOutlined,
   ProfileOutlined, RightOutlined, SafetyCertificateOutlined, SafetyOutlined, ScheduleOutlined, SettingOutlined, ShopOutlined, StarOutlined, SunOutlined, TeamOutlined,
   WalletOutlined, WarningOutlined,
 } from '@ant-design/icons'
@@ -31,6 +31,7 @@ import GiftVouchersPage from './pages/GiftVouchersPage'
 import CrmCustomersPage from './pages/CrmCustomersPage'
 import FlashProgramsPage from './pages/FlashProgramsPage'
 import CrmCampaignsPage from './pages/CrmCampaignsPage'
+import MemberImportPage from './pages/MemberImportPage'
 import LandingPagesPage from './pages/LandingPagesPage'
 import { CustomerStatusesPage, CustomerTiersPage } from './pages/CrmCatalogPages'
 import SmsMonitorPage from './pages/SmsMonitorPage'
@@ -74,6 +75,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/khieu-nai', label: 'Khiếu nại trả hàng', icon: <AuditOutlined aria-hidden />, permission: P.DisputeResolve },
       { path: '/nguoi-dung', label: 'Người dùng', icon: <TeamOutlined aria-hidden />, permission: P.UserView },
       { path: '/doan-vien', label: 'Đoàn viên & công đoàn', icon: <TeamOutlined aria-hidden />, permission: P.MemberManage },
+      { path: '/doan-vien/import', label: 'Import tài khoản đoàn viên', icon: <CloudUploadOutlined aria-hidden />, permission: P.MemberManage },
       { path: '/bao-cao-san-pham', label: 'Sản phẩm vi phạm', icon: <WarningOutlined aria-hidden />, permission: null, anyOf: [P.ProductBan, P.BrandManage] },
       { path: '/bao-cao-danh-gia', label: 'Báo cáo đánh giá', icon: <StarOutlined aria-hidden />, permission: P.ReviewModerate },
       { path: '/cskh', label: 'Chat với CSKH', icon: <CommentOutlined aria-hidden />, permission: P.SupportChat },
@@ -265,6 +267,7 @@ const Shell = () => {
             <Route path="/tai-chinh" element={guard(P.FinanceLedgerView, <FinancePage permissions={perms} />)} />
             <Route path="/nguoi-dung" element={guard(P.UserView, <UsersPage permissions={perms} />)} />
             <Route path="/doan-vien" element={guard(P.MemberManage, <MembersPage />)} />
+            <Route path="/doan-vien/import" element={guard(P.MemberManage, <MemberImportPage />)} />
             <Route path="/vai-tro" element={guard(P.RoleView, <RolesPage permissions={perms} />)} />
             <Route path="/tham-so" element={guard(P.SystemParameterView, <ParametersPage permissions={perms} />)} />
             <Route path="/chinh-sach-bao-mat" element={can(perms, P.SystemParameterView) || can(perms, P.SecurityManage) ? <SecurityPage permissions={perms} /> : <Forbidden />} />

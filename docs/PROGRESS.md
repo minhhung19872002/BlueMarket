@@ -9,7 +9,8 @@
 | 4 | Xong | UC20–UC27 (sổ sách cửa hàng: phiếu kho, thu chi, công nợ, XNT, thống kê), UC44–UC49 (có sẵn, đã đối chiếu); đơn trên sàn tự sinh phiếu xuất / phiếu trả |
 | 5 | Xong | Phiếu quà tặng Công đoàn (7.1) + OTP, UC43, UC53, UC35 (có sẵn), giám sát SMS và hạn mức OTP (7.2) |
 | 6 | Xong | CRM UC57–UC64 + bản tin phía shop (UC17–UC19); bản tin sàn UC36–UC38 đã có từ ShopHub |
-| 7–9 | Chưa bắt đầu | |
+| 7 | Đang làm | Import 300.000 tài khoản xong; tìm kiếm theo ảnh, báo cáo TLĐ, xuất dữ liệu bàn giao đang làm |
+| 8–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
 
@@ -124,3 +125,9 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC57 Truy cập hệ thống (CRM) | ✅ | Đăng nhập admin (chính sách ATTT như UC01), vai trò `CRM_MANAGER` có đủ quyền khuyến mãi, Flash Sale, khách hàng, chiến dịch, landing page; nhóm menu "CRM" theo quyền |
 | UC63 Danh sách chiến dịch | ✅ | Admin `/crm/chien-dich`: danh sách tìm / lọc trạng thái; thêm / sửa (mục tiêu, thời gian, **tập khách hàng theo bộ lọc CRM** — trạng thái, hạng, đơn vị công đoàn, tỉnh, chi tiêu — đếm trực tiếp; kênh in-app / push / SMS / email; voucher + landing page gắn kèm); **gửi ngay** (nền qua outbox, theo lô 1.000) hoặc **hẹn giờ** (job `crm.campaign-dispatch`); huỷ, xoá; chi tiết **thống kê** người nhận / mở / click (`?cmp=` trên link) / đơn phát sinh / giá trị / lượt dùng voucher (Q31). Integration `CrmCampaignTests` |
 | UC64 Landing page | ✅ | Admin `/crm/landing-page`: **trình dựng khối** (banner, lưới sản phẩm, voucher, flash sale, văn bản, ảnh, nút CTA, sản phẩm shop đăng ký — thêm, sắp xếp, xoá), lưu JSON; **xem trước desktop / mobile** (link xem trước bí mật, chưa bật vẫn xem được); xoá; **lượt xem**. Sàn: `/lp/{slug}` (và `/su-kien/{slug}`) render bằng React. Integration `CrmCampaignTests` |
+
+## Phase 7 — Dữ liệu & báo cáo
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Mục 8 Import tài khoản đoàn viên | ✅ | Admin `/doan-vien/import`: tệp mẫu .xlsx, tải lên **.csv (UTF-8, dấu phẩy / chấm phẩy) hoặc .xlsx**, tối đa 400.000 dòng / 80 MB (kiểm tra magic bytes; Nginx cho riêng endpoint này 81 MB). Chạy nền (Hangfire, `iam.import_jobs`): kiểm tra định dạng (chuẩn hoá SĐT +84 → 0, email, CCCD 12 số, ngày sinh), **đơn vị công đoàn phải tồn tại**, tỉnh / xã theo danh mục 2 cấp, **trùng trong tệp**; mỗi lô **5.000 dòng COPY nhị phân vào bảng tạm** → đánh dấu trùng SĐT / email / CCCD (blind index) / mã đoàn viên với DB → `INSERT … SELECT` vào `iam.users` (Chờ kích hoạt, không mật khẩu) + `iam.member_profiles` (CCCD mã hoá). **Tiến độ realtime** (%, cập nhật mỗi lô, trang tự làm mới 2 giây), **tải file lỗi** (CSV, lý do từng dòng, CCCD che). Tuỳ chọn **gửi SMS mời kích hoạt** (hỏi xác nhận, tính vào hạn mức SMS). Đo: **300.000 dòng trong 75,6 giây** (`MemberImportTests.Import_of_300k…`, chạy với `SH_PERF_IMPORT=1`). Dữ liệu giả: `SH_SEED=perf SH_PERF_MEMBERS=300000` sinh đoàn viên tên tiếng Việt qua đúng đường import (thay cho lệnh `seed --members` dùng Bogus) |

@@ -46,6 +46,8 @@ public interface IApplicationDbContext
     DbSet<User> Users { get; }
     DbSet<UnionOrganization> UnionOrganizations { get; }
     DbSet<MemberProfile> MemberProfiles { get; }
+    DbSet<ImportJob> ImportJobs { get; }
+    DbSet<ImportJobError> ImportJobErrors { get; }
     DbSet<ConsentRecord> ConsentRecords { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<OtpCode> OtpCodes { get; }

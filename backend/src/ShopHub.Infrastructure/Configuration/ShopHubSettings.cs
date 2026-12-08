@@ -48,6 +48,9 @@ public sealed class ShopHubSettings
     // SH_SEED=perf: grow the catalogue to SH_PERF_PRODUCTS (default 1.000.000) products for performance measurement
     public int PerfProducts { get; init; }
 
+    // SH_SEED=perf: also SH_PERF_MEMBERS fake member accounts (spec 8: 300.000) through the import pipeline; 0 = none
+    public int PerfMembers { get; init; }
+
     // SimulatedGateway (fake payment page that can mark any payment as paid): demo/test only, off unless set
     public bool PaymentSimulated { get; init; }
 
@@ -118,6 +121,8 @@ public sealed class ShopHubSettings
             PerfProducts = string.Equals(config["SH_SEED"], "perf", StringComparison.OrdinalIgnoreCase)
                 ? int.TryParse(config["SH_PERF_PRODUCTS"], out var perf) ? Math.Clamp(perf, 1, 5_000_000) : 1_000_000
                 : 0,
+            PerfMembers = string.Equals(config["SH_SEED"], "perf", StringComparison.OrdinalIgnoreCase)
+                          && int.TryParse(config["SH_PERF_MEMBERS"], out var members) ? Math.Clamp(members, 0, 1_000_000) : 0,
         };
     }
 
