@@ -7,7 +7,7 @@ import { apiRequest } from '../api/http'
  * screenshots matched against Chương V. Hidden on a live site.
  */
 export const UC_BY_PATH: Record<string, string> = {
-  '/': 'UC28 · UC30 · UC38',
+  '/': 'UC28 · UC30 · UC37 · UC38 · UC56',
   '/danh-muc': 'UC28',
   '/tim-kiem': 'UC29',
   '/tim-kiem-theo-anh': 'UC29',
