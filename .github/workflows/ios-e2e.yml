@@ -89,7 +89,7 @@ jobs:
         run: |
           mkdir -p "$SH_LOG_DIR" "$SH_BACKUP_DIR"
           dotnet build backend/src/ShopHub.Api -c Release -v q -nologo
-          nohup dotnet run --no-build -c Release --project backend/src/ShopHub.Api > "$RUNNER_TEMP/api.log" 2>&1 &
+          nohup dotnet run --no-build --no-launch-profile -c Release --project backend/src/ShopHub.Api > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 180); do
             grep -q "Now listening" "$RUNNER_TEMP/api.log" && break
             grep -qE "Unhandled exception|Host terminated" "$RUNNER_TEMP/api.log" && { tail -60 "$RUNNER_TEMP/api.log"; exit 1; }
