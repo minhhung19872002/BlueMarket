@@ -21,6 +21,8 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
 {
     public DbSet<SystemParameter> SystemParameters => Set<SystemParameter>();
     public DbSet<SecretSetting> SecretSettings => Set<SecretSetting>();
+    public DbSet<ShopMasterItem> ShopMasterItems => Set<ShopMasterItem>();
+    public DbSet<SystemMasterItem> SystemMasterItems => Set<SystemMasterItem>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<User> Users => Set<User>();

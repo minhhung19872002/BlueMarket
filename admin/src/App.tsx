@@ -25,6 +25,7 @@ import AuditLogsPage from './pages/AuditLogsPage'
 import ProductReviewPage from './pages/ProductReviewPage'
 import ShopsPage from './pages/ShopsPage'
 import CategoriesPage from './pages/CategoriesPage'
+import SystemMasterDataPage from './pages/SystemMasterDataPage'
 import DisputesPage from './pages/DisputesPage'
 import FinancePage from './pages/FinancePage'
 import MarketingPage from './pages/MarketingPage'
@@ -79,6 +80,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
     group: 'Hệ thống',
     items: [
       { path: '/nganh-hang', label: 'Ngành hàng', icon: <AppstoreOutlined aria-hidden />, permission: P.CategoryManage },
+      { path: '/danh-muc-chung', label: 'Danh mục chung', icon: <AppstoreOutlined aria-hidden />, permission: P.CategoryManage },
       { path: '/noi-dung', label: 'Nội dung & mẫu tin', icon: <FileTextOutlined aria-hidden />, permission: P.ContentManage },
       { path: '/tham-so', label: 'Tham số hệ thống', icon: <SettingOutlined aria-hidden />, permission: P.SystemParameterView },
       { path: '/chinh-sach-bao-mat', label: 'Chính sách bảo mật', icon: <SafetyOutlined aria-hidden />, permission: null, anyOf: [P.SystemParameterView, P.SecurityManage] },
@@ -214,6 +216,7 @@ const Shell = () => {
             <Route path="/duyet-san-pham" element={guard(P.ProductReview, <ProductReviewPage permissions={perms} />)} />
             <Route path="/shop" element={guard(P.ShopView, <ShopsPage permissions={perms} />)} />
             <Route path="/nganh-hang" element={guard(P.CategoryManage, <CategoriesPage />)} />
+            <Route path="/danh-muc-chung" element={guard(P.CategoryManage, <SystemMasterDataPage />)} />
             <Route path="/voucher" element={guard(P.VoucherManage, <VouchersPage />)} />
             <Route path="/marketing" element={guard(P.MarketingManage, <MarketingPage />)} />
             <Route path="/tu-khoa-hot" element={guard(P.HotKeywordManage, <HotKeywordsPage />)} />

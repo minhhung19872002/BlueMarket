@@ -34,3 +34,10 @@
 | Đổi thương hiệu giao diện | ⬜ | Đổi thương hiệu làm một lượt trước khi chụp ảnh minh chứng (~105 chuỗi "ShopHub" ở 3 app, e2e kiểm theo chữ) |
 
 Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPolicy 12/12 sau các thay đổi cuối; vitest admin 35, seller 44, web 73.
+
+## Phase 2 — Cửa hàng & danh mục
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| UC13–UC16 Màu / Size / Đơn vị tính / Kệ hàng | ✅ | Một khuôn chung `ShopMasterItem` + danh mục chung `SystemMasterItem` (seed sẵn 19 màu, 23 size, 16 đơn vị, 5 kệ mẫu); seller `/danh-muc/{mau,size,don-vi-tinh,ke-hang}`: tìm kiếm, lọc trạng thái trên URL, phân trang 10/20/50/100, chọn nhiều bật/tắt/xoá, "Thêm từ dữ liệu hệ thống" bỏ qua mục đã có; admin `/danh-muc-chung`. Chưa gắn vào editor sản phẩm (làm cùng UC09) |
+| UC04, UC05, UC06–UC11 | ⬜ | |

@@ -39,6 +39,7 @@ public static class DatabaseInitializer
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.CommerceSeeder>().SeedAsync(settings.SeedSampleData, ct);
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.ContentSeeder>().SeedAsync(ct);
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.FinanceSeeder>().SeedAsync(ct);
+        await sp.GetRequiredService<ShopHub.Infrastructure.Seed.MasterDataSeeder>().SeedAsync(ct);
         if (settings.SeedSampleData) await sp.GetRequiredService<ShopHub.Infrastructure.Seed.MarketingSeeder>().SeedAsync(ct);
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.LoadUserSeeder>().SeedAsync(ct);
         // Sample orders go through the real order commands: last, once products, vouchers and fees exist

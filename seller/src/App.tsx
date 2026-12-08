@@ -33,6 +33,7 @@ import AnalyticsPage from './pages/AnalyticsPage'
 import StaffPage from './pages/StaffPage'
 import LogisticsPage from './pages/LogisticsPage'
 import ShopCategoriesPage from './pages/ShopCategoriesPage'
+import MasterDataPage from './pages/MasterDataPage'
 import DecorationPage from './pages/DecorationPage'
 import BulkPage from './pages/BulkPage'
 import { stopRealtime } from './lib/realtime'
@@ -60,6 +61,10 @@ const MENU: { path: string; label: string; icon: ReactNode; perm?: string }[] = 
   { path: '/kho-hang', label: 'Kho hàng & vận chuyển', icon: <TruckOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/trang-tri-shop', label: 'Trang trí shop', icon: <BgColorsOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/danh-muc-shop', label: 'Danh mục của shop', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
+  { path: '/danh-muc/mau', label: 'Màu sắc', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
+  { path: '/danh-muc/size', label: 'Size', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
+  { path: '/danh-muc/don-vi-tinh', label: 'Đơn vị tính', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
+  { path: '/danh-muc/ke-hang', label: 'Kệ hàng', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
   { path: '/tai-khoan-phu', label: 'Tài khoản phụ', icon: <TeamOutlined aria-hidden />, perm: 'STAFF.MANAGE' },
   { path: '/dang-ky-ban-hang', label: 'Đăng ký shop mới', icon: <AppstoreAddOutlined aria-hidden /> },
 ]
@@ -195,6 +200,10 @@ const Shell = () => {
               <Route path="/kho-hang" element={<LogisticsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/trang-tri-shop" element={<DecorationPage key={shop.id} shopId={shop.id} shopSlug={shop.slug} />} />
               <Route path="/danh-muc-shop" element={<ShopCategoriesPage shopId={shop.id} />} />
+              <Route path="/danh-muc/mau" element={<MasterDataPage key={`${shop.id}-color`} shopId={shop.id} kind="color" />} />
+              <Route path="/danh-muc/size" element={<MasterDataPage key={`${shop.id}-size`} shopId={shop.id} kind="size" />} />
+              <Route path="/danh-muc/don-vi-tinh" element={<MasterDataPage key={`${shop.id}-unit`} shopId={shop.id} kind="unit" />} />
+              <Route path="/danh-muc/ke-hang" element={<MasterDataPage key={`${shop.id}-shelf`} shopId={shop.id} kind="shelf" />} />
               <Route path="/dang-ky-ban-hang" element={<RegisterShopPage />} />
               <Route path="*" element={<Navigate to="/san-pham" replace />} />
             </Routes>

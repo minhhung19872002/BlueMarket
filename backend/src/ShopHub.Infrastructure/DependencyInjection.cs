@@ -159,6 +159,7 @@ public static class DependencyInjection
         services.AddScoped<Finance.SettlementJob>();
         services.AddScoped<Finance.LedgerCheckJob>();
         services.AddScoped<FinanceSeeder>();
+        services.AddScoped<MasterDataSeeder>();
         services.AddScoped<IProviderStatements, Finance.SimulatedProviderStatements>();
 
         // Marketing: Flash Sale quota counters on Redis, reconciled from PostgreSQL

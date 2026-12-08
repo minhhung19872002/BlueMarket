@@ -62,6 +62,23 @@ export interface AdminUser {
   position?: string | null
 }
 
+export type MasterKind = 'color' | 'size' | 'unit' | 'shelf'
+
+export interface SystemMasterItem {
+  id: string
+  code: string | null
+  name: string
+  hex: string | null
+  group: string | null
+  baseUnit: string | null
+  conversionFactor: number | null
+  location: string | null
+  isActive: boolean
+  sortOrder: number
+}
+
+export type SystemMasterInput = Omit<SystemMasterItem, 'id'>
+
 export interface SecretSetting {
   key: string
   group: string
@@ -166,6 +183,13 @@ export const adminApi = {
   saveIpRule: (id: string | null, body: { cidr: string; note: string | null; isActive: boolean }) =>
     apiCommand<string>(id ? `/admin/security/ip-rules/${id}` : '/admin/security/ip-rules', { method: id ? 'PUT' : 'POST', body }),
   deleteIpRule: (id: string) => apiCommand(`/admin/security/ip-rules/${id}`, { method: 'DELETE' }),
+  // Shared colour / size / unit / shelf lists shops copy from (UC13 – UC16)
+  systemMaster: (kind: MasterKind, keyword?: string) =>
+    apiRequest<SystemMasterItem[]>(`/admin/master/${kind}${keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''}`),
+  createSystemMaster: (kind: MasterKind, body: SystemMasterInput) => apiCommand<string>(`/admin/master/${kind}`, { method: 'POST', body }),
+  updateSystemMaster: (kind: MasterKind, id: string, body: SystemMasterInput) =>
+    apiCommand<string>(`/admin/master/${kind}/${id}`, { method: 'PUT', body }),
+  deleteSystemMaster: (kind: MasterKind, id: string) => apiCommand(`/admin/master/${kind}/${id}`, { method: 'DELETE' }),
   // ATTT 4.4 provider credentials — values are write-only
   secrets: () => apiRequest<SecretSetting[]>('/admin/security/secrets'),
   setSecret: (key: string, value: string) => apiCommand(`/admin/security/secrets/${encodeURIComponent(key)}`, { method: 'PUT', body: { value } }),

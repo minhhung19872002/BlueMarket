@@ -9,6 +9,43 @@ using ShopHub.Domain.Shops;
 
 namespace ShopHub.Infrastructure.Persistence.Configurations;
 
+internal static class MasterDataMapping
+{
+    public static void Fields<T>(EntityTypeBuilder<T> b) where T : MasterDataFields
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Code).HasMaxLength(MasterDataFields.MaxCodeLength);
+        b.Property(x => x.Name).HasMaxLength(MasterDataFields.MaxNameLength).IsRequired();
+        b.Property(x => x.Hex).HasMaxLength(7);
+        b.Property(x => x.Group).HasMaxLength(50);
+        b.Property(x => x.BaseUnit).HasMaxLength(30);
+        b.Property(x => x.ConversionFactor).HasPrecision(18, 4);
+        b.Property(x => x.Location).HasMaxLength(200);
+    }
+}
+
+internal sealed class ShopMasterItemConfiguration : IEntityTypeConfiguration<ShopMasterItem>
+{
+    public void Configure(EntityTypeBuilder<ShopMasterItem> b)
+    {
+        b.ToTable("shop_master_items", "catalog");
+        MasterDataMapping.Fields(b);
+        b.HasIndex(x => new { x.ShopId, x.Kind, x.Name }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_shop_master_items_name");
+        b.HasIndex(x => new { x.ShopId, x.Kind, x.Code }).IsUnique().HasFilter("deleted_at IS NULL AND code IS NOT NULL").HasDatabaseName("ux_shop_master_items_code");
+    }
+}
+
+internal sealed class SystemMasterItemConfiguration : IEntityTypeConfiguration<SystemMasterItem>
+{
+    public void Configure(EntityTypeBuilder<SystemMasterItem> b)
+    {
+        b.ToTable("system_master_items", "catalog");
+        MasterDataMapping.Fields(b);
+        b.HasIndex(x => new { x.Kind, x.Name }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_system_master_items_name");
+    }
+}
+
 internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
     public void Configure(EntityTypeBuilder<Category> b)
