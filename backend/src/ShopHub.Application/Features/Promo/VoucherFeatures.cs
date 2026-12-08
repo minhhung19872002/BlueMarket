@@ -255,10 +255,11 @@ public sealed class StopShopVoucherHandler(IApplicationDbContext db, SellerAcces
 
 // ---------- buyer: discover, save, wallet ----------
 
-public record WalletVoucherDto(VoucherDto Voucher, bool Claimed, int UsedByMe, string? Problem);
+public record WalletVoucherDto(VoucherDto Voucher, bool Claimed, int UsedByMe, string? Problem, string? ShopSlug = null);
 
 /// <summary>Public vouchers still running — of the platform, or of one shop (shop page / cart block).</summary>
-public record AvailableVouchersQuery(Guid? ShopId) : IRequest<IReadOnlyList<WalletVoucherDto>>;
+// UC35: All = the voucher hub (platform and every shop's public vouchers), Q searches name / code / shop name without accents
+public record AvailableVouchersQuery(Guid? ShopId, bool All = false, string? Q = null) : IRequest<IReadOnlyList<WalletVoucherDto>>;
 
 public sealed class AvailableVouchersHandler(IApplicationDbContext db, VoucherEvaluator evaluator, ICurrentUser currentUser, IClock clock)
     : IRequestHandler<AvailableVouchersQuery, IReadOnlyList<WalletVoucherDto>>
@@ -267,16 +268,29 @@ public sealed class AvailableVouchersHandler(IApplicationDbContext db, VoucherEv
     {
         var now = clock.UtcNow;
         var q = db.Vouchers.AsNoTracking().Where(v => v.IsActive && v.IsPublic && v.EndAt > now);
-        q = request.ShopId is { } shopId ? q.Where(v => v.Owner == VoucherOwner.Shop && v.ShopId == shopId) : q.Where(v => v.Owner == VoucherOwner.Platform);
-        var list = await q.OrderBy(v => v.EndAt).ThenBy(v => v.Id).Take(50).ToListAsync(ct);
+        if (request.ShopId is { } shopId) q = q.Where(v => v.Owner == VoucherOwner.Shop && v.ShopId == shopId);
+        else if (request.All) q = q.Where(v => v.Owner == VoucherOwner.Platform
+                                               || (v.Owner == VoucherOwner.Shop && db.Shops.Any(s => s.Id == v.ShopId && s.Status == Domain.Shops.ShopStatus.Active)));
+        else q = q.Where(v => v.Owner == VoucherOwner.Platform);
+        if (!string.IsNullOrWhiteSpace(request.Q))
+        {
+            var k = request.Q.Trim().ToLower();
+            q = q.Where(v => DbText.Unaccent(v.Name.ToLower()).Contains(DbText.Unaccent(k)) || v.Code.ToLower().Contains(k)
+                             || db.Shops.Any(s => s.Id == v.ShopId && DbText.Unaccent(s.Name.ToLower()).Contains(DbText.Unaccent(k))));
+        }
+        // Platform vouchers first, then the ones ending soonest
+        var list = await q.OrderBy(v => v.Owner).ThenBy(v => v.EndAt).ThenBy(v => v.Id).Take(request.All ? 100 : 50).ToListAsync(ct);
+        var shopIds = list.Where(v => v.ShopId != null).Select(v => v.ShopId!.Value).Distinct().ToList();
+        var shops = await db.Shops.AsNoTracking().Where(s => shopIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => new { s.Name, s.Slug }, ct);
         var userId = currentUser.UserId;
         var claimed = userId is null ? [] : await db.VoucherClaims.AsNoTracking().Where(c => c.UserId == userId).Select(c => c.VoucherId).ToListAsync(ct);
         var result = new List<WalletVoucherDto>();
         foreach (var v in list)
         {
             var used = userId is null ? 0 : await db.VoucherUserCounters.Where(c => c.VoucherId == v.Id && c.UserId == userId).Select(c => c.UsedCount).FirstOrDefaultAsync(ct);
-            result.Add(new WalletVoucherDto(VoucherMapping.ToDto(v, null, now), claimed.Contains(v.Id), used,
-                userId is { } uid ? await evaluator.ProblemAsync(v, uid, ct) : null));
+            var shop = v.ShopId is { } sid ? shops.GetValueOrDefault(sid) : null;
+            result.Add(new WalletVoucherDto(VoucherMapping.ToDto(v, shop?.Name, now), claimed.Contains(v.Id), used,
+                userId is { } uid ? await evaluator.ProblemAsync(v, uid, ct) : null, shop?.Slug));
         }
         return result;
     }

@@ -1,0 +1,101 @@
+/* UC35: trang tổng hợp mã giảm giá */
+.voucher-hub {
+  padding: 20px 0 40px;
+}
+
+.vh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.vh-title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.vh-search {
+  display: flex;
+  flex: 1;
+  max-width: 480px;
+}
+
+.vh-search input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--sh-border, #e5e5e5);
+  border-radius: 2px 0 0 2px;
+  font: inherit;
+}
+
+.vh-search button {
+  padding: 0 18px;
+  border: 0;
+  background: var(--sh-primary);
+  color: var(--sh-on-primary, #fff);
+  border-radius: 0 2px 2px 0;
+  cursor: pointer;
+}
+
+.vh-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.vh-tabs button {
+  padding: 6px 14px;
+  border: 1px solid var(--sh-border, #e5e5e5);
+  background: #fff;
+  border-radius: 16px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.vh-tabs button.active {
+  border-color: var(--sh-primary);
+  color: var(--sh-primary);
+}
+
+.vh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+
+.vh-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.vh-buy {
+  text-align: center;
+  font-size: 12px;
+  color: var(--sh-primary);
+}
+
+.vh-code,
+.vh-quota,
+.vh-left {
+  font-size: 12px;
+  color: var(--sh-text-muted, #757575);
+}
+
+.vh-left-soon {
+  color: var(--sh-primary);
+}
+
+.vh-problem {
+  font-size: 12px;
+  color: #d0011b;
+}
+
+.vh-message {
+  margin-bottom: 12px;
+  font-size: 14px;
+}

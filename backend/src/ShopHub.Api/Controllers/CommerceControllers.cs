@@ -183,8 +183,9 @@ public sealed class VouchersController : ApiControllerBase
     /// <summary>Running public vouchers of the platform, or of a shop (<c>?shopId=</c>). Signed-in buyers also see why one does not apply.</summary>
     [HttpGet]
     [ProducesResponseType<ApiResponse<IReadOnlyList<WalletVoucherDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Available([FromQuery] Guid? shopId, CancellationToken ct) =>
-        OkData(await Sender.Send(new AvailableVouchersQuery(shopId), ct));
+    public async Task<IActionResult> Available([FromQuery] Guid? shopId, [FromQuery] bool all = false, [FromQuery] string? q = null,
+        CancellationToken ct = default) =>
+        OkData(await Sender.Send(new AvailableVouchersQuery(shopId, all, q), ct));
 }
 
 [Route("api/account")]

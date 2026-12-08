@@ -185,6 +185,18 @@ internal sealed class PaymentWebhookEventConfiguration : IEntityTypeConfiguratio
     }
 }
 
+internal sealed class FeaturedProductConfiguration : IEntityTypeConfiguration<FeaturedProduct>
+{
+    public void Configure(EntityTypeBuilder<FeaturedProduct> b)
+    {
+        b.ToTable("featured_products", "promo");
+        b.HasKey(x => x.Id);
+        b.HasOne<ShopHub.Domain.Catalog.Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => x.ProductId).IsUnique();
+        b.HasIndex(x => x.SortOrder);
+    }
+}
+
 internal sealed class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
 {
     public void Configure(EntityTypeBuilder<Voucher> b)

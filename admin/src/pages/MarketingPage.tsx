@@ -14,6 +14,7 @@ import PageHeader from '../components/PageHeader'
 import RowActions from '../components/RowActions'
 import StatusTag from '../components/StatusTag'
 import { APPROVAL_STATUS, ON_OFF, SCHEDULE_STATE } from '../lib/status'
+import FeaturedProductsTab from './FeaturedProductsTab'
 
 const errorText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.fieldErrors[0]?.message ?? e.message : fallback)
 
@@ -321,6 +322,7 @@ const BroadcastsTab = () => {
 const TABS = [
   { key: 'flash', label: 'Flash Sale', children: <FlashTab /> },
   { key: 'banners', label: 'Banner & lối tắt', children: <BannersTab /> },
+  { key: 'featured', label: 'Sản phẩm nổi bật', children: <FeaturedProductsTab /> },
   { key: 'campaigns', label: 'Chiến dịch', children: <CampaignsTab /> },
   { key: 'broadcasts', label: 'Thông báo đẩy', children: <BroadcastsTab /> },
 ]

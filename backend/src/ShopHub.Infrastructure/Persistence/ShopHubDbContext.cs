@@ -84,6 +84,7 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentWebhookEvent> PaymentWebhookEvents => Set<PaymentWebhookEvent>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<FeaturedProduct> FeaturedProducts => Set<FeaturedProduct>();
     public DbSet<VoucherClaim> VoucherClaims => Set<VoucherClaim>();
     public DbSet<VoucherUsage> VoucherUsages => Set<VoucherUsage>();
     public DbSet<VoucherUserCounter> VoucherUserCounters => Set<VoucherUserCounter>();

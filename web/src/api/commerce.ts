@@ -429,6 +429,7 @@ export interface VoucherInfo {
   usedCount: number;
   perUserLimit: number;
   state: string;
+  productIds?: string[];
 }
 
 export interface WalletVoucher {
@@ -436,6 +437,8 @@ export interface WalletVoucher {
   claimed: boolean;
   usedByMe: number;
   problem: string | null;
+  // Shop vouchers: where "Mua ngay" leads
+  shopSlug?: string | null;
 }
 
 export type WalletTab = 'Valid' | 'ExpiringSoon' | 'Used' | 'Expired';
@@ -448,6 +451,8 @@ export interface CoinWallet {
 
 export const walletApi = {
   available: (shopId?: string) => apiRequest<WalletVoucher[]>(shopId ? `/vouchers?shopId=${shopId}` : '/vouchers'),
+  // UC35: every running public voucher (platform + shops), searchable
+  hub: (q?: string) => apiRequest<WalletVoucher[]>(`/vouchers?all=true${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   claim: (voucherId: string) => apiCommand(`/account/vouchers/${voucherId}/claim`, { method: 'POST' }),
   mine: (tab: WalletTab) => apiRequest<WalletVoucher[]>(`/account/vouchers?tab=${tab}`),
   coins: (page: number) => apiRequest<CoinWallet>(`/account/coins?page=${page}&pageSize=20`),

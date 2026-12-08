@@ -55,6 +55,19 @@ const RecentlyViewed = ({ isLoggedIn }: { isLoggedIn: boolean }) => {
   );
 };
 
+// UC30 "Sản phẩm nổi bật": chosen by QTHT / CRM; the server tops it up with best sellers
+const FeaturedProducts = () => {
+  const { data = [] } = useQuery({ queryKey: ['home', 'featured'], queryFn: storefrontApi.featured, staleTime: 5 * 60_000 });
+  if (data.length === 0) return null;
+  return (
+    <Section title="Sản phẩm nổi bật" testId="featured-section" className="home-featured" more={{ to: '/tim-kiem?sort=BestSelling' }}>
+      <div className="home-row">
+        <Carousel label="Sản phẩm nổi bật">{data.map((p) => <ProductCard key={p.id} product={p} variant="compact" />)}</Carousel>
+      </div>
+    </Section>
+  );
+};
+
 const HomePage = () => {
   useHomeTitle();
   const { isLoggedIn } = useAuth();
@@ -80,6 +93,7 @@ const HomePage = () => {
         <HomeStrip />
         <CategoryGrid />
         <MallBrands />
+        <FeaturedProducts />
         <TopCategories />
         <RecentlyViewed isLoggedIn={isLoggedIn} />
 

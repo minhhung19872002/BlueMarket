@@ -72,6 +72,8 @@ export const storefrontApi = {
   recommendations: (page: number, pageSize = 24) =>
     apiRequest<PagedResult<ProductCard>>(`/home/recommendations?page=${page}&pageSize=${pageSize}`),
   topCategories: () => apiRequest<TopCategoryProduct[]>('/home/top-categories', { auth: false }),
+  // UC30: sản phẩm nổi bật (platform's pick, topped up with best sellers)
+  featured: () => apiRequest<ProductCard[]>('/home/featured?take=12', { auth: false }),
   mall: () => apiRequest<MallShop[]>('/home/mall', { auth: false }),
   viewed: () => apiRequest<ProductCard[]>('/viewed'),
   clearViewed: () => apiCommand<number>('/viewed', { method: 'DELETE' }),

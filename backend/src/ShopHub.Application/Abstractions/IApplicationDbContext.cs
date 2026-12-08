@@ -82,6 +82,7 @@ public interface IApplicationDbContext
     DbSet<Payment> Payments { get; }
     DbSet<PaymentWebhookEvent> PaymentWebhookEvents { get; }
     DbSet<Voucher> Vouchers { get; }
+    DbSet<FeaturedProduct> FeaturedProducts { get; }
     DbSet<VoucherClaim> VoucherClaims { get; }
     DbSet<VoucherUsage> VoucherUsages { get; }
     DbSet<VoucherUserCounter> VoucherUserCounters { get; }

@@ -5,7 +5,7 @@
 | 0 | Xong | `GAP_ANALYSIS.md`, `PLAN.md`, `QUESTIONS.md` |
 | 1 | Xong | Xem chi tiết bên dưới; đổi thương hiệu giao diện sang "Chợ Tết Công đoàn" (08/12) |
 | 2 | Xong | UC04–UC11, UC13–UC16 |
-| 3 | Đang làm | UC28, UC31, UC39–UC41, UC56 xong; còn UC29–UC30, UC32–UC38, UC42, UC50–UC52, UC54–UC55, chat |
+| 3 | Đang làm | UC28, UC30, UC31, UC35, UC39–UC41, UC56 xong; còn UC29, UC32–UC34, UC36–UC38, UC42, UC50–UC52, UC54–UC55, chat |
 | 4–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
@@ -61,3 +61,5 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC28 Danh mục hàng hoá (sàn) | ✅ | Trên nền ShopHub (lưới danh mục, lọc giá/thương hiệu/đánh giá/nơi bán). Thêm bộ lọc **"Hàng Việt Nam"** (cờ UC09) ở nhóm "Dịch vụ & khuyến mãi": tham số `vietnam=true`, facet có số đếm, chạy được cả Meilisearch (`vietnamese` filterable) lẫn PostgreSQL dự phòng |
 | UC31 Sản phẩm hàng hoá | ✅ | Trên nền ShopHub (gallery ảnh + video, biến thể đổi giá/tồn/ảnh, yêu thích, giỏ, mua ngay, chat kèm thẻ SP). Bảng "Chi tiết sản phẩm" thêm mã hàng, nhãn **Hàng Việt Nam**, đơn vị tính, **bảo hành** (tháng + ghi chú) |
 | UC56 Liên hệ — số lượt truy cập | ✅ | Redis HyperLogLog theo ngày (khách duy nhất, id ẩn danh trong trình duyệt được băm), đếm lượt xem trang, tập "đang trực tuyến" 5 phút; việc nền `engage.visit-flush` (`JOB.VISIT_FLUSH_CRON`, mặc định 10 phút) chép vào `engage.visit_stats`. `GET/POST /api/site/visits`; footer web hiện tổng / hôm nay / đang trực tuyến |
+| UC30 Sản phẩm nổi bật | ✅ | Bảng `promo.featured_products` (thứ tự, thời gian hiển thị); QTHT/CRM chọn ở Marketing → tab "Sản phẩm nổi bật" (quyền `MARKETING.MANAGE`); `GET /api/home/featured` trả SP được chọn trước rồi bù SP bán chạy cho đủ 12; khối "Sản phẩm nổi bật" trên trang chủ |
+| UC35 Voucher | ✅ | Trang `/ma-giam-gia`: voucher của sàn + mọi shop đang hoạt động (`GET /api/vouchers?all=true&q=`), tìm không dấu theo tên/mã/tên shop, lọc sàn/shop, thời hạn (đếm ngược khi < 1 ngày), % đã dùng, **Lấy mã** vào kho voucher, **Mua ngay** (tới SP áp dụng / trang shop / tìm kiếm). Lối tắt "Mã giảm giá" trang chủ trỏ về đây |

@@ -108,6 +108,14 @@ public sealed class StorefrontController : ApiControllerBase
     public async Task<IActionResult> Recommendations([FromQuery] int page = 1, [FromQuery] int pageSize = 24, CancellationToken ct = default) =>
         OkData(await Sender.Send(new RecommendationsQuery(page, pageSize, Request.Cookies[VisitorCookie]), ct));
 
+    /// <summary>UC30: sản phẩm nổi bật — the platform's choice in order, topped up with best sellers.</summary>
+    [HttpGet("home/featured")]
+    [OutputCache(PolicyName = OutputCachePolicies.Storefront)]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ProductCardDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Featured([FromQuery] int take = 12, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new Application.Features.Promo.HomeFeaturedQuery(take), ct));
+
     [HttpGet("home/top-categories")]
     [OutputCache(PolicyName = OutputCachePolicies.Storefront)]
     [AllowAnonymous]

@@ -10,6 +10,45 @@ using ShopHub.Infrastructure.Jobs;
 
 namespace ShopHub.Api.Controllers.Admin;
 
+/// <summary>UC30: sản phẩm nổi bật on the home page (chosen by QTHT / CRM, in order, optionally for a period).</summary>
+[Route("api/admin/featured-products")]
+public sealed class FeaturedProductsAdminController : ApiControllerBase
+{
+    [HttpGet]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<FeaturedRowDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List(CancellationToken ct) => OkData(await Sender.Send(new ListFeaturedQuery(), ct));
+
+    [HttpPost]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<int>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Add([FromBody] AddFeaturedCommand body, CancellationToken ct)
+    {
+        var n = await Sender.Send(body, ct);
+        return OkData(n, $"Đã thêm {n} sản phẩm nổi bật.");
+    }
+
+    public record UpdateRequest(int SortOrder, DateTimeOffset? StartAt, DateTimeOffset? EndAt);
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new UpdateFeaturedCommand(id, body.SortOrder, body.StartAt, body.EndAt), ct);
+        return OkData<object?>(null, "Đã lưu.");
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission(Permissions.MarketingManage)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Remove(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new RemoveFeaturedCommand(id), ct);
+        return OkData<object?>(null, "Đã bỏ khỏi danh sách nổi bật.");
+    }
+}
+
 [Route("api/admin/vouchers")]
 public sealed class VouchersAdminController : ApiControllerBase
 {

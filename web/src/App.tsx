@@ -45,6 +45,7 @@ const Notifications = lazy(() => import('./pages/Notifications'))
 const ShopPage = lazy(() => import('./pages/ShopPage'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ActivateAccount = lazy(() => import('./pages/ActivateAccount'))
+const VoucherHubPage = lazy(() => import('./pages/VoucherHubPage'))
 const AccountLayout = lazy(() => import('./pages/account/AccountLayout'))
 const ProfilePage = lazy(() => import('./pages/account/ProfilePage'))
 const AddressesPage = lazy(() => import('./pages/account/AddressesPage'))
@@ -96,6 +97,7 @@ function App() {
                     <Route path="/tra-cuu-van-don" element={<TrackingPage />} />
                     <Route path="/tra-cuu-van-don/:trackingNo" element={<TrackingPage />} />
                     <Route path="/shop/:slug" element={<ShopPage />} />
+                    <Route path="/ma-giam-gia" element={<VoucherHubPage />} />
                     <Route path="/su-kien/:slug" element={<CampaignPage />} />
                     <Route path="/flash-sale" element={<FlashSalePage />} />
                     <Route path="/tai-ung-dung" element={<AppDownloadPage />} />
