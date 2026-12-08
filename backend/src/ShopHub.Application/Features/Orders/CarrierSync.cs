@@ -45,7 +45,7 @@ public sealed class CarrierSyncService(
                     db.ClearTracking();
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 db.ClearTracking();
                 logger.LogWarning(ex, "Carrier sync of {TrackingNo} failed", s.TrackingNo);

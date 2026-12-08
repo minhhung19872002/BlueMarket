@@ -659,7 +659,7 @@ public sealed class ReturnAutomationService(
                 db.ClearTracking();
                 done++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 db.ClearTracking();
                 logger.LogError(ex, "Return automation failed for {ReturnId}", id);

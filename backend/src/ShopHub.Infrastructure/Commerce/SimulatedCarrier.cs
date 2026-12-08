@@ -120,7 +120,7 @@ public sealed class CarrierSimulator(
                     InboundWebhook.FromBody(new Dictionary<string, string> { [SimulatedCarrier.SignatureHeader] = carrier.Sign(body) }, body), ct);
                 if (result == "APPLIED") moved++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Simulated carrier could not push {Status} for {TrackingNo}", next.Value.Next, s.TrackingNo);
             }

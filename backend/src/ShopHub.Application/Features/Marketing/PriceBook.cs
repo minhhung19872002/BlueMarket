@@ -281,7 +281,7 @@ public sealed class FlashSaleReconciler(IApplicationDbContext db, FlashSaleQuota
             {
                 await quota.ReloadAsync(id, ct);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "Could not reload flash counter {ItemId}", id);
             }

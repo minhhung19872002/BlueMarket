@@ -51,7 +51,7 @@ public sealed class BulkTaskRunner(IApplicationDbContext db, ISender sender, Act
                 default: await ExportAsync(task, ct); break;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Bulk task {TaskId} failed", taskId);
             db.ClearTracking();

@@ -77,6 +77,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
         builder.ConfigureServices(services =>
         {
+            services.AddSingleton<IOutboxHandler, TimingOutOutboxHandler>();
             services.RemoveAll<ShopHub.Infrastructure.Ops.IDatabaseDumper>();
             services.AddSingleton<ShopHub.Infrastructure.Ops.IDatabaseDumper>(Dumper);
             services.RemoveAll<ShopHub.Infrastructure.Notifications.IEmailSender>();
@@ -320,4 +321,14 @@ public sealed class RecordingEmailSender : ShopHub.Infrastructure.Notifications.
         _sent.Enqueue((to, subject, html));
         return Task.CompletedTask;
     }
+}
+
+/// <summary>An outbox handler whose downstream call times out: HttpClient reports that as a TaskCanceledException
+/// although nobody cancelled the dispatch (Meilisearch slower than 30 s once stopped the whole API host).</summary>
+public sealed class TimingOutOutboxHandler : IOutboxHandler
+{
+    public const string MessageType = "test.timeout";
+    public string Type => MessageType;
+    public Task HandleAsync(string payload, CancellationToken ct) =>
+        throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout of 30 seconds elapsing.");
 }

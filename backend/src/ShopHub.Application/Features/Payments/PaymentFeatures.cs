@@ -210,7 +210,7 @@ public sealed class PaymentExpiryService(
                 db.ClearTracking();
                 expired++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 db.ClearTracking();
                 logger.LogError(ex, "Could not expire checkout {CheckoutId}", checkoutId);
@@ -242,7 +242,7 @@ public sealed class PaymentExpiryService(
                 await tx.CommitAsync(ct);
                 db.ClearTracking();
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 db.ClearTracking();
                 logger.LogError(ex, "Could not expire wallet top-up {TopupId}", payment.CheckoutId);

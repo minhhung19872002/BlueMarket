@@ -35,7 +35,7 @@ public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reade
             await ImportAsync(job, ct);
             logger.LogInformation("Member import {JobId}: {Ok}/{Total} rows in {Seconds:0.0}s", jobId, job.Succeeded, job.Total, (DateTime.UtcNow - started).TotalSeconds);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Member import {JobId} failed", jobId);
             db.ChangeTracker.Clear();

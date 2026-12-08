@@ -53,7 +53,7 @@ public sealed class SettlementService(
                 released += count;
                 net += amount;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 // One shop's problem must not stop everybody else's money
                 db.ClearTracking();

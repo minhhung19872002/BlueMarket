@@ -94,7 +94,7 @@ public sealed class OutboxDispatcher(
                 message.MarkProcessed(clock.UtcNow);
                 processed++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 message.MarkFailed(ex.Message);
                 failed++;

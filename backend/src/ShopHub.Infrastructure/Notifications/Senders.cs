@@ -224,7 +224,7 @@ public sealed class ImmediateOutboxDispatcher(
                 using var scope = scopeFactory.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<OutboxDispatcher>().DispatchAsync(stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
             {
                 // The cron job will retry; never let the loop die
                 logger.LogWarning(ex, "Immediate outbox dispatch failed");

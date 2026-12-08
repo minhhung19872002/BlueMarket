@@ -406,7 +406,7 @@ public sealed class OrderAutomationService(
             db.ClearTracking();
             return true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             db.ClearTracking();
             logger.LogError(ex, "Order automation failed for order {OrderId}", orderId);

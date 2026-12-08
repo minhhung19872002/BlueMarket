@@ -302,6 +302,27 @@ public class FoundationTests(ApiFactory factory)
         parked.LastError.Should().Contain("Không có bộ xử lý");
     }
 
+    [Fact]
+    public async Task A_handler_timing_out_fails_its_message_instead_of_stopping_the_dispatcher()
+    {
+        var id = await factory.WithDbAsync(async db =>
+        {
+            var message = new OutboxMessage(TimingOutOutboxHandler.MessageType, "{}", DateTimeOffset.UtcNow);
+            db.OutboxMessages.Add(message);
+            await db.SaveChangesAsync();
+            return message.Id;
+        });
+
+        var act = () => DispatchAsync();
+        await act.Should().NotThrowAsync("một lần gọi dịch vụ ngoài quá hạn không phải là yêu cầu dừng");
+
+        var failed = await factory.WithDbAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(m => m.Id == id));
+        failed.ProcessedAt.Should().BeNull();
+        failed.Attempts.Should().Be(1);
+        failed.LastError.Should().Contain("HttpClient.Timeout");
+        await factory.WithDbAsync(db => db.OutboxMessages.Where(m => m.Id == id).ExecuteDeleteAsync());
+    }
+
     /// <summary>
     /// L169: the sample seeder delivers only order events, before the search index exists — every other message is left
     /// untouched (not even an attempt), so search syncs are not burnt to "parked" before the index is configured.

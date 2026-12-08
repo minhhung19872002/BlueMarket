@@ -59,7 +59,7 @@ public sealed class TrackedSmsSender(
             await inner.SendAsync(to, text, ct);
             message.MarkSent(context.RequestId, deliveredOnSend, clock.UtcNow);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             message.MarkAttemptFailed(ex.Message);
             await db.SaveChangesAsync(CancellationToken.None);

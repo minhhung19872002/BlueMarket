@@ -87,7 +87,7 @@ public sealed class SignalRRealtime(IHubContext<RealtimeHub> hub, ILogger<Signal
         {
             await hub.Clients.Groups(userIds.Select(RealtimeHub.UserGroup).ToList()).SendAsync(eventName, payload, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // Live delivery is best effort: the data is stored and the clients re-read it
             logger.LogWarning(ex, "Realtime {Event} could not be sent", eventName);

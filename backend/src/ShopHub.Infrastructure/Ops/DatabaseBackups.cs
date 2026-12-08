@@ -92,7 +92,7 @@ public sealed class BackupService(
             Prune((int)Math.Max(1, await parameters.GetIntAsync(ParameterKeys.BackupKeepCount, ct)));
             logger.LogInformation("Backup {File} written ({Bytes} bytes)", name, run.SizeBytes);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             if (File.Exists(path + ".partial")) File.Delete(path + ".partial");
             run.Failed(ex.Message, clock.UtcNow);
