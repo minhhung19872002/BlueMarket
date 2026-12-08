@@ -59,13 +59,19 @@ jobs:
           "$PG/psql" -U postgres -h 127.0.0.1 -c "create role shophub login superuser password '$SH_DB_PASSWORD'" -c "create database shophub owner shophub"
           "$(brew --prefix redis)/bin/redis-server" --daemonize yes --bind 127.0.0.1
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
       - name: MinIO, Meilisearch
         run: |
           mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/minio" "$RUNNER_TEMP/meili"; cd "$RUNNER_TEMP/bin"
-          curl -fsSLo minio https://dl.min.io/server/minio/release/darwin-arm64/minio
-          curl -fsSLo mc https://dl.min.io/client/mc/release/darwin-arm64/mc
+          # MinIO no longer publishes community binaries (dl.min.io answers 410): build them from source
+          GOBIN="$PWD" go install github.com/minio/minio@latest
+          GOBIN="$PWD" go install github.com/minio/mc@latest
           curl -fsSLo meilisearch https://github.com/meilisearch/meilisearch/releases/download/v1.11.3/meilisearch-macos-apple-silicon
-          chmod +x minio mc meilisearch
+          chmod +x meilisearch
           MINIO_ROOT_USER=shophub MINIO_ROOT_PASSWORD="$SH_MINIO_SECRET_KEY" nohup ./minio server "$RUNNER_TEMP/minio" --address 127.0.0.1:9000 > "$RUNNER_TEMP/minio.log" 2>&1 &
           nohup ./meilisearch --db-path "$RUNNER_TEMP/meili" --http-addr 127.0.0.1:7700 --master-key "$SH_MEILI_MASTER_KEY" --env development > "$RUNNER_TEMP/meili.log" 2>&1 &
           until curl -fs http://127.0.0.1:9000/minio/health/live; do sleep 1; done
