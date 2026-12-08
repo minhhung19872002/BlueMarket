@@ -21,6 +21,12 @@ appId: vn.congdoan.chotet
 - hideKeyboard
 - tapOn:
     id: "login-submit"
+# iOS offers to keep the password in the keychain (system sheet)
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
 - extendedWaitUntil:
     visible: "Đơn mua"
     timeout: 30000
