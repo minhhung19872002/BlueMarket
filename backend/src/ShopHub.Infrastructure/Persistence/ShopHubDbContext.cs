@@ -22,6 +22,8 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<SystemParameter> SystemParameters => Set<SystemParameter>();
     public DbSet<SecretSetting> SecretSettings => Set<SecretSetting>();
     public DbSet<ShopMasterItem> ShopMasterItems => Set<ShopMasterItem>();
+    public DbSet<Partner> Partners => Set<Partner>();
+    public DbSet<PartnerAddress> PartnerAddresses => Set<PartnerAddress>();
     public DbSet<SystemMasterItem> SystemMasterItems => Set<SystemMasterItem>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -273,6 +275,8 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
         modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.HasPostgresExtension("btree_gist");
         modelBuilder.HasPostgresExtension("pgcrypto");
+        // Tìm không dấu in LINQ (Application.Common.DbText)
+        modelBuilder.HasDbFunction(typeof(DbText).GetMethod(nameof(DbText.Unaccent))!).HasName("unaccent").IsBuiltIn();
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShopHubDbContext).Assembly);
 

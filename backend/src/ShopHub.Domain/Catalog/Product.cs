@@ -30,7 +30,10 @@ public record OptionSpec(string Value, string? ImageUrl);
 
 /// <summary>Price/stock for one combination; option values identify the SKU (tier 2 value null without a 2nd tier).</summary>
 public record SkuSpec(string? Option1, string? Option2, string? SellerSku, long Price, long OriginalPrice, int Stock, int? WeightG, bool IsActive,
-    PackageSize? Size = null);
+    PackageSize? Size = null, string? Barcode = null);
+
+/// <summary>UC09 trade fields: product code, "Hàng Việt Nam", unit / shelf (shop master items), minimum stock, warranty.</summary>
+public record TradeSpec(string? Code, bool IsVietnamese, Guid? UnitItemId, Guid? ShelfItemId, int? MinStock, int? WarrantyMonths, string? WarrantyNote);
 
 /// <summary>Kích thước đóng gói of one variant (3.2) in mm; a variant without one uses the product's.</summary>
 public record PackageSize(int LengthMm, int WidthMm, int HeightMm);
@@ -82,6 +85,34 @@ public class Product : AuditableEntity
     public Guid? WarehouseId { get; private set; }
 
     public void ShipFrom(Guid? warehouseId) => WarehouseId = warehouseId;
+
+    // ---------- UC09 trade fields ----------
+    public const int MaxCodeLength = 40;
+    public string? Code { get; private set; }
+    public bool IsVietnamese { get; private set; }
+    public Guid? UnitItemId { get; private set; }
+    public Guid? ShelfItemId { get; private set; }
+    public int? MinStock { get; private set; }
+    public int? WarrantyMonths { get; private set; }
+    public string? WarrantyNote { get; private set; }
+
+    /// <summary>A blank code becomes SP + the first 8 hex digits of the id, so every product has one to print on labels.</summary>
+    public void SetTrade(TradeSpec trade)
+    {
+        var code = string.IsNullOrWhiteSpace(trade.Code) ? $"SP{Id.ToString("N")[..8].ToUpperInvariant()}" : trade.Code.Trim().ToUpperInvariant();
+        if (code.Length > MaxCodeLength || !code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'))
+            throw new BusinessRuleException($"Mã hàng tối đa {MaxCodeLength} ký tự, chỉ gồm chữ không dấu, số, '-', '_' hoặc '.'.");
+        if (trade.MinStock is < 0 or > 10_000_000) throw new BusinessRuleException("Tồn kho tối thiểu không hợp lệ.");
+        if (trade.WarrantyMonths is < 0 or > 120) throw new BusinessRuleException("Thời hạn bảo hành từ 0 đến 120 tháng.");
+        if (trade.WarrantyNote is { Length: > 500 }) throw new BusinessRuleException("Chính sách bảo hành tối đa 500 ký tự.");
+        Code = code;
+        IsVietnamese = trade.IsVietnamese;
+        UnitItemId = trade.UnitItemId;
+        ShelfItemId = trade.ShelfItemId;
+        MinStock = trade.MinStock;
+        WarrantyMonths = trade.WarrantyMonths;
+        WarrantyNote = string.IsNullOrWhiteSpace(trade.WarrantyNote) ? null : trade.WarrantyNote.Trim();
+    }
 
     // Đơn vị vận chuyển cho sản phẩm (III.3): only these carriers may take it; empty = every carrier the shop uses
     public List<string> CarrierCodes { get; private set; } = [];
@@ -229,8 +260,10 @@ public class Product : AuditableEntity
             throw new BusinessRuleException("Bảng SKU có tổ hợp không thuộc các phân loại đã khai báo.");
 
         var deltas = new List<(Sku, int)>();
+        var position = 0;
         foreach (var (a, b) in expected)
         {
+            position++;
             var spec = byCombo[(a, b)];
             var option1 = a is null ? null : _tiers.Single(t => t.TierIndex == 0).Options.Single(o => o.Value == a && o.IsActive);
             var option2 = b is null ? null : _tiers.Single(t => t.TierIndex == 1).Options.Single(o => o.Value == b && o.IsActive);
@@ -240,7 +273,11 @@ public class Product : AuditableEntity
                 sku = new Sku(Id, option1?.Id, option2?.Id);
                 _skus.Add(sku);
             }
-            sku.Update(spec.SellerSku, spec.Price, spec.OriginalPrice, spec.WeightG, spec.IsActive, spec.Size);
+            // UC09: a variant without its own SKU code gets <product code>-<nn> (only once a product code exists)
+            var sellerSku = string.IsNullOrWhiteSpace(spec.SellerSku) && Code is not null
+                ? (expected.Count == 1 ? Code : $"{Code}-{position:00}") : spec.SellerSku;
+            sku.Update(sellerSku, spec.Price, spec.OriginalPrice, spec.WeightG, spec.IsActive, spec.Size);
+            if (spec.Barcode is not null) sku.SetBarcode(spec.Barcode);
             var delta = sku.SetStockForEditor(spec.Stock);
             if (delta != 0) deltas.Add((sku, delta));
         }
@@ -442,6 +479,18 @@ public class Sku : Entity
     public uint Version { get; private set; }
 
     public int Available => Stock - Reserved;
+
+    // UC09: EAN / UPC / internal barcode printed on labels
+    public string? Barcode { get; private set; }
+
+    /// <summary>Blank clears it; digits, letters and '-' only (Code 39 / EAN printable).</summary>
+    internal void SetBarcode(string barcode)
+    {
+        var value = barcode.Trim().ToUpperInvariant();
+        if (value.Length > 40 || !value.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+            throw new BusinessRuleException("Mã vạch tối đa 40 ký tự, chỉ gồm chữ không dấu, số và '-'.");
+        Barcode = value.Length == 0 ? null : value;
+    }
 
     public PackageSize? Size => LengthMm is { } l && WidthMm is { } w && HeightMm is { } h ? new PackageSize(l, w, h) : null;
 

@@ -35,6 +35,12 @@ public static class BulkColumns
     public const string Stock = "Tồn kho*";
     public const string SellerSku = "Mã SKU";
     public const string MaxPerBuyer = "Giới hạn mua mỗi người";
+    // UC09 trade fields
+    public const string ProductCode = "Mã hàng";
+    public const string Vietnamese = "Hàng Việt Nam";
+    public const string Barcode = "Mã vạch";
+    public const string WarrantyMonths = "Bảo hành (tháng)";
+    public const string MinStock = "Tồn tối thiểu";
     public const string AttributePrefix = "Thuộc tính: ";
 
     public const string SkuId = "ID SKU (không sửa)";
@@ -87,7 +93,7 @@ public sealed class ImportTemplateHandler(IApplicationDbContext db, SellerAccess
             new(BulkColumns.Name, true, "10–120 ký tự", null),
             new(BulkColumns.Description, true, "Chữ thường, xuống dòng giữ nguyên", null),
             new(BulkColumns.Condition, false, "Mặc định Mới", ["Mới", "Đã sử dụng"]),
-            new(BulkColumns.Brand, false, "Tên thương hiệu có trên ShopHub", null),
+            new(BulkColumns.Brand, false, "Tên thương hiệu có trên Chợ Tết Công đoàn", null),
             new(BulkColumns.Weight, true, "Cân nặng đóng gói, gram", null),
             new(BulkColumns.Length, false, null, null), new(BulkColumns.Width, false, null, null), new(BulkColumns.Height, false, null, null),
             new(BulkColumns.Images, true, $"1–{BulkColumns.MaxImagesPerProduct} link https, cách nhau bởi dấu ; — ảnh đầu là ảnh bìa (vuông 1:1)", null),
@@ -96,6 +102,11 @@ public sealed class ImportTemplateHandler(IApplicationDbContext db, SellerAccess
             new(BulkColumns.Price, true, "Số nguyên, ₫", null), new(BulkColumns.OriginalPrice, false, "≥ giá; để trống = bằng giá", null),
             new(BulkColumns.Stock, true, "Số nguyên ≥ 0", null), new(BulkColumns.SellerSku, false, null, null),
             new(BulkColumns.MaxPerBuyer, false, "Để trống = không giới hạn", null),
+            new(BulkColumns.ProductCode, false, "Để trống = tự sinh; mã SKU trống sẽ là <mã hàng>-01, -02…", null),
+            new(BulkColumns.Vietnamese, false, "Để trống = theo Xuất xứ", ["Có", "Không"]),
+            new(BulkColumns.Barcode, false, "Mã vạch của từng dòng (EAN…)", null),
+            new(BulkColumns.WarrantyMonths, false, "0–120", null),
+            new(BulkColumns.MinStock, false, "Cảnh báo khi tồn kho xuống dưới mức này", null),
         ];
         columns.AddRange(attributes.Select(a => new TemplateColumn(BulkColumns.Attribute(a), a.IsRequired,
             a.InputType switch

@@ -94,6 +94,9 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> b)
     {
+        b.Property(p => p.Code).HasMaxLength(Product.MaxCodeLength);
+        b.HasIndex(p => new { p.ShopId, p.Code }).IsUnique().HasFilter("code IS NOT NULL");
+        b.Property(p => p.WarrantyNote).HasMaxLength(500);
         b.ToTable("products", "catalog", t =>
         {
             t.HasCheckConstraint("ck_products_weight", "weight_g > 0");
@@ -162,6 +165,8 @@ internal sealed class SkuConfiguration : IEntityTypeConfiguration<Sku>
 {
     public void Configure(EntityTypeBuilder<Sku> b)
     {
+        b.Property(x => x.Barcode).HasMaxLength(40);
+        b.HasIndex(x => x.Barcode).HasFilter("barcode IS NOT NULL");
         // Stock can never go negative nor drop below what is reserved for orders — enforced by the database
         b.ToTable("skus", "catalog", t =>
         {
@@ -364,6 +369,7 @@ internal sealed class ShopCategoryConfiguration : IEntityTypeConfiguration<ShopC
         b.Property(c => c.Name).HasMaxLength(ShopCategory.MaxNameLength).IsRequired();
         b.HasOne<Shop>().WithMany().HasForeignKey(c => c.ShopId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(c => new { c.ShopId, c.SortOrder }).HasDatabaseName("ix_shop_categories_shop");
+        b.HasIndex(c => c.ParentId);
     }
 }
 
@@ -398,5 +404,43 @@ internal sealed class ShopDecorationConfiguration : IEntityTypeConfiguration<Sho
                 v => JsonSerializer.Serialize(v, Json).GetHashCode(), v => v.ToList()));
         b.HasOne<Shop>().WithMany().HasForeignKey(x => x.ShopId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => x.ShopId).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_shop_decorations_shop");
+    }
+}
+
+internal sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
+{
+    public void Configure(EntityTypeBuilder<Partner> b)
+    {
+        b.ToTable("partners", "shop");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Code).HasMaxLength(Partner.MaxCodeLength).IsRequired();
+        b.Property(x => x.Name).HasMaxLength(Partner.MaxNameLength).IsRequired();
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.TaxCode).HasMaxLength(20);
+        b.Property(x => x.Phone).HasMaxLength(20);
+        b.Property(x => x.Email).HasMaxLength(200);
+        b.Property(x => x.ContactName).HasMaxLength(100);
+        b.Property(x => x.GroupName).HasMaxLength(100);
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.HasOne<Shop>().WithMany().HasForeignKey(x => x.ShopId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.ShopId, x.Code }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_partners_code");
+        b.HasIndex(x => new { x.ShopId, x.Type, x.Name });
+        b.HasMany(x => x.Addresses).WithOne().HasForeignKey(a => a.PartnerId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Addresses).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class PartnerAddressConfiguration : IEntityTypeConfiguration<PartnerAddress>
+{
+    public void Configure(EntityTypeBuilder<PartnerAddress> b)
+    {
+        b.ToTable("partner_addresses", "shop");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Label).HasMaxLength(50);
+        b.Property(x => x.ContactName).HasMaxLength(100);
+        b.Property(x => x.Phone).HasMaxLength(20);
+        b.Property(x => x.ProvinceCode).HasMaxLength(10);
+        b.Property(x => x.WardCode).HasMaxLength(10);
+        b.Property(x => x.Street).HasMaxLength(255);
     }
 }

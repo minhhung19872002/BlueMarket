@@ -226,7 +226,7 @@ public sealed class BulkTaskRunner(IApplicationDbContext db, ISender sender, Act
         if (Cell(first, BulkColumns.Brand) is { } brandName)
         {
             var match = brands.FirstOrDefault(b => string.Equals(b.Name, brandName, StringComparison.OrdinalIgnoreCase));
-            if (match.Id == Guid.Empty) Error(first, BulkColumns.Brand, $"Không có thương hiệu \"{brandName}\" trên ShopHub.");
+            if (match.Id == Guid.Empty) Error(first, BulkColumns.Brand, $"Không có thương hiệu \"{brandName}\" trên Chợ Tết Công đoàn.");
             else brandId = match.Id;
         }
         var weight = Int(first, BulkColumns.Weight, true);
@@ -272,7 +272,7 @@ public sealed class BulkTaskRunner(IApplicationDbContext db, ISender sender, Act
             var stock = Int(r, BulkColumns.Stock, true);
             if (price is not null && stock is not null)
                 skus.Add(new SkuInput(tier1 is null ? null : o1, tier2 is null ? null : o2, Cell(r, BulkColumns.SellerSku), price.Value,
-                    original ?? price.Value, stock.Value, null));
+                    original ?? price.Value, stock.Value, null, Barcode: Cell(r, BulkColumns.Barcode)));
         }
         if (group.Rows.Count > 1 && tier1 is null)
             Error(first, BulkColumns.Tier1, $"Nhóm {group.Key} có {group.Rows.Count} dòng nên cần tên phân loại.");
@@ -302,8 +302,17 @@ public sealed class BulkTaskRunner(IApplicationDbContext db, ISender sender, Act
         var tiers = new List<TierInput>();
         if (tier1 is not null) tiers.Add(new TierInput(tier1, options1.Select(v => new OptionInput(v, null)).ToList()));
         if (tier2 is not null) tiers.Add(new TierInput(tier2, options2.Select(v => new OptionInput(v, null)).ToList()));
+        // UC09: trade columns; without any the product gets its automatic code and the Việt Nam flag from Xuất xứ
+        var code = Cell(first, BulkColumns.ProductCode);
+        var vn = Cell(first, BulkColumns.Vietnamese);
+        var warranty = Int(first, BulkColumns.WarrantyMonths, false);
+        var minStock = Int(first, BulkColumns.MinStock, false);
+        var origin = attributes.FirstOrDefault(a => Slug.Fold(a.Name) == "xuat xu");
+        var fromOrigin = origin is not null && values.Any(v => v.AttributeId == origin.Id && v.Values.Any(x => Slug.Fold(x) == "viet nam"));
+        TradeInput? trade = code is null && vn is null && warranty is null && minStock is null ? null
+            : new TradeInput(code, vn is null ? fromOrigin : Slug.Fold(vn) == "co", null, null, minStock, warranty, null);
         return new ProductInput(categoryId, brandId, name!, description!, condition, weight!.Value, length, width, height, false, 0, values, media, tiers, skus,
-            maxPerBuyer);
+            maxPerBuyer, Trade: trade);
     }
 
     private static string? ColumnOf(string property)

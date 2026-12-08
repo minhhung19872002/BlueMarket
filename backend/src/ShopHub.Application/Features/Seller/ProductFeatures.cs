@@ -46,7 +46,8 @@ public record ProductSkuDto(
     int Available,
     int? WeightG,
     bool IsActive,
-    PackageSize? Size = null);
+    PackageSize? Size = null,
+    string? Barcode = null);
 
 public record ProductMediaDto(MediaType Type, Guid? AssetId, string Url, string? OptionValue);
 
@@ -78,9 +79,13 @@ public record SellerProductDetailDto(
     uint Version,
     int? MaxPerBuyer,
     Guid? WarehouseId = null,
-    IReadOnlyList<string>? CarrierCodes = null);
+    IReadOnlyList<string>? CarrierCodes = null,
+    TradeInput? Trade = null);
 
 // ---------- Input ----------
+
+/// <summary>UC09: mã hàng (blank = auto), hàng Việt Nam, đơn vị tính / kệ (the shop's master items), tồn tối thiểu, bảo hành.</summary>
+public record TradeInput(string? Code, bool IsVietnamese, Guid? UnitItemId, Guid? ShelfItemId, int? MinStock, int? WarrantyMonths, string? WarrantyNote);
 
 public record MediaInput(Guid AssetId, string? OptionValue);
 
@@ -90,7 +95,9 @@ public record TierInput(string Name, IReadOnlyList<OptionInput> Options);
 
 public record SkuInput(string? Option1, string? Option2, string? SellerSku, long Price, long OriginalPrice, int Stock, int? WeightG, bool IsActive = true,
     // Kích thước đóng gói of this variant (mm); null = the product's
-    PackageSize? Size = null);
+    PackageSize? Size = null,
+    // UC09: null keeps the saved barcode, "" clears it
+    string? Barcode = null);
 
 public record ProductInput(
     Guid CategoryId,
@@ -112,7 +119,9 @@ public record ProductInput(
     int? MaxPerBuyer = null,
     // Kho gửi (đa kho; null = the default pickup warehouse) and the carriers allowed for it (empty = all the shop uses)
     Guid? WarehouseId = null,
-    IReadOnlyList<string>? CarrierCodes = null);
+    IReadOnlyList<string>? CarrierCodes = null,
+    // UC09 trade fields; null keeps what is saved (bulk sheets, copies)
+    TradeInput? Trade = null);
 
 public sealed class ProductInputValidator : AbstractValidator<ProductInput>
 {
@@ -167,6 +176,19 @@ public sealed class ProductWriter(
         foreach (var def in definitions)
             if (def.Check(submitted.GetValueOrDefault(def.Id) ?? []) is { } error) errors.Add(new($"attributes.{def.Id}", error));
         if (submitted.Keys.Any(k => definitions.All(d => d.Id != k))) errors.Add(new("attributes", "Có thuộc tính không thuộc danh mục đã chọn."));
+        if (input.Trade is { } trade)
+        {
+            async Task CheckMasterAsync(Guid? id, MasterDataKind kind, string field, string label)
+            {
+                if (id is { } v && !await db.ShopMasterItems.AnyAsync(m => m.Id == v && m.ShopId == product.ShopId && m.Kind == kind, ct))
+                    errors.Add(new(field, $"{label} không thuộc danh mục của shop."));
+            }
+            await CheckMasterAsync(trade.UnitItemId, MasterDataKind.Unit, "trade.unitItemId", "Đơn vị tính");
+            await CheckMasterAsync(trade.ShelfItemId, MasterDataKind.Shelf, "trade.shelfItemId", "Kệ hàng");
+            var code = trade.Code?.Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(code) && await db.Products.AnyAsync(p => p.ShopId == product.ShopId && p.Id != product.Id && p.Code == code, ct))
+                errors.Add(new("trade.code", "Mã hàng đã được dùng cho sản phẩm khác của shop."));
+        }
         if (errors.Count > 0) throw new ValidationException(errors);
 
         // Media and option images must have been uploaded by this user for products
@@ -190,11 +212,18 @@ public sealed class ProductWriter(
         product.SetPurchaseLimit(input.MaxPerBuyer);
         product.ShipFrom(input.WarehouseId);
         product.LimitCarriers(carrierCodes);
+        // Before the variants: blank SKU codes are derived from the product code. Without trade input a new product still
+        // gets its automatic code (after the variants, so sheets and copies keep their SKU codes as sent).
+        if (input.Trade is { } t)
+            product.SetTrade(new TradeSpec(t.Code, t.IsVietnamese, t.UnitItemId, t.ShelfItemId, t.MinStock, t.WarrantyMonths, t.WarrantyNote));
 
         var deltas = product.SetVariants(
             input.Tiers.Select(t => new TierSpec(t.Name, t.Options.Select(o =>
                 new OptionSpec(o.Value, o.ImageAssetId is { } img ? UrlOf(img) : null)).ToList())).ToList(),
-            input.Skus.Select(s => new SkuSpec(s.Option1, s.Option2, s.SellerSku, s.Price, s.OriginalPrice, s.Stock, s.WeightG, s.IsActive, s.Size)).ToList());
+            input.Skus.Select(s => new SkuSpec(s.Option1, s.Option2, s.SellerSku, s.Price, s.OriginalPrice, s.Stock, s.WeightG, s.IsActive, s.Size,
+                s.Barcode)).ToList());
+        if (input.Trade is null && product.Code is null)
+            product.SetTrade(new TradeSpec(null, IsMadeInVietnam(definitions, input.Attributes), null, null, null, null, null));
 
         sensitive |= product.SetMedia(input.Media.Select(m => new MediaSpec(
             assets[m.AssetId].Kind == Domain.Media.MediaKind.Video ? MediaType.Video : MediaType.Image,
@@ -207,6 +236,13 @@ public sealed class ProductWriter(
 
         if (sensitive && await parameters.GetBoolAsync(ParameterKeys.ProductReviewOnEdit, ct))
             product.RequireReReview(now);
+    }
+
+    /// <summary>"Hàng Việt Nam" by default when the category's Xuất xứ attribute says Việt Nam.</summary>
+    private static bool IsMadeInVietnam(IEnumerable<CategoryAttribute> definitions, IReadOnlyList<ProductAttributeValueDto> values)
+    {
+        var origin = definitions.FirstOrDefault(d => Slug.Fold(d.Name) == "xuat xu");
+        return origin is not null && values.Any(v => v.AttributeId == origin.Id && v.Values.Any(x => Slug.Fold(x) == "viet nam"));
     }
 
     private async Task<Dictionary<Guid, Domain.Media.MediaAsset>> LoadAssetsAsync(Product product, IEnumerable<Guid> ids, Guid uploaderId,
@@ -317,8 +353,9 @@ internal static class ProductLoader
                 .Where(t => t.Options.Count > 0).ToList(),
             p.Skus.OrderBy(s => OptionSort(options, s.Option1Id)).ThenBy(s => OptionSort(options, s.Option2Id))
                 .Select(s => new ProductSkuDto(s.Id, OptionValue(options, s.Option1Id), OptionValue(options, s.Option2Id), s.SellerSku,
-                    s.Price, s.OriginalPrice, s.Stock, s.Reserved, s.Available, s.WeightG, s.IsActive, s.Size)).ToList(),
-            p.ReviewNote, p.BanReason, p.Flags, p.Version, p.MaxPerBuyer, p.WarehouseId, p.CarrierCodes);
+                    s.Price, s.OriginalPrice, s.Stock, s.Reserved, s.Available, s.WeightG, s.IsActive, s.Size, s.Barcode)).ToList(),
+            p.ReviewNote, p.BanReason, p.Flags, p.Version, p.MaxPerBuyer, p.WarehouseId, p.CarrierCodes,
+            new TradeInput(p.Code, p.IsVietnamese, p.UnitItemId, p.ShelfItemId, p.MinStock, p.WarrantyMonths, p.WarrantyNote));
     }
 
     private static string? OptionValue(Dictionary<Guid, VariantOption> options, Guid? id) =>

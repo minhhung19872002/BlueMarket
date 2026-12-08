@@ -5,7 +5,9 @@ namespace ShopHub.Domain.Shops;
 /// <summary>Danh mục của shop (III.9): the shop's own grouping of its products, shown as tabs on the shop page.</summary>
 public class ShopCategory : AuditableEntity
 {
-    public const int MaxPerShop = 30;
+    // UC11: a tree of up to 3 levels (TODO-CONFIRM Q18: limits)
+    public const int MaxPerShop = 200;
+    public const int MaxDepth = 3;
     public const int MaxNameLength = 40;
 
     private ShopCategory() { }
@@ -21,6 +23,16 @@ public class ShopCategory : AuditableEntity
     public string Name { get; private set; } = string.Empty;
     public int SortOrder { get; private set; }
     public bool IsVisible { get; private set; } = true;
+    // UC11: parent in the shop's own tree, and the platform category it maps to (home-page grouping)
+    public Guid? ParentId { get; private set; }
+    public Guid? PlatformCategoryId { get; private set; }
+
+    public void Place(Guid? parentId, Guid? platformCategoryId)
+    {
+        if (parentId == Id) throw new BusinessRuleException("Danh mục không thể là cha của chính nó.");
+        ParentId = parentId;
+        PlatformCategoryId = platformCategoryId;
+    }
 
     public void Rename(string name)
     {

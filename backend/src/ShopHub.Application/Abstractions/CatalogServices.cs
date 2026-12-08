@@ -71,3 +71,15 @@ public interface IDataEncryptor
     string Encrypt(string plaintext);
     string Decrypt(string ciphertext);
 }
+
+/// <summary>UC09: one product's QR label (the code opens the product on the buyer site / app).</summary>
+public record ProductQrLabel(string Name, string Code, long Price, string Url);
+
+public interface IProductLabels
+{
+    /// <summary>PNG of a QR code (error correction M, 4-module quiet zone).</summary>
+    byte[] QrPng(string content, int pixelsPerModule = 10);
+
+    /// <summary>A4 sheet of QR labels (3 × 8 per page) with name, code and price, for printing in bulk.</summary>
+    byte[] QrSheet(string shopName, IReadOnlyList<ProductQrLabel> labels);
+}

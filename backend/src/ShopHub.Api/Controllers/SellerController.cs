@@ -197,19 +197,20 @@ public sealed class SellerController : ApiControllerBase
 
     [HttpGet("shops/{shopId:guid}/shop-categories")]
     [ProducesResponseType<ApiResponse<IReadOnlyList<ShopCategoryDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ShopCategories(Guid shopId, CancellationToken ct) => OkData(await Sender.Send(new ListShopCategoriesQuery(shopId), ct));
+    public async Task<IActionResult> ShopCategories(Guid shopId, [FromQuery] string? q, CancellationToken ct) =>
+        OkData(await Sender.Send(new ListShopCategoriesQuery(shopId, q), ct));
 
-    public record ShopCategoryRequest(string Name, int SortOrder, bool IsVisible = true);
+    public record ShopCategoryRequest(string Name, int SortOrder, bool IsVisible = true, Guid? ParentId = null, Guid? PlatformCategoryId = null);
 
     [HttpPost("shops/{shopId:guid}/shop-categories")]
     [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateShopCategory(Guid shopId, [FromBody] ShopCategoryRequest body, CancellationToken ct) =>
-        OkData(await Sender.Send(new SaveShopCategoryCommand(shopId, null, body.Name, body.SortOrder, body.IsVisible), ct), "Đã thêm danh mục.");
+        OkData(await Sender.Send(new SaveShopCategoryCommand(shopId, null, body.Name, body.SortOrder, body.IsVisible, body.ParentId, body.PlatformCategoryId), ct), "Đã thêm danh mục.");
 
     [HttpPut("shops/{shopId:guid}/shop-categories/{id:guid}")]
     [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateShopCategory(Guid shopId, Guid id, [FromBody] ShopCategoryRequest body, CancellationToken ct) =>
-        OkData(await Sender.Send(new SaveShopCategoryCommand(shopId, id, body.Name, body.SortOrder, body.IsVisible), ct), "Đã lưu danh mục.");
+        OkData(await Sender.Send(new SaveShopCategoryCommand(shopId, id, body.Name, body.SortOrder, body.IsVisible, body.ParentId, body.PlatformCategoryId), ct), "Đã lưu danh mục.");
 
     [HttpDelete("shops/{shopId:guid}/shop-categories/{id:guid}")]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
@@ -321,6 +322,24 @@ public sealed class SellerController : ApiControllerBase
     [ProducesResponseType<ApiResponse<SellerProductDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Product(Guid shopId, Guid productId, CancellationToken ct) =>
         OkData(await Sender.Send(new GetSellerProductQuery(shopId, productId), ct));
+
+    /// <summary>UC09: QR code (PNG) of one product, pointing at its page on the buyer site.</summary>
+    [HttpGet("shops/{shopId:guid}/products/{productId:guid}/qr")]
+    public async Task<IActionResult> ProductQr(Guid shopId, Guid productId, CancellationToken ct)
+    {
+        var file = await Sender.Send(new ProductQrQuery(shopId, [productId], Pdf: false), ct);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    public record QrSheetRequest(IReadOnlyList<Guid> ProductIds);
+
+    /// <summary>UC09: printable A4 sheet of QR labels for the chosen products.</summary>
+    [HttpPost("shops/{shopId:guid}/products/qr-sheet")]
+    public async Task<IActionResult> ProductQrSheet(Guid shopId, [FromBody] QrSheetRequest body, CancellationToken ct)
+    {
+        var file = await Sender.Send(new ProductQrQuery(shopId, body.ProductIds ?? [], Pdf: true), ct);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
 
     /// <summary>Create as draft. Submit for review with POST …/actions/submit.</summary>
     [HttpPost("shops/{shopId:guid}/products")]

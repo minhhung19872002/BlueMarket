@@ -125,11 +125,15 @@ export const orderListQuery = (f: OrderFilter, page: number, pageSize: number): 
 
 export const orderExportBody = (f: OrderFilter): Record<string, string> => setFilters(f)
 
-/** Files (PDF / Excel) come back raw, not in the JSON envelope. */
-export async function download(path: string, retried = false): Promise<Blob> {
+/** Files (PDF / Excel) come back raw, not in the JSON envelope. A body makes it a POST (long id lists). */
+export async function download(path: string, retried = false, body?: unknown): Promise<Blob> {
   const token = useAuthStore.getState().accessToken
-  const res = await fetch(`/api${path}`, { credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {} })
-  if (res.status === 401 && !retried && (await refreshSession())) return download(path, true)
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const res = await fetch(`/api${path}`, {
+    credentials: 'include', headers, ...(body !== undefined ? { method: 'POST', body: JSON.stringify(body) } : {}),
+  })
+  if (res.status === 401 && !retried && (await refreshSession())) return download(path, true, body)
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string } | null
     throw new ApiError(res.status, body?.message ?? 'Không tải được tệp.')

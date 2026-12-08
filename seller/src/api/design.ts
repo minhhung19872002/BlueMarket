@@ -7,6 +7,18 @@ export interface ShopCategory {
   sortOrder: number
   isVisible: boolean
   productCount: number
+  // UC11: tree and mapping to the platform category
+  parentId?: string | null
+  platformCategoryId?: string | null
+  platformCategoryName?: string | null
+}
+
+export interface ShopCategoryInput {
+  name: string
+  sortOrder: number
+  isVisible: boolean
+  parentId?: string | null
+  platformCategoryId?: string | null
 }
 
 export type BlockType = 'Banner' | 'Products' | 'Category' | 'Video' | 'Text'
@@ -64,10 +76,11 @@ export interface DecorationBlockInput {
 const base = (shopId: string) => `/seller/shops/${shopId}`
 
 export const designApi = {
-  categories: (shopId: string) => apiRequest<ShopCategory[]>(`${base(shopId)}/shop-categories`),
-  createCategory: (shopId: string, body: { name: string; sortOrder: number; isVisible: boolean }) =>
+  categories: (shopId: string, q?: string) =>
+    apiRequest<ShopCategory[]>(`${base(shopId)}/shop-categories${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  createCategory: (shopId: string, body: ShopCategoryInput) =>
     apiCommand<string>(`${base(shopId)}/shop-categories`, { method: 'POST', body }),
-  updateCategory: (shopId: string, id: string, body: { name: string; sortOrder: number; isVisible: boolean }) =>
+  updateCategory: (shopId: string, id: string, body: ShopCategoryInput) =>
     apiCommand<string>(`${base(shopId)}/shop-categories/${id}`, { method: 'PUT', body }),
   deleteCategory: (shopId: string, id: string) => apiCommand(`${base(shopId)}/shop-categories/${id}`, { method: 'DELETE' }),
   members: (shopId: string, id: string) => apiRequest<DecorationProduct[]>(`${base(shopId)}/shop-categories/${id}/products`),

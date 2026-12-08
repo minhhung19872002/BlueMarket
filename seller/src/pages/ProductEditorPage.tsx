@@ -5,9 +5,11 @@ import {
 } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  sellerApi, uploadMedia, type CategoryAttribute, type CategoryNode, type ProductInput,
+  sellerApi, uploadMedia, type CategoryAttribute, type CategoryNode, type ProductInput, type ProductTrade,
 } from '../api/seller'
 import { logisticsApi } from '../api/logistics'
+import { masterDataApi } from '../api/masterData'
+import { productQrApi, saveBlob } from '../api/productQr'
 import { ApiError } from '../api/http'
 
 interface MediaItem {
@@ -30,11 +32,16 @@ interface SkuRow {
   originalPrice: number | null
   stock: number | null
   isActive: boolean
+  barcode: string
   // Own package size (mm) when it differs from the product's
   size: { l: number | null; w: number | null; h: number | null }
 }
 
 const MAX_IMAGES = 9
+
+const EMPTY_TRADE: ProductTrade = {
+  code: null, isVietnamese: false, unitItemId: null, shelfItemId: null, minStock: null, warrantyMonths: null, warrantyNote: null,
+}
 
 const comboKey = (a: string | null, b: string | null) => `${a ?? ''}§${b ?? ''}`
 
@@ -47,7 +54,7 @@ function rebuildSkus(tiers: Tier[], previous: SkuRow[]): SkuRow[] {
   for (const a of t1) {
     for (const b of t2) {
       const key = comboKey(a, b)
-      rows.push(byKey.get(key) ?? { key, option1: a, option2: b, sellerSku: '', price: null, originalPrice: null, stock: null, isActive: true,
+      rows.push(byKey.get(key) ?? { key, option1: a, option2: b, sellerSku: '', price: null, originalPrice: null, stock: null, isActive: true, barcode: '',
         size: { l: null, w: null, h: null } })
     }
   }
@@ -118,6 +125,7 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
   const [maxPerBuyer, setMaxPerBuyer] = useState<number | null>(null)
   const [warehouseId, setWarehouseId] = useState<string | null>(null)
   const [carrierCodes, setCarrierCodes] = useState<string[]>([])
+  const [trade, setTrade] = useState<ProductTrade>(EMPTY_TRADE)
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -151,7 +159,7 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
     if (loadedTiers.length) setTiers(loadedTiers)
     setSkus(p.skus.map((s) => ({
       key: comboKey(s.option1, s.option2), option1: s.option1, option2: s.option2, sellerSku: s.sellerSku ?? '',
-      price: s.price, originalPrice: s.originalPrice, stock: s.stock, isActive: s.isActive,
+      price: s.price, originalPrice: s.originalPrice, stock: s.stock, isActive: s.isActive, barcode: s.barcode ?? '',
       size: { l: s.size?.lengthMm ?? null, w: s.size?.widthMm ?? null, h: s.size?.heightMm ?? null },
     })))
     setWeightG(p.weightG)
@@ -161,7 +169,26 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
     setMaxPerBuyer(p.maxPerBuyer)
     setWarehouseId(p.warehouseId)
     setCarrierCodes(p.carrierCodes ?? [])
+    setTrade(p.trade ?? EMPTY_TRADE)
   }, [existing.data])
+
+  // UC14 / UC15: the shop's active units and shelves for the trade card
+  const units = useQuery({ queryKey: ['master', shopId, 'unit', 'active'], queryFn: () => masterDataApi.list(shopId, 'unit', { isActive: true, page: 1, pageSize: 100 }) })
+  const shelves = useQuery({ queryKey: ['master', shopId, 'shelf', 'active'], queryFn: () => masterDataApi.list(shopId, 'shelf', { isActive: true, page: 1, pageSize: 100 }) })
+  const patchTrade = (patch: Partial<ProductTrade>) => setTrade((t) => ({ ...t, ...patch }))
+  // A new product whose Xuất xứ is Việt Nam starts as "Hàng Việt Nam" (the seller can still untick it)
+  const originId = attributeDefs.data?.find((d) => d.name.trim().toLowerCase() === 'xuất xứ')?.id
+  const origin = originId ? attributes[originId]?.[0] : undefined
+  useEffect(() => {
+    if (isNew && origin?.trim().toLowerCase() === 'việt nam') setTrade((t) => ({ ...t, isVietnamese: true }))
+  }, [isNew, origin])
+  const downloadQr = async () => {
+    try {
+      saveBlob(await productQrApi.png(shopId, id!), `qr-${trade.code ?? id}.png`)
+    } catch (err) {
+      void message.error(err instanceof ApiError ? err.message : 'Không tải được mã QR.')
+    }
+  }
 
   const activeTiers = useMemo(() => (hasVariants ? tiers.filter((t) => t.name.trim() && t.options.length) : []), [hasVariants, tiers])
   useEffect(() => { setSkus((prev) => rebuildSkus(activeTiers, prev)) }, [activeTiers])
@@ -185,12 +212,13 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
     maxPerBuyer,
     warehouseId,
     carrierCodes,
+    trade: { ...trade, code: trade.code?.trim() || null, warrantyNote: trade.warrantyNote?.trim() || null },
     attributes: Object.entries(attributes).filter(([, v]) => v.length).map(([attributeId, values]) => ({ attributeId, values })),
     media: media.map((m) => ({ assetId: m.assetId, optionValue: null })),
     tiers: activeTiers.map((t) => ({ name: t.name.trim(), options: t.options.map((o) => ({ value: o, imageAssetId: null })) })),
     skus: skus.map((s) => ({
       option1: s.option1, option2: s.option2, sellerSku: s.sellerSku || null, price: s.price ?? 0,
-      originalPrice: s.originalPrice ?? s.price ?? 0, stock: s.stock ?? 0, weightG: null, isActive: s.isActive,
+      originalPrice: s.originalPrice ?? s.price ?? 0, stock: s.stock ?? 0, weightG: null, isActive: s.isActive, barcode: s.barcode.trim(),
       size: s.size.l && s.size.w && s.size.h ? { lengthMm: s.size.l, widthMm: s.size.w, heightMm: s.size.h } : null,
     })),
   })
@@ -406,7 +434,13 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
               },
               {
                 title: 'Mã SKU',
-                render: (_, r) => <Input value={r.sellerSku} maxLength={50} onChange={(e) => updateSku(r.key, { sellerSku: e.target.value })} />,
+                render: (_, r) => <Input value={r.sellerSku} maxLength={50} placeholder="Tự sinh theo mã hàng"
+                  onChange={(e) => updateSku(r.key, { sellerSku: e.target.value })} />,
+              },
+              {
+                title: 'Mã vạch',
+                render: (_, r) => <Input value={r.barcode} maxLength={40} aria-label="Mã vạch" style={{ width: 150 }}
+                  onChange={(e) => updateSku(r.key, { barcode: e.target.value })} />,
               },
               ...(activeTiers.length ? [{
                 title: 'Bán',
@@ -415,6 +449,41 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
             ]}
           />
         </Space>
+      </Card>
+
+      <Card title="Thông tin thương mại" extra={!isNew && <Button onClick={() => void downloadQr()} data-testid="product-qr">Tải mã QR</Button>}>
+        <Row gutter={[12, 12]}>
+          <Col xs={24} md={8}>
+            <Input addonBefore="Mã hàng" value={trade.code ?? ''} maxLength={40} placeholder="Để trống để tự sinh" data-testid="product-code"
+              onChange={(e) => patchTrade({ code: e.target.value })} />
+          </Col>
+          <Col xs={24} md={8}>
+            <Select allowClear style={{ width: '100%' }} placeholder="Đơn vị tính" aria-label="Đơn vị tính" value={trade.unitItemId ?? undefined}
+              options={(units.data?.items ?? []).map((u) => ({ value: u.id, label: u.name }))} onChange={(v?: string) => patchTrade({ unitItemId: v ?? null })} />
+          </Col>
+          <Col xs={24} md={8}>
+            <Select allowClear style={{ width: '100%' }} placeholder="Kệ hàng" aria-label="Kệ hàng" value={trade.shelfItemId ?? undefined}
+              options={(shelves.data?.items ?? []).map((s) => ({ value: s.id, label: s.code ? `${s.code} — ${s.name}` : s.name }))}
+              onChange={(v?: string) => patchTrade({ shelfItemId: v ?? null })} />
+          </Col>
+          <Col xs={24} md={8}>
+            <InputNumber<number> addonBefore="Tồn tối thiểu" min={0} style={{ width: '100%' }} value={trade.minStock}
+              onChange={(v) => patchTrade({ minStock: v ?? null })} />
+          </Col>
+          <Col xs={24} md={8}>
+            <InputNumber<number> addonBefore="Bảo hành" addonAfter="tháng" min={0} max={120} style={{ width: '100%' }} value={trade.warrantyMonths}
+              onChange={(v) => patchTrade({ warrantyMonths: v ?? null })} />
+          </Col>
+          <Col xs={24} md={8}>
+            <Checkbox checked={trade.isVietnamese} onChange={(e) => patchTrade({ isVietnamese: e.target.checked })} data-testid="product-vn">
+              Hàng Việt Nam
+            </Checkbox>
+          </Col>
+          <Col span={24}>
+            <Input.TextArea rows={2} maxLength={500} placeholder="Chính sách bảo hành / đổi trả" value={trade.warrantyNote ?? ''}
+              onChange={(e) => patchTrade({ warrantyNote: e.target.value })} />
+          </Col>
+        </Row>
       </Card>
 
       <Card title="Vận chuyển">

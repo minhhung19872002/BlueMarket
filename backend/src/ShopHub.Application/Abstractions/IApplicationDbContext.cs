@@ -17,6 +17,8 @@ public interface IApplicationDbContext
     DbSet<SystemParameter> SystemParameters { get; }
     DbSet<SecretSetting> SecretSettings { get; }
     DbSet<ShopMasterItem> ShopMasterItems { get; }
+    DbSet<Domain.Shops.Partner> Partners { get; }
+    DbSet<Domain.Shops.PartnerAddress> PartnerAddresses { get; }
     DbSet<SystemMasterItem> SystemMasterItems { get; }
     DbSet<OutboxMessage> OutboxMessages { get; }
     DbSet<AuditLog> AuditLogs { get; }

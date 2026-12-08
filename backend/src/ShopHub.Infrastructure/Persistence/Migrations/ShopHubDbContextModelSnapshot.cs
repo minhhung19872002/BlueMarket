@@ -328,6 +328,11 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
                     b.Property<string>("Condition")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -364,6 +369,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_preorder");
 
+                    b.Property<bool>("IsVietnamese")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_vietnamese");
+
                     b.Property<int>("LengthMm")
                         .HasColumnType("integer")
                         .HasColumnName("length_mm");
@@ -383,6 +392,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.Property<long>("MinPrice")
                         .HasColumnType("bigint")
                         .HasColumnName("min_price");
+
+                    b.Property<int?>("MinStock")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_stock");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -411,6 +424,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("review_note");
 
+                    b.Property<Guid?>("ShelfItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shelf_item_id");
+
                     b.Property<Guid>("ShopId")
                         .HasColumnType("uuid")
                         .HasColumnName("shop_id");
@@ -435,6 +452,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at");
 
+                    b.Property<Guid?>("UnitItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_item_id");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -457,6 +478,15 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("warehouse_id");
 
+                    b.Property<int?>("WarrantyMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("warranty_months");
+
+                    b.Property<string>("WarrantyNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("warranty_note");
+
                     b.Property<int>("WeightG")
                         .HasColumnType("integer")
                         .HasColumnName("weight_g");
@@ -473,6 +503,11 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_products_category");
+
+                    b.HasIndex("ShopId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_products_shop_id_code")
+                        .HasFilter("code IS NOT NULL");
 
                     b.HasIndex("Status", "SubmittedAt")
                         .HasDatabaseName("ix_products_status_submitted");
@@ -736,6 +771,11 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("barcode");
+
                     b.Property<int?>("HeightMm")
                         .HasColumnType("integer")
                         .HasColumnName("height_mm");
@@ -797,6 +837,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_skus");
+
+                    b.HasIndex("Barcode")
+                        .HasDatabaseName("ix_skus_barcode")
+                        .HasFilter("barcode IS NOT NULL");
 
                     b.HasIndex("Option1Id")
                         .HasDatabaseName("ix_skus_option1id");
@@ -5896,6 +5940,185 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Shops.Partner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("contact_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<long?>("DebtLimit")
+                        .HasColumnType("bigint")
+                        .HasColumnName("debt_limit");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("GroupName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("group_name");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shop_id");
+
+                    b.Property<string>("TaxCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tax_code");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_partners");
+
+                    b.HasIndex("ShopId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_partners_code")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("ShopId", "Type", "Name")
+                        .HasDatabaseName("ix_partners_shop_id_type_name");
+
+                    b.ToTable("partners", "shop");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Shops.PartnerAddress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("contact_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("label");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("ProvinceCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("province_code");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("street");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("WardCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("ward_code");
+
+                    b.HasKey("Id")
+                        .HasName("pk_partner_addresses");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_partner_addresses_partner_id");
+
+                    b.ToTable("partner_addresses", "shop");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Shops.Shop", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6165,6 +6388,14 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("name");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<Guid?>("PlatformCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("platform_category_id");
+
                     b.Property<Guid>("ShopId")
                         .HasColumnType("uuid")
                         .HasColumnName("shop_id");
@@ -6183,6 +6414,9 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_shop_categories");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_shop_categories_parent_id");
 
                     b.HasIndex("ShopId", "SortOrder")
                         .HasDatabaseName("ix_shop_categories_shop");
@@ -8330,6 +8564,26 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_return_requests_shops_shop_id");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Shops.Partner", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Shops.Shop", null)
+                        .WithMany()
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_partners_shops_shop_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Shops.PartnerAddress", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Shops.Partner", null)
+                        .WithMany("Addresses")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_partner_addresses_partners_partner_id");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Shops.Shop", b =>
                 {
                     b.HasOne("ShopHub.Domain.Iam.User", null)
@@ -8562,6 +8816,11 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.Navigation("History");
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Shops.Partner", b =>
+                {
+                    b.Navigation("Addresses");
                 });
 #pragma warning restore 612, 618
         }

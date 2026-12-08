@@ -14,9 +14,11 @@ namespace ShopHub.Application.Features.Seller;
 
 // Danh mục của shop & trang trí shop (III.9) — Kênh Người Bán side.
 
-public record ShopCategoryDto(Guid Id, string Name, int SortOrder, bool IsVisible, int ProductCount);
+public record ShopCategoryDto(Guid Id, string Name, int SortOrder, bool IsVisible, int ProductCount, Guid? ParentId = null,
+    Guid? PlatformCategoryId = null, string? PlatformCategoryName = null);
 
-public record ListShopCategoriesQuery(Guid ShopId) : IRequest<IReadOnlyList<ShopCategoryDto>>;
+/// <summary>Q (UC11 tìm kiếm): accent-insensitive name match; the tree is still sent whole when Q is empty.</summary>
+public record ListShopCategoriesQuery(Guid ShopId, string? Q = null) : IRequest<IReadOnlyList<ShopCategoryDto>>;
 
 public sealed class ListShopCategoriesHandler(IApplicationDbContext db, SellerAccess access)
     : IRequestHandler<ListShopCategoriesQuery, IReadOnlyList<ShopCategoryDto>>
@@ -24,15 +26,20 @@ public sealed class ListShopCategoriesHandler(IApplicationDbContext db, SellerAc
     public async Task<IReadOnlyList<ShopCategoryDto>> Handle(ListShopCategoriesQuery request, CancellationToken ct)
     {
         await access.RequireAsync(request.ShopId, ShopPermissions.ProductView, ct);
-        return await db.ShopCategories.AsNoTracking().Where(c => c.ShopId == request.ShopId)
+        var rows = await db.ShopCategories.AsNoTracking().Where(c => c.ShopId == request.ShopId)
             .OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
             .Select(c => new ShopCategoryDto(c.Id, c.Name, c.SortOrder, c.IsVisible,
-                db.ShopCategoryProducts.Count(x => x.ShopCategoryId == c.Id && db.Products.Any(p => p.Id == x.ProductId))))
+                db.ShopCategoryProducts.Count(x => x.ShopCategoryId == c.Id && db.Products.Any(p => p.Id == x.ProductId)),
+                c.ParentId, c.PlatformCategoryId, db.Categories.Where(k => k.Id == c.PlatformCategoryId).Select(k => k.Name).FirstOrDefault()))
             .ToListAsync(ct);
+        if (string.IsNullOrWhiteSpace(request.Q)) return rows;
+        var q = Slug.Fold(request.Q);
+        return rows.Where(r => Slug.Fold(r.Name).Contains(q, StringComparison.Ordinal)).ToList();
     }
 }
 
-public record SaveShopCategoryCommand(Guid ShopId, Guid? Id, string Name, int SortOrder, bool IsVisible) : IRequest<Guid>;
+public record SaveShopCategoryCommand(Guid ShopId, Guid? Id, string Name, int SortOrder, bool IsVisible, Guid? ParentId = null,
+    Guid? PlatformCategoryId = null) : IRequest<Guid>;
 
 public sealed class SaveShopCategoryValidator : AbstractValidator<SaveShopCategoryCommand>
 {
@@ -64,8 +71,32 @@ public sealed class SaveShopCategoryHandler(IApplicationDbContext db, SellerAcce
             category.Update(name, request.SortOrder, request.IsVisible);
             db.ShopCategories.Add(category);
         }
+        await PlaceAsync(category, request, ct);
         await db.SaveChangesAsync(ct);
         return category.Id;
+    }
+
+    /// <summary>UC11: the parent must be in this shop, not below the category itself, and the tree at most 3 levels deep.</summary>
+    private async Task PlaceAsync(ShopCategory category, SaveShopCategoryCommand request, CancellationToken ct)
+    {
+        if (request.PlatformCategoryId is { } platformId && !await db.Categories.AnyAsync(c => c.Id == platformId && c.IsActive, ct))
+            throw new NotFoundException("Không tìm thấy danh mục của sàn.");
+        if (request.ParentId is { } parentId)
+        {
+            var tree = await db.ShopCategories.AsNoTracking().Where(c => c.ShopId == request.ShopId)
+                .Select(c => new { c.Id, c.ParentId }).ToDictionaryAsync(c => c.Id, c => c.ParentId, ct);
+            if (!tree.ContainsKey(parentId)) throw new NotFoundException("Không tìm thấy danh mục cha.");
+            // Depth of the new parent, refusing a parent inside the category's own branch
+            var depth = 1;
+            for (Guid? at = parentId; at is { } node; at = tree.GetValueOrDefault(node), depth++)
+                if (node == category.Id) throw new BusinessRuleException("Không thể chuyển danh mục vào nhánh con của chính nó.");
+            // depth now = levels from the root down to the parent, plus one
+            int Height(Guid id) => 1 + tree.Where(kv => kv.Value == id).Select(kv => Height(kv.Key)).DefaultIfEmpty(0).Max();
+            var height = tree.ContainsKey(category.Id) ? Height(category.Id) : 1;
+            if (depth - 1 + height > ShopCategory.MaxDepth)
+                throw new BusinessRuleException($"Danh mục của shop có tối đa {ShopCategory.MaxDepth} cấp.");
+        }
+        category.Place(request.ParentId, request.PlatformCategoryId);
     }
 }
 
@@ -78,6 +109,8 @@ public sealed class DeleteShopCategoryHandler(IApplicationDbContext db, SellerAc
         await access.RequireAsync(request.ShopId, ShopPermissions.ProductManage, ct);
         var category = await db.ShopCategories.FirstOrDefaultAsync(c => c.Id == request.Id && c.ShopId == request.ShopId, ct)
                        ?? throw new NotFoundException("Không tìm thấy danh mục.");
+        if (await db.ShopCategories.AnyAsync(c => c.ParentId == category.Id, ct))
+            throw new ConflictException("Danh mục còn danh mục con, hãy chuyển hoặc xoá các danh mục con trước.", "SHOP_CATEGORY_HAS_CHILDREN");
         category.DeletedAt = clock.UtcNow;
         db.ShopCategoryProducts.RemoveRange(await db.ShopCategoryProducts.Where(x => x.ShopCategoryId == category.Id).ToListAsync(ct));
         await db.SaveChangesAsync(ct);

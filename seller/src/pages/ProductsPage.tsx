@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { productQrApi, saveBlob } from '../api/productQr'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { App as AntApp, Button, Cascader, Drawer, Dropdown, Image, Input, InputNumber, Popconfirm, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
 import type { MenuProps } from 'antd'
@@ -168,6 +169,14 @@ const ProductsPage = ({ shopId }: { shopId: string }) => {
   const [range, setRange] = useState<{ minStock: number | null; maxStock: number | null; minPrice: number | null; maxPrice: number | null }>(
     { minStock: null, maxStock: null, minPrice: null, maxPrice: null })
   const [selected, setSelected] = useState<string[]>([])
+  // UC09: A4 sheet of QR labels for the selected products
+  const printQr = async () => {
+    try {
+      saveBlob(await productQrApi.sheet(shopId, selected), `qr-san-pham-${selected.length}.pdf`, true)
+    } catch (err) {
+      void message.error(err instanceof ApiError ? err.message : 'Không tạo được tệp QR.')
+    }
+  }
   // Leaf category (products sit on leaves only)
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const categories = useQuery({ queryKey: ['categories'], queryFn: sellerApi.categories, staleTime: 600_000 })
@@ -254,6 +263,7 @@ const ProductsPage = ({ shopId }: { shopId: string }) => {
           <Button size="small" loading={bulk.isPending} onClick={() => bulk.mutate('Submit')}>Gửi duyệt</Button>
           <Button size="small" loading={bulkCopy.isPending} disabled={selected.length > 20} title={selected.length > 20 ? 'Mỗi lần sao chép tối đa 20 sản phẩm' : undefined}
             onClick={() => bulkCopy.mutate()} data-testid="bulk-copy">Sao chép</Button>
+          <Button size="small" onClick={() => void printQr()} disabled={selected.length > 500} data-testid="bulk-qr">In mã QR</Button>
           <Popconfirm title={`Xoá ${selected.length} sản phẩm?`} okText="Xoá" cancelText="Huỷ" onConfirm={() => bulk.mutate('Delete')}>
             <Button size="small" danger loading={bulk.isPending}>Xoá</Button>
           </Popconfirm>

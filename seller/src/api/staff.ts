@@ -65,6 +65,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'FINANCE.VIEW': 'Xem tài chính',
   'FINANCE.WITHDRAW': 'Rút tiền',
   'CHAT.MANAGE': 'Chat với người mua',
+  'PARTNER.MANAGE': 'Quản lý khách hàng / nhà cung cấp',
 }
 
 const base = (shopId: string) => `/seller/shops/${shopId}/staff-accounts`
