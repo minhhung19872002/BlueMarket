@@ -38,10 +38,20 @@ export const REPORT_REASONS: { value: ProductReportReason; label: string }[] = [
   { value: 'Other', label: 'Khác' },
 ];
 
+export interface VisitStats {
+  total: number;
+  today: number;
+  online: number;
+  pageViewsToday: number;
+}
+
 export const contentApi = {
   page: (slug: string) => apiRequest<CmsPage>(`/cms/${encodeURIComponent(slug)}`, { auth: false }),
   help: (q: string) => apiRequest<HelpItem[]>(`/help${q ? `?q=${encodeURIComponent(q)}` : ''}`, { auth: false }),
   site: () => apiRequest<SiteInfo>('/site', { auth: false }),
+  // UC56: số lượt truy cập
+  visits: () => apiRequest<VisitStats>('/site/visits', { auth: false }),
+  recordVisit: (visitorId: string) => apiRequest<null>('/site/visits', { method: 'POST', body: { visitorId }, auth: false }),
   reportProduct: (productId: string, reason: ProductReportReason, details: string | null) =>
     apiCommand(`/products/${productId}/reports`, { method: 'POST', body: { reason, details } }),
 };

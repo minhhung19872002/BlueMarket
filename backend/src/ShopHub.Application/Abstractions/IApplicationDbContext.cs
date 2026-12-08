@@ -22,9 +22,13 @@ public interface IApplicationDbContext
     DbSet<SystemMasterItem> SystemMasterItems { get; }
     DbSet<OutboxMessage> OutboxMessages { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<VisitStat> VisitStats { get; }
     DbSet<UserIdentity> UserIdentities { get; }
 
     DbSet<User> Users { get; }
+    DbSet<UnionOrganization> UnionOrganizations { get; }
+    DbSet<MemberProfile> MemberProfiles { get; }
+    DbSet<ConsentRecord> ConsentRecords { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<OtpCode> OtpCodes { get; }
     DbSet<Role> Roles { get; }

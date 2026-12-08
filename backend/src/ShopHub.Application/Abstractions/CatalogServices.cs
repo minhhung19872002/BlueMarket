@@ -70,6 +70,9 @@ public interface IDataEncryptor
 {
     string Encrypt(string plaintext);
     string Decrypt(string ciphertext);
+
+    /// <summary>Deterministic keyed hash (HMAC-SHA256) of a sensitive value, for uniqueness checks without decrypting (CCCD).</summary>
+    string BlindIndex(string plaintext);
 }
 
 /// <summary>UC09: one product's QR label (the code opens the product on the buyer site / app).</summary>

@@ -474,6 +474,34 @@ const ProductView = ({ product }: { product: ProductPage }) => {
                       <td className="pd-spec-val">{product.brandName}</td>
                     </tr>
                   )}
+                  {product.trade?.code && (
+                    <tr>
+                      <td className="pd-spec-key">Mã hàng</td>
+                      <td className="pd-spec-val">{product.trade.code}</td>
+                    </tr>
+                  )}
+                  {product.trade?.isVietnamese && (
+                    <tr>
+                      <td className="pd-spec-key">Xuất xứ</td>
+                      <td className="pd-spec-val"><span className="pd-vn-badge" data-testid="pd-vietnamese">Hàng Việt Nam</span></td>
+                    </tr>
+                  )}
+                  {product.trade?.unitName && (
+                    <tr>
+                      <td className="pd-spec-key">Đơn vị tính</td>
+                      <td className="pd-spec-val">{product.trade.unitName}</td>
+                    </tr>
+                  )}
+                  {(product.trade?.warrantyMonths || product.trade?.warrantyNote) && (
+                    <tr>
+                      <td className="pd-spec-key">Bảo hành</td>
+                      <td className="pd-spec-val" data-testid="pd-warranty">
+                        {product.trade.warrantyMonths ? `${product.trade.warrantyMonths} tháng` : ''}
+                        {product.trade.warrantyMonths && product.trade.warrantyNote ? ' — ' : ''}
+                        {product.trade.warrantyNote}
+                      </td>
+                    </tr>
+                  )}
                   {product.attributes.map((a) => (
                     <tr key={a.name}>
                       <td className="pd-spec-key">{a.name}</td>

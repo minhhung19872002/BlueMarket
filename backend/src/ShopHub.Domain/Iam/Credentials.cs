@@ -57,6 +57,8 @@ public enum OtpPurpose
     ChangeEmail,
     // Adding a bank account / setting the Ví ShopHub PIN (sent to the account's own phone)
     Finance,
+    // UC40: activating an imported member account
+    Activate,
 }
 
 public class OtpCode : Entity

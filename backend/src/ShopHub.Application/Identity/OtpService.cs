@@ -152,6 +152,7 @@ public sealed class OtpService(
             OtpPurpose.ChangePhone => "đổi số điện thoại",
             OtpPurpose.ChangeEmail => "đổi email",
             OtpPurpose.Finance => "xác thực tài khoản ngân hàng / mật khẩu ví",
+            OtpPurpose.Activate => "kích hoạt tài khoản",
             _ => "xác thực",
         };
         var sms = Identifiers.IsPhone(target);

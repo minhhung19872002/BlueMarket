@@ -5,6 +5,8 @@ import { ApiError } from '../api/http';
 import { useAuth } from '../context/AuthContext';
 import { useCountdown } from '../lib/useCountdown';
 import GoogleSignIn from '../components/GoogleSignIn';
+import UnionPicker from '../components/UnionPicker';
+import type { MembershipInput } from '../api/members';
 import LoginLayout from './LoginLayout';
 
 type Step = 'phone' | 'code' | 'details';
@@ -23,6 +25,10 @@ const Register = () => {
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [acceptTerms, setAcceptTerms] = useState(false);
+  // UC40: đơn vị công đoàn cơ sở + nơi ở
+  const [member, setMember] = useState<MembershipInput>({ unionOrganizationId: null, provinceCode: null, wardCode: null, memberCode: null });
+  // The number is in the imported member list: offer the activation flow instead
+  const [needsActivation, setNeedsActivation] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -31,12 +37,14 @@ const Register = () => {
   const run = async (action: () => Promise<void>) => {
     setError('');
     setFieldErrors({});
+    setNeedsActivation(false);
     setBusy(true);
     try {
       await action();
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
+        setNeedsActivation(err.status === 409 && err.message.includes('kích hoạt'));
         setFieldErrors(Object.fromEntries(err.fieldErrors.map((f) => [f.field, f.message])));
       } else {
         setError('Đã có lỗi xảy ra, vui lòng thử lại.');
@@ -74,7 +82,7 @@ const Register = () => {
   const submitDetails = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     void run(async () => {
-      signIn(await authApi.register({ target: phone.trim(), ticket, password, fullName: fullName.trim(), acceptTerms }));
+      signIn(await authApi.register({ target: phone.trim(), ticket, password, fullName: fullName.trim(), acceptTerms, member }));
       navigate('/', { replace: true });
     });
   };
@@ -88,6 +96,11 @@ const Register = () => {
         <li className={step === 'details' ? 'active' : ''}>Thông tin</li>
       </ol>
       {error && <div className="auth-error" data-testid="auth-error">{error}</div>}
+      {needsActivation && (
+        <Link className="auth-submit auth-activate-link" to={`/kich-hoat?phone=${encodeURIComponent(phone.trim())}`} data-testid="register-go-activate">
+          Kích hoạt tài khoản đoàn viên
+        </Link>
+      )}
 
       {step === 'phone' && (
         <form onSubmit={submitPhone} className="auth-form">
@@ -168,6 +181,7 @@ const Register = () => {
             autoComplete="new-password"
           />
           {fieldErrors.password && <div className="auth-field-error">{fieldErrors.password}</div>}
+          <UnionPicker value={member} onChange={setMember} errors={fieldErrors} />
           <label className="auth-consent">
             <input
               type="checkbox"

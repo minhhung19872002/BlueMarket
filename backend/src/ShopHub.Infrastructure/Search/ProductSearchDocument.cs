@@ -44,7 +44,9 @@ public sealed record ProductSearchDocument(
     IReadOnlyList<string>? Carriers = null,
     bool Freeship = false,
     bool HasVoucher = false,
-    bool Cod = false);
+    bool Cod = false,
+    // UC28: Hàng Việt Nam
+    bool Vietnamese = false);
 
 public static class ProductSearchProjection
 {
@@ -118,7 +120,7 @@ public static class ProductSearchProjection
                     .SelectMany(a => a.Values.Select(v => $"{attributeNames[a.AttributeId]}={v}")).ToList(),
                 (p.PublishedAt ?? p.CreatedAt).ToUnixTimeSeconds(),
                 shop.PenaltyPoints >= restrictAt ? 1 : 0,
-                allowed.Select(c => c.Code).ToList(), shop.FreeshipXtraSince is not null, withVoucher.Contains(shop.Id), cod));
+                allowed.Select(c => c.Code).ToList(), shop.FreeshipXtraSince is not null, withVoucher.Contains(shop.Id), cod, p.IsVietnamese));
         }
 
         var removed = ids.Except(products.Select(p => p.Id)).ToList();

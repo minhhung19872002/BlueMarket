@@ -18,6 +18,8 @@ public static class Permissions
     public const string UserAssignRole = "IAM.USER.ASSIGN_ROLE";
     public const string RoleView = "IAM.ROLE.VIEW";
     public const string RoleManage = "IAM.ROLE.MANAGE";
+    // UC40: cây tổ chức công đoàn, xác minh đoàn viên
+    public const string MemberManage = "IAM.MEMBER.MANAGE";
 
     public const string CategoryManage = "CATALOG.CATEGORY.MANAGE";
     public const string BrandManage = "CATALOG.BRAND.MANAGE";
@@ -67,6 +69,7 @@ public static class PermissionCatalog
         new(Permissions.SearchReindex, "Hệ thống", "Lập lại chỉ mục tìm kiếm"),
         new(Permissions.JobRun, "Hệ thống", "Chạy ngay một việc nền"),
         new(Permissions.UserView, "Người dùng", "Xem người dùng"),
+        new(Permissions.MemberManage, "Người dùng", "Quản lý đơn vị công đoàn, xác minh đoàn viên"),
         new(Permissions.UserLock, "Người dùng", "Khoá / mở khoá người dùng"),
         new(Permissions.UserAssignRole, "Người dùng", "Gán vai trò quản trị"),
         new(Permissions.RoleView, "Phân quyền", "Xem vai trò"),
@@ -80,7 +83,7 @@ public static class PermissionCatalog
         new(Permissions.ShopLock, "Shop", "Khoá / mở khoá shop"),
         new(Permissions.ShopLabel, "Shop", "Cấp nhãn Mall / Yêu thích"),
         new(Permissions.VoucherManage, "Khuyến mãi", "Tạo / sửa / dừng voucher của sàn"),
-        new(Permissions.CoinGrant, "Khuyến mãi", "Cộng / trừ ShopHub Xu cho người dùng"),
+        new(Permissions.CoinGrant, "Khuyến mãi", "Cộng / trừ Xu Chợ Tết cho người dùng"),
         new(Permissions.OrderView, "Đơn hàng", "Xem đơn hàng toàn sàn"),
         new(Permissions.DisputeResolve, "Đơn hàng", "Phân xử khiếu nại trả hàng"),
         new(Permissions.ReviewModerate, "Sản phẩm", "Xử lý báo cáo đánh giá vi phạm"),
@@ -119,7 +122,7 @@ public static class RoleCatalog
             [Permissions.UserView, Permissions.UserLock, Permissions.AuditLogView, Permissions.SystemParameterView,
              Permissions.ShopView, Permissions.ShopReview, Permissions.ShopLock, Permissions.ShopLabel, Permissions.OrderView,
              Permissions.JobRun, Permissions.UserResetPassword, Permissions.ShopPenalty, Permissions.OrderIntervene, Permissions.ReportView,
-             Permissions.ContentManage, Permissions.ProviderManage]),
+             Permissions.ContentManage, Permissions.ProviderManage, Permissions.MemberManage]),
         new("CONTENT_REVIEW", "Duyệt nội dung", "Duyệt sản phẩm, xử lý vi phạm.",
             [Permissions.UserView, Permissions.ProductReview, Permissions.ProductBan, Permissions.ShopView,
              Permissions.CategoryManage, Permissions.BrandManage, Permissions.ShopPenalty, Permissions.ContentManage, Permissions.ChatReview]),
@@ -137,7 +140,7 @@ public static class RoleCatalog
              Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
-             Permissions.ReviewModerate, Permissions.ChatReview]),
+             Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage]),
         new(CrmManager, "Cán bộ CRM", "Khuyến mãi, Flash Sale, khách hàng, chiến dịch, landing page.",
             [Permissions.UserView, Permissions.VoucherManage, Permissions.CoinGrant, Permissions.MarketingManage, Permissions.HotKeywordManage,
              Permissions.ReportView]),

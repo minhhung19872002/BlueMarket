@@ -103,6 +103,8 @@ export interface SearchParams {
   freeship?: boolean;
   voucher?: boolean;
   cod?: boolean;
+  // UC28: only "Hàng Việt Nam"
+  vietnam?: boolean;
   sort?: ProductSort;
   page?: number;
   pageSize?: number;
@@ -241,6 +243,14 @@ export interface ProductPage {
   purchasable: boolean;
   /** Giới hạn mua mỗi người (all variants together) */
   maxPerBuyer?: number | null;
+  /** UC31: mã hàng, Hàng Việt Nam, đơn vị tính, bảo hành */
+  trade?: {
+    code: string | null;
+    isVietnamese: boolean;
+    unitName: string | null;
+    warrantyMonths: number | null;
+    warrantyNote: string | null;
+  } | null;
 }
 
 // ---------- home & shop ----------

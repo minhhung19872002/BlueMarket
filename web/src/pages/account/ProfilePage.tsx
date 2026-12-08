@@ -7,6 +7,7 @@ import { useCountdown } from '../../lib/useCountdown';
 import { useAuthStore } from '../../stores/auth';
 import AvatarEditor from '../../components/AvatarEditor';
 import QueryState from '../../components/QueryState';
+import MembershipCard from './MembershipCard';
 import { usePageTitle } from '../../lib/pageTitle';
 
 const GENDERS: { value: Gender; label: string }[] = [
@@ -188,6 +189,7 @@ const ProfilePage = () => {
           </div>
         </div>
       </div>
+      <MembershipCard />
     </>
   );
 };

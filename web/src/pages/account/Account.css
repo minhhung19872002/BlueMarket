@@ -1327,3 +1327,22 @@ img.header-user-avatar {
     display: block;
   }
 }
+
+/* UC41: thông tin đoàn viên */
+.member-form {
+  max-width: 480px;
+}
+
+.member-status-verified {
+  border-color: #52c41a;
+}
+
+.member-status-rejected {
+  border-color: #ff4d4f;
+}
+
+.member-union-path {
+  font-size: 13px;
+  color: #666;
+  margin-top: 4px;
+}

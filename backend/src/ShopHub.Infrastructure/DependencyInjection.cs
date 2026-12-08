@@ -105,6 +105,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ShopHub.Application.Features.Admin.IAdminIpAllowList, AdminIpAllowList>();
         services.AddSingleton<IUnknownLoginCounter, RedisUnknownLoginCounter>();
+        services.AddSingleton<IVisitCounter, Engage.RedisVisitCounter>();
         services.AddSingleton<ITwoFactorChallengeStore, RedisTwoFactorChallengeStore>();
         services.AddSingleton<Application.Features.Admin.IEnvironmentSecrets, EnvironmentSecrets>();
         services.AddSingleton<ISecretStore, SecretStore>();
@@ -140,6 +141,7 @@ public static class DependencyInjection
         services.AddScoped<Jobs.RemindersJob>();
         services.AddScoped<Jobs.CartCleanupJob>();
         services.AddScoped<Jobs.AuditRetentionJob>();
+        services.AddScoped<Jobs.VisitFlushJob>();
         services.AddScoped<Jobs.CarrierSyncJob>();
         services.AddScoped<Jobs.OrderAutomationJob>();
         services.AddScoped<Jobs.CarrierSimulatorJob>();

@@ -44,6 +44,7 @@ const Wishlist = lazy(() => import('./pages/Wishlist'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const ShopPage = lazy(() => import('./pages/ShopPage'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ActivateAccount = lazy(() => import('./pages/ActivateAccount'))
 const AccountLayout = lazy(() => import('./pages/account/AccountLayout'))
 const ProfilePage = lazy(() => import('./pages/account/ProfilePage'))
 const AddressesPage = lazy(() => import('./pages/account/AddressesPage'))
@@ -99,6 +100,7 @@ function App() {
                     <Route path="/flash-sale" element={<FlashSalePage />} />
                     <Route path="/tai-ung-dung" element={<AppDownloadPage />} />
                     <Route path="/quen-mat-khau" element={<ForgotPassword />} />
+                    <Route path="/kich-hoat" element={<ActivateAccount />} />
                     <Route path="/tai-khoan" element={<AccountLayout />}>
                       <Route index element={<Navigate to="ho-so" replace />} />
                       <Route path="don-mua" element={<OrdersPage />} />

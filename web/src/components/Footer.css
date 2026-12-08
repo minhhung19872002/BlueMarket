@@ -154,3 +154,10 @@
     gap: var(--sh-space-4);
   }
 }
+
+/* UC56: bộ đếm truy cập */
+.footer-visits {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--sh-text-muted, #757575);
+}

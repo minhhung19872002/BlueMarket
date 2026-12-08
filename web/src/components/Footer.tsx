@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, Facebook, Globe, Instagram, Linkedin, MessageCircle, Music2, Smartphone, Youtube, type LucideIcon } from 'lucide-react';
 import { contentApi } from '../api/content';
 import { currentYear } from '../lib/datetime';
+import { formatCount } from '../lib/money';
 import './Footer.css';
 import DemoNotice from './DemoNotice';
 
@@ -56,6 +57,8 @@ const useQr = (url: string) => {
 const Footer = () => {
   // Legal entity, social links, store links and the Bộ Công Thương badge come from the platform parameters (SITE.*)
   const site = useQuery({ queryKey: ['site'], queryFn: contentApi.site, staleTime: 3_600_000 });
+  // UC56: lượt truy cập, refreshed every minute while the page stays open
+  const visits = useQuery({ queryKey: ['site', 'visits'], queryFn: contentApi.visits, staleTime: 60_000, refetchInterval: 60_000 });
   const s = site.data;
   const qr = useQr(`${window.location.origin}/tai-ung-dung`);
   const platform = s?.platformName ?? 'Chợ Tết Công đoàn';
@@ -126,6 +129,12 @@ const Footer = () => {
         <div className="container footer-bottom-inner">
           <DemoNotice variant="line" />
           <p className="footer-copy">© {currentYear()} {platform}. Tất cả các quyền được bảo lưu.</p>
+          {visits.data && (
+            <p className="footer-visits" data-testid="footer-visits">
+              Lượt truy cập: <strong>{formatCount(visits.data.total)}</strong> · Hôm nay: <strong>{formatCount(visits.data.today)}</strong>
+              {' · '}Đang trực tuyến: <strong>{formatCount(visits.data.online)}</strong>
+            </p>
+          )}
           {s && (
             <div className="footer-legal" data-testid="footer-legal">
               <div className="footer-legal-name">{s.legalName}</div>

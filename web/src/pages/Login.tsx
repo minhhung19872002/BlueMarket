@@ -147,7 +147,7 @@ const Login = () => {
           <input
             type="text"
             className="auth-input"
-            placeholder="Số điện thoại / Email / Tên đăng nhập"
+            placeholder="Số điện thoại / Email / Mã đoàn viên"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             aria-label="Tên đăng nhập"
@@ -202,6 +202,7 @@ const Login = () => {
 
       <div className="auth-links">
         <Link to="/quen-mat-khau">Quên mật khẩu</Link>
+        <Link to="/kich-hoat" data-testid="login-activate">Kích hoạt tài khoản đoàn viên</Link>
       </div>
       <GoogleSignIn text="signin_with" onSignedIn={(r) => { signIn(r); navigate(redirectTo, { replace: true }); }} />
       <div className="auth-footer">

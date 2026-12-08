@@ -24,7 +24,7 @@ const SORTS: { key: ProductSort; label: string }[] = [
 const FACET_LIMIT = 8;
 const SORT_KEYS = new Set<string>(['Relevance', 'Newest', 'BestSelling', 'PriceAsc', 'PriceDesc']);
 const FILTER_KEYS = ['categoryId', 'provinces', 'brands', 'shops', 'minPrice', 'maxPrice', 'minRating', 'mall', 'preferred', 'inStock', 'condition', 'attrs',
-  'carriers', 'freeship', 'voucher', 'cod'];
+  'carriers', 'freeship', 'voucher', 'cod', 'vietnam'];
 
 const num = (v: string | null): number | undefined => (v && /^\d+$/.test(v) ? Number(v) : undefined);
 
@@ -49,6 +49,7 @@ function readParams(sp: URLSearchParams, categoryId?: string): SearchParams {
     freeship: sp.get('freeship') === 'true',
     voucher: sp.get('voucher') === 'true',
     cod: sp.get('cod') === 'true',
+    vietnam: sp.get('vietnam') === 'true',
     sort: (SORT_KEYS.has(sort) ? sort : 'Relevance') as ProductSort,
     page: num(sp.get('page')) ?? 1,
   };
@@ -85,6 +86,7 @@ export function activeFilters(sp: URLSearchParams, facets: SearchFacets | undefi
   if (sp.get('freeship') === 'true') chips.push({ key: 'freeship', label: 'Freeship+' });
   if (sp.get('voucher') === 'true') chips.push({ key: 'voucher', label: 'Có voucher' });
   if (sp.get('cod') === 'true') chips.push({ key: 'cod', label: 'COD' });
+  if (sp.get('vietnam') === 'true') chips.push({ key: 'vietnam', label: 'Hàng Việt Nam' });
   for (const v of sp.getAll('attrs')) {
     const name = v.split('=')[0];
     chips.push({ key: 'attrs', value: v, label: `${name}: ${label(facets?.attributes[name], v).replace(`${name}=`, '')}` });
@@ -393,7 +395,7 @@ const SearchView = ({ category }: { category?: CategoryPage }) => {
           {facets && (
             <FilterGroup title="Dịch vụ & khuyến mãi" testId="facet-services">
               <div className="filter-cats">
-                {([['freeship', 'Freeship+'], ['voucher', 'Có voucher của shop'], ['cod', 'Thanh toán khi nhận hàng']] as const).map(([key, label]) => (
+                {([['vietnam', 'Hàng Việt Nam'], ['freeship', 'Freeship+'], ['voucher', 'Có voucher của shop'], ['cod', 'Thanh toán khi nhận hàng']] as const).map(([key, label]) => (
                   <label key={key} className="filter-cat">
                     <input type="checkbox" checked={!!params[key]} onChange={(e) => setFlag(key, e.target.checked)} data-testid={`filter-${key}`} />
                     <span>{label} <span className="filter-count">({facets.services?.find((s) => s.value === key)?.count ?? 0})</span></span>

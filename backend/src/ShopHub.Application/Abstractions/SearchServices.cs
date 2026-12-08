@@ -33,7 +33,9 @@ public record ProductSearchRequest(
     bool WithVoucherOnly = false,
     bool CodOnly = false,
     // Shop (any of): the "Shop" filter group of the search / category page (G-VIS round 5, L208)
-    IReadOnlyList<Guid>? ShopIds = null);
+    IReadOnlyList<Guid>? ShopIds = null,
+    // UC28: only "Hàng Việt Nam" (the product's own flag, UC09)
+    bool VietnameseOnly = false);
 
 public record ProductCardDto(
     Guid Id,

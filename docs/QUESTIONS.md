@@ -21,3 +21,4 @@
 | Q17 | Hồ sơ pháp lý | Khi cửa hàng đã duyệt tải lại giấy tờ (chờ duyệt lại), cửa hàng có bị tạm ngừng bán không? Giấy tờ hết hạn thì xử lý thế nào? | Vẫn bán bình thường; giấy hết hạn chỉ cảnh báo cho Ban tổ chức |
 | Q18 | Loại hàng | Danh mục loại hàng của shop tối đa bao nhiêu cấp / bao nhiêu mục? | 3 cấp, 200 mục mỗi shop |
 | Q19 | Khách hàng / NCC | Đối tác đã phát sinh phiếu nhập/xuất/thu/chi thì có được xoá không? | Không, chỉ cho "Ngừng hoạt động" (áp dụng khi Phase 4 có chứng từ) |
+| Q20 | Đoàn viên | Đăng nhập bằng SĐT đã được import nhưng chưa kích hoạt: có được báo rõ "chưa kích hoạt" (lộ việc SĐT có trong danh sách) để hướng dẫn kích hoạt không? | Có — báo rõ và dẫn tới trang kích hoạt |

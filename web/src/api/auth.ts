@@ -1,7 +1,8 @@
 import { apiCommand, apiRequest } from './http';
 import type { AuthResult } from '../stores/auth';
+import type { MembershipInput } from './members';
 
-export type OtpPurpose = 'Register' | 'Login' | 'ResetPassword';
+export type OtpPurpose = 'Register' | 'Login' | 'ResetPassword' | 'Activate';
 
 export interface OtpIssued {
   expiresInSeconds: number;
@@ -15,7 +16,7 @@ export const authApi = {
   verifyOtp: (target: string, purpose: Exclude<OtpPurpose, 'Login'>, code: string) =>
     apiRequest<{ ticket: string }>('/auth/otp/verify', { method: 'POST', body: { target, purpose, code }, auth: false }),
 
-  register: (body: { target: string; ticket: string; password: string; fullName: string; acceptTerms: boolean }) =>
+  register: (body: { target: string; ticket: string; password: string; fullName: string; acceptTerms: boolean; member?: MembershipInput }) =>
     apiRequest<AuthResult>('/auth/register', { method: 'POST', body, auth: false }),
 
   login: (identifier: string, password: string, captchaToken?: string | null) =>

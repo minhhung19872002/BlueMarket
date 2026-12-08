@@ -3,8 +3,10 @@
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | 0 | Xong | `GAP_ANALYSIS.md`, `PLAN.md`, `QUESTIONS.md` |
-| 1 | Xong (trừ đổi thương hiệu) | Xem chi tiết bên dưới |
-| 2–9 | Chưa bắt đầu | |
+| 1 | Xong | Xem chi tiết bên dưới; đổi thương hiệu giao diện sang "Chợ Tết Công đoàn" (08/12) |
+| 2 | Xong | UC04–UC11, UC13–UC16 |
+| 3 | Đang làm | UC28, UC31, UC39–UC41, UC56 xong; còn UC29–UC30, UC32–UC38, UC42, UC50–UC52, UC54–UC55, chat |
+| 4–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
 
@@ -48,3 +50,14 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC09 Danh mục hàng hoá | ✅ | Trên nền ShopHub (biến thể 2 tầng, 9 ảnh + video, duyệt sản phẩm, import Excel chạy nền kèm ảnh qua URL). Bổ sung: **mã hàng** (trống → tự sinh `SP…`, duy nhất trong shop), **Hàng Việt Nam** (mặc định theo Xuất xứ), **đơn vị tính / kệ hàng** chọn từ danh mục UC14/UC15, **tồn tối thiểu**, **bảo hành** (tháng + chính sách), **mã vạch** từng SKU, **mã SKU tự sinh** `<mã hàng>-01…`; **QR code** sản phẩm: PNG từng sản phẩm (nút "Tải mã QR") và PDF A4 in hàng loạt (chọn nhiều → "In mã QR"), QR trỏ tới URL chuẩn sản phẩm trên sàn; file mẫu import thêm cột Mã hàng / Hàng Việt Nam / Mã vạch / Bảo hành / Tồn tối thiểu. Giá ưu đãi Chợ Tết: chờ Q14 |
 | UC10 Khách hàng / nhà cung cấp | ✅ | `Partner` + `PartnerAddress` (schema `shop`); seller `/doi-tac`: tìm không dấu (`unaccent`) theo tên/mã/SĐT/MST, lọc loại & trạng thái trên URL, phân trang 10/20/50/100, sắp xếp, chọn nhiều đổi trạng thái/xoá, xem chi tiết (drawer), **nhiều địa chỉ** + địa chỉ mặc định, mã tự sinh `KH000001`/`NCC000001`, hạn mức công nợ; **Import Excel** (file mẫu, ≤ 1.000 dòng, báo lỗi theo dòng, trùng mã → cập nhật) và **Xuất Excel**; quyền mới `PARTNER.MANAGE` |
 | UC11 Danh mục loại hàng | ✅ | Danh mục của shop thành **cây 3 cấp** (`ParentId`, chặn vòng lặp/quá cấp, không xoá khi còn con), **ánh xạ danh mục sàn**, tìm kiếm không dấu (`?q=`), bật/tắt trạng thái ngay trên bảng; tối đa 200 danh mục/shop |
+
+## Phase 3 — Sàn thương mại
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| UC39 Truy cập (người mua) | ✅ | Thêm đăng nhập bằng **mã đoàn viên** (ô "Số điện thoại / Email / Mã đoàn viên"); tài khoản chờ kích hoạt được báo "chưa kích hoạt" kèm lối tắt `/kich-hoat` (Q20). Sinh trắc học thuộc Phase 8 |
+| UC40 Đăng ký tài khoản | ✅ | Cây tổ chức công đoàn `iam.union_organizations` (TLĐ → LĐLĐ tỉnh/CĐ ngành → CĐ cơ sở), hồ sơ đoàn viên `iam.member_profiles` (mã đoàn viên duy nhất, CCCD mã hoá + blind index HMAC cho kiểm trùng), bản ghi đồng ý DLCN `iam.consent_records` (phiên bản chính sách, IP, user-agent). Web `/dang-ky`: chọn tỉnh/xã + tìm công đoàn cơ sở không dấu + mã đoàn viên; SĐT đã import → chuyển sang **kích hoạt** `/kich-hoat` (OTP `Activate` + mật khẩu + đồng ý). Trạng thái "Chưa xác minh đoàn viên" (tham số `ACCOUNT.MEMBER_VERIFICATION`, Q7); admin `/doan-vien`: xác minh / từ chối hàng loạt (lý do), quản lý đơn vị công đoàn (không xoá đơn vị còn con hoặc còn đoàn viên). Quyền mới `IAM.MEMBER.MANAGE` |
+| UC41 Thông tin tài khoản | ✅ | Thẻ "Thông tin đoàn viên" trong `/tai-khoan/ho-so`: trạng thái xác minh, đường dẫn đơn vị, đổi công đoàn cơ sở (xác minh lại), mã đoàn viên (khoá khi đã xác minh) |
+| UC28 Danh mục hàng hoá (sàn) | ✅ | Trên nền ShopHub (lưới danh mục, lọc giá/thương hiệu/đánh giá/nơi bán). Thêm bộ lọc **"Hàng Việt Nam"** (cờ UC09) ở nhóm "Dịch vụ & khuyến mãi": tham số `vietnam=true`, facet có số đếm, chạy được cả Meilisearch (`vietnamese` filterable) lẫn PostgreSQL dự phòng |
+| UC31 Sản phẩm hàng hoá | ✅ | Trên nền ShopHub (gallery ảnh + video, biến thể đổi giá/tồn/ảnh, yêu thích, giỏ, mua ngay, chat kèm thẻ SP). Bảng "Chi tiết sản phẩm" thêm mã hàng, nhãn **Hàng Việt Nam**, đơn vị tính, **bảo hành** (tháng + ghi chú) |
+| UC56 Liên hệ — số lượt truy cập | ✅ | Redis HyperLogLog theo ngày (khách duy nhất, id ẩn danh trong trình duyệt được băm), đếm lượt xem trang, tập "đang trực tuyến" 5 phút; việc nền `engage.visit-flush` (`JOB.VISIT_FLUSH_CRON`, mặc định 10 phút) chép vào `engage.visit_stats`. `GET/POST /api/site/visits`; footer web hiện tổng / hôm nay / đang trực tuyến |

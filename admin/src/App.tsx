@@ -27,6 +27,7 @@ import ShopsPage from './pages/ShopsPage'
 import CategoriesPage from './pages/CategoriesPage'
 import SystemMasterDataPage from './pages/SystemMasterDataPage'
 import ShopLinksPage from './pages/ShopLinksPage'
+import MembersPage from './pages/MembersPage'
 import DisputesPage from './pages/DisputesPage'
 import FinancePage from './pages/FinancePage'
 import MarketingPage from './pages/MarketingPage'
@@ -63,6 +64,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/shop-lien-ket', label: 'Shop liên kết', icon: <ShopOutlined aria-hidden />, permission: P.ShopView },
       { path: '/khieu-nai', label: 'Khiếu nại trả hàng', icon: <AuditOutlined aria-hidden />, permission: P.DisputeResolve },
       { path: '/nguoi-dung', label: 'Người dùng', icon: <TeamOutlined aria-hidden />, permission: P.UserView },
+      { path: '/doan-vien', label: 'Đoàn viên & công đoàn', icon: <TeamOutlined aria-hidden />, permission: P.MemberManage },
       { path: '/bao-cao-san-pham', label: 'Sản phẩm vi phạm', icon: <WarningOutlined aria-hidden />, permission: null, anyOf: [P.ProductBan, P.BrandManage] },
       { path: '/bao-cao-danh-gia', label: 'Báo cáo đánh giá', icon: <StarOutlined aria-hidden />, permission: P.ReviewModerate },
       { path: '/bao-cao-chat', label: 'Chat bị báo cáo', icon: <CommentOutlined aria-hidden />, permission: P.ChatReview },
@@ -228,6 +230,7 @@ const Shell = () => {
             <Route path="/bao-cao-chat" element={guard(P.ChatReview, <ChatReportsPage />)} />
             <Route path="/tai-chinh" element={guard(P.FinanceLedgerView, <FinancePage permissions={perms} />)} />
             <Route path="/nguoi-dung" element={guard(P.UserView, <UsersPage permissions={perms} />)} />
+            <Route path="/doan-vien" element={guard(P.MemberManage, <MembersPage />)} />
             <Route path="/vai-tro" element={guard(P.RoleView, <RolesPage permissions={perms} />)} />
             <Route path="/tham-so" element={guard(P.SystemParameterView, <ParametersPage permissions={perms} />)} />
             <Route path="/chinh-sach-bao-mat" element={can(perms, P.SystemParameterView) || can(perms, P.SecurityManage) ? <SecurityPage permissions={perms} /> : <Forbidden />} />

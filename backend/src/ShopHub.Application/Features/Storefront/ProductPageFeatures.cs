@@ -71,7 +71,11 @@ public record ProductPageDto(
     ShopSummaryDto Shop,
     bool Purchasable,
     // Giới hạn mua mỗi người; the cart and checkout enforce it, the page caps the quantity box
-    int? MaxPerBuyer = null);
+    int? MaxPerBuyer = null,
+    // UC31: mã hàng, Hàng Việt Nam, đơn vị tính, chính sách bảo hành (UC09)
+    ProductTradeInfoDto? Trade = null);
+
+public record ProductTradeInfoDto(string? Code, bool IsVietnamese, string? UnitName, int? WarrantyMonths, string? WarrantyNote);
 
 internal static class Breadcrumbs
 {
@@ -140,6 +144,9 @@ public sealed class GetProductPageHandler(IApplicationDbContext db) : IRequestHa
                 string.Join(", ", a.Values) + (attrNames[a.AttributeId].Unit is { } u ? $" {u}" : ""))).ToList();
         var brand = p.BrandId is { } bid ? await db.Brands.Where(b => b.Id == bid).Select(b => b.Name).FirstOrDefaultAsync(ct) : null;
         var cheapest = skus.OrderBy(s => s.Price).FirstOrDefault();
+        var unitName = p.UnitItemId is { } unitId
+            ? await db.ShopMasterItems.AsNoTracking().Where(u => u.Id == unitId).Select(u => u.Name).FirstOrDefaultAsync(ct)
+            : null;
 
         return new ProductPageDto(p.Id, p.Name, p.Slug, p.Description, p.Condition, await Breadcrumbs.ForAsync(db, p.CategoryId, ct), brand,
             p.MinPrice, p.MaxPrice, skus.Count == 0 ? 0 : skus.Min(s => Math.Max(s.OriginalPrice, s.Price)), skus.Count == 0 ? 0 : skus.Max(s => Math.Max(s.OriginalPrice, s.Price)),
@@ -152,7 +159,8 @@ public sealed class GetProductPageHandler(IApplicationDbContext db) : IRequestHa
             attributes,
             await Breadcrumbs.ShopAsync(db, shop, ct),
             Purchasable: shop.Status == ShopStatus.Active,
-            MaxPerBuyer: p.MaxPerBuyer);
+            MaxPerBuyer: p.MaxPerBuyer,
+            Trade: new ProductTradeInfoDto(p.Code, p.IsVietnamese, unitName, p.WarrantyMonths, p.WarrantyNote));
     }
 }
 

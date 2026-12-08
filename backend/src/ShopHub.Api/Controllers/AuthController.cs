@@ -39,7 +39,8 @@ public sealed class AuthController : ApiControllerBase
     public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpRequest body, CancellationToken ct) =>
         OkData(await Sender.Send(new VerifyOtpCommand(body.Target, body.Purpose, body.Code), ct));
 
-    public record RegisterRequest(string Target, string Ticket, string Password, string FullName, bool AcceptTerms, string? Device);
+    public record RegisterRequest(string Target, string Ticket, string Password, string FullName, bool AcceptTerms, string? Device,
+        Application.Features.Members.MembershipInput? Member = null);
 
     [HttpPost("register")]
     [AllowAnonymous]
@@ -47,7 +48,18 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType<ApiResponse<AuthResult>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest body, CancellationToken ct) =>
         await SignedInAsync(await Sender.Send(new RegisterCommand(body.Target, body.Ticket, body.Password, body.FullName,
-            body.AcceptTerms, DeviceOf(body.Device)), ct), ct, "Đăng ký thành công.");
+            body.AcceptTerms, DeviceOf(body.Device), body.Member), ct), ct, "Đăng ký thành công.");
+
+    public record ActivateRequest(string Phone, string Ticket, string Password, string? FullName, bool AcceptTerms, string? Device);
+
+    /// <summary>UC40: kích hoạt tài khoản đoàn viên đã được import — OTP (purpose Activate) then a password; signs the member in.</summary>
+    [HttpPost("activate")]
+    [AllowAnonymous]
+    [EnableRateLimiting(ApiServiceExtensions.AuthRateLimit)]
+    [ProducesResponseType<ApiResponse<AuthResult>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Activate([FromBody] ActivateRequest body, CancellationToken ct) =>
+        await SignedInAsync(await Sender.Send(new Application.Features.Members.ActivateAccountCommand(body.Phone, body.Ticket, body.Password,
+            body.FullName, body.AcceptTerms, DeviceOf(body.Device)), ct), ct, "Đã kích hoạt tài khoản.");
 
     /// <summary>Sign-in methods the site offers besides the password (the Google client id when enabled).</summary>
     [HttpGet("providers")]

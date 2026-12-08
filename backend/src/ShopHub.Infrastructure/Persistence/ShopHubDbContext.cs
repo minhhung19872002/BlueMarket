@@ -27,7 +27,11 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<SystemMasterItem> SystemMasterItems => Set<SystemMasterItem>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Domain.Engage.VisitStat> VisitStats => Set<Domain.Engage.VisitStat>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<UnionOrganization> UnionOrganizations => Set<UnionOrganization>();
+    public DbSet<MemberProfile> MemberProfiles => Set<MemberProfile>();
+    public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
     public DbSet<Role> Roles => Set<Role>();

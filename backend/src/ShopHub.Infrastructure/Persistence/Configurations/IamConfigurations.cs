@@ -22,7 +22,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(u => u.FullName).HasMaxLength(100).IsRequired();
         b.Property(u => u.AvatarUrl).HasMaxLength(500);
         b.Property(u => u.Gender).HasConversion<string>().HasMaxLength(10);
-        b.Property(u => u.Status).HasConversion<string>().HasMaxLength(10);
+        b.Property(u => u.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(u => u.LockReason).HasMaxLength(500);
         b.Property(u => u.Version).IsRowVersion();
 
@@ -31,6 +31,61 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.HasIndex(u => u.Email).IsUnique().HasFilter("deleted_at IS NULL AND email IS NOT NULL").HasDatabaseName("ux_users_email");
         b.HasIndex(u => u.Username).IsUnique().HasFilter("deleted_at IS NULL AND username IS NOT NULL").HasDatabaseName("ux_users_username");
         b.HasIndex(u => new { u.CreatedAt, u.Id }).HasDatabaseName("ix_users_created");
+    }
+}
+
+internal sealed class UnionOrganizationConfiguration : IEntityTypeConfiguration<UnionOrganization>
+{
+    public void Configure(EntityTypeBuilder<UnionOrganization> b)
+    {
+        b.ToTable("union_organizations", "iam");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Code).HasMaxLength(UnionOrganization.MaxCodeLength).IsRequired();
+        b.Property(x => x.Name).HasMaxLength(UnionOrganization.MaxNameLength).IsRequired();
+        b.Property(x => x.Level).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ProvinceCode).HasMaxLength(10);
+        b.HasOne<UnionOrganization>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.Code).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_union_organizations_code");
+        b.HasIndex(x => new { x.ParentId, x.SortOrder });
+    }
+}
+
+internal sealed class MemberProfileConfiguration : IEntityTypeConfiguration<MemberProfile>
+{
+    public void Configure(EntityTypeBuilder<MemberProfile> b)
+    {
+        b.ToTable("member_profiles", "iam");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.MemberCode).HasMaxLength(30);
+        b.Property(x => x.ProvinceCode).HasMaxLength(10);
+        b.Property(x => x.WardCode).HasMaxLength(10);
+        b.Property(x => x.IdCardCipher).HasMaxLength(256);
+        b.Property(x => x.IdCardHash).HasMaxLength(64);
+        b.Property(x => x.Ethnicity).HasMaxLength(50);
+        b.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Verification).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.RejectReason).HasMaxLength(500);
+        b.HasOne<User>().WithOne().HasForeignKey<MemberProfile>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<UnionOrganization>().WithMany().HasForeignKey(x => x.UnionOrganizationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.UserId).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_member_profiles_user");
+        b.HasIndex(x => x.MemberCode).IsUnique().HasFilter("deleted_at IS NULL AND member_code IS NOT NULL").HasDatabaseName("ux_member_profiles_code");
+        b.HasIndex(x => x.IdCardHash).IsUnique().HasFilter("deleted_at IS NULL AND id_card_hash IS NOT NULL").HasDatabaseName("ux_member_profiles_id_card");
+        b.HasIndex(x => new { x.UnionOrganizationId, x.Verification });
+    }
+}
+
+internal sealed class ConsentRecordConfiguration : IEntityTypeConfiguration<ConsentRecord>
+{
+    public void Configure(EntityTypeBuilder<ConsentRecord> b)
+    {
+        b.ToTable("consent_records", "iam");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Purpose).HasMaxLength(30).IsRequired();
+        b.Property(x => x.PolicyVersion).HasMaxLength(20).IsRequired();
+        b.Property(x => x.IpAddress).HasMaxLength(45);
+        b.Property(x => x.UserAgent).HasMaxLength(500);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.UserId, x.AcceptedAt });
     }
 }
 

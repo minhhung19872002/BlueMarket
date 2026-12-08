@@ -51,6 +51,16 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
     }
 }
 
+internal sealed class VisitStatConfiguration : IEntityTypeConfiguration<Domain.Engage.VisitStat>
+{
+    public void Configure(EntityTypeBuilder<Domain.Engage.VisitStat> b)
+    {
+        b.ToTable("visit_stats", "engage");
+        b.HasKey(v => v.Id);
+        b.HasIndex(v => v.Day).IsUnique();
+    }
+}
+
 internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 {
     public void Configure(EntityTypeBuilder<AuditLog> b)

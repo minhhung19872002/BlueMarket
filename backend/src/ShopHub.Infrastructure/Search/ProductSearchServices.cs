@@ -26,7 +26,7 @@ internal sealed class FacetLabeler(ShopHubDbContext db)
     public async Task<ProductSearchFacets> LabelAsync(
         Dictionary<string, int> categories, Dictionary<string, int> provinces, Dictionary<string, int> brands, Dictionary<int, int> ratingFloors,
         int mall, int preferred, Dictionary<string, int> conditions, Dictionary<string, Dictionary<string, int>> attributes, CancellationToken ct,
-        Dictionary<string, int>? carrierCounts = null, int freeship = 0, int withVoucher = 0, int cod = 0, Dictionary<string, int>? shopCounts = null)
+        Dictionary<string, int>? carrierCounts = null, int freeship = 0, int withVoucher = 0, int cod = 0, Dictionary<string, int>? shopCounts = null, int vietnamese = 0)
     {
         var carrierNames = await db.Carriers.AsNoTracking().ToDictionaryAsync(c => c.Code, c => c.Name, ct);
         var categoryIds = categories.Keys.Select(Guid.Parse).ToList();
@@ -64,7 +64,7 @@ internal sealed class FacetLabeler(ShopHubDbContext db)
             new[]
             {
                 new FacetValue("freeship", "Freeship+", freeship), new FacetValue("voucher", "Có voucher của shop", withVoucher),
-                new FacetValue("cod", "Thanh toán khi nhận hàng", cod),
+                new FacetValue("cod", "Thanh toán khi nhận hàng", cod), new FacetValue("vietnam", "Hàng Việt Nam", vietnamese),
             }.Where(f => f.Count > 0).ToList(),
             Sorted((shopCounts ?? []).Where(kv => shopNames.ContainsKey(kv.Key)).Select(kv => new FacetValue(kv.Key, shopNames[kv.Key], kv.Value))));
     }
@@ -77,7 +77,7 @@ internal sealed class FacetLabeler(ShopHubDbContext db)
 public sealed class MeiliProductSearch(MeiliClient meili, ShopHubDbContext db)
 {
     private static readonly string[] Facets =
-        ["categoryIds", "provinceCode", "brandId", "ratingFloor", "isMall", "isPreferred", "condition", "attributes", "carriers", "freeship", "hasVoucher", "cod", "shopId"];
+        ["categoryIds", "provinceCode", "brandId", "ratingFloor", "isMall", "isPreferred", "condition", "attributes", "carriers", "freeship", "hasVoucher", "cod", "shopId", "vietnamese"];
 
     public async Task<ProductSearchResult> SearchAsync(ProductSearchRequest r, CancellationToken ct)
     {
@@ -124,7 +124,7 @@ public sealed class MeiliProductSearch(MeiliClient meili, ShopHubDbContext db)
             Facet("ratingFloor").ToDictionary(kv => int.Parse(kv.Key), kv => kv.Value),
             Facet("isMall").GetValueOrDefault("true"), Facet("isPreferred").GetValueOrDefault("true"), Facet("condition"), attributes, ct,
             Facet("carriers"), Facet("freeship").GetValueOrDefault("true"), Facet("hasVoucher").GetValueOrDefault("true"), Facet("cod").GetValueOrDefault("true"),
-            Facet("shopId"));
+            Facet("shopId"), Facet("vietnamese").GetValueOrDefault("true"));
 
         return new ProductSearchResult(items, res["totalHits"]?.GetValue<int>() ?? items.Count, r.Page, r.PageSize, facets, "meilisearch");
     }
@@ -150,6 +150,7 @@ public sealed class MeiliProductSearch(MeiliClient meili, ShopHubDbContext db)
         if (r.FreeshipOnly) filter.Add("freeship = true");
         if (r.WithVoucherOnly) filter.Add("hasVoucher = true");
         if (r.CodOnly) filter.Add("cod = true");
+        if (r.VietnameseOnly) filter.Add("vietnamese = true");
         // Same attribute: any of the values (OR); different attributes: all (AND)
         foreach (var group in r.Attributes.Where(a => a.Contains('=')).GroupBy(a => a[..a.IndexOf('=')]))
             filter.Add(group.Select(v => $"attributes = {Q(v)}").ToList());
@@ -162,7 +163,7 @@ public sealed class MeiliProductSearch(MeiliClient meili, ShopHubDbContext db)
         filterableAttributes = new[]
         {
             "categoryIds", "shopId", "provinceCode", "brandId", "minPrice", "maxPrice", "ratingFloor", "isMall", "isPreferred", "inStock",
-            "condition", "attributes", "carriers", "freeship", "hasVoucher", "cod",
+            "condition", "attributes", "carriers", "freeship", "hasVoucher", "cod", "vietnamese",
         },
         sortableAttributes = new[] { "publishedAt", "soldCount", "minPrice", "ratingAvg", "id", "restricted" },
         // An explicit sort (price, newest…) wins over relevance — the buyer asked for that order; without one the
@@ -246,7 +247,7 @@ public sealed class PostgresProductSearch(ShopHubDbContext db, IClock clock)
             .ToDictionaryAsync(x => x.Key.ToString(), x => x.Count, ct);
         var facets = await new FacetLabeler(db).LabelAsync(categories, provinces, brands, ratings, mall, preferred, conditions, attributes, ct,
             carrierCounts, await filtered.CountAsync(Freeship(db), ct), await filtered.CountAsync(WithVoucher(db, clock.UtcNow), ct),
-            await filtered.CountAsync(Cod(db), ct), shopCounts);
+            await filtered.CountAsync(Cod(db), ct), shopCounts, await filtered.CountAsync(p => p.IsVietnamese, ct));
         return new ProductSearchResult(page.Items.Select(ProductCards.ToDto).ToList(), page.TotalCount, r.Page, r.PageSize, facets, "postgres");
     }
 
@@ -327,6 +328,7 @@ public sealed class PostgresProductSearch(ShopHubDbContext db, IClock clock)
         if (r.FreeshipOnly) q = q.Where(Freeship(db));
         if (r.WithVoucherOnly) q = q.Where(WithVoucher(db, clock.UtcNow));
         if (r.CodOnly) q = q.Where(Cod(db));
+        if (r.VietnameseOnly) q = q.Where(p => p.IsVietnamese);
         foreach (var group in r.Attributes.Where(a => a.Contains('=')).GroupBy(a => a[..a.IndexOf('=')]))
         {
             var name = group.Key;

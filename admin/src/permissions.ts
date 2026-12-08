@@ -5,6 +5,7 @@ export const P = {
   SystemParameterUpdate: 'SYS.PARAMETER.UPDATE',
   AuditLogView: 'SYS.AUDIT.VIEW',
   UserView: 'IAM.USER.VIEW',
+  MemberManage: 'IAM.MEMBER.MANAGE',
   UserLock: 'IAM.USER.LOCK',
   UserAssignRole: 'IAM.USER.ASSIGN_ROLE',
   RoleView: 'IAM.ROLE.VIEW',

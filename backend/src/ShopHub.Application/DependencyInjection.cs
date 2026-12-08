@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<Identity.SecurityAudit>();
         services.AddScoped<Features.Auth.TwoFactorGate>();
         services.AddScoped<Identity.SessionService>();
+        services.AddScoped<Features.Members.MemberEnrolment>();
+        services.AddScoped<Features.Engage.VisitFlushService>();
         services.AddScoped<Features.Seller.SellerAccess>();
         services.AddScoped<Features.Seller.ProductWriter>();
 

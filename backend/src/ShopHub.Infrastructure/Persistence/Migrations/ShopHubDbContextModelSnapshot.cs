@@ -1965,6 +1965,39 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.ToTable("shop_followers", "shop");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Engage.VisitStat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<long>("PageViews")
+                        .HasColumnType("bigint")
+                        .HasColumnName("page_views");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Visitors")
+                        .HasColumnType("bigint")
+                        .HasColumnName("visitors");
+
+                    b.HasKey("Id")
+                        .HasName("pk_visit_stats");
+
+                    b.HasIndex("Day")
+                        .IsUnique()
+                        .HasDatabaseName("ix_visit_stats_day");
+
+                    b.ToTable("visit_stats", "engage");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Engage.Wishlist", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2861,6 +2894,170 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_logs", "iam");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Iam.ConsentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("policy_version");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("user_agent");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_consent_records");
+
+                    b.HasIndex("UserId", "AcceptedAt")
+                        .HasDatabaseName("ix_consent_records_user_id_accepted_at");
+
+                    b.ToTable("consent_records", "iam");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Iam.MemberProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Ethnicity")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("ethnicity");
+
+                    b.Property<string>("IdCardCipher")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("id_card_cipher");
+
+                    b.Property<string>("IdCardHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("id_card_hash");
+
+                    b.Property<bool>("IsEligible")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_eligible");
+
+                    b.Property<string>("MemberCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("member_code");
+
+                    b.Property<string>("ProvinceCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("province_code");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reject_reason");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid?>("UnionOrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("union_organization_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Verification")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("verification");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.Property<Guid?>("VerifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verified_by");
+
+                    b.Property<string>("WardCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("ward_code");
+
+                    b.HasKey("Id")
+                        .HasName("pk_member_profiles");
+
+                    b.HasIndex("IdCardHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_member_profiles_id_card")
+                        .HasFilter("deleted_at IS NULL AND id_card_hash IS NOT NULL");
+
+                    b.HasIndex("MemberCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_member_profiles_code")
+                        .HasFilter("deleted_at IS NULL AND member_code IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_member_profiles_user")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("UnionOrganizationId", "Verification")
+                        .HasDatabaseName("ix_member_profiles_union_organization_id_verification");
+
+                    b.ToTable("member_profiles", "iam");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Iam.OtpCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3177,6 +3374,82 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.ToTable("staff_profiles", "iam");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Iam.UnionOrganization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("level");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("ProvinceCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("province_code");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_union_organizations");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_union_organizations_code")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("ParentId", "SortOrder")
+                        .HasDatabaseName("ix_union_organizations_parent_id_sort_order");
+
+                    b.ToTable("union_organizations", "iam");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Iam.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3275,8 +3548,8 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
                     b.Property<DateTimeOffset?>("TotpEnabledAt")
@@ -8042,6 +8315,32 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_admin_divisions_admin_divisions_parent_code");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Iam.ConsentRecord", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Iam.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_consent_records_users_user_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Iam.MemberProfile", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Iam.UnionOrganization", null)
+                        .WithMany()
+                        .HasForeignKey("UnionOrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_member_profiles_union_organizations_union_organization_id");
+
+                    b.HasOne("ShopHub.Domain.Iam.User", null)
+                        .WithOne()
+                        .HasForeignKey("ShopHub.Domain.Iam.MemberProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_member_profiles_users_user_id");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Iam.PasswordHistory", b =>
                 {
                     b.HasOne("ShopHub.Domain.Iam.User", null)
@@ -8080,6 +8379,15 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_staff_profiles_users_user_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Iam.UnionOrganization", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Iam.UnionOrganization", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_union_organizations_union_organizations_parent_id");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Iam.UserIdentity", b =>

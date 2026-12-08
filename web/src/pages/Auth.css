@@ -413,3 +413,51 @@
   color: var(--sh-primary);
   font-weight: 600;
 }
+
+/* UC40: union unit picker on the sign-up form */
+.union-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.union-results {
+  list-style: none;
+  margin: -4px 0 0;
+  padding: 4px 0;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--sh-border, #e5e5e5);
+  border-radius: 4px;
+}
+
+.union-results button {
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.union-results button:hover,
+.union-results button.active {
+  background: var(--sh-primary-soft, #fff1ec);
+}
+
+.union-results small {
+  color: #888;
+  margin-left: 6px;
+}
+
+.union-chosen {
+  font-size: 14px;
+}
+
+.auth-activate-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  margin-bottom: 12px;
+}

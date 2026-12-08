@@ -47,6 +47,8 @@ public static class ParameterKeys
     public const string SecurityAuditRetentionMonths = "SECURITY.AUDIT_RETENTION_MONTHS";
 
     public const string AccountMaxAddresses = "ACCOUNT.MAX_ADDRESSES";
+    public const string AccountMemberVerification = "ACCOUNT.MEMBER_VERIFICATION";
+    public const string AccountPrivacyPolicyVersion = "ACCOUNT.PRIVACY_POLICY_VERSION";
 
     public const string ProductReviewOnEdit = "PRODUCT.REVIEW_ON_EDIT";
     public const string ProductBannedKeywords = "PRODUCT.BANNED_KEYWORDS";
@@ -152,6 +154,7 @@ public static class ParameterKeys
     public const string DemoSalesBoostMaxUnits = "DEMO.SALES_BOOST_MAX_UNITS";
     public const string JobDemoSalesBoostCron = "JOB.DEMO_SALES_BOOST_CRON";
     public const string JobAuditRetentionCron = "JOB.AUDIT_RETENTION_CRON";
+    public const string JobVisitFlushCron = "JOB.VISIT_FLUSH_CRON";
 }
 
 public static class ParameterGroups
@@ -186,13 +189,13 @@ public static class ParameterCatalog
 {
     public static readonly IReadOnlyList<ParameterDefinition> All =
     [
-        new(ParameterKeys.SitePlatformName, "ShopHub", ParameterDataType.String, ParameterGroups.Site,
+        new(ParameterKeys.SitePlatformName, "Chợ Tết Công đoàn", ParameterDataType.String, ParameterGroups.Site,
             "Tên sàn", "Tên hiển thị của sàn trên mọi trang và thư."),
         new(ParameterKeys.SiteHotline, "1900 6000", ParameterDataType.String, ParameterGroups.Site,
             "Hotline", "Số điện thoại chăm sóc khách hàng (dữ liệu mẫu)."),
         new(ParameterKeys.SiteSupportEmail, "hotro@shophub.local", ParameterDataType.String, ParameterGroups.Site,
             "Thư hỗ trợ", "Địa chỉ thư nhận yêu cầu hỗ trợ (dữ liệu mẫu)."),
-        new(ParameterKeys.SiteLegalName, "Công ty TNHH ShopHub (dữ liệu mẫu)", ParameterDataType.String, ParameterGroups.Site,
+        new(ParameterKeys.SiteLegalName, "Công ty TNHH Chợ Tết Công đoàn (dữ liệu mẫu)", ParameterDataType.String, ParameterGroups.Site,
             "Tên pháp nhân", "Tên doanh nghiệp vận hành sàn, hiện ở chân trang."),
         new(ParameterKeys.SiteLegalAddress, "Tầng 1, Toà nhà Mẫu, Quận 1, TP. Hồ Chí Minh", ParameterDataType.String,
             ParameterGroups.Site, "Địa chỉ pháp nhân", "Địa chỉ trụ sở, hiện ở chân trang."),
@@ -271,6 +274,11 @@ public static class ParameterCatalog
 
         new(ParameterKeys.AccountMaxAddresses, "10", ParameterDataType.Int, ParameterGroups.Account,
             "Số địa chỉ tối đa", "Số địa chỉ nhận hàng tối đa của một tài khoản."),
+        // TODO-CONFIRM Q7: who verifies self-registered members (CĐ cơ sở or QTHT) and what an unverified member may not do
+        new(ParameterKeys.AccountMemberVerification, "true", ParameterDataType.Bool, ParameterGroups.Account,
+            "Xác minh đoàn viên tự đăng ký", "Bật: tài khoản tự đăng ký ở trạng thái \"Chưa xác minh đoàn viên\" cho tới khi được xác minh. Tắt: xác minh ngay khi đăng ký."),
+        new(ParameterKeys.AccountPrivacyPolicyVersion, "2027.1", ParameterDataType.String, ParameterGroups.Account,
+            "Phiên bản chính sách xử lý DLCN", "Ghi vào bản ghi đồng ý xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP) khi đăng ký / kích hoạt."),
 
         new(ParameterKeys.ProductReviewOnEdit, "true", ParameterDataType.Bool, ParameterGroups.Product,
             "Duyệt lại khi sửa", "Sửa tên, ảnh hoặc danh mục của sản phẩm đã duyệt thì phải duyệt lại."),
@@ -343,7 +351,7 @@ public static class ParameterCatalog
         new(ParameterKeys.PaymentTimeoutMinutes, "15", ParameterDataType.Int, ParameterGroups.Payment,
             "Hạn thanh toán online (phút)", "Quá thời gian này chưa trả tiền thì đơn tự huỷ, hàng giữ và voucher, xu được trả lại."),
         new(ParameterKeys.PaymentInstallmentMinAmount, "3000000", ParameterDataType.Int, ParameterGroups.Payment,
-            "Đơn tối thiểu để trả góp (₫)", "Hình thức trả góp của cổng thanh toán chỉ hiện cho đơn từ mức này (cổng và đối tác tài chính duyệt khoản vay, ShopHub không cấp tín dụng)."),
+            "Đơn tối thiểu để trả góp (₫)", "Hình thức trả góp của cổng thanh toán chỉ hiện cho đơn từ mức này (cổng và đối tác tài chính duyệt khoản vay, Chợ Tết Công đoàn không cấp tín dụng)."),
         new(ParameterKeys.PaymentCodMaxAmount, "20000000", ParameterDataType.Int, ParameterGroups.Payment,
             "Ngưỡng tối đa COD (₫)", "Đơn có tổng thanh toán lớn hơn ngưỡng này không được chọn thanh toán khi nhận hàng."),
         new(ParameterKeys.CoinMaxPercentBp, "5000", ParameterDataType.Int, ParameterGroups.Coin,
@@ -396,15 +404,15 @@ public static class ParameterCatalog
         new(ParameterKeys.FinanceReleaseHoldDays, "0", ParameterDataType.Int, ParameterGroups.Finance,
             "Giữ tiền sau khi hoàn thành (ngày)", "Đơn hoàn thành và đã hết hạn trả hàng còn chờ thêm bấy nhiêu ngày rồi mới giải ngân cho shop."),
         new(ParameterKeys.FinanceWithdrawMin, "50000", ParameterDataType.Int, ParameterGroups.Finance,
-            "Số tiền rút tối thiểu (₫)", "Mỗi lần rút tiền về ngân hàng (shop và Ví ShopHub) phải từ số này trở lên."),
+            "Số tiền rút tối thiểu (₫)", "Mỗi lần rút tiền về ngân hàng (shop và Ví Chợ Tết) phải từ số này trở lên."),
         new(ParameterKeys.FinanceWithdrawPerWeek, "3", ParameterDataType.Int, ParameterGroups.Finance,
             "Số lần rút tối đa mỗi 7 ngày", "Số yêu cầu rút tiền (không tính yêu cầu bị từ chối) trong 7 ngày gần nhất của một shop / một ví."),
         new(ParameterKeys.FinanceWithdrawAutoApproveMax, "2000000", ParameterDataType.Int, ParameterGroups.Finance,
             "Tự duyệt rút tiền tới (₫)", "Yêu cầu rút không vượt số này được chuyển ngay; lớn hơn thì chờ quản trị duyệt. 0 = luôn chờ duyệt."),
         new(ParameterKeys.FinanceTopupMin, "10000", ParameterDataType.Int, ParameterGroups.Finance,
-            "Nạp Ví tối thiểu (₫)", "Số tiền nhỏ nhất mỗi lần nạp Ví ShopHub."),
+            "Nạp Ví tối thiểu (₫)", "Số tiền nhỏ nhất mỗi lần nạp Ví Chợ Tết."),
         new(ParameterKeys.FinanceTopupMax, "20000000", ParameterDataType.Int, ParameterGroups.Finance,
-            "Nạp Ví tối đa (₫)", "Số tiền lớn nhất mỗi lần nạp Ví ShopHub."),
+            "Nạp Ví tối đa (₫)", "Số tiền lớn nhất mỗi lần nạp Ví Chợ Tết."),
         new(ParameterKeys.JobSettlementCron, "0 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch giải ngân", "Cron theo giờ Việt Nam: giải ngân các đơn đã đủ điều kiện vào số dư khả dụng của shop."),
         new(ParameterKeys.JobLedgerCheckCron, "30 2 * * *", ParameterDataType.Cron, ParameterGroups.Job,
@@ -456,6 +464,8 @@ public static class ParameterCatalog
             "Demo: số đã bán mục tiêu của sản phẩm bán chạy nhất", "Chỉ ở chế độ demo: việc nền đặt thêm đơn thật (qua đúng các lệnh đặt hàng / giao / nhận) cho 20% sản phẩm bán chạy, sản phẩm đứng đầu tới bấy nhiêu đơn vị, các sản phẩm sau giảm dần (≥ 100). 0 = tắt."),
         new(ParameterKeys.JobAuditRetentionCron, "15 3 1 * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch dọn nhật ký quá hạn giữ", "Cron theo giờ Việt Nam: xoá nhật ký thao tác cũ hơn SECURITY.AUDIT_RETENTION_MONTHS tháng."),
+        new(ParameterKeys.JobVisitFlushCron, "*/10 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
+            "Lịch ghi bộ đếm truy cập", "Cron theo giờ Việt Nam: chép số lượt truy cập hôm qua và hôm nay từ Redis vào cơ sở dữ liệu (UC56)."),
         new(ParameterKeys.JobDemoSalesBoostCron, "20 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch gieo doanh số demo", "Cron theo giờ Việt Nam: mỗi lượt chạy tối đa 4 phút, lượt sau làm tiếp; không làm gì khi SITE.MODE = live."),
         new(ParameterKeys.SitePublicUrl, "http://localhost:18000", ParameterDataType.String, ParameterGroups.Site,

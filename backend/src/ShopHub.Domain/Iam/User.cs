@@ -7,6 +7,8 @@ public enum UserStatus
     Active,
     Locked,
     Deleted,
+    // Imported member account (spec 8): no password yet, activated by the member with an SMS code (UC40)
+    PendingActivation,
 }
 
 public enum Gender
@@ -35,6 +37,33 @@ public class User : AuditableEntity
             ConsentedAt = now,
             PasswordChangedAt = now,
         };
+    }
+
+    /// <summary>Spec 8: a member account created by the import — no password, cannot sign in until activated.</summary>
+    public static User Import(string phone, string? email, string fullName, Gender? gender, DateOnly? dateOfBirth)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) throw new BusinessRuleException("Thiếu họ tên.");
+        return new User
+        {
+            Phone = phone,
+            Email = email,
+            FullName = fullName.Trim(),
+            Gender = gender,
+            DateOfBirth = dateOfBirth,
+            Status = UserStatus.PendingActivation,
+        };
+    }
+
+    /// <summary>UC40 kích hoạt: the member proved the phone with an SMS code, chose a password and accepted the data policy.</summary>
+    public void Activate(string passwordHash, string? fullName, DateTimeOffset now)
+    {
+        if (Status != UserStatus.PendingActivation) throw new BusinessRuleException("Tài khoản đã được kích hoạt.");
+        Status = UserStatus.Active;
+        PasswordHash = passwordHash;
+        if (!string.IsNullOrWhiteSpace(fullName)) FullName = fullName.Trim();
+        PhoneVerifiedAt = now;
+        ConsentedAt = now;
+        PasswordChangedAt = now;
     }
 
     public string? Phone { get; private set; }

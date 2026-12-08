@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.Identity;
+using ShopHub.Application.Features.Members;
 using ShopHub.Application.SystemConfig;
 using ShopHub.Domain.Iam;
 
@@ -19,7 +20,7 @@ public sealed class SendOtpValidator : AbstractValidator<SendOtpCommand>
     {
         RuleFor(x => x.Target).Must(t => Identifiers.NormaliseOtpTarget(t) is not null)
             .WithMessage("Số điện thoại hoặc email không hợp lệ.");
-        RuleFor(x => x.Purpose).Must(p => p is OtpPurpose.Register or OtpPurpose.Login or OtpPurpose.ResetPassword)
+        RuleFor(x => x.Purpose).Must(p => p is OtpPurpose.Register or OtpPurpose.Login or OtpPurpose.ResetPassword or OtpPurpose.Activate)
             .WithMessage("Mục đích gửi mã không hợp lệ.");
     }
 }
@@ -31,13 +32,19 @@ public sealed class SendOtpHandler(IApplicationDbContext db, OtpService otp) : I
         var target = Identifiers.NormaliseOtpTarget(request.Target)!;
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Phone == target || u.Email == target, ct);
 
+        // UC40: the number is in the imported member list → the client switches to the activation flow
+        if (request.Purpose == OtpPurpose.Register && user is { Status: UserStatus.PendingActivation })
+            throw new ConflictException("Số điện thoại đã có trong danh sách đoàn viên. Vui lòng kích hoạt tài khoản.", "NEEDS_ACTIVATION");
         if (request.Purpose == OtpPurpose.Register && user is not null)
             throw new ConflictException(Identifiers.IsPhone(target)
                 ? "Số điện thoại đã được đăng ký."
                 : "Email đã được đăng ký.", "ALREADY_REGISTERED");
 
         // Login / reset: only deliver to an existing active account, but answer the same either way
-        var deliver = request.Purpose == OtpPurpose.Register || user is { Status: UserStatus.Active };
+        var deliver = request.Purpose == OtpPurpose.Register
+                      || (request.Purpose == OtpPurpose.Activate ? user is { Status: UserStatus.PendingActivation } : user is { Status: UserStatus.Active });
+        if (request.Purpose == OtpPurpose.Activate && !Identifiers.IsPhone(target))
+            throw new ValidationException([new FluentValidation.Results.ValidationFailure("target", "Kích hoạt tài khoản bằng số điện thoại.")]);
         if (request.Purpose == OtpPurpose.Login && !Identifiers.IsPhone(target))
             throw new ValidationException([new FluentValidation.Results.ValidationFailure("target", "Đăng nhập bằng mã chỉ hỗ trợ số điện thoại.")]);
 
@@ -57,7 +64,7 @@ public sealed class VerifyOtpValidator : AbstractValidator<VerifyOtpCommand>
             .WithMessage("Số điện thoại hoặc email không hợp lệ.");
         RuleFor(x => x.Code).Cascade(CascadeMode.Stop).NotEmpty().WithMessage("Vui lòng nhập mã xác thực.")
             .Matches(@"^\d{6}$").WithMessage("Mã xác thực gồm 6 chữ số.");
-        RuleFor(x => x.Purpose).Must(p => p is OtpPurpose.Register or OtpPurpose.ResetPassword)
+        RuleFor(x => x.Purpose).Must(p => p is OtpPurpose.Register or OtpPurpose.ResetPassword or OtpPurpose.Activate)
             .WithMessage("Mục đích xác thực không hợp lệ.");
     }
 }
@@ -70,8 +77,9 @@ public sealed class VerifyOtpHandler(OtpService otp) : IRequestHandler<VerifyOtp
 
 // ---------- Register ----------
 
-public record RegisterCommand(string Target, string Ticket, string Password, string FullName, bool AcceptTerms, string? Device)
-    : IRequest<AuthResult>;
+// UC40: the union unit and the place are optional for the API (ShopHub clients) — the Chợ Tết site always sends them
+public record RegisterCommand(string Target, string Ticket, string Password, string FullName, bool AcceptTerms, string? Device,
+    MembershipInput? Member = null) : IRequest<AuthResult>;
 
 public sealed class RegisterValidator : AbstractValidator<RegisterCommand>
 {
@@ -94,6 +102,7 @@ public sealed class RegisterHandler(
     SessionService sessions,
     IPasswordHasher hasher,
     PasswordPolicy passwordPolicy,
+    MemberEnrolment enrolment,
     IClock clock) : IRequestHandler<RegisterCommand, AuthResult>
 {
     public async Task<AuthResult> Handle(RegisterCommand request, CancellationToken ct)
@@ -105,12 +114,15 @@ public sealed class RegisterHandler(
         if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Phone == target || u.Email == target, ct))
             throw new ConflictException(isPhone ? "Số điện thoại đã được đăng ký." : "Email đã được đăng ký.", "ALREADY_REGISTERED");
 
+        if (request.Member is not null) await enrolment.ValidateAsync(request.Member, ct);
         await otp.RedeemTicketAsync(target, OtpPurpose.Register, request.Ticket, ct);
 
         var user = User.Register(isPhone ? target : null, isPhone ? null : target, hasher.Hash(request.Password),
             request.FullName, clock.UtcNow);
         user.RecordSuccessfulLogin(clock.UtcNow);
         db.Users.Add(user);
+        await enrolment.EnrolAsync(user.Id, MemberSource.SelfRegistered, request.Member, ct);
+        await enrolment.RecordConsentAsync(user.Id, ct);
         // The unique index is the real guard against two parallel registrations of one number
         await db.SaveChangesAsync(ct);
 
@@ -176,6 +188,14 @@ public sealed class LoginHandler(
             await audit.RecordAsync(SecurityAuditActions.LoginFailed, null,
                 new { identifier = MaskIdentifier(request.Identifier), reason = "UNKNOWN_ACCOUNT" }, ct);
             throw await WrongCredentialsAsync(left, lockEnd, now, ct);
+        }
+
+        // UC40: imported member without a password yet — TODO-CONFIRM Q20: telling the account exists eases activation
+        if (user.Status == UserStatus.PendingActivation)
+        {
+            hasher.SimulateVerify(request.Password);
+            throw new AuthenticationFailedException("Tài khoản đoàn viên chưa được kích hoạt. Vui lòng kích hoạt bằng mã OTP gửi tới số điện thoại.",
+                "NEEDS_ACTIVATION");
         }
 
         if (user.IsTemporarilyLocked(now))
@@ -260,7 +280,9 @@ public sealed class LoginHandler(
         {
             IdentifierKind.Phone => users.Where(u => u.Phone == value),
             IdentifierKind.Email => users.Where(u => u.Email == value),
-            _ => users.Where(u => u.Username == value),
+            // UC39: a username-shaped identifier may also be a mã đoàn viên
+            _ => users.Where(u => u.Username == value
+                                  || db.MemberProfiles.Any(m => m.UserId == u.Id && m.MemberCode == value.ToUpper())),
         };
         return await users.FirstOrDefaultAsync(ct);
     }

@@ -28,6 +28,7 @@ public static class JobIds
     public const string FlashAutoOpen = "promo.flash-auto-open";
     public const string DemoSalesBoost = "demo.sales-boost";
     public const string AuditRetention = "sys.audit-retention";
+    public const string VisitFlush = "engage.visit-flush";
 
     /// <summary>The JOB.*_CRON parameter holding each job's schedule (Vietnam time).</summary>
     public static readonly IReadOnlyDictionary<string, string> ScheduleParameter = new Dictionary<string, string>
@@ -41,12 +42,13 @@ public static class JobIds
         [CarrierSync] = ParameterKeys.JobCarrierSyncCron, [BulkSweep] = ParameterKeys.JobBulkSweepCron, [PriceIndex] = ParameterKeys.JobPriceIndexCron,
         [Backup] = ParameterKeys.JobBackupCron, [FlashAutoOpen] = ParameterKeys.JobFlashAutoOpenCron,
         [DemoSalesBoost] = ParameterKeys.JobDemoSalesBoostCron, [AuditRetention] = ParameterKeys.JobAuditRetentionCron,
+        [VisitFlush] = ParameterKeys.JobVisitFlushCron,
     };
 
     // Jobs an admin may trigger on demand (POST /api/admin/job-runs/{id})
     public static readonly IReadOnlyList<string> Runnable =
         [OutboxDispatch, CounterRecompute, PaymentExpiry, OrderAutomation, CarrierSimulator, Settlement, LedgerCheck, FlashReconcile, CoinExpiry, Reminders,
-            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention];
+            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush];
 }
 
 /// <summary>Hangfire entry for <see cref="Application.Features.Orders.OrderAutomationService"/>.</summary>
@@ -118,6 +120,13 @@ public sealed class AuditRetentionJob(Persistence.ShopHubDbContext db, ISystemPa
         if (removed > 0) logger.LogInformation("Removed {Count} audit entries older than {Months} months", removed, months);
         return removed;
     }
+}
+
+/// <summary>Hangfire entry for <see cref="Application.Features.Engage.VisitFlushService"/> (UC56).</summary>
+public sealed class VisitFlushJob(Application.Features.Engage.VisitFlushService service)
+{
+    [DisableConcurrentExecution(timeoutInSeconds: 300)]
+    public Task RunJobAsync() => service.RunAsync(CancellationToken.None);
 }
 
 /// <summary>Hangfire entry for <see cref="Application.Features.Orders.CarrierSyncService"/>.</summary>
@@ -240,6 +249,12 @@ public sealed class HangfireJobScheduler(IRecurringJobManager recurringJobs, ISy
             JobIds.AuditRetention,
             j => j.RunJobAsync(),
             await parameters.GetStringAsync(ParameterKeys.JobAuditRetentionCron, ct),
+            options);
+
+        recurringJobs.AddOrUpdate<VisitFlushJob>(
+            JobIds.VisitFlush,
+            j => j.RunJobAsync(),
+            await parameters.GetStringAsync(ParameterKeys.JobVisitFlushCron, ct),
             options);
 
         recurringJobs.AddOrUpdate<CartCleanupJob>(

@@ -287,6 +287,11 @@ public sealed class AesGcmDataEncryptor(ShopHubSettings settings) : IDataEncrypt
 {
     private const string Prefix = "v1:";
     private readonly byte[] _key = settings.DataKey;
+    // Separate key for blind indexes, derived from the data key so no new secret is needed
+    private readonly byte[] _indexKey = HMACSHA256.HashData(settings.DataKey, "shophub-blind-index-v1"u8.ToArray());
+
+    public string BlindIndex(string plaintext) =>
+        Convert.ToHexString(HMACSHA256.HashData(_indexKey, Encoding.UTF8.GetBytes(plaintext.Trim().ToUpperInvariant()))).ToLowerInvariant();
 
     public string Encrypt(string plaintext)
     {

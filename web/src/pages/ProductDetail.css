@@ -1542,3 +1542,14 @@
     align-self: center;
   }
 }
+
+/* UC31: "Hàng Việt Nam" (UC09 flag) */
+.pd-vn-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 2px;
+  background: #da251d;
+  color: #ffde00;
+  font-size: 12px;
+  font-weight: 600;
+}

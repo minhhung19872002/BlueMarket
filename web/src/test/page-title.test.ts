@@ -9,6 +9,7 @@ const NAMED_ELSEWHERE: Record<string, string> = {
   'pages/Login default': 'AuthHeader names the sign-in pages',
   'pages/Register default': 'AuthHeader names the sign-in pages',
   'pages/ForgotPassword default': 'AuthHeader names the sign-in pages',
+  'pages/ActivateAccount default': 'AuthHeader names the sign-in pages',
   'pages/SearchResults SearchResults': 'renders SearchView, which names the tab',
   'pages/account/AccountLayout default': 'a layout: every child route names the tab',
 };
