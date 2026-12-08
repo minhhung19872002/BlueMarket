@@ -121,6 +121,23 @@ public sealed class CatalogAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<IReadOnlyList<ShopStaffMemberDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ShopStaff(Guid id, CancellationToken ct) => OkData(await Sender.Send(new ListShopStaffForAdminQuery(id), ct));
 
+    [HttpGet("shops/{id:guid}/legal-documents")]
+    [RequirePermission(Permissions.ShopView)]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<LegalDocumentDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ShopLegalDocuments(Guid id, CancellationToken ct) =>
+        OkData(await Sender.Send(new ListShopLegalDocumentsForAdminQuery(id), ct));
+
+    public record LegalReviewRequest(bool Approve, string? Reason);
+
+    [HttpPost("shops/{id:guid}/legal-documents/{documentId:guid}/review")]
+    [RequirePermission(Permissions.ShopReview)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviewShopLegalDocument(Guid id, Guid documentId, [FromBody] LegalReviewRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new ReviewLegalDocumentCommand(id, documentId, body.Approve, body.Reason), ct);
+        return OkData<object?>(null, body.Approve ? "Đã duyệt giấy tờ." : "Đã từ chối giấy tờ.");
+    }
+
     // ---------- UC05: shop liên kết ----------
 
     [HttpGet("shop-links")]

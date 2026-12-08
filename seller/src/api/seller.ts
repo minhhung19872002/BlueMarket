@@ -231,6 +231,8 @@ export const sellerApi = {
   loginOtp: (phone: string, code: string) => apiRequest<AuthResult>('/auth/login-otp', { method: 'POST', body: { phone, code }, auth: false }),
   verifyOtp: (target: string, purpose: 'Register' | 'ResetPassword', code: string) =>
     apiRequest<{ ticket: string }>('/auth/otp/verify', { method: 'POST', body: { target, purpose, code }, auth: false }),
+  register: (body: { target: string; ticket: string; password: string; fullName: string; acceptTerms: boolean }) =>
+    apiRequest<AuthResult>('/auth/register', { method: 'POST', body, auth: false }),
   forgotPassword: (target: string) => apiCommand('/auth/forgot-password', { method: 'POST', body: { target }, auth: false }),
   resetPassword: (target: string, ticket: string, newPassword: string) =>
     apiCommand('/auth/reset-password', { method: 'POST', body: { target, ticket, newPassword }, auth: false }),

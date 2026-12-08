@@ -18,3 +18,4 @@
 | Q14 | Giá | "Giá ưu đãi Chợ Tết" là giá cố định của sản phẩm trong thời gian chương trình hay một chương trình khuyến mãi riêng? | Trường giá riêng trên SKU, có hiệu lực theo thời gian chương trình |
 | Q15 | Danh mục | Màu/size/đơn vị/kệ đã gắn vào sản phẩm hoặc phiếu kho thì có được xoá (ẩn) không? | Hiện cho xoá mềm; khi Phase 4 gắn kho/kệ vào phiếu sẽ chặn xoá mục đang dùng và chỉ cho "Ngừng hoạt động" |
 | Q16 | Shop liên kết | "Cho phép dùng chung voucher" giữa các shop liên kết: voucher của một shop áp dụng cho sản phẩm của cả nhóm, hay chỉ voucher do nhóm phát hành? | Voucher shop có tuỳ chọn "áp dụng cho cả nhóm liên kết", mặc định tắt |
+| Q17 | Hồ sơ pháp lý | Khi cửa hàng đã duyệt tải lại giấy tờ (chờ duyệt lại), cửa hàng có bị tạm ngừng bán không? Giấy tờ hết hạn thì xử lý thế nào? | Vẫn bán bình thường; giấy hết hạn chỉ cảnh báo cho Ban tổ chức |

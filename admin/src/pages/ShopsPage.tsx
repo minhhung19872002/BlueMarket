@@ -11,6 +11,7 @@ import { SHOP_STATUS } from '../lib/status'
 import ShopPenalties from '../components/ShopPenalties'
 import CreateShopModal from '../components/CreateShopModal'
 import ShopBranchesStaff from '../components/ShopBranchesStaff'
+import ShopLegalDocuments from '../components/ShopLegalDocuments'
 import { apiRequest } from '../api/http'
 import DataTable from '../components/DataTable'
 import RowActions from '../components/RowActions'
@@ -180,6 +181,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                 <Checkbox checked={d.isPreferred} onChange={(e) => labels.mutate({ id: d.id, isMall: d.type === 'Mall', isPreferred: e.target.checked })}>Shop yêu thích</Checkbox>
               </Space>
             )}
+            <ShopLegalDocuments shopId={d.id} canReview={canReview} />
             <ShopBranchesStaff shopId={d.id} canEdit={canReview} />
             {d.status !== 'PendingReview' && <ShopPenalties shopId={d.id} canEdit={can(permissions, P.ShopPenalty)} />}
           </Space>

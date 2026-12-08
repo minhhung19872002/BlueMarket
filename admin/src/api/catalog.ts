@@ -119,6 +119,19 @@ export interface ShopLinkGroup {
   createdAt: string
 }
 
+export interface LegalDocument {
+  id: string
+  type: string
+  title: string
+  number: string | null
+  expiresOn: string | null
+  status: 'Pending' | 'Approved' | 'Rejected'
+  rejectReason: string | null
+  reviewedAt: string | null
+  uploadedAt: string
+  fileUrl: string | null
+}
+
 export interface ShopBranch {
   id: string
   name: string
@@ -197,6 +210,9 @@ export const catalogApi = {
   shopBranches: (id: string) => apiRequest<ShopBranch[]>(`/admin/shops/${id}/branches`),
   addShopBranch: (id: string, body: { name: string; address: ShopAddressInput }) =>
     apiCommand<string>(`/admin/shops/${id}/branches`, { method: 'POST', body }),
+  shopLegalDocuments: (id: string) => apiRequest<LegalDocument[]>(`/admin/shops/${id}/legal-documents`),
+  reviewLegalDocument: (shopId: string, documentId: string, approve: boolean, reason?: string) =>
+    apiCommand(`/admin/shops/${shopId}/legal-documents/${documentId}/review`, { method: 'POST', body: { approve, reason } }),
   shopStaff: (id: string) => apiRequest<ShopStaffMember[]>(`/admin/shops/${id}/staff`),
   shop: (id: string) => apiRequest<ShopDetail>(`/admin/shops/${id}`),
   moderateShop: (id: string, action: 'approve' | 'reject' | 'lock' | 'unlock', reason?: string) =>

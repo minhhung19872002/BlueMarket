@@ -20,6 +20,23 @@ internal sealed class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
     }
 }
 
+internal sealed class ShopLegalDocumentConfiguration : IEntityTypeConfiguration<ShopLegalDocument>
+{
+    public void Configure(EntityTypeBuilder<ShopLegalDocument> b)
+    {
+        b.ToTable("shop_legal_documents", "shop");
+        b.HasKey(d => d.Id);
+        b.Property(d => d.Type).HasConversion<string>().HasMaxLength(20);
+        b.Property(d => d.Status).HasConversion<string>().HasMaxLength(10);
+        b.Property(d => d.Title).HasMaxLength(200).IsRequired();
+        b.Property(d => d.ObjectKey).HasMaxLength(300).IsRequired();
+        b.Property(d => d.Number).HasMaxLength(50);
+        b.Property(d => d.RejectReason).HasMaxLength(500);
+        b.HasIndex(d => new { d.ShopId, d.Status }).HasDatabaseName("ix_shop_legal_documents_shop");
+        b.HasOne<Shop>().WithMany().HasForeignKey(d => d.ShopId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class ShopLinkGroupConfiguration : IEntityTypeConfiguration<ShopLinkGroup>
 {
     public void Configure(EntityTypeBuilder<ShopLinkGroup> b)

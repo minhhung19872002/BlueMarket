@@ -81,6 +81,11 @@ internal static class ShopRules
         else
         {
             var b = business ?? throw new ValidationException([new ValidationFailure("business", "Shop doanh nghiệp cần giấy phép và mã số thuế.")]);
+            // UC07: one tax code, one shop (a rejected application does not hold it)
+            var taxCode = b.TaxCode.Trim();
+            if (await db.ShopKycs.AnyAsync(k => k.TaxCode == taxCode && k.ShopId != kyc.ShopId
+                    && db.Shops.Any(s => s.Id == k.ShopId && s.Status != ShopStatus.Rejected), ct))
+                throw new ConflictException("Mã số thuế đã được đăng ký cho cửa hàng khác.", "TAX_CODE_TAKEN");
             var assets = await MediaUrls.LoadOwnedAsync(db, userId, "kyc", [b.LicenseAssetId], ct);
             kyc.SetBusiness(b.LegalName, b.TaxCode, assets[b.LicenseAssetId].ObjectKey);
         }

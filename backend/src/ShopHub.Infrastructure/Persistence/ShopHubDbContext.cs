@@ -61,6 +61,7 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<Wishlist> Wishlists => Set<Wishlist>();
     public DbSet<ShopFollower> ShopFollowers => Set<ShopFollower>();
     public DbSet<ShopLinkGroup> ShopLinkGroups => Set<ShopLinkGroup>();
+    public DbSet<ShopLegalDocument> ShopLegalDocuments => Set<ShopLegalDocument>();
     public DbSet<ShopLinkMember> ShopLinkMembers => Set<ShopLinkMember>();
     public DbSet<ProductView> ProductViews => Set<ProductView>();
     public DbSet<SearchLog> SearchLogs => Set<SearchLog>();

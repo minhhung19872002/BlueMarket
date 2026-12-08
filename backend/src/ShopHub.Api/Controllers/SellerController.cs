@@ -163,6 +163,34 @@ public sealed class SellerController : ApiControllerBase
         return OkData<object?>(null, "Đã gỡ nhân viên khỏi shop.");
     }
 
+    // ---------- UC07 / UC08: hồ sơ pháp lý ----------
+
+    [HttpGet("shops/{shopId:guid}/legal-documents")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<LegalDocumentDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> LegalDocuments(Guid shopId, CancellationToken ct) => OkData(await Sender.Send(new ListLegalDocumentsQuery(shopId), ct));
+
+    public record LegalDocumentRequest(ShopHub.Domain.Shops.LegalDocumentType Type, string Title, string? Number, DateOnly? ExpiresOn, Guid AssetId);
+
+    [HttpPost("shops/{shopId:guid}/legal-documents")]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AddLegalDocument(Guid shopId, [FromBody] LegalDocumentRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SaveLegalDocumentCommand(shopId, null, body.Type, body.Title, body.Number, body.ExpiresOn, body.AssetId), ct),
+            "Đã gửi giấy tờ, chờ duyệt.");
+
+    [HttpPut("shops/{shopId:guid}/legal-documents/{id:guid}")]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReplaceLegalDocument(Guid shopId, Guid id, [FromBody] LegalDocumentRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SaveLegalDocumentCommand(shopId, id, body.Type, body.Title, body.Number, body.ExpiresOn, body.AssetId), ct),
+            "Đã cập nhật giấy tờ, chờ duyệt lại.");
+
+    [HttpDelete("shops/{shopId:guid}/legal-documents/{id:guid}")]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteLegalDocument(Guid shopId, Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteLegalDocumentCommand(shopId, id), ct);
+        return OkData<object?>(null, "Đã xoá giấy tờ.");
+    }
+
     // ---------- Shop categories & decoration (thiết lập / trang trí shop) ----------
 
     [HttpGet("shops/{shopId:guid}/shop-categories")]

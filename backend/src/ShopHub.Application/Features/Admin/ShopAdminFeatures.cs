@@ -195,3 +195,33 @@ public sealed class ListShopStaffForAdminHandler(IApplicationDbContext db) : IRe
             r.Role, r.Permissions, r.Status != UserStatus.Active, r.CreatedAt)).ToList();
     }
 }
+
+// ---------- UC04 / UC08: the operator reviews a shop's legal papers ----------
+
+public record ListShopLegalDocumentsForAdminQuery(Guid ShopId) : IRequest<IReadOnlyList<LegalDocumentDto>>;
+
+public sealed class ListShopLegalDocumentsForAdminHandler(IApplicationDbContext db, IObjectStorage storage)
+    : IRequestHandler<ListShopLegalDocumentsForAdminQuery, IReadOnlyList<LegalDocumentDto>>
+{
+    public async Task<IReadOnlyList<LegalDocumentDto>> Handle(ListShopLegalDocumentsForAdminQuery request, CancellationToken ct)
+    {
+        if (!await db.Shops.AnyAsync(s => s.Id == request.ShopId, ct)) throw new NotFoundException("Không tìm thấy cửa hàng.");
+        return await LegalDocumentFiles.ListAsync(db, storage, request.ShopId, ct);
+    }
+}
+
+public record ReviewLegalDocumentCommand(Guid ShopId, Guid DocumentId, bool Approve, string? Reason) : IRequest<Unit>;
+
+public sealed class ReviewLegalDocumentHandler(IApplicationDbContext db, ICurrentUser currentUser, IClock clock)
+    : IRequestHandler<ReviewLegalDocumentCommand, Unit>
+{
+    public async Task<Unit> Handle(ReviewLegalDocumentCommand request, CancellationToken ct)
+    {
+        var doc = await db.ShopLegalDocuments.FirstOrDefaultAsync(d => d.Id == request.DocumentId && d.ShopId == request.ShopId, ct)
+                  ?? throw new NotFoundException("Không tìm thấy giấy tờ.");
+        if (doc.Status != LegalDocumentStatus.Pending) throw new ConflictException("Giấy tờ đã được xử lý.", "LEGAL_ALREADY_REVIEWED");
+        doc.Review(request.Approve, request.Reason, currentUser.UserId ?? Guid.Empty, clock.UtcNow);
+        await db.SaveChangesAsync(ct);
+        return Unit.Value;
+    }
+}

@@ -10,6 +10,7 @@ import { useAuthStore } from '../stores/auth'
 import BrandMark from '../components/BrandMark'
 import OtpLoginForm from '../components/OtpLoginForm'
 import ForgotPasswordModal from '../components/ForgotPasswordModal'
+import SignUpModal from '../components/SignUpModal'
 
 const BENEFITS = [
   'Quản lý đơn hàng, in phiếu giao hàng loạt',
@@ -35,6 +36,7 @@ const LoginPage = () => {
   // UC01: the password was right but the account has two-step sign-in on
   const [ticket, setTicket] = useState<string | null>(null)
   const [forgot, setForgot] = useState(false)
+  const [signUp, setSignUp] = useState(false)
 
   const onFinish = async (values: LoginForm) => {
     setError('')
@@ -106,7 +108,11 @@ const LoginPage = () => {
             <OtpLoginForm onError={setError} onTwoFactor={setTicket} onSignedIn={(r) => { setSession(r); queryClient.clear() }} />
           ) }]} onChange={() => setError('')} />
           )}
+          <Typography.Paragraph style={{ marginTop: 16, textAlign: 'center' }}>
+            Chưa có tài khoản? <Typography.Link onClick={() => setSignUp(true)} data-testid="seller-sign-up">Đăng ký bán hàng</Typography.Link>
+          </Typography.Paragraph>
           <ForgotPasswordModal open={forgot} onClose={() => setForgot(false)} />
+          <SignUpModal open={signUp} onClose={() => setSignUp(false)} onSignedIn={(r) => { setSession(r); queryClient.clear() }} />
         </Card>
       </main>
     </div>

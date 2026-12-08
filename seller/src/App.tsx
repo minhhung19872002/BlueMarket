@@ -34,6 +34,7 @@ import StaffPage from './pages/StaffPage'
 import LogisticsPage from './pages/LogisticsPage'
 import ShopCategoriesPage from './pages/ShopCategoriesPage'
 import MasterDataPage from './pages/MasterDataPage'
+import LegalDocumentsPage from './pages/LegalDocumentsPage'
 import DecorationPage from './pages/DecorationPage'
 import BulkPage from './pages/BulkPage'
 import { stopRealtime } from './lib/realtime'
@@ -58,6 +59,7 @@ const MENU: { path: string; label: string; icon: ReactNode; perm?: string }[] = 
   { path: '/ma-giam-gia', label: 'Mã giảm giá', icon: <TagsOutlined aria-hidden />, perm: 'MARKETING.MANAGE' },
   { path: '/marketing', label: 'Kênh Marketing', icon: <NotificationOutlined aria-hidden />, perm: 'MARKETING.MANAGE' },
   { path: '/thiet-lap', label: 'Thiết lập shop', icon: <SettingOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
+  { path: '/ho-so-phap-ly', label: 'Hồ sơ pháp lý', icon: <SettingOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/kho-hang', label: 'Kho hàng & vận chuyển', icon: <TruckOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/trang-tri-shop', label: 'Trang trí shop', icon: <BgColorsOutlined aria-hidden />, perm: 'SETTINGS.MANAGE' },
   { path: '/danh-muc-shop', label: 'Danh mục của shop', icon: <FolderOutlined aria-hidden />, perm: 'PRODUCT.VIEW' },
@@ -196,6 +198,7 @@ const Shell = () => {
               <Route path="/ma-giam-gia" element={<VouchersPage shopId={shop.id} />} />
               <Route path="/marketing" element={<MarketingPage shopId={shop.id} />} />
               <Route path="/thiet-lap" element={<ShopSettingsPage key={shop.id} shop={shop} />} />
+              <Route path="/ho-so-phap-ly" element={<LegalDocumentsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/tai-khoan-phu" element={<StaffPage shopId={shop.id} />} />
               <Route path="/kho-hang" element={<LogisticsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/trang-tri-shop" element={<DecorationPage key={shop.id} shopId={shop.id} shopSlug={shop.slug} />} />
