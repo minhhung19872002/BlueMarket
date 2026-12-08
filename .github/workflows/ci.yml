@@ -62,6 +62,25 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
 
+  mobile:
+    name: Mobile app (tsc, tests, bundle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npx expo export --platform android --output-dir /tmp/expo-out
+
   frontend:
     name: Frontend ${{ matrix.app }} (tsc, vitest)
     runs-on: ubuntu-latest
