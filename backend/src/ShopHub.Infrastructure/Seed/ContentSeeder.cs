@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Features.Admin;
+using ShopHub.Domain.Content;
 using ShopHub.Domain.SystemConfig;
 using ShopHub.Infrastructure.Persistence;
 
@@ -15,6 +16,41 @@ public sealed class ContentSeeder(ShopHubDbContext db, IClock clock, ILogger<Con
 {
     private sealed record Page(CmsKind Kind, string Slug, string Title, string? Topic, int Order, string Html);
 
+    private sealed record PostSeed(PostKind Kind, string Slug, string Title, string? Summary, string? Category, string[] Tags, bool Featured, bool Banner,
+        int Order, string Html);
+
+    private static readonly PostSeed[] Posts =
+    [
+        new(PostKind.News, "khai-mac-cho-tet-cong-doan-2027", "Khai mạc Chợ Tết Công đoàn năm 2027 trực tuyến",
+            "Chương trình dành cho đoàn viên, người lao động trên cả nước với hàng nghìn sản phẩm Tết giá ưu đãi và phiếu quà tặng Công đoàn.",
+            "Tin chương trình", ["chợ tết", "công đoàn"], true, true, 1, """
+            <p>Chợ Tết Công đoàn năm 2027 trực tuyến chính thức mở cửa, kết nối đoàn viên, người lao động với các doanh nghiệp cung ứng hàng hoá Tết chất lượng, giá ưu đãi.</p>
+            <h2>Đối tượng tham gia</h2>
+            <p>Đoàn viên công đoàn, người lao động và cán bộ công đoàn các cấp. Đoàn viên được nhận phiếu quà tặng điện tử theo đợt phát hành của Tổng Liên đoàn.</p>
+            <h2>Cách tham gia</h2>
+            <ol><li>Kích hoạt tài khoản bằng số điện thoại đã đăng ký với công đoàn cơ sở.</li><li>Chọn sản phẩm, thêm vào giỏ hàng.</li><li>Thanh toán bằng phiếu quà tặng (xác thực OTP) hoặc COD.</li></ol>
+            """),
+        new(PostKind.News, "huong-dan-dung-phieu-qua-tang-cong-doan", "Hướng dẫn sử dụng phiếu quà tặng Công đoàn",
+            "Phiếu quà tặng điện tử được lưu trong Kho voucher của đoàn viên; khi thanh toán cần xác thực mã OTP gửi về số điện thoại.",
+            "Hướng dẫn", ["phiếu quà tặng", "voucher"], true, false, 2, """
+            <p>Phiếu quà tặng Công đoàn là voucher điện tử do Tổng Liên đoàn phát hành cho đoàn viên. Phiếu được dùng tại các cửa hàng tham gia chương trình.</p>
+            <ul><li>Xem phiếu trong mục <strong>Tài khoản → Kho voucher</strong>.</li><li>Khi đặt hàng, chọn phiếu ở bước thanh toán, nhập mã OTP gửi tới số điện thoại của chủ phiếu.</li><li>Huỷ đơn hoặc trả hàng: giá trị phiếu được hoàn lại theo quy định.</li></ul>
+            """),
+        new(PostKind.ProductArticle, "goi-y-gio-qua-tet-hang-viet", "Gợi ý giỏ quà Tết hàng Việt cho gia đình",
+            "Bánh kẹo, đặc sản vùng miền, đồ gia dụng thiết yếu — những lựa chọn hàng Việt Nam chất lượng cho mùa Tết.",
+            "Bài viết hàng hoá", ["hàng việt nam", "quà tết"], false, false, 3, """
+            <p>Ưu tiên dùng hàng Việt Nam là tiêu chí của Chợ Tết Công đoàn. Dưới đây là một số gợi ý giỏ quà phù hợp nhiều mức chi tiêu.</p>
+            <h2>Giỏ quà truyền thống</h2><p>Bánh chưng, mứt Tết, trà, hạt dinh dưỡng của các cơ sở sản xuất trong nước.</p>
+            <h2>Giỏ quà thiết thực</h2><p>Dầu ăn, nước mắm, gạo đặc sản, đồ gia dụng nhỏ — dùng được lâu sau Tết.</p>
+            """),
+        new(PostKind.Footer, "gioi-thieu-chuong-trinh", "Giới thiệu chương trình", null, null, [], false, false, 1, """
+            <p>Chợ Tết Công đoàn trực tuyến là chương trình của Tổng Liên đoàn Lao động Việt Nam nhằm chăm lo Tết cho đoàn viên, người lao động, đồng thời hỗ trợ doanh nghiệp tiêu thụ hàng Việt Nam.</p>
+            """),
+        new(PostKind.Footer, "thong-tin-tuyen-dung", "Thông tin tuyển dụng", null, null, [], false, false, 2, """
+            <p>Ban Tổ chức tuyển cộng tác viên hỗ trợ khách hàng (CSKH) trong thời gian cao điểm Tết. Ứng viên gửi hồ sơ qua email hỗ trợ ghi ở chân trang.</p>
+            """),
+    ];
+
     public async Task SeedAsync(CancellationToken ct)
     {
         var now = clock.UtcNow;
@@ -26,32 +62,45 @@ public sealed class ContentSeeder(ShopHubDbContext db, IClock clock, ILogger<Con
         var missing = TemplateCatalog.All.Where(d => !templates.Any(t => t.Key == d.Key && t.Channel == d.Channel)).ToList();
         foreach (var d in missing) db.MessageTemplates.Add(new MessageTemplate(d.Key, d.Channel, d.Name, d.Subject, d.Body, d.Placeholders, now));
 
-        if (pages.Count + missing.Count == 0) return;
+        // Bản tin (UC17–UC19, UC36–UC38): a few platform posts so the news pages, the home block and the footer are not empty
+        var postSlugs = await db.Posts.IgnoreQueryFilters().Select(p => p.Slug).ToListAsync(ct);
+        var posts = Posts.Where(p => !postSlugs.Contains(p.Slug)).ToList();
+        for (var i = 0; i < posts.Count; i++)
+        {
+            var d = posts[i];
+            var post = new Post(null, d.Kind, d.Slug);
+            post.Edit(d.Title, null, d.Summary, d.Html, "Ban Tổ chức Chợ Tết Công đoàn", d.Category, d.Tags, [], null, null, d.Kind != PostKind.Footer, d.Order);
+            post.SetStatus(PostStatus.Published, now.AddDays(-posts.Count + i), now);
+            post.Flag(d.Featured, d.Banner);
+            db.Posts.Add(post);
+        }
+
+        if (pages.Count + missing.Count + posts.Count == 0) return;
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Seeded {Pages} content page(s) and {Templates} message template(s)", pages.Count, missing.Count);
+        logger.LogInformation("Seeded {Pages} content page(s), {Templates} message template(s) and {Posts} post(s)", pages.Count, missing.Count, posts.Count);
     }
 
     private static readonly Page[] Pages =
     [
         new(CmsKind.Page, "dieu-khoan-su-dung", "Điều khoản sử dụng", null, 1, """
             <h2>1. Phạm vi áp dụng</h2>
-            <p>Điều khoản này áp dụng cho mọi người dùng truy cập và sử dụng sàn thương mại điện tử ShopHub, bao gồm người mua, người bán và khách vãng lai. Khi đăng ký tài khoản hoặc đặt hàng, bạn đồng ý tuân thủ Điều khoản sử dụng, Quy chế hoạt động và Chính sách bảo mật của sàn.</p>
+            <p>Điều khoản này áp dụng cho mọi người dùng truy cập và sử dụng sàn thương mại điện tử Chợ Tết Công đoàn, bao gồm người mua, người bán và khách vãng lai. Khi đăng ký tài khoản hoặc đặt hàng, bạn đồng ý tuân thủ Điều khoản sử dụng, Quy chế hoạt động và Chính sách bảo mật của sàn.</p>
             <h2>2. Tài khoản</h2>
-            <p>Bạn chịu trách nhiệm về tính chính xác của thông tin đăng ký và bảo mật mật khẩu, mã OTP. Không chia sẻ mã OTP cho bất kỳ ai, kể cả người tự xưng là nhân viên ShopHub. Sàn có quyền tạm khoá tài khoản có dấu hiệu gian lận, lạm dụng khuyến mãi hoặc vi phạm pháp luật.</p>
+            <p>Bạn chịu trách nhiệm về tính chính xác của thông tin đăng ký và bảo mật mật khẩu, mã OTP. Không chia sẻ mã OTP cho bất kỳ ai, kể cả người tự xưng là nhân viên Chợ Tết Công đoàn. Sàn có quyền tạm khoá tài khoản có dấu hiệu gian lận, lạm dụng khuyến mãi hoặc vi phạm pháp luật.</p>
             <h2>3. Giao dịch</h2>
-            <p>Hợp đồng mua bán được lập giữa người mua và người bán; ShopHub là đơn vị cung cấp nền tảng, giữ tiền thanh toán của người mua cho tới khi đơn hoàn thành rồi mới thanh toán cho người bán. Giá, phí vận chuyển và giảm giá hiển thị tại bước thanh toán là giá cuối cùng người mua phải trả.</p>
+            <p>Hợp đồng mua bán được lập giữa người mua và người bán; Chợ Tết Công đoàn là đơn vị cung cấp nền tảng, giữ tiền thanh toán của người mua cho tới khi đơn hoàn thành rồi mới thanh toán cho người bán. Giá, phí vận chuyển và giảm giá hiển thị tại bước thanh toán là giá cuối cùng người mua phải trả.</p>
             <h2>4. Nội dung do người dùng đăng</h2>
             <p>Người dùng không được đăng nội dung vi phạm pháp luật, hàng giả, hàng cấm, nội dung xúc phạm hoặc thông tin liên hệ nhằm giao dịch ngoài sàn. Sàn có quyền ẩn, gỡ nội dung và ghi điểm phạt đối với người bán vi phạm.</p>
             <h2>5. Giới hạn trách nhiệm</h2>
-            <p>ShopHub không chịu trách nhiệm đối với giao dịch thực hiện ngoài nền tảng. Mọi khiếu nại liên quan tới đơn hàng trên sàn được giải quyết theo Chính sách trả hàng & hoàn tiền.</p>
+            <p>Chợ Tết Công đoàn không chịu trách nhiệm đối với giao dịch thực hiện ngoài nền tảng. Mọi khiếu nại liên quan tới đơn hàng trên sàn được giải quyết theo Chính sách trả hàng & hoàn tiền.</p>
             <h2>6. Sửa đổi</h2>
             <p>Điều khoản có thể được cập nhật; phiên bản mới có hiệu lực kể từ khi đăng trên trang này.</p>
             """),
         new(CmsKind.Page, "quy-che-hoat-dong", "Quy chế hoạt động sàn", null, 2, """
             <h2>1. Nguyên tắc chung</h2>
-            <p>ShopHub hoạt động theo mô hình sàn giao dịch thương mại điện tử theo Nghị định 52/2013/NĐ-CP và Nghị định 85/2021/NĐ-CP. Người bán được xác minh danh tính (CCCD hoặc giấy phép kinh doanh) trước khi bán hàng.</p>
+            <p>Chợ Tết Công đoàn hoạt động theo mô hình sàn giao dịch thương mại điện tử theo Nghị định 52/2013/NĐ-CP và Nghị định 85/2021/NĐ-CP. Người bán được xác minh danh tính (CCCD hoặc giấy phép kinh doanh) trước khi bán hàng.</p>
             <h2>2. Quy trình giao dịch</h2>
-            <ol><li>Người mua chọn sản phẩm, đặt hàng và thanh toán (COD, ví điện tử, thẻ, Ví ShopHub).</li><li>Người bán xác nhận, đóng gói và giao cho đơn vị vận chuyển.</li><li>Người mua nhận hàng, bấm "Đã nhận được hàng" hoặc đơn tự hoàn thành sau thời hạn quy định.</li><li>Sàn giải ngân cho người bán sau khi trừ phí theo biểu phí công bố.</li></ol>
+            <ol><li>Người mua chọn sản phẩm, đặt hàng và thanh toán (COD, ví điện tử, thẻ, Ví Chợ Tết).</li><li>Người bán xác nhận, đóng gói và giao cho đơn vị vận chuyển.</li><li>Người mua nhận hàng, bấm "Đã nhận được hàng" hoặc đơn tự hoàn thành sau thời hạn quy định.</li><li>Sàn giải ngân cho người bán sau khi trừ phí theo biểu phí công bố.</li></ol>
             <h2>3. Điểm phạt người bán</h2>
             <p>Người bán giao hàng trễ, huỷ đơn không lý do chính đáng, đăng hàng vi phạm sẽ bị ghi điểm phạt. Điểm phạt có thời hạn; vượt ngưỡng sẽ bị hạn chế hiển thị, cấm tham gia chiến dịch hoặc khoá shop.</p>
             <h2>4. Giải quyết tranh chấp</h2>
@@ -61,11 +110,11 @@ public sealed class ContentSeeder(ShopHubDbContext db, IClock clock, ILogger<Con
             """),
         new(CmsKind.Page, "chinh-sach-bao-mat", "Chính sách bảo mật & xử lý dữ liệu cá nhân", null, 3, """
             <h2>1. Dữ liệu thu thập</h2>
-            <p>ShopHub thu thập họ tên, số điện thoại, email, địa chỉ nhận hàng, lịch sử mua hàng và thông tin thiết bị đăng nhập để cung cấp dịch vụ. Số tài khoản ngân hàng và số giấy tờ tuỳ thân được mã hoá khi lưu trữ.</p>
+            <p>Chợ Tết Công đoàn thu thập họ tên, số điện thoại, email, địa chỉ nhận hàng, lịch sử mua hàng và thông tin thiết bị đăng nhập để cung cấp dịch vụ. Số tài khoản ngân hàng và số giấy tờ tuỳ thân được mã hoá khi lưu trữ.</p>
             <h2>2. Mục đích xử lý</h2>
             <p>Dữ liệu được dùng để xử lý đơn hàng, giao hàng, thanh toán, hỗ trợ khách hàng, phòng chống gian lận và gửi thông báo theo lựa chọn của bạn (có thể tắt từng loại trong Cài đặt thông báo).</p>
             <h2>3. Chia sẻ dữ liệu</h2>
-            <p>Thông tin nhận hàng được chia sẻ cho người bán và đơn vị vận chuyển của đơn đó. ShopHub không bán dữ liệu cá nhân cho bên thứ ba.</p>
+            <p>Thông tin nhận hàng được chia sẻ cho người bán và đơn vị vận chuyển của đơn đó. Chợ Tết Công đoàn không bán dữ liệu cá nhân cho bên thứ ba.</p>
             <h2>4. Quyền của chủ thể dữ liệu</h2>
             <p>Theo Nghị định 13/2023/NĐ-CP, bạn có quyền được biết, đồng ý, truy cập, chỉnh sửa, yêu cầu xoá dữ liệu và rút lại sự đồng ý. Bạn có thể tải dữ liệu của mình hoặc yêu cầu xoá tài khoản trong mục Tài khoản.</p>
             <h2>5. Lưu trữ</h2>
@@ -79,10 +128,10 @@ public sealed class ContentSeeder(ShopHubDbContext db, IClock clock, ILogger<Con
             <h2>3. Quy trình</h2>
             <p>Chọn sản phẩm và số lượng, lý do, ảnh / video bằng chứng và hình thức Chỉ hoàn tiền hoặc Trả hàng & hoàn tiền. Người bán phản hồi trong thời hạn quy định; nếu người bán từ chối, người mua có thể khiếu nại để sàn phân xử.</p>
             <h2>4. Số tiền hoàn</h2>
-            <p>Số tiền hoàn là phần người mua thực trả cho các sản phẩm trả lại sau khi đã trừ giảm giá; hoàn về đúng nguồn: thanh toán online hoàn qua cổng, COD và Ví ShopHub hoàn vào Ví ShopHub, xu đã dùng được trả lại.</p>
+            <p>Số tiền hoàn là phần người mua thực trả cho các sản phẩm trả lại sau khi đã trừ giảm giá; hoàn về đúng nguồn: thanh toán online hoàn qua cổng, COD và Ví Chợ Tết hoàn vào Ví Chợ Tết, xu đã dùng được trả lại.</p>
             """),
         new(CmsKind.Page, "huong-dan-mua-hang", "Hướng dẫn mua hàng", null, 5, """
-            <ol><li>Tìm sản phẩm bằng ô tìm kiếm (gõ không dấu vẫn ra) hoặc theo danh mục.</li><li>Chọn phân loại, số lượng rồi bấm "Thêm vào giỏ hàng" hoặc "Mua ngay".</li><li>Trong giỏ, tick các sản phẩm muốn mua; mỗi shop là một đơn riêng.</li><li>Ở trang thanh toán, chọn địa chỉ, đơn vị vận chuyển, voucher, ShopHub Xu và phương thức thanh toán.</li><li>Theo dõi đơn tại Tài khoản → Đơn mua; bấm "Đã nhận được hàng" khi nhận đủ hàng.</li></ol>
+            <ol><li>Tìm sản phẩm bằng ô tìm kiếm (gõ không dấu vẫn ra) hoặc theo danh mục.</li><li>Chọn phân loại, số lượng rồi bấm "Thêm vào giỏ hàng" hoặc "Mua ngay".</li><li>Trong giỏ, tick các sản phẩm muốn mua; mỗi shop là một đơn riêng.</li><li>Ở trang thanh toán, chọn địa chỉ, đơn vị vận chuyển, voucher, Xu Chợ Tết và phương thức thanh toán.</li><li>Theo dõi đơn tại Tài khoản → Đơn mua; bấm "Đã nhận được hàng" khi nhận đủ hàng.</li></ol>
             """),
         new(CmsKind.Help, "tro-giup-quen-mat-khau", "Tôi quên mật khẩu, phải làm sao?", "Tài khoản", 1,
             "<p>Tại trang đăng nhập bấm <strong>Quên mật khẩu</strong>, nhập số điện thoại hoặc email đã đăng ký, nhập mã OTP rồi đặt mật khẩu mới. Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác.</p>"),

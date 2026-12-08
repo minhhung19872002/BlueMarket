@@ -19,6 +19,9 @@ import './HomePage.css';
 import '../components/ProductGrid.css';
 import { useHomeTitle } from '../lib/pageTitle';
 import { mixCovers } from '../lib/covers';
+import { postsApi } from '../api/posts';
+import PostTile from '../components/PostTile';
+import './NewsPage.css';
 
 const PAGE_SIZE = 24;
 // "Sản phẩm đã xem": shown from 3 products; a full row of the carousel holds 6
@@ -68,6 +71,20 @@ const FeaturedProducts = () => {
   );
 };
 
+// UC37 "Bài viết nổi bật": the platform's featured posts
+const FeaturedPosts = () => {
+  const { data } = useQuery({ queryKey: ['posts', 'featured'], queryFn: () => postsApi.list({ featured: true, pageSize: 8 }), staleTime: 5 * 60_000 });
+  const items = data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <Section title="Bài viết nổi bật" testId="featured-posts" className="home-featured-posts" more={{ to: '/tin-tuc' }}>
+      <div className="home-row">
+        <Carousel label="Bài viết nổi bật">{items.map((p) => <PostTile key={p.id} post={p} compact />)}</Carousel>
+      </div>
+    </Section>
+  );
+};
+
 const HomePage = () => {
   useHomeTitle();
   const { isLoggedIn } = useAuth();
@@ -95,6 +112,7 @@ const HomePage = () => {
         <MallBrands />
         <FeaturedProducts />
         <TopCategories />
+        <FeaturedPosts />
         <RecentlyViewed isLoggedIn={isLoggedIn} />
 
         {/* "Gợi ý hôm nay": the title bar stays under the header while the grid scrolls (G2-B1). It sticks inside the grid's

@@ -23,6 +23,11 @@ public interface IApplicationDbContext
     DbSet<OutboxMessage> OutboxMessages { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<VisitStat> VisitStats { get; }
+    DbSet<SearchHistoryEntry> SearchHistory { get; }
+    DbSet<SupportConversation> SupportConversations { get; }
+    DbSet<SupportMessage> SupportMessages { get; }
+    DbSet<Domain.Content.Post> Posts { get; }
+    DbSet<Domain.Content.PostComment> PostComments { get; }
     DbSet<UserIdentity> UserIdentities { get; }
 
     DbSet<User> Users { get; }

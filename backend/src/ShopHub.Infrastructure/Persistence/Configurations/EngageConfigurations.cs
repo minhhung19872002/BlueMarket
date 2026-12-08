@@ -130,3 +130,67 @@ internal sealed class SearchLogConfiguration : IEntityTypeConfiguration<SearchLo
         b.HasIndex(l => l.Keyword).HasDatabaseName("ix_search_logs_keyword").HasOperators("text_pattern_ops");
     }
 }
+
+internal sealed class PostConfiguration : IEntityTypeConfiguration<Domain.Content.Post>
+{
+    public void Configure(EntityTypeBuilder<Domain.Content.Post> b)
+    {
+        b.ToTable("posts", "content");
+        b.HasKey(p => p.Id);
+        b.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(p => p.Slug).HasMaxLength(120).IsRequired();
+        b.Property(p => p.Title).HasMaxLength(Domain.Content.Post.TitleMax).IsRequired();
+        b.Property(p => p.Summary).HasMaxLength(Domain.Content.Post.SummaryMax);
+        b.Property(p => p.CoverUrl).HasMaxLength(1000);
+        b.Property(p => p.AuthorName).HasMaxLength(150);
+        b.Property(p => p.Category).HasMaxLength(100);
+        b.Property(p => p.MetaTitle).HasMaxLength(200);
+        b.Property(p => p.MetaDescription).HasMaxLength(500);
+        b.Property(p => p.Tags).HasColumnType("text[]");
+        b.Property(p => p.ProductIds).HasColumnType("uuid[]");
+        b.HasOne<Shop>().WithMany().HasForeignKey(p => p.ShopId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(p => p.Slug).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ux_posts_slug");
+        b.HasIndex(p => new { p.Kind, p.Status, p.PublishAt });
+        b.HasIndex(p => p.ShopId);
+    }
+}
+
+internal sealed class PostCommentConfiguration : IEntityTypeConfiguration<Domain.Content.PostComment>
+{
+    public void Configure(EntityTypeBuilder<Domain.Content.PostComment> b)
+    {
+        b.ToTable("post_comments", "content");
+        b.HasKey(c => c.Id);
+        b.Property(c => c.Body).HasMaxLength(Domain.Content.PostComment.BodyMax).IsRequired();
+        b.HasOne<Domain.Content.Post>().WithMany().HasForeignKey(c => c.PostId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(c => new { c.PostId, c.CreatedAt });
+    }
+}
+
+internal sealed class SupportConversationConfiguration : IEntityTypeConfiguration<SupportConversation>
+{
+    public void Configure(EntityTypeBuilder<SupportConversation> b)
+    {
+        b.ToTable("support_conversations", "engage");
+        b.HasKey(c => c.Id);
+        b.Property(c => c.Status).HasConversion<string>().HasMaxLength(10);
+        b.Property(c => c.LastMessagePreview).HasMaxLength(SupportConversation.PreviewMax);
+        b.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(c => c.UserId).IsUnique().HasDatabaseName("ux_support_conversations_user");
+        b.HasIndex(c => new { c.Status, c.LastMessageAt });
+    }
+}
+
+internal sealed class SupportMessageConfiguration : IEntityTypeConfiguration<SupportMessage>
+{
+    public void Configure(EntityTypeBuilder<SupportMessage> b)
+    {
+        b.ToTable("support_messages", "engage");
+        b.HasKey(m => m.Id);
+        b.Property(m => m.Body).HasMaxLength(SupportMessage.BodyMax).IsRequired();
+        b.HasOne<SupportConversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(m => new { m.ConversationId, m.CreatedAt });
+    }
+}

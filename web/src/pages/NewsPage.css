@@ -1,0 +1,260 @@
+/* UC36–UC38: tin tức */
+.news-page,
+.post-page {
+  padding: 20px 0 40px;
+}
+
+.news-banners {
+  margin-bottom: 16px;
+}
+
+.news-banner {
+  position: relative;
+  display: block;
+  flex: 0 0 100%;
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f5f5f5;
+}
+
+.news-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.news-banner-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 16px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+
+.news-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.news-head h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.news-search {
+  display: flex;
+  flex: 1;
+  max-width: 420px;
+}
+
+.news-search input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--sh-border, #e5e5e5);
+  font: inherit;
+}
+
+.news-search button,
+.post-comment-form button {
+  padding: 0 18px;
+  border: 0;
+  background: var(--sh-primary);
+  color: var(--sh-on-primary, #fff);
+  cursor: pointer;
+}
+
+.news-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.news-tabs button {
+  padding: 6px 14px;
+  border: 1px solid var(--sh-border, #e5e5e5);
+  border-radius: 16px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.news-tabs button.active {
+  border-color: var(--sh-primary);
+  color: var(--sh-primary);
+}
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.post-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.post-tile-cover {
+  aspect-ratio: 16 / 9;
+  background: #f5f5f5;
+}
+
+.post-tile-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.post-tile-category {
+  font-size: 12px;
+  color: var(--sh-primary);
+}
+
+.post-tile-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.post-tile-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--sh-text-muted, #757575);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.post-tile-meta,
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--sh-text-muted, #757575);
+}
+
+.post-tile-meta span,
+.post-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.post-tile.compact {
+  flex: 0 0 240px;
+}
+
+.post-article {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.post-article h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+.post-meta {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.post-summary {
+  font-weight: 600;
+}
+
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--sh-primary);
+  font-size: 13px;
+}
+
+.post-products,
+.post-comments {
+  max-width: 800px;
+  margin: 16px auto 0;
+  padding: 16px 24px;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.post-products h2,
+.post-comments h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.post-comment-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.post-comment-form textarea {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid var(--sh-border, #e5e5e5);
+  font: inherit;
+  resize: vertical;
+}
+
+.post-comment-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-comment-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sh-border, #f0f0f0);
+}
+
+.post-comment-list p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.post-comment-time {
+  font-size: 12px;
+  color: var(--sh-text-muted, #757575);
+}
+
+.post-comment-message {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.home-posts-row {
+  display: flex;
+  gap: 12px;
+}

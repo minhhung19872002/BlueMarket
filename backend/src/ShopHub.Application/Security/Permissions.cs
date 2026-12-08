@@ -50,6 +50,8 @@ public static class Permissions
     public const string ContentManage = "SYS.CONTENT.MANAGE";
     public const string ProviderManage = "SYS.PROVIDER.MANAGE";
     public const string ChatReview = "ENGAGE.CHAT.REVIEW";
+    // UC55: answer buyers in the "Chat với CSKH" inbox
+    public const string SupportChat = "ENGAGE.SUPPORT.CHAT";
     // ATTT cấp độ 2: admin address whitelist, per-user permissions overview
     public const string SecurityManage = "SYS.SECURITY.MANAGE";
 
@@ -100,6 +102,7 @@ public static class PermissionCatalog
         new(Permissions.ContentManage, "Hệ thống", "Trang tĩnh, trợ giúp, mẫu thư / SMS"),
         new(Permissions.ProviderManage, "Hệ thống", "Bật / tắt đơn vị vận chuyển và cổng thanh toán"),
         new(Permissions.ChatReview, "Chat", "Xem hội thoại bị báo cáo và xử lý (có ghi nhật ký mỗi lần xem)"),
+        new(Permissions.SupportChat, "Chat", "Trả lời người mua trong hộp thư Chat với CSKH"),
         new(Permissions.SecurityManage, "Hệ thống", "Chính sách bảo mật: danh sách địa chỉ IP được vào phân hệ quản trị"),
     ];
 }
@@ -128,7 +131,7 @@ public static class RoleCatalog
              Permissions.CategoryManage, Permissions.BrandManage, Permissions.ShopPenalty, Permissions.ContentManage, Permissions.ChatReview]),
         new("CUSTOMER_SERVICE", "Chăm sóc khách hàng", "Hỗ trợ người mua và người bán.",
             [Permissions.UserView, Permissions.OrderView, Permissions.DisputeResolve, Permissions.ReviewModerate, Permissions.UserResetPassword,
-             Permissions.ChatReview]),
+             Permissions.ChatReview, Permissions.SupportChat]),
         new("ACCOUNTING", "Kế toán", "Đối soát, giải ngân, báo cáo tài chính.",
             [Permissions.AuditLogView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.FinanceFeeManage,
              Permissions.FinanceWithdrawalApprove, Permissions.FinanceReconcile, Permissions.JobRun, Permissions.ReportView, Permissions.OrderIntervene]),
@@ -140,7 +143,7 @@ public static class RoleCatalog
              Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
-             Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage]),
+             Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),
         new(CrmManager, "Cán bộ CRM", "Khuyến mãi, Flash Sale, khách hàng, chiến dịch, landing page.",
             [Permissions.UserView, Permissions.VoucherManage, Permissions.CoinGrant, Permissions.MarketingManage, Permissions.HotKeywordManage,
              Permissions.ReportView]),

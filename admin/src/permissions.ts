@@ -38,6 +38,7 @@ export const P = {
   ContentManage: 'SYS.CONTENT.MANAGE',
   ProviderManage: 'SYS.PROVIDER.MANAGE',
   ChatReview: 'ENGAGE.CHAT.REVIEW',
+  SupportChat: 'ENGAGE.SUPPORT.CHAT',
   SecurityManage: 'SYS.SECURITY.MANAGE',
 } as const
 

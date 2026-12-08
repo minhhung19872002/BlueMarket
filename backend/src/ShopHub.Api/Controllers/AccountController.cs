@@ -118,6 +118,35 @@ public sealed class AccountController : ApiControllerBase
     }
 }
 
+/// <summary>UC29: the buyer's search history, shared by web and app.</summary>
+[Route("api/account/search-history")]
+[OwnerGuarded("Lịch sử tìm kiếm của chính người gọi; truy vấn luôn lọc theo user id.")]
+public sealed class SearchHistoryController : ApiControllerBase
+{
+    public record RecordRequest(IReadOnlyList<string> Keywords);
+
+    [HttpGet]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<string>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List([FromQuery] int take = 10, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new Application.Features.Engage.MySearchHistoryQuery(take), ct));
+
+    [HttpPost]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Record([FromBody] RecordRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new Application.Features.Engage.RecordSearchCommand(body.Keywords), ct);
+        return OkData<object?>(null);
+    }
+
+    [HttpDelete]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Clear([FromQuery] string? keyword, CancellationToken ct)
+    {
+        await Sender.Send(new Application.Features.Engage.ClearSearchHistoryCommand(keyword), ct);
+        return OkData<object?>(null, "Đã xoá lịch sử tìm kiếm.");
+    }
+}
+
 [Route("api/account/addresses")]
 [OwnerGuarded("Sổ địa chỉ của chính người gọi; truy vấn luôn lọc theo user id, địa chỉ của người khác trả 404.")]
 public sealed class AddressesController : ApiControllerBase

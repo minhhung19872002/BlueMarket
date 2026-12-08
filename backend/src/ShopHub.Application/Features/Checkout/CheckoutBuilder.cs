@@ -51,7 +51,9 @@ public record QuoteShopDto(
     string? Note,
     long ComboDiscount = 0,
     IReadOnlyList<QuoteGiftDto>? Gifts = null,
-    IReadOnlyList<QuoteParcelDto>? Parcels = null);
+    IReadOnlyList<QuoteParcelDto>? Parcels = null,
+    // UC52 "thời gian dự kiến gửi hàng": the shop hands the parcel to the carrier by this day (ORDER.SHIP_DEADLINE_DAYS working days)
+    DateOnly? ExpectedShipDate = null);
 
 // A parcel of the shop's order (đa kho): where it leaves from and what is in it
 public record QuoteParcelDto(int No, string WarehouseName, string ProvinceCode, long ShippingFee, IReadOnlyList<Guid> ProductIds);
@@ -117,6 +119,7 @@ public sealed class CheckoutBuilder(
     Marketing.DealsBook deals,
     ISystemParameters parameters,
     Features.Cart.PurchaseLimits purchaseLimits,
+    IWorkingCalendar calendar,
     IClock clock)
 {
     private sealed record LineInfo(CartItem Item, Sku Sku, Product Product, Shop Shop, string? Variant, string? Image);
@@ -341,6 +344,7 @@ public sealed class CheckoutBuilder(
         {
             var priced = pricing?.Shops.FirstOrDefault(s => s.ShopId == shop.Id);
             var shopOptions = new List<VoucherOptionDto>();
+            var shipBy = await calendar.AddWorkingDaysAsync(VietnamTime.Today(now), (int)await parameters.GetIntAsync(ParameterKeys.OrderShipDeadlineDays, ct), ct);
             foreach (var v in running.Where(v => v.Owner == VoucherOwner.Shop && v.ShopId == shop.Id))
             {
                 var covered = lines.Count(l => l.ShopId == shop.Id && PricingVoucher.From(v).Covers(l));
@@ -365,7 +369,8 @@ public sealed class CheckoutBuilder(
                 choices.GetValueOrDefault(shop.Id)?.Note?.Trim(), priced?.ComboDiscount ?? 0,
                 offers.Gifts.Where(g => g.ShopId == shop.Id).Select(g => new QuoteGiftDto(g.SkuId, g.Name, g.Variant, g.Quantity, g.OriginalPrice * g.Quantity))
                     .ToList(),
-                shopParcels.GetValueOrDefault(shop.Id)?.Select(p => new QuoteParcelDto(p.No, p.WarehouseName, p.ProvinceCode, p.Fee, p.ProductIds)).ToList()));
+                shopParcels.GetValueOrDefault(shop.Id)?.Select(p => new QuoteParcelDto(p.No, p.WarehouseName, p.ProvinceCode, p.Fee, p.ProductIds)).ToList(),
+                shipBy));
         }
 
         var platformOptions = new List<VoucherOptionDto>();

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, Facebook, Globe, Instagram, Linkedin, MessageCircle, Music2, Smartphone, Youtube, type LucideIcon } from 'lucide-react';
 import { contentApi } from '../api/content';
+import { postsApi } from '../api/posts';
 import { currentYear } from '../lib/datetime';
 import { formatCount } from '../lib/money';
 import './Footer.css';
@@ -30,6 +31,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: 'Chính sách bảo mật', to: '/trang/chinh-sach-bao-mat' },
       { label: 'Chợ Tết Mall', to: '/tim-kiem?mall=true' },
       { label: 'Flash Sale', to: '/flash-sale' },
+      { label: 'Tin tức', to: '/tin-tuc' },
       { label: 'Kênh Người Bán', href: '/seller/' },
     ],
   },
@@ -59,6 +61,11 @@ const Footer = () => {
   const site = useQuery({ queryKey: ['site'], queryFn: contentApi.site, staleTime: 3_600_000 });
   // UC56: lượt truy cập, refreshed every minute while the page stays open
   const visits = useQuery({ queryKey: ['site', 'visits'], queryFn: contentApi.visits, staleTime: 60_000, refetchInterval: 60_000 });
+  // UC19: the platform's footer pages, added under "Về Chợ Tết Công đoàn"
+  const footerPosts = useQuery({ queryKey: ['posts', 'footer'], queryFn: postsApi.footer, staleTime: 3_600_000 });
+  const columns: typeof COLUMNS = COLUMNS.map((col, i) => i === 1
+    ? { ...col, links: [...col.links, ...(footerPosts.data ?? []).map((p): FooterLink => ({ label: p.title, to: `/tin-tuc/${p.slug}` }))] }
+    : col);
   const s = site.data;
   const qr = useQr(`${window.location.origin}/tai-ung-dung`);
   const platform = s?.platformName ?? 'Chợ Tết Công đoàn';
@@ -66,7 +73,7 @@ const Footer = () => {
   return (
     <footer className="footer">
       <div className="container footer-columns">
-        {COLUMNS.map((col) => (
+        {columns.map((col) => (
           <nav key={col.title} className="footer-col" aria-label={col.title}>
             <h2 className="footer-col-title">{col.title}</h2>
             <ul>

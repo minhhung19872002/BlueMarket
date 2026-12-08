@@ -57,7 +57,10 @@ public class CheckoutTests(ApiFactory factory)
     private async Task<JsonElement> QuoteAndPlaceAsync(HttpClient client, object request)
     {
         var quote = await QuoteAsync(client, request);
-        quote.GetProperty("canPlace").GetBoolean().Should().BeTrue(quote.GetProperty("problems").ToString());
+        quote.GetProperty("canPlace").GetBoolean().Should().BeTrue(quote.GetProperty("problems").ToString());
+        // UC52: every shop shows when it will hand the parcel over (ORDER.SHIP_DEADLINE_DAYS working days from today)
+        foreach (var shop in quote.GetProperty("shops").EnumerateArray())
+            DateOnly.Parse(shop.GetProperty("expectedShipDate").GetString()!).Should().BeAfter(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)));
         var res = await PlaceAsync(client, Guid.NewGuid().ToString(), request, quote.GetProperty("grandTotal").GetInt64());
         res.StatusCode.Should().Be(HttpStatusCode.OK, await res.Content.ReadAsStringAsync());
         return (await res.ReadEnvelopeAsync()).Data;

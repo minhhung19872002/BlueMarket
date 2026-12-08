@@ -254,6 +254,7 @@ const Checkout = () => {
                     />
                   </label>
                   <CarrierChoice
+                    shipBy={shop.expectedShipDate}
                     shopId={shop.shopId}
                     shopName={shop.shopName}
                     options={shop.shippingOptions}
@@ -364,8 +365,9 @@ const Checkout = () => {
 };
 
 /** A shop's carrier as on the reference marketplace (#216): the chosen one on a line with "Thay đổi", the list only while changing. */
-const CarrierChoice = ({ shopId, shopName, options, value, open, onOpen, onPick }: {
+const CarrierChoice = ({ shopId, shopName, options, value, open, onOpen, onPick, shipBy }: {
   shopId: string; shopName: string; options: ShippingOption[]; value: string | null; open: boolean; onOpen: () => void; onPick: (code: string) => void;
+  shipBy?: string | null;
 }) => {
   const current = options.find((o) => o.code === value);
   const eta = (o: ShippingOption) => `Nhận dự kiến ${formatDate(`${o.expectedDate}T12:00:00+07:00`)}`;
@@ -395,6 +397,11 @@ const CarrierChoice = ({ shopId, shopName, options, value, open, onOpen, onPick 
             </label>
           ))}
         </div>
+      )}
+      {shipBy && (
+        <span className="checkout-ship-by" data-testid="checkout-ship-by">
+          Shop gửi hàng dự kiến trước {formatDate(`${shipBy}T12:00:00+07:00`)}
+        </span>
       )}
     </div>
   );

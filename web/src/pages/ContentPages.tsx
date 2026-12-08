@@ -10,6 +10,7 @@ import QueryState from '../components/QueryState';
 import { BandSearch, PageBand } from '../components/ui/PageBand';
 import { usePageTitle } from '../lib/pageTitle';
 import './ContentPages.css';
+import SupportContact from '../components/SupportContact';
 
 /** "3. Giao dịch" → "3-giao-dich": anchor id of a heading. */
 export const anchorId = (text: string): string =>
@@ -165,6 +166,7 @@ export const HelpCenter = () => {
             </div>
           )}
         </QueryState>
+        <SupportContact />
       </div>
     </>
   );

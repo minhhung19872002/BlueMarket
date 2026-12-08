@@ -28,6 +28,11 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Domain.Engage.VisitStat> VisitStats => Set<Domain.Engage.VisitStat>();
+    public DbSet<Domain.Engage.SearchHistoryEntry> SearchHistory => Set<Domain.Engage.SearchHistoryEntry>();
+    public DbSet<Domain.Engage.SupportConversation> SupportConversations => Set<Domain.Engage.SupportConversation>();
+    public DbSet<Domain.Engage.SupportMessage> SupportMessages => Set<Domain.Engage.SupportMessage>();
+    public DbSet<Domain.Content.Post> Posts => Set<Domain.Content.Post>();
+    public DbSet<Domain.Content.PostComment> PostComments => Set<Domain.Content.PostComment>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UnionOrganization> UnionOrganizations => Set<UnionOrganization>();
     public DbSet<MemberProfile> MemberProfiles => Set<MemberProfile>();

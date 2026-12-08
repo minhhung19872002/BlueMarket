@@ -987,3 +987,11 @@ button.checkout-address-manage {
     border-top: 0;
   }
 }
+
+/* UC52: thời gian dự kiến gửi hàng */
+.checkout-ship-by {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--sh-text-muted, #757575);
+}

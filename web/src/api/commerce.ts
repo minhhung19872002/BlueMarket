@@ -151,6 +151,8 @@ export interface QuoteShop {
   gifts: QuoteGift[] | null;
   // Đa kho: one parcel per ship-from warehouse, each with its own carrier fee
   parcels: QuoteParcel[] | null;
+  // UC52: the shop hands the parcel to the carrier by this day (yyyy-MM-dd)
+  expectedShipDate?: string | null;
 }
 
 export interface QuoteParcel {

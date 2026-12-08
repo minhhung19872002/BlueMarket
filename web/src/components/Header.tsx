@@ -11,7 +11,7 @@ import { handleImgError, sizedImage } from '../lib/image';
 import { UserAvatar } from './AvatarEditor';
 import { cartBadge, recentLines } from '../lib/cart';
 import { badgeCount, highlightParts } from '../lib/text';
-import { clearSearchHistory, pushSearchHistory, readSearchHistory } from '../lib/searchHistory';
+import { clearSearchHistory, clearServerSearchHistory, pushSearchHistory, readSearchHistory, recordSearch, syncSearchHistory } from '../lib/searchHistory';
 import './Header.css';
 import { Bell, CircleHelp, History, Search, Store, TrendingUp, UserRound, Heart, ShoppingCart } from 'lucide-react';
 import DemoNotice from './DemoNotice';
@@ -89,9 +89,22 @@ const Header = () => {
   }, []);
 
   const [history, setHistory] = useState<string[]>(readSearchHistory);
+  // UC29: signed in, the history comes from the server (shared with the app)
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let live = true;
+    syncSearchHistory().then((list) => { if (live) setHistory(list); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [isLoggedIn]);
   const suggestRef = useRef<HTMLDivElement>(null);
   const goSearch = (q: string) => {
-    if (q && q.trim()) setHistory(pushSearchHistory(q));
+    if (q && q.trim()) {
+      if (isLoggedIn) {
+        const k = q.trim().replace(/\s+/g, ' ');
+        setHistory((list) => [k, ...list.filter((x) => x.toLowerCase() !== k.toLowerCase())].slice(0, 8));
+        recordSearch(k);
+      } else setHistory(pushSearchHistory(q));
+    }
     navigate(q && q.trim() ? `/tim-kiem?q=${encodeURIComponent(q.trim())}` : '/tim-kiem');
     setShowSuggest(false);
   };
@@ -271,7 +284,7 @@ const Header = () => {
                     <div className="header-suggest-group" data-testid="search-history">
                       <div className="header-suggest-title">
                         Lịch sử tìm kiếm
-                        <button type="button" className="header-suggest-clear" data-confirm="local" onClick={() => { clearSearchHistory(); setHistory([]); }}>Xoá</button>
+                        <button type="button" className="header-suggest-clear" data-confirm="local" onClick={() => { if (isLoggedIn) clearServerSearchHistory(); else clearSearchHistory(); setHistory([]); }}>Xoá</button>
                       </div>
                       {history.map((k) => (
                         <button key={k} type="button" className="header-suggest-item" onClick={() => goSearch(k)}>

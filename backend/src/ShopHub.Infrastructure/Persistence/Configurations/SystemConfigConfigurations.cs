@@ -51,6 +51,20 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
     }
 }
 
+internal sealed class SearchHistoryEntryConfiguration : IEntityTypeConfiguration<Domain.Engage.SearchHistoryEntry>
+{
+    public void Configure(EntityTypeBuilder<Domain.Engage.SearchHistoryEntry> b)
+    {
+        b.ToTable("search_history", "engage");
+        b.HasKey(h => h.Id);
+        b.Property(h => h.Keyword).HasMaxLength(Domain.Engage.SearchHistoryEntry.KeywordMax).IsRequired();
+        b.Property(h => h.Folded).HasMaxLength(Domain.Engage.SearchHistoryEntry.KeywordMax * 2).IsRequired();
+        b.HasOne<Domain.Iam.User>().WithMany().HasForeignKey(h => h.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(h => new { h.UserId, h.Folded }).IsUnique().HasDatabaseName("ux_search_history_user_keyword");
+        b.HasIndex(h => new { h.UserId, h.SearchedAt });
+    }
+}
+
 internal sealed class VisitStatConfiguration : IEntityTypeConfiguration<Domain.Engage.VisitStat>
 {
     public void Configure(EntityTypeBuilder<Domain.Engage.VisitStat> b)

@@ -33,10 +33,12 @@ import FinancePage from './pages/FinancePage'
 import MarketingPage from './pages/MarketingPage'
 import ReviewReportsPage from './pages/ReviewReportsPage'
 import ChatReportsPage from './pages/ChatReportsPage'
+import SupportChatPage from './pages/SupportChatPage'
 import VouchersPage from './pages/VouchersPage'
 import ReportsPage from './pages/ReportsPage'
 import OrdersPage from './pages/OrdersPage'
 import ContentPage from './pages/ContentPage'
+import PostsPage from './pages/PostsPage'
 import ProvidersPage from './pages/ProvidersPage'
 import CatalogExtrasPage from './pages/CatalogExtrasPage'
 import JobsPage from './pages/JobsPage'
@@ -67,6 +69,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/doan-vien', label: 'Đoàn viên & công đoàn', icon: <TeamOutlined aria-hidden />, permission: P.MemberManage },
       { path: '/bao-cao-san-pham', label: 'Sản phẩm vi phạm', icon: <WarningOutlined aria-hidden />, permission: null, anyOf: [P.ProductBan, P.BrandManage] },
       { path: '/bao-cao-danh-gia', label: 'Báo cáo đánh giá', icon: <StarOutlined aria-hidden />, permission: P.ReviewModerate },
+      { path: '/cskh', label: 'Chat với CSKH', icon: <CommentOutlined aria-hidden />, permission: P.SupportChat },
       { path: '/bao-cao-chat', label: 'Chat bị báo cáo', icon: <CommentOutlined aria-hidden />, permission: P.ChatReview },
     ],
   },
@@ -86,6 +89,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/nganh-hang', label: 'Ngành hàng', icon: <AppstoreOutlined aria-hidden />, permission: P.CategoryManage },
       { path: '/danh-muc-chung', label: 'Danh mục chung', icon: <AppstoreOutlined aria-hidden />, permission: P.CategoryManage },
       { path: '/noi-dung', label: 'Nội dung & mẫu tin', icon: <FileTextOutlined aria-hidden />, permission: P.ContentManage },
+      { path: '/ban-tin', label: 'Bản tin', icon: <FileTextOutlined aria-hidden />, permission: P.ContentManage },
       { path: '/tham-so', label: 'Tham số hệ thống', icon: <SettingOutlined aria-hidden />, permission: P.SystemParameterView },
       { path: '/chinh-sach-bao-mat', label: 'Chính sách bảo mật', icon: <SafetyOutlined aria-hidden />, permission: null, anyOf: [P.SystemParameterView, P.SecurityManage] },
       { path: '/kiem-tra-mo-ban', label: 'Kiểm tra trước khi mở bán', icon: <SafetyCertificateOutlined aria-hidden />, permission: P.SystemParameterView },
@@ -216,6 +220,7 @@ const Shell = () => {
             <Route path="/don-hang" element={guard(P.OrderView, <OrdersPage permissions={perms} />)} />
             <Route path="/bao-cao-san-pham" element={can(perms, P.ProductBan) || can(perms, P.BrandManage) ? <CatalogExtrasPage permissions={perms} /> : <Forbidden />} />
             <Route path="/noi-dung" element={guard(P.ContentManage, <ContentPage />)} />
+            <Route path="/ban-tin" element={guard(P.ContentManage, <PostsPage />)} />
             <Route path="/nha-cung-cap" element={guard(P.ProviderManage, <ProvidersPage />)} />
             <Route path="/duyet-san-pham" element={guard(P.ProductReview, <ProductReviewPage permissions={perms} />)} />
             <Route path="/shop" element={guard(P.ShopView, <ShopsPage permissions={perms} />)} />
@@ -228,6 +233,7 @@ const Shell = () => {
             <Route path="/khieu-nai" element={guard(P.DisputeResolve, <DisputesPage />)} />
             <Route path="/bao-cao-danh-gia" element={guard(P.ReviewModerate, <ReviewReportsPage />)} />
             <Route path="/bao-cao-chat" element={guard(P.ChatReview, <ChatReportsPage />)} />
+            <Route path="/cskh" element={guard(P.SupportChat, <SupportChatPage />)} />
             <Route path="/tai-chinh" element={guard(P.FinanceLedgerView, <FinancePage permissions={perms} />)} />
             <Route path="/nguoi-dung" element={guard(P.UserView, <UsersPage permissions={perms} />)} />
             <Route path="/doan-vien" element={guard(P.MemberManage, <MembersPage />)} />

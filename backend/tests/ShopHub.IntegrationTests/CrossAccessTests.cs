@@ -122,6 +122,7 @@ public class CrossAccessTests(ApiFactory factory)
         ["api/reviews/{reviewId:guid}/report"] = "anyone may report a review they read",
         ["api/reviews/{reviewId:guid}/helpful"] = "anyone may find a review they read helpful (one vote each, 00 #186)",
         ["api/cart/items/{skuId:guid}"] = "the caller's own cart line of that SKU",
+        ["api/posts/{id:guid}/comments"] = "anyone signed in may comment on a public post (UC36)",
     };
 
     private async Task SetParameterAsync(string key, string value)

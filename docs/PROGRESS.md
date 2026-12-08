@@ -5,7 +5,7 @@
 | 0 | Xong | `GAP_ANALYSIS.md`, `PLAN.md`, `QUESTIONS.md` |
 | 1 | Xong | Xem chi tiết bên dưới; đổi thương hiệu giao diện sang "Chợ Tết Công đoàn" (08/12) |
 | 2 | Xong | UC04–UC11, UC13–UC16 |
-| 3 | Đang làm | UC28, UC30, UC31, UC35, UC39–UC41, UC56 xong; còn UC29, UC32–UC34, UC36–UC38, UC42, UC50–UC52, UC54–UC55, chat |
+| 3 | Xong | UC28–UC42, UC50–UC52, UC54–UC56, chat với shop và chat với CSKH; bản tin phía sàn của UC17–UC19 (phía shop làm ở Phase 6) |
 | 4–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
@@ -63,3 +63,13 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC56 Liên hệ — số lượt truy cập | ✅ | Redis HyperLogLog theo ngày (khách duy nhất, id ẩn danh trong trình duyệt được băm), đếm lượt xem trang, tập "đang trực tuyến" 5 phút; việc nền `engage.visit-flush` (`JOB.VISIT_FLUSH_CRON`, mặc định 10 phút) chép vào `engage.visit_stats`. `GET/POST /api/site/visits`; footer web hiện tổng / hôm nay / đang trực tuyến |
 | UC30 Sản phẩm nổi bật | ✅ | Bảng `promo.featured_products` (thứ tự, thời gian hiển thị); QTHT/CRM chọn ở Marketing → tab "Sản phẩm nổi bật" (quyền `MARKETING.MANAGE`); `GET /api/home/featured` trả SP được chọn trước rồi bù SP bán chạy cho đủ 12; khối "Sản phẩm nổi bật" trên trang chủ |
 | UC35 Voucher | ✅ | Trang `/ma-giam-gia`: voucher của sàn + mọi shop đang hoạt động (`GET /api/vouchers?all=true&q=`), tìm không dấu theo tên/mã/tên shop, lọc sàn/shop, thời hạn (đếm ngược khi < 1 ngày), % đã dùng, **Lấy mã** vào kho voucher, **Mua ngay** (tới SP áp dụng / trang shop / tìm kiếm). Lối tắt "Mã giảm giá" trang chủ trỏ về đây |
+| UC29 Tìm kiếm hàng hoá | ✅ | Nền ShopHub (gợi ý, không dấu, trigram, từ khoá hot, sắp xếp). Thêm **lịch sử tìm kiếm trên server** cho người đã đăng nhập (`engage.search_history`, `GET/POST/DELETE /api/account/search-history`, giữ 20 từ khoá, gộp không dấu) dùng chung web ↔ app; lịch sử của khách vãng lai được đẩy lên khi đăng nhập. Tìm theo ảnh: Phase 7 |
+| UC32 / UC33 / UC34 | ✅ | Có sẵn trong ShopHub (`products/{id}/related`, `products/{id}/shop-products`, trang shop có khối "Shop liên kết" từ UC05) |
+| UC36 Tin tức | ✅ | `content.posts` / `content.post_comments`. Trang `/tin-tuc` (tab Tin tức / Bài viết hàng hoá, tìm kiếm, phân trang), `/tin-tuc/:slug` (tác giả, giờ đăng, lượt xem, số bình luận, sản phẩm gắn kèm). Bình luận phải đăng nhập, từ ngữ cấm (`CONTENT.BANNED_WORDS`, không dấu, nguyên từ) bị che `***`; QTHT ẩn / xoá ở admin → Bản tin → Bình luận |
+| UC37 Bài viết nổi bật | ✅ | Cờ "Nổi bật" → khối "Bài viết nổi bật" trên trang chủ |
+| UC38 Bài viết banner | ✅ | Cờ "Banner" → slider đầu trang tin tức; banner trang chủ (ShopHub) trỏ được tới `/tin-tuc/{slug}` |
+| UC17–UC19 (phía sàn) | ✅ | Admin `/ban-tin` (`SYS.CONTENT.MANAGE`): thêm / sửa / xoá, trình soạn rich text, trạng thái Nháp / Xuất bản / Hẹn giờ, slug tự sinh không trùng, SEO meta, thẻ, sản phẩm gắn kèm; bài chân trang hiện ở footer web. Bài của shop: Phase 6 |
+| UC42 / UC50 / UC51 | ✅ | Có sẵn trong ShopHub (sổ địa chỉ 2 cấp tỉnh–xã, yêu thích, giỏ hàng nhóm theo shop có cảnh báo hết hàng / đổi giá) |
+| UC52 Mua hàng | ✅ (một phần) | Nền ShopHub (tách đơn theo shop, phí ship theo vùng, idempotency, giới hạn mua / người). Thêm **thời gian dự kiến gửi hàng** (`expectedShipDate` = hôm nay + `ORDER.SHIP_DEADLINE_DAYS` ngày làm việc) ở từng shop trong checkout. Thanh toán bằng phiếu quà tặng + OTP: Phase 5 |
+| UC54 Giới thiệu | ✅ | Bài chân trang "Giới thiệu chương trình", "Thông tin tuyển dụng" (dữ liệu mẫu) + trang chính sách sẵn có; nội dung trang mẫu đổi thương hiệu |
+| UC55 Chăm sóc khách hàng | ✅ | Trung tâm trợ giúp có tìm FAQ (ShopHub); thêm khối hỗ trợ: **gọi hotline** (`tel:` từ `SITE.HOTLINE`), email, **Chat với CSKH** — hội thoại người mua ↔ nhân viên vận hành (`engage.support_conversations`), hộp thư admin `/cskh` (quyền mới `ENGAGE.SUPPORT.CHAT`, gán cho TLD_OPERATOR và CUSTOMER_SERVICE), nhận xử lý / đóng, SĐT người mua được che |
