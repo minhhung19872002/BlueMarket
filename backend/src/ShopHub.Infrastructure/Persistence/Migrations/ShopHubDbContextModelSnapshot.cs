@@ -4169,6 +4169,12 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_otp_codes");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_otp_codes_created");
+
+                    b.HasIndex("Ip", "CreatedAt")
+                        .HasDatabaseName("ix_otp_codes_ip_created");
+
                     b.HasIndex("Target", "CreatedAt")
                         .HasDatabaseName("ix_otp_codes_target_created");
 
@@ -8890,6 +8896,93 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_simulated_sms_to");
 
                     b.ToTable("simulated_sms", "sys");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.SystemConfig.SmsMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTimeOffset?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<int?>("DeliveryLatencyMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("delivery_latency_ms");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("purpose");
+
+                    b.Property<DateTimeOffset>("QueuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("queued_at");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("request_id");
+
+                    b.Property<int?>("SendLatencyMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("send_latency_ms");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sms_messages");
+
+                    b.HasIndex("QueuedAt")
+                        .HasDatabaseName("ix_sms_messages_queued");
+
+                    b.HasIndex("Phone", "QueuedAt")
+                        .HasDatabaseName("ix_sms_messages_phone");
+
+                    b.HasIndex("Provider", "RequestId")
+                        .HasDatabaseName("ix_sms_messages_request")
+                        .HasFilter("request_id IS NOT NULL");
+
+                    b.ToTable("sms_messages", "sys");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.SystemConfig.SystemParameter", b =>

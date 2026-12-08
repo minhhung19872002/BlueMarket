@@ -98,7 +98,7 @@ có tài khoản tự chạy và ghi kết quả.
 | GHN | `SH_GHN_TOKEN`, `SH_GHN_SHOP_ID`, `SH_GHN_WEBHOOK_TOKEN` | `SH_GHN_ENDPOINT` |
 | GHTK | `SH_GHTK_TOKEN`, `SH_GHTK_WEBHOOK_TOKEN` | `SH_GHTK_CLIENT_SOURCE`, `SH_GHTK_ENDPOINT` |
 | Push FCM | `SH_FCM_SERVICE_ACCOUNT` (JSON / base64 / đường dẫn tệp) | `SH_FCM_API_BASE` |
-| SMS eSMS | `SH_SMS_PROVIDER=esms`, `SH_ESMS_API_KEY`, `SH_ESMS_SECRET_KEY`, `SH_ESMS_BRANDNAME` | `SH_ESMS_SMS_TYPE` (mặc định 2), `SH_ESMS_ENDPOINT` |
+| SMS eSMS | `SH_SMS_PROVIDER=esms`, `SH_ESMS_API_KEY`, `SH_ESMS_SECRET_KEY`, `SH_ESMS_BRANDNAME` | `SH_ESMS_SMS_TYPE` (mặc định 2), `SH_ESMS_ENDPOINT`, `SH_SMS_CALLBACK_TOKEN` (báo cáo trạng thái tin, cần `SH_CALLBACK_BASE_URL`) |
 | OTP cho e2e trên site trình diễn | `SH_E2E_OTP_KEY` (≥ 24 ký tự, `openssl rand -hex 24`) — chỉ có tác dụng khi SMS giả lập và `SITE.MODE=demo`; bộ e2e gửi cùng giá trị qua biến `SH_E2E_OTP_KEY` (quyết định #224) | — |
 | Chia sẻ Zalo | tham số hệ thống `SITE.ZALO_OA_ID` (mã Official Account) | — |
 

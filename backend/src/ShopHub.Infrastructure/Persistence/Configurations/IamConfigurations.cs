@@ -117,6 +117,9 @@ internal sealed class OtpCodeConfiguration : IEntityTypeConfiguration<OtpCode>
         b.Property(o => o.VerificationTokenHash).HasMaxLength(64);
         b.Property(o => o.Ip).HasMaxLength(64);
         b.HasIndex(o => new { o.Target, o.CreatedAt }).HasDatabaseName("ix_otp_codes_target_created");
+        // SPEC 7.2 limits per IP and for the whole system
+        b.HasIndex(o => new { o.Ip, o.CreatedAt }).HasDatabaseName("ix_otp_codes_ip_created");
+        b.HasIndex(o => o.CreatedAt).HasDatabaseName("ix_otp_codes_created");
         b.ToTable(t => t.HasCheckConstraint("ck_otp_codes_attempts", "attempts >= 0"));
     }
 }
@@ -266,6 +269,26 @@ internal sealed class SimulatedSmsConfiguration : IEntityTypeConfiguration<Simul
         b.Property(s => s.To).HasMaxLength(20).IsRequired();
         b.Property(s => s.Content).HasMaxLength(1000).IsRequired();
         b.HasIndex(s => new { s.To, s.CreatedAt }).HasDatabaseName("ix_simulated_sms_to");
+    }
+}
+
+internal sealed class SmsMessageConfiguration : IEntityTypeConfiguration<SmsMessage>
+{
+    public void Configure(EntityTypeBuilder<SmsMessage> b)
+    {
+        b.ToTable("sms_messages", "sys");
+        b.HasKey(s => s.Id);
+        b.Property(s => s.Id).ValueGeneratedNever();
+        b.Property(s => s.Provider).HasMaxLength(30).IsRequired();
+        b.Property(s => s.Phone).HasMaxLength(20).IsRequired();
+        b.Property(s => s.Purpose).HasMaxLength(40).IsRequired();
+        b.Property(s => s.Content).HasMaxLength(1000).IsRequired();
+        b.Property(s => s.RequestId).HasMaxLength(100);
+        b.Property(s => s.Status).HasConversion<string>().HasMaxLength(12);
+        b.Property(s => s.Error).HasMaxLength(SmsMessage.MaxError);
+        b.HasIndex(s => s.QueuedAt).HasDatabaseName("ix_sms_messages_queued");
+        b.HasIndex(s => new { s.Phone, s.QueuedAt }).HasDatabaseName("ix_sms_messages_phone");
+        b.HasIndex(s => new { s.Provider, s.RequestId }).HasDatabaseName("ix_sms_messages_request").HasFilter("request_id IS NOT NULL");
     }
 }
 

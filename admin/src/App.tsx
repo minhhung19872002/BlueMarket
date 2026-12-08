@@ -28,6 +28,7 @@ import CategoriesPage from './pages/CategoriesPage'
 import SystemMasterDataPage from './pages/SystemMasterDataPage'
 import ShopLinksPage from './pages/ShopLinksPage'
 import GiftVouchersPage from './pages/GiftVouchersPage'
+import SmsMonitorPage from './pages/SmsMonitorPage'
 import MembersPage from './pages/MembersPage'
 import DisputesPage from './pages/DisputesPage'
 import FinancePage from './pages/FinancePage'
@@ -98,6 +99,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/vai-tro', label: 'Vai trò & quyền', icon: <KeyOutlined aria-hidden />, permission: P.RoleView },
       { path: '/nhat-ky', label: 'Nhật ký thao tác', icon: <FileSearchOutlined aria-hidden />, permission: P.AuditLogView },
       { path: '/nha-cung-cap', label: 'Vận chuyển & cổng thanh toán', icon: <CarOutlined aria-hidden />, permission: P.ProviderManage },
+      { path: '/giam-sat-sms', label: 'Giám sát SMS', icon: <CommentOutlined aria-hidden />, permission: P.SmsMonitor },
       { path: '/viec-nen', label: 'Việc nền', icon: <ScheduleOutlined aria-hidden />, permission: P.JobDashboardView },
     ],
   },
@@ -224,6 +226,7 @@ const Shell = () => {
             <Route path="/noi-dung" element={guard(P.ContentManage, <ContentPage />)} />
             <Route path="/ban-tin" element={guard(P.ContentManage, <PostsPage />)} />
             <Route path="/nha-cung-cap" element={guard(P.ProviderManage, <ProvidersPage />)} />
+            <Route path="/giam-sat-sms" element={guard(P.SmsMonitor, <SmsMonitorPage />)} />
             <Route path="/duyet-san-pham" element={guard(P.ProductReview, <ProductReviewPage permissions={perms} />)} />
             <Route path="/shop" element={guard(P.ShopView, <ShopsPage permissions={perms} />)} />
             <Route path="/shop-lien-ket" element={guard(P.ShopView, <ShopLinksPage canEdit={can(perms, P.ShopLabel)} />)} />

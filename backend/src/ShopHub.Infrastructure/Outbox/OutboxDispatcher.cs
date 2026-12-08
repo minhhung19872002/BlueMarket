@@ -24,6 +24,7 @@ public record OutboxDispatchResult(int Processed, int Failed);
 public sealed class OutboxContext
 {
     public DateTimeOffset? OccurredAt { get; set; }
+    public Guid? MessageId { get; set; }
 }
 
 /// <summary>
@@ -88,6 +89,7 @@ public sealed class OutboxDispatcher(
 
                 // A failure retries the whole message later: every handler is idempotent
                 context.OccurredAt = message.OccurredAt;
+                context.MessageId = message.Id;
                 foreach (var handler in forType) await handler.HandleAsync(message.Payload, ct);
                 message.MarkProcessed(clock.UtcNow);
                 processed++;

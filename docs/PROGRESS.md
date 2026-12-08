@@ -7,7 +7,7 @@
 | 2 | Xong | UC04–UC11, UC13–UC16 |
 | 3 | Xong | UC28–UC42, UC50–UC52, UC54–UC56, chat với shop và chat với CSKH; bản tin phía sàn của UC17–UC19 (phía shop làm ở Phase 6) |
 | 4 | Xong | UC20–UC27 (sổ sách cửa hàng: phiếu kho, thu chi, công nợ, XNT, thống kê), UC44–UC49 (có sẵn, đã đối chiếu); đơn trên sàn tự sinh phiếu xuất / phiếu trả |
-| 5 | Đang làm | Phiếu quà tặng Công đoàn (7.1) + OTP, UC43, UC53, UC35 (có sẵn); còn giám sát SMS (7.2) |
+| 5 | Xong | Phiếu quà tặng Công đoàn (7.1) + OTP, UC43, UC53, UC35 (có sẵn), giám sát SMS và hạn mức OTP (7.2) |
 | 6–9 | Chưa bắt đầu | |
 
 ## Phase 1 — Nền tảng & ATTT cấp độ 2
@@ -105,4 +105,7 @@ Kiểm thử (08/12): unit 296/296; integration toàn bộ 303/303 + SecurityPol
 | UC53 Mua hộ, nhận hộ | ✅ | Admin chỉ định cán bộ công đoàn (cột "Cán bộ công đoàn" ở `/doan-vien`). Web `/tai-khoan/mua-ho`: tìm đoàn viên trong đơn vị mình quản lý (tên / SĐT / mã), chọn → mua hàng với địa chỉ của đoàn viên (đổi được), phiếu quà tặng của đoàn viên với OTP gửi tới **SĐT của đoàn viên**; đơn ghi rõ người đặt hộ; theo dõi đơn đã đặt hộ. Ngoài phạm vi → 404. Đặt gộp nhiều đoàn viên: chưa (Q25) |
 | UC35 Voucher | ✅ | Có sẵn trong ShopHub (danh sách, tìm, đếm ngược, lấy mã, mua ngay) |
 | Kiểm thử | ✅ | Unit `GiftVoucherTests` (mã, phân bổ, dùng một lần, hoàn + gia hạn, sửa đợt); integration `GiftVoucherTests` (OTP → thanh toán → huỷ hoàn phiếu và sổ cái → đối soát → báo cáo → thu hồi; cán bộ mua hộ với OTP của đoàn viên, phạm vi) |
-| 7.2 Giám sát SMS | ⏳ | Nhật ký tin, delivery report, hạn mức theo SĐT / IP / hệ thống, màn hình giám sát |
+| 7.2 Nhật ký SMS | ✅ | Mọi tin qua `TrackedSmsSender` (bọc nhà cung cấp) ghi `sys.sms_messages`: SĐT, mục đích (OTP đăng ký / đăng nhập / phiếu quà tặng…, báo nhận phiếu, thông tin tài khoản, thông báo), nội dung **đã che OTP** (mật khẩu tạm che ở nguồn), client_id (id của ta, gửi sang eSMS làm `RequestId`), request_id (SMSID của nhà cung cấp), trạng thái, số lần gửi, độ trễ gửi / tới máy (ms). Gửi lại từ outbox cập nhật đúng bản ghi cũ |
+| 7.2 Báo cáo trạng thái (webhook) | ✅ | `POST /api/sms/callback/{provider}?token=…` (JSON, mảng JSON hoặc form): xác thực mã bí mật `SMS.CALLBACK_TOKEN` (nhập ở màn Khoá bí mật, không có thì webhook trả 404) + danh sách IP `SMS.CALLBACK_IPS`; tìm tin theo request_id hoặc client_id; báo thất bại đến muộn không ghi đè "đã tới máy". eSMS tự nhận `CallbackUrl` khi có `SH_CALLBACK_BASE_URL` (Q27) |
+| 7.2 Hạn mức OTP | ✅ | Ngoài chờ gửi lại / số mã mỗi giờ / số lần nhập sai sẵn có: **mỗi ngày cho một SĐT** (`AUTH.OTP_MAX_PER_DAY`, 10), **mỗi giờ cho một IP** (`AUTH.OTP_MAX_PER_IP_HOUR`, 30), **toàn hệ thống mỗi phút** (`AUTH.OTP_MAX_SYSTEM_PER_MINUTE`, 12.000 = 200 tin/giây); chạm hạn mức IP / hệ thống ghi cảnh báo vào log (Loki). Captcha trước khi gửi OTP và cảnh báo Prometheus: Phase 9 |
+| 7.2 Màn hình giám sát | ✅ | Admin `/giam-sat-sms` (quyền mới `SYS.SMS.VIEW`, cấp cho TLĐ và Vận hành): tổng / tới máy / chờ báo cáo / thất bại, độ trễ trung bình, tỉ lệ gửi trong 5 giây, **gói SMS còn lại** (`SMS.PACKAGE_QUOTA` 600.000 tin từ `SMS.PACKAGE_START`), biểu đồ theo ngày, theo mục đích, số điện thoại nhận nhiều tin bất thường 24 giờ, tra cứu tin theo SĐT / trạng thái / mục đích. Kiểm thử: unit `SmsMonitorTests`, integration `SmsMonitorTests` |

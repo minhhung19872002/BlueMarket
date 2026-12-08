@@ -29,6 +29,14 @@ public static class ParameterKeys
     public const string AuthOtpMaxAttempts = "AUTH.OTP_MAX_ATTEMPTS";
     public const string AuthOtpResendSeconds = "AUTH.OTP_RESEND_SECONDS";
     public const string AuthOtpMaxPerHour = "AUTH.OTP_MAX_PER_HOUR";
+    // SPEC 7.2 OTP limits beyond the per-target hourly cap
+    public const string AuthOtpMaxPerDay = "AUTH.OTP_MAX_PER_DAY";
+    public const string AuthOtpMaxPerIpHour = "AUTH.OTP_MAX_PER_IP_HOUR";
+    public const string AuthOtpMaxSystemPerMinute = "AUTH.OTP_MAX_SYSTEM_PER_MINUTE";
+    // SMS package bought for the contract (SPEC 7.2: ≥ 600.000 tin / 12 tháng) and the alert threshold
+    public const string SmsPackageQuota = "SMS.PACKAGE_QUOTA";
+    public const string SmsPackageStart = "SMS.PACKAGE_START";
+    public const string SmsCallbackIps = "SMS.CALLBACK_IPS";
 
     // ATTT cấp độ 2 (QĐ 742/QĐ-BTTTT) — màn hình "Chính sách bảo mật"
     public const string SecurityPasswordMinLength = "SECURITY.PASSWORD_MIN_LENGTH";
@@ -245,6 +253,18 @@ public static class ParameterCatalog
             "Chờ gửi lại OTP (giây)", "Khoảng cách tối thiểu giữa hai lần gửi mã cho cùng một đích."),
         new(ParameterKeys.AuthOtpMaxPerHour, "5", ParameterDataType.Int, ParameterGroups.Auth,
             "Số OTP tối đa mỗi giờ", "Số mã tối đa gửi tới một số điện thoại/email trong 60 phút."),
+        new(ParameterKeys.AuthOtpMaxPerDay, "10", ParameterDataType.Int, ParameterGroups.Auth,
+            "Số OTP tối đa mỗi ngày", "Số mã tối đa gửi tới một số điện thoại/email trong 24 giờ."),
+        new(ParameterKeys.AuthOtpMaxPerIpHour, "30", ParameterDataType.Int, ParameterGroups.Auth,
+            "Số OTP tối đa mỗi giờ cho một IP", "Số mã tối đa một địa chỉ IP được yêu cầu trong 60 phút (chống lạm dụng gửi tin hàng loạt)."),
+        new(ParameterKeys.AuthOtpMaxSystemPerMinute, "12000", ParameterDataType.Int, ParameterGroups.Auth,
+            "Số OTP tối đa mỗi phút toàn hệ thống", "Trần an toàn của cả hệ thống (12.000 / phút = 200 tin / giây); vượt thì từ chối tạm thời."),
+        new(ParameterKeys.SmsPackageQuota, "600000", ParameterDataType.Int, ParameterGroups.Auth,
+            "Gói SMS (số tin)", "Tổng số tin của gói SMS đã mua; màn hình Giám sát SMS hiển thị số còn lại."),
+        new(ParameterKeys.SmsPackageStart, "2026-12-01", ParameterDataType.String, ParameterGroups.Auth,
+            "Ngày bắt đầu gói SMS (yyyy-MM-dd)", "Tin gửi từ ngày này được tính vào gói."),
+        new(ParameterKeys.SmsCallbackIps, "", ParameterDataType.String, ParameterGroups.Auth,
+            "IP được gửi báo cáo trạng thái tin", "Danh sách IP của nhà cung cấp SMS, cách nhau dấu phẩy; bỏ trống: chỉ kiểm tra mã xác thực."),
         new(ParameterKeys.SecurityPasswordMinLength, "8", ParameterDataType.Int, ParameterGroups.Security,
             "Độ dài mật khẩu tối thiểu", "Số ký tự tối thiểu của mật khẩu (không dưới 8)."),
         new(ParameterKeys.SecurityPasswordRequireUpper, "true", ParameterDataType.Bool, ParameterGroups.Security,

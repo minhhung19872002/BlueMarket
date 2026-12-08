@@ -225,7 +225,8 @@ public sealed class IssueGiftBatchHandler(IApplicationDbContext db, ICurrentUser
                     "gift-voucher", voucher.Id, now, $"gift:{batch.Id}:{m.UserId}"));
                 if (batch.NotifySms && m.Phone is not null)
                     outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(m.Phone,
-                        Slug.Fold($"{platform}: Ban nhan phieu qua tang Cong doan {batch.FaceValue:N0}d, han {VietnamTime.ToLocal(batch.ValidTo):dd/MM/yyyy}.")));
+                        Slug.Fold($"{platform}: Ban nhan phieu qua tang Cong doan {batch.FaceValue:N0}d, han {VietnamTime.ToLocal(batch.ValidTo):dd/MM/yyyy}."),
+                        Domain.SystemConfig.SmsPurposes.GiftIssued));
             }
             await db.SaveChangesAsync(ct);
             db.ClearTracking();

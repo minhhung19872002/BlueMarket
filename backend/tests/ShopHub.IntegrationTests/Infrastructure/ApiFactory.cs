@@ -154,6 +154,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         // Force host start (migrations + seed) before tests run
         _ = Server;
+        // Every test request shares one client IP: lift the per-IP OTP cap (SPEC 7.2) — SmsMonitorTests lowers it on purpose
+        await WithDbAsync(db => db.SystemParameters.Where(p => p.Key == ShopHub.Application.SystemConfig.ParameterKeys.AuthOtpMaxPerIpHour)
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, "1000000")));
+        Services.GetRequiredService<ShopHub.Application.Abstractions.ISystemParameters>().Invalidate();
 
         // The real carriers' channels exist (keys are set) but stay off, so every other test keeps the simulated
         // channels only; ProviderTests switch them on one at a time

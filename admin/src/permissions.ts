@@ -42,6 +42,7 @@ export const P = {
   SecurityManage: 'SYS.SECURITY.MANAGE',
   GiftView: 'PROMO.GIFT.VIEW',
   GiftManage: 'PROMO.GIFT.MANAGE',
+  SmsMonitor: 'SYS.SMS.VIEW',
 } as const
 
 export const can = (permissions: readonly string[] | undefined, code: string): boolean =>

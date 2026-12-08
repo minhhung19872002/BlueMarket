@@ -35,7 +35,8 @@ public record NotifyDeliverPayload(Guid NotificationId);
 
 public record SystemParameterChangedPayload(string Key);
 
-public record SmsPayload(string To, string Text);
+// Purpose: SmsPurposes code for the SMS monitor (SPEC 7.2); LogText: what the monitor may keep when Text holds a secret other than a code
+public record SmsPayload(string To, string Text, string Purpose = Domain.SystemConfig.SmsPurposes.Other, string? LogText = null);
 
 public record EmailPayload(string To, string Subject, string Html);
 

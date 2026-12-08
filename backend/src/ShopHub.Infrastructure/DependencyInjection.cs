@@ -58,13 +58,15 @@ public static class DependencyInjection
         services.AddHostedService(sp => sp.GetRequiredService<ImmediateOutboxDispatcher>());
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddHttpClient(EsmsSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
-        services.AddScoped<ISmsSender>(sp => settings.SmsProvider switch
+        services.AddScoped<SmsSendContext>();
+        // SPEC 7.2: every provider sits behind TrackedSmsSender, which logs each message for the SMS monitor
+        services.AddScoped<ISmsSender>(sp => ActivatorUtilities.CreateInstance<TrackedSmsSender>(sp, (ISmsSender)(settings.SmsProvider switch
         {
             "simulated" => ActivatorUtilities.CreateInstance<SimulatedSmsSender>(sp),
             "esms" => ActivatorUtilities.CreateInstance<EsmsSmsSender>(sp,
                 settings.Providers.Esms ?? throw new InvalidOperationException("SH_SMS_PROVIDER=esms cần SH_ESMS_BRANDNAME (khoá nhập ở màn hình Khoá bí mật hoặc SH_ESMS_API_KEY / SH_ESMS_SECRET_KEY).")),
             _ => throw new InvalidOperationException($"Nhà cung cấp SMS '{settings.SmsProvider}' chưa được hỗ trợ."),
-        });
+        }), settings.SmsProvider, settings.SmsProvider == "simulated"));
         services.AddHostedService<SessionsChangedSubscriber>();
         services.AddScoped<IOutboxHandler, ShopEventHandler>();
         services.AddScoped<IOutboxHandler, ProductEventHandler>();

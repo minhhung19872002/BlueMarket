@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.SystemConfig;
+using Microsoft.Extensions.Logging;
 using ShopHub.Domain.Iam;
 
 namespace ShopHub.Application.Identity;
@@ -20,7 +21,8 @@ public sealed class OtpService(
     IOutboxSignal outboxSignal,
     ICurrentUser currentUser,
     Features.Admin.MessageTemplates templates,
-    IClock clock)
+    IClock clock,
+    Microsoft.Extensions.Logging.ILogger<OtpService>? logger = null)
 {
     public async Task<OtpIssued> IssueAsync(string target, OtpPurpose purpose, bool deliver, CancellationToken ct)
     {
@@ -59,6 +61,7 @@ public sealed class OtpService(
         }
         if (recent.Count >= perHour)
             throw new ConflictException("Bạn đã yêu cầu quá nhiều mã trong một giờ. Vui lòng thử lại sau.", "OTP_HOURLY_LIMIT");
+        await CheckWiderLimitsAsync(target, now, ct);
 
         var code = secrets.NewOtpCode();
         db.OtpCodes.Add(new OtpCode(target, purpose, secrets.Hash(code), currentUser.IpAddress, now, now.AddSeconds(ttl)));
@@ -69,6 +72,32 @@ public sealed class OtpService(
 
         await db.SaveChangesAsync(ct);
         return new OtpIssued(ttl, resend);
+    }
+
+    /// <summary>
+    /// SPEC 7.2 limits beyond the hourly cap of one target: per target per day, per IP per hour and for the whole system per minute.
+    /// Hitting the IP or system limit is logged as a warning (Loki alert) — someone may be pumping SMS.
+    /// </summary>
+    private async Task CheckWiderLimitsAsync(string target, DateTimeOffset now, CancellationToken ct)
+    {
+        var perDay = (int)await parameters.GetIntAsync(ParameterKeys.AuthOtpMaxPerDay, ct);
+        if (perDay > 0 && await db.OtpCodes.CountAsync(o => o.Target == target && o.CreatedAt > now.AddDays(-1), ct) >= perDay)
+            throw new ConflictException("Bạn đã yêu cầu quá nhiều mã trong ngày. Vui lòng thử lại vào ngày mai.", "OTP_DAILY_LIMIT");
+
+        var ip = currentUser.IpAddress;
+        var perIp = (int)await parameters.GetIntAsync(ParameterKeys.AuthOtpMaxPerIpHour, ct);
+        if (ip is not null && perIp > 0 && await db.OtpCodes.CountAsync(o => o.Ip == ip && o.CreatedAt > now.AddHours(-1), ct) >= perIp)
+        {
+            logger?.LogWarning("OTP limit per IP reached for {Ip}", ip);
+            throw new ConflictException("Thiết bị / mạng của bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau.", "OTP_IP_LIMIT");
+        }
+
+        var perMinute = (int)await parameters.GetIntAsync(ParameterKeys.AuthOtpMaxSystemPerMinute, ct);
+        if (perMinute > 0 && await db.OtpCodes.CountAsync(o => o.CreatedAt > now.AddMinutes(-1), ct) >= perMinute)
+        {
+            logger?.LogWarning("OTP system limit of {PerMinute} per minute reached", perMinute);
+            throw new ConflictException("Hệ thống đang quá tải gửi mã xác thực. Vui lòng thử lại sau ít phút.", "OTP_SYSTEM_LIMIT");
+        }
     }
 
     /// <summary>Checks a code; on success marks it verified and returns the newest matching OTP row.</summary>
@@ -165,7 +194,7 @@ public sealed class OtpService(
                 ["code"] = code, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["action"] = sms ? Slug.Fold(action) : System.Net.WebUtility.HtmlEncode(action),
             }, ct);
-        if (sms) outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(target, body));
+        if (sms) outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(target, body, Domain.SystemConfig.SmsPurposes.Otp(purpose.ToString())));
         else outbox.Enqueue(OutboxTypes.NotifyEmail, new EmailPayload(target, subject ?? code, body));
     }
 }

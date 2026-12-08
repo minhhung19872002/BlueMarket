@@ -55,6 +55,8 @@ public static class Permissions
     // SPEC 7.1 phiếu quà tặng Công đoàn
     public const string GiftView = "PROMO.GIFT.VIEW";
     public const string GiftManage = "PROMO.GIFT.MANAGE";
+    // SPEC 7.2 giám sát SMS
+    public const string SmsMonitor = "SYS.SMS.VIEW";
     // ATTT cấp độ 2: admin address whitelist, per-user permissions overview
     public const string SecurityManage = "SYS.SECURITY.MANAGE";
 
@@ -106,6 +108,7 @@ public static class PermissionCatalog
         new(Permissions.ReportView, "Báo cáo", "Xem tổng quan và báo cáo toàn sàn"),
         new(Permissions.ContentManage, "Hệ thống", "Trang tĩnh, trợ giúp, mẫu thư / SMS"),
         new(Permissions.ProviderManage, "Hệ thống", "Bật / tắt đơn vị vận chuyển và cổng thanh toán"),
+        new(Permissions.SmsMonitor, "Hệ thống", "Giám sát SMS: số tin đã gửi / thành công / thất bại, gói còn lại, tra cứu tin theo số điện thoại"),
         new(Permissions.ChatReview, "Chat", "Xem hội thoại bị báo cáo và xử lý (có ghi nhật ký mỗi lần xem)"),
         new(Permissions.SupportChat, "Chat", "Trả lời người mua trong hộp thư Chat với CSKH"),
         new(Permissions.SecurityManage, "Hệ thống", "Chính sách bảo mật: danh sách địa chỉ IP được vào phân hệ quản trị"),
@@ -130,7 +133,7 @@ public static class RoleCatalog
             [Permissions.UserView, Permissions.UserLock, Permissions.AuditLogView, Permissions.SystemParameterView,
              Permissions.ShopView, Permissions.ShopReview, Permissions.ShopLock, Permissions.ShopLabel, Permissions.OrderView,
              Permissions.JobRun, Permissions.UserResetPassword, Permissions.ShopPenalty, Permissions.OrderIntervene, Permissions.ReportView,
-             Permissions.ContentManage, Permissions.ProviderManage, Permissions.MemberManage]),
+             Permissions.ContentManage, Permissions.ProviderManage, Permissions.MemberManage, Permissions.SmsMonitor]),
         new("CONTENT_REVIEW", "Duyệt nội dung", "Duyệt sản phẩm, xử lý vi phạm.",
             [Permissions.UserView, Permissions.ProductReview, Permissions.ProductBan, Permissions.ShopView,
              Permissions.CategoryManage, Permissions.BrandManage, Permissions.ShopPenalty, Permissions.ContentManage, Permissions.ChatReview]),
@@ -146,7 +149,8 @@ public static class RoleCatalog
              Permissions.HotKeywordManage]),
         new(TldAdmin, "Cán bộ TLĐ", "Chủ trì thuê dịch vụ: xem toàn bộ dữ liệu, báo cáo và nhật ký hệ thống (chỉ xem).",
             [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
-             Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView]),
+             Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView,
+             Permissions.SmsMonitor]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
              Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),

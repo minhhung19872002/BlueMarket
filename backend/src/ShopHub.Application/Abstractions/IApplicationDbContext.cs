@@ -33,6 +33,7 @@ public interface IApplicationDbContext
     DbSet<Domain.Gift.GiftVoucher> GiftVouchers { get; }
     DbSet<Domain.Gift.GiftVoucherTransaction> GiftVoucherTransactions { get; }
     DbSet<Domain.Gift.GiftSettlement> GiftSettlements { get; }
+    DbSet<Domain.SystemConfig.SmsMessage> SmsMessages { get; }
     DbSet<Domain.Books.CashVoucher> CashVouchers { get; }
     DbSet<Domain.Books.DebtEntry> DebtEntries { get; }
     DbSet<UserIdentity> UserIdentities { get; }

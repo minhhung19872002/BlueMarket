@@ -41,7 +41,7 @@ public sealed class SimulatedSmsSender(ShopHubDbContext db, IClock clock) : ISms
 /// the message; anything else throws so the outbox retries the message.
 /// </summary>
 public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, Microsoft.Extensions.Logging.ILogger<EsmsSmsSender> logger,
-    ISecretStore? secrets = null) : ISmsSender
+    ISecretStore? secrets = null, SmsSendContext? context = null, ShopHubSettings? settings = null) : ISmsSender
 {
     public const string HttpClientName = "esms";
     // eSMS reads the field names as written (ApiKey, Phone…), not camelCase
@@ -54,9 +54,14 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
         var secretKey = (secrets is null ? null : await secrets.GetAsync(SecretKeys.EsmsSecretKey, ct)) ?? NonEmpty(options.SecretKey);
         if (apiKey is null || secretKey is null)
             throw new InvalidOperationException("Chưa cấu hình khoá eSMS (Quản trị → Chính sách bảo mật → Khoá bí mật, hoặc SH_ESMS_API_KEY / SH_ESMS_SECRET_KEY).");
+        // SPEC 7.2: our id as RequestId (client_id, eSMS drops a repeat of it) and the delivery-report webhook when one is configured
+        var callbackToken = secrets is null ? null : await secrets.GetAsync(SecretKeys.SmsCallbackToken, ct);
+        var callbackUrl = settings?.Providers.CallbackBaseUrl is { } baseUrl && callbackToken is not null
+            ? $"{baseUrl}/api/sms/callback/esms?token={Uri.EscapeDataString(callbackToken)}" : null;
         using var response = await http.CreateClient(HttpClientName).PostAsJsonAsync(options.Endpoint, new
         {
             ApiKey = apiKey, SecretKey = secretKey, Phone = to, Content = text, Brandname = options.Brandname, SmsType = options.SmsType,
+            RequestId = context?.ClientId?.ToString("N"), CallbackUrl = callbackUrl,
         }, Exact, ct);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
@@ -67,7 +72,9 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
             var reason = body.TryGetProperty("ErrorMessage", out var m) ? m.GetString() : null;
             throw new InvalidOperationException($"eSMS từ chối tin nhắn (CodeResult {code ?? "?"}): {reason}");
         }
-        logger.LogDebug("eSMS accepted SMS {SmsId}", body.TryGetProperty("SMSID", out var id) ? id.ToString() : "?");
+        var smsId = body.TryGetProperty("SMSID", out var id) ? id.ToString() : null;
+        if (context is not null) context.RequestId = smsId;
+        logger.LogDebug("eSMS accepted SMS {SmsId}", smsId ?? "?");
     }
 
     private static string? NonEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
@@ -94,7 +101,7 @@ public sealed class SmtpEmailSender(ShopHubSettings settings, ISecretStore? secr
     }
 }
 
-public sealed class SmsOutboxHandler(ISmsSender sender) : IOutboxHandler
+public sealed class SmsOutboxHandler(ISmsSender sender, SmsSendContext context) : IOutboxHandler
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -103,6 +110,8 @@ public sealed class SmsOutboxHandler(ISmsSender sender) : IOutboxHandler
     public Task HandleAsync(string payload, CancellationToken ct)
     {
         var sms = JsonSerializer.Deserialize<SmsPayload>(payload, Json) ?? throw new InvalidOperationException("Nội dung SMS rỗng.");
+        context.Purpose = sms.Purpose;
+        context.LogText = sms.LogText;
         return sender.SendAsync(sms.To, sms.Text, ct);
     }
 }

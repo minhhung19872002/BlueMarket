@@ -57,7 +57,9 @@ public static class CredentialNotice
             return email;
         }
         outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(phone!,
-            $"{Slug.Fold(platform)}: tai khoan {login}, mat khau tam {temporary}. Doi mat khau khi dang nhap lan dau."));
+            $"{Slug.Fold(platform)}: tai khoan {login}, mat khau tam {temporary}. Doi mat khau khi dang nhap lan dau.",
+            Domain.SystemConfig.SmsPurposes.AccountCredentials,
+            $"{Slug.Fold(platform)}: tai khoan {login}, mat khau tam {new string('*', temporary.Length)}. Doi mat khau khi dang nhap lan dau."));
         return Identifiers.MaskPhone(phone);
     }
 }
