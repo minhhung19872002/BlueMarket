@@ -98,7 +98,7 @@ const ShopPage = () => {
     );
   }
 
-  const { shop, description, coverUrl, isFollowing, categories, hasDecoration } = shopQuery.data;
+  const { shop, description, coverUrl, isFollowing, categories, hasDecoration, linkedShops } = shopQuery.data;
   const listing = categoryId ? categoryProducts.data : products.data;
   const totalPages = listing ? Math.max(1, Math.ceil(listing.totalCount / listing.pageSize)) : 1;
   const tabs = [
@@ -181,6 +181,20 @@ const ShopPage = () => {
             </button>
           ))}
         </nav>
+
+        {(linkedShops?.length ?? 0) > 0 && (
+          <section className="shop-linked" data-testid="shop-linked">
+            <h2 className="shop-offers-title">Shop liên kết</h2>
+            <div className="shop-linked-list">
+              {linkedShops!.map((s) => (
+                <Link key={s.id} to={`/shop/${s.slug}`} className="shop-linked-item">
+                  <span className="shop-linked-logo">{s.logoUrl ? <img src={s.logoUrl} alt="" loading="lazy" /> : s.name.charAt(0)}</span>
+                  <span className="shop-linked-name">{s.name}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         <ShopVouchers shopId={shop.id} />
         {(offers.data?.length ?? 0) > 0 && (

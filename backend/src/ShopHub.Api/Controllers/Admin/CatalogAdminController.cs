@@ -121,6 +121,36 @@ public sealed class CatalogAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<IReadOnlyList<ShopStaffMemberDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ShopStaff(Guid id, CancellationToken ct) => OkData(await Sender.Send(new ListShopStaffForAdminQuery(id), ct));
 
+    // ---------- UC05: shop liên kết ----------
+
+    [HttpGet("shop-links")]
+    [RequirePermission(Permissions.ShopView)]
+    [ProducesResponseType<ApiResponse<PagedResult<ShopLinkGroupDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ShopLinks([FromQuery] ListShopLinkGroupsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
+
+    public record ShopLinkRequest(string Name, bool IsActive, IReadOnlyList<Guid> ShopIds);
+
+    [HttpPost("shop-links")]
+    [RequirePermission(Permissions.ShopLabel)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CreateShopLink([FromBody] ShopLinkRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SaveShopLinkGroupCommand(null, body.Name, body.IsActive, body.ShopIds), ct), "Đã tạo nhóm liên kết.");
+
+    [HttpPut("shop-links/{id:guid}")]
+    [RequirePermission(Permissions.ShopLabel)]
+    [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateShopLink(Guid id, [FromBody] ShopLinkRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new SaveShopLinkGroupCommand(id, body.Name, body.IsActive, body.ShopIds), ct), "Đã lưu nhóm liên kết.");
+
+    [HttpDelete("shop-links/{id:guid}")]
+    [RequirePermission(Permissions.ShopLabel)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteShopLink(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteShopLinkGroupCommand(id), ct);
+        return OkData<object?>(null, "Đã xoá nhóm liên kết.");
+    }
+
     /// <summary>Shop detail; KYC documents as signed URLs valid for 5 minutes.</summary>
     [HttpGet("shops/{id:guid}")]
     [RequirePermission(Permissions.ShopView)]

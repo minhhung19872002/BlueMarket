@@ -20,6 +20,29 @@ internal sealed class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
     }
 }
 
+internal sealed class ShopLinkGroupConfiguration : IEntityTypeConfiguration<ShopLinkGroup>
+{
+    public void Configure(EntityTypeBuilder<ShopLinkGroup> b)
+    {
+        b.ToTable("shop_link_groups", "shop");
+        b.HasKey(g => g.Id);
+        b.Property(g => g.Name).HasMaxLength(100).IsRequired();
+    }
+}
+
+internal sealed class ShopLinkMemberConfiguration : IEntityTypeConfiguration<ShopLinkMember>
+{
+    public void Configure(EntityTypeBuilder<ShopLinkMember> b)
+    {
+        b.ToTable("shop_link_members", "shop");
+        b.HasKey(m => new { m.GroupId, m.ShopId });
+        // A shop sits in one group at most
+        b.HasIndex(m => m.ShopId).IsUnique().HasDatabaseName("ux_shop_link_members_shop");
+        b.HasOne<ShopLinkGroup>().WithMany().HasForeignKey(m => m.GroupId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Shop>().WithMany().HasForeignKey(m => m.ShopId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class ShopFollowerConfiguration : IEntityTypeConfiguration<ShopFollower>
 {
     public void Configure(EntityTypeBuilder<ShopFollower> b)

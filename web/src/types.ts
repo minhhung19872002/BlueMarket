@@ -280,6 +280,15 @@ export interface ShopPage {
   isFollowing: boolean;
   categories: ShopTab[];
   hasDecoration: boolean;
+  // UC05: other shops of the same group
+  linkedShops?: LinkedShop[] | null;
+}
+
+export interface LinkedShop {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
 }
 
 export type ShopBlockType = 'Banner' | 'Products' | 'Category' | 'Video' | 'Text';

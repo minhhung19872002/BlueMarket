@@ -111,6 +111,14 @@ export interface CreateShopResult {
   sentTo: string | null
 }
 
+export interface ShopLinkGroup {
+  id: string
+  name: string
+  isActive: boolean
+  shops: { id: string; name: string; slug: string; logoUrl: string | null; status: ShopStatus }[]
+  createdAt: string
+}
+
 export interface ShopBranch {
   id: string
   name: string
@@ -181,6 +189,10 @@ export const catalogApi = {
 
   shops: (p: { status?: ShopStatus; q?: string; provinceCode?: string; page: number; pageSize: number }) =>
     apiRequest<PagedResult<ShopRow>>(`/admin/shops?${q(p)}`),
+  shopLinks: (p: { q?: string; page: number; pageSize: number }) => apiRequest<PagedResult<ShopLinkGroup>>(`/admin/shop-links?${q(p)}`),
+  saveShopLink: (id: string | undefined, body: { name: string; isActive: boolean; shopIds: string[] }) =>
+    apiCommand<string>(id ? `/admin/shop-links/${id}` : '/admin/shop-links', { method: id ? 'PUT' : 'POST', body }),
+  deleteShopLink: (id: string) => apiCommand(`/admin/shop-links/${id}`, { method: 'DELETE' }),
   createShop: (body: CreateShopInput) => apiCommand<CreateShopResult>('/admin/shops', { method: 'POST', body }),
   shopBranches: (id: string) => apiRequest<ShopBranch[]>(`/admin/shops/${id}/branches`),
   addShopBranch: (id: string, body: { name: string; address: ShopAddressInput }) =>

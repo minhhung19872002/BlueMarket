@@ -18,8 +18,11 @@ internal static class UserGuard
 
 public record ShopTabDto(Guid Id, string Name, int ProductCount);
 
+public record LinkedShopDto(Guid Id, string Name, string Slug, string? LogoUrl);
+
+/// <summary>LinkedShops: the other open shops of its active link group (UC05), in the group's order.</summary>
 public record ShopPageDto(ShopSummaryDto Shop, string Description, string? CoverUrl, bool IsFollowing, IReadOnlyList<ShopTabDto> Categories,
-    bool HasDecoration);
+    bool HasDecoration, IReadOnlyList<LinkedShopDto>? LinkedShops = null);
 
 public record GetShopPageQuery(string Slug) : IRequest<ShopPageDto>;
 
@@ -39,8 +42,16 @@ public sealed class GetShopPageHandler(IApplicationDbContext db, ICurrentUser cu
             .Where(c => c.Count > 0).OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToListAsync(ct);
         var layout = await db.ShopDecorations.AsNoTracking().Where(d => d.ShopId == shop.Id).Select(d => d.Blocks).FirstOrDefaultAsync(ct);
         var decorated = layout is { Count: > 0 };
+        var linked = await (from mine in db.ShopLinkMembers
+                            join g in db.ShopLinkGroups on mine.GroupId equals g.Id
+                            join other in db.ShopLinkMembers on g.Id equals other.GroupId
+                            join s in db.Shops on other.ShopId equals s.Id
+                            where mine.ShopId == shop.Id && g.IsActive && other.ShopId != shop.Id
+                                  && (s.Status == ShopStatus.Active || s.Status == ShopStatus.Vacation)
+                            orderby other.SortOrder
+                            select new LinkedShopDto(s.Id, s.Name, s.Slug, s.LogoUrl)).AsNoTracking().ToListAsync(ct);
         return new ShopPageDto(await Breadcrumbs.ShopAsync(db, shop, ct), shop.Description, shop.CoverUrl, following,
-            tabs.Select(t => new ShopTabDto(t.Id, t.Name, t.Count)).ToList(), decorated);
+            tabs.Select(t => new ShopTabDto(t.Id, t.Name, t.Count)).ToList(), decorated, linked);
     }
 }
 

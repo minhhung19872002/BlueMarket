@@ -26,6 +26,7 @@ import ProductReviewPage from './pages/ProductReviewPage'
 import ShopsPage from './pages/ShopsPage'
 import CategoriesPage from './pages/CategoriesPage'
 import SystemMasterDataPage from './pages/SystemMasterDataPage'
+import ShopLinksPage from './pages/ShopLinksPage'
 import DisputesPage from './pages/DisputesPage'
 import FinancePage from './pages/FinancePage'
 import MarketingPage from './pages/MarketingPage'
@@ -59,6 +60,7 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/don-hang', label: 'Đơn hàng', icon: <ProfileOutlined aria-hidden />, permission: P.OrderView },
       { path: '/duyet-san-pham', label: 'Duyệt sản phẩm', icon: <SafetyCertificateOutlined aria-hidden />, permission: P.ProductReview },
       { path: '/shop', label: 'Shop', icon: <ShopOutlined aria-hidden />, permission: P.ShopView },
+      { path: '/shop-lien-ket', label: 'Shop liên kết', icon: <ShopOutlined aria-hidden />, permission: P.ShopView },
       { path: '/khieu-nai', label: 'Khiếu nại trả hàng', icon: <AuditOutlined aria-hidden />, permission: P.DisputeResolve },
       { path: '/nguoi-dung', label: 'Người dùng', icon: <TeamOutlined aria-hidden />, permission: P.UserView },
       { path: '/bao-cao-san-pham', label: 'Sản phẩm vi phạm', icon: <WarningOutlined aria-hidden />, permission: null, anyOf: [P.ProductBan, P.BrandManage] },
@@ -215,6 +217,7 @@ const Shell = () => {
             <Route path="/nha-cung-cap" element={guard(P.ProviderManage, <ProvidersPage />)} />
             <Route path="/duyet-san-pham" element={guard(P.ProductReview, <ProductReviewPage permissions={perms} />)} />
             <Route path="/shop" element={guard(P.ShopView, <ShopsPage permissions={perms} />)} />
+            <Route path="/shop-lien-ket" element={guard(P.ShopView, <ShopLinksPage canEdit={can(perms, P.ShopLabel)} />)} />
             <Route path="/nganh-hang" element={guard(P.CategoryManage, <CategoriesPage />)} />
             <Route path="/danh-muc-chung" element={guard(P.CategoryManage, <SystemMasterDataPage />)} />
             <Route path="/voucher" element={guard(P.VoucherManage, <VouchersPage />)} />

@@ -549,3 +549,54 @@
   object-fit: contain;
   object-position: left center;
 }
+
+/* UC05: shops of the same group */
+.shop-linked {
+  margin: 12px 0;
+  padding: 12px 16px 16px;
+  border-radius: var(--sh-radius-sm);
+  background: var(--sh-surface);
+}
+
+.shop-linked-list {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.shop-linked-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 180px;
+  padding: 8px 12px;
+  border: 1px solid var(--sh-tile-border);
+  border-radius: var(--sh-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.shop-linked-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--sh-surface-muted);
+  font-weight: 600;
+}
+
+.shop-linked-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shop-linked-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

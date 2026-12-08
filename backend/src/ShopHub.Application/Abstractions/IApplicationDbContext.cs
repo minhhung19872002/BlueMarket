@@ -57,6 +57,8 @@ public interface IApplicationDbContext
 
     DbSet<Wishlist> Wishlists { get; }
     DbSet<ShopFollower> ShopFollowers { get; }
+    DbSet<ShopLinkGroup> ShopLinkGroups { get; }
+    DbSet<ShopLinkMember> ShopLinkMembers { get; }
     DbSet<ProductView> ProductViews { get; }
     DbSet<SearchLog> SearchLogs { get; }
 

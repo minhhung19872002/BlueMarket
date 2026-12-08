@@ -6354,6 +6354,73 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                     b.ToTable("shop_kyc", "shop");
                 });
 
+            modelBuilder.Entity("ShopHub.Domain.Shops.ShopLinkGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shop_link_groups");
+
+                    b.ToTable("shop_link_groups", "shop");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Shops.ShopLinkMember", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shop_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("GroupId", "ShopId")
+                        .HasName("pk_shop_link_members");
+
+                    b.HasIndex("ShopId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_shop_link_members_shop");
+
+                    b.ToTable("shop_link_members", "shop");
+                });
+
             modelBuilder.Entity("ShopHub.Domain.Shops.ShopPenalty", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8232,6 +8299,23 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_shop_kyc_shops_shop_id");
+                });
+
+            modelBuilder.Entity("ShopHub.Domain.Shops.ShopLinkMember", b =>
+                {
+                    b.HasOne("ShopHub.Domain.Shops.ShopLinkGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_shop_link_members_shop_link_groups_group_id");
+
+                    b.HasOne("ShopHub.Domain.Shops.Shop", null)
+                        .WithMany()
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_shop_link_members_shops_shop_id");
                 });
 
             modelBuilder.Entity("ShopHub.Domain.Shops.ShopPenalty", b =>
