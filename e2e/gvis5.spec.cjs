@@ -139,7 +139,7 @@ test.describe('G-VIS vòng 5', () => {
     await expect(page.getByTestId('cart-shop').first()).toBeVisible();
     await expect(page.getByTestId('cart-shop-ship').first()).toContainText(/Giảm [\d.]+₫ phí vận chuyển đơn tối thiểu [\d.]+₫/);
     const coins = page.getByTestId('cart-coins');
-    await expect(coins).toContainText('ShopHub Xu');
+    await expect(coins).toContainText('Xu Chợ Tết');
     // A new buyer has no coins: the switch is there, off and disabled
     await expect(page.getByTestId('cart-use-coins')).toBeDisabled();
     await expect(page.getByTestId('cart-use-coins')).toHaveAttribute('aria-checked', 'false');

@@ -36,7 +36,7 @@ test.describe('Duyệt hồ sơ bán hàng', () => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto(`${BASE}/seller/`);
     await page.getByLabel('Tên đăng nhập').fill(seller.phone);
-    await page.getByLabel('Mật khẩu').fill(seller.password);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(seller.password);
     await page.getByTestId('login-submit').click();
     await expect(page.getByTestId('shop-rejected')).toBeVisible();
     await expect(page.getByTestId('reject-reason')).toContainText('Ảnh CCCD bị mờ');

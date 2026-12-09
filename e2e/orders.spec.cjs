@@ -58,7 +58,7 @@ async function sellerLogin(page, seller) {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`${BASE}/seller/`);
   await page.getByLabel('Tên đăng nhập').fill(seller.phone);
-  await page.getByLabel('Mật khẩu').fill(seller.password);
+  await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(seller.password);
   await page.getByTestId('login-submit').click();
   await expect(page.getByTestId('todo-confirm')).toBeVisible();
 }
@@ -280,7 +280,7 @@ test.describe('Đơn hàng & vận chuyển', () => {
     await adminPage.setViewportSize({ width: 1366, height: 768 });
     await adminPage.goto(`${BASE}/admin/`);
     await adminPage.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-    await adminPage.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+    await adminPage.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
     await adminPage.getByTestId('login-submit').click();
     await adminPage.getByRole('menuitem', { name: 'Khiếu nại trả hàng' }).click();
     await adminPage.locator('.ant-table-row', { hasText: returnCode }).click();

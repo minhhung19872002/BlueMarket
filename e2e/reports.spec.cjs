@@ -39,7 +39,7 @@ test.describe('Quản trị & báo cáo', () => {
     const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, acceptDownloads: true })).newPage();
     await page.goto(`${BASE}/admin/`);
     await page.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-    await page.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
     await page.getByTestId('login-submit').click();
     // VI.1 KPIs come from the API, not placeholders
     await expect(page.getByTestId('kpi-orders')).not.toContainText('—', { timeout: 20_000 });
@@ -66,7 +66,7 @@ test.describe('Quản trị & báo cáo', () => {
     const seller = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     await seller.goto(`${BASE}/seller/`);
     await seller.getByLabel('Tên đăng nhập').fill(shop.seller.phone);
-    await seller.getByLabel('Mật khẩu').fill(shop.seller.password);
+    await seller.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(shop.seller.password);
     await seller.getByTestId('login-submit').click();
     await seller.getByRole('menuitem', { name: 'Dữ liệu & phân tích' }).click();
     await expect(seller.getByTestId('figure-orders')).toContainText('1');
@@ -90,13 +90,13 @@ test.describe('Quản trị & báo cáo', () => {
     const page = await context.newPage();
     await page.goto(`${BASE}/admin/`);
     await page.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-    await page.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
     await page.getByTestId('login-submit').click();
     await page.getByRole('menuitem', { name: 'Việc nền', exact: true }).click();
     await expect(page.getByRole('cell', { name: 'finance.ledger-check' })).toBeVisible();
     const [dashboard] = await Promise.all([context.waitForEvent('page'), page.getByTestId('open-hangfire').click()]);
     await dashboard.waitForLoadState();
-    await expect(dashboard).toHaveTitle(/ShopHub — Việc nền/);
+    await expect(dashboard).toHaveTitle(/Chợ Tết Công đoàn — Việc nền/);
     expect(new URL(dashboard.url()).search, 'mã không nằm lại trên thanh địa chỉ').toBe('');
     await context.close();
   });

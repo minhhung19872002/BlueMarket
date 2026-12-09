@@ -61,7 +61,7 @@ async function survivesReloads(page, signedIn) {
 const signIn = async (page, path, identifier, password) => {
   await page.goto(`${BASE}${path}`);
   await page.getByLabel('Tên đăng nhập').fill(identifier);
-  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(password);
   await page.getByTestId('login-submit').click();
 };
 

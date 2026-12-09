@@ -158,6 +158,18 @@ jobs:
             sleep 5
           done
           echo "Stack không sẵn sàng sau 10 phút"; docker compose ps; exit 1
+      - name: Lift the OTP per-IP limit for the suite
+        # Every scenario registers its accounts by OTP from the one runner IP: the SPEC 7.2 limit per IP
+        # (AUTH.OTP_MAX_PER_IP_HOUR, default 30) would refuse the later ones. 0 = off; the other limits stay on.
+        run: |
+          db_user=$(grep -E '^SH_DB_USER=' .env | cut -d= -f2-); db_name=$(grep -E '^SH_DB_NAME=' .env | cut -d= -f2-)
+          for i in $(seq 1 30); do
+            updated=$(docker compose exec -T postgres psql -U "${db_user:-shophub}" -d "${db_name:-shophub}" -tAc \
+              "WITH u AS (UPDATE sys.system_parameters SET value = '0' WHERE key = 'AUTH.OTP_MAX_PER_IP_HOUR' RETURNING 1) SELECT count(*) FROM u" || true)
+            [ "$(echo "$updated" | tr -d '[:space:]')" = "1" ] && exit 0
+            sleep 2
+          done
+          echo "Không đặt được AUTH.OTP_MAX_PER_IP_HOUR"; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 20

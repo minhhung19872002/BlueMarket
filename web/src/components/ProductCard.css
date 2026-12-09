@@ -287,6 +287,20 @@
   white-space: nowrap;
 }
 
+/* A long price with its struck list price never wraps to a second line (every detailed card keeps a one-line price
+   row): the list price gives way and is cut with an ellipsis */
+.product-card--detailed .product-card-price-row {
+  flex-wrap: nowrap;
+}
+
+.product-card--detailed .product-card-original {
+  min-width: 0;
+  overflow: hidden;
+  /* clip, unlike hidden, keeps the text baseline the row aligns on */
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+
 .product-card-sold {
   margin-left: auto;
   color: var(--sh-text-muted);

@@ -101,7 +101,7 @@ test.describe('Giao diện ở 375 px và 1366 × 768', () => {
     const problems = [];
     await page.goto(`${BASE}/admin/`);
     await page.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-    await page.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
     await page.getByTestId('login-submit').click();
     await expect(page.getByTestId('admin-menu')).toBeVisible();
     for (const path of ['/', '/bao-cao', '/don-hang', '/duyet-san-pham', '/shop', '/nganh-hang', '/voucher', '/marketing', '/tai-chinh',
@@ -119,7 +119,7 @@ test.describe('Giao diện ở 375 px và 1366 × 768', () => {
     const seller = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     await seller.goto(`${BASE}/seller/`);
     await seller.getByLabel('Tên đăng nhập').fill(shop.seller.phone);
-    await seller.getByLabel('Mật khẩu').fill(shop.seller.password);
+    await seller.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(shop.seller.password);
     await seller.getByTestId('login-submit').click();
     await expect(seller.getByRole('menuitem', { name: 'Đơn hàng' })).toBeVisible();
     for (const path of ['/tong-quan', '/don-hang', '/tra-hang', '/danh-gia', '/chat', '/tai-chinh', '/phan-tich', '/san-pham', '/san-pham/moi',

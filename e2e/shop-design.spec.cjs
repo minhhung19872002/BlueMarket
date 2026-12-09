@@ -14,7 +14,7 @@ async function sellerLogin(browser, account) {
   const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
   await page.goto(`${BASE}/seller/`);
   await page.getByLabel('Tên đăng nhập').fill(account.phone);
-  await page.getByLabel('Mật khẩu').fill(account.password);
+  await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(account.password);
   await page.getByTestId('login-submit').click();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
   return page;
@@ -42,7 +42,7 @@ test.describe('Thiết lập & trang trí shop', () => {
     const cs = await (await browser.newContext()).newPage();
     await cs.goto(`${BASE}/seller/`);
     await cs.getByLabel('Tên đăng nhập').fill(staff.phone);
-    await cs.getByLabel('Mật khẩu').fill(staff.password);
+    await cs.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(staff.password);
     await cs.getByTestId('login-submit').click();
     await cs.getByTestId('invitations-link').click();
     await expect(cs.getByTestId('invitation')).toContainText('Chăm sóc khách hàng');
@@ -136,7 +136,7 @@ test.describe('Thiết lập & trang trí shop', () => {
     const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     await page.goto(`${BASE}/seller/`);
     await page.getByLabel('Tên đăng nhập').fill(applicant.phone);
-    await page.getByLabel('Mật khẩu').fill(applicant.password);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(applicant.password);
     await page.getByTestId('login-submit').click();
     await page.locator('input[type=file]').first().setInputFiles(SAMPLE_PNG);
     const preview = page.getByAltText('Mặt trước CCCD');

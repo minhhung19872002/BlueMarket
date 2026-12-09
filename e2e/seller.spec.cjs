@@ -72,7 +72,7 @@ test.describe('Kênh Người Bán', () => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto(`${BASE}/seller/`);
     await page.getByLabel('Tên đăng nhập').fill(seller.phone);
-    await page.getByLabel('Mật khẩu').fill(seller.password);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(seller.password);
     await page.getByTestId('login-submit').click();
     // The seller centre opens on the dashboard (III.2)
     await page.getByRole('menuitem', { name: 'Sản phẩm', exact: true }).click();
@@ -117,7 +117,7 @@ test.describe('Kênh Người Bán', () => {
     await page.getByTestId('logout').click();
     await page.goto(`${BASE}/admin/`);
     await page.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-    await page.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
     await page.getByTestId('login-submit').click();
     await page.getByRole('menuitem', { name: 'Duyệt sản phẩm' }).click();
     const row = page.locator('.ant-table-row', { hasText: productName });

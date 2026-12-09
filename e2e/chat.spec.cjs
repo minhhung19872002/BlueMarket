@@ -24,7 +24,7 @@ test.describe('Chat', () => {
 
     await sellerPage.goto(`${BASE}/seller/`);
     await sellerPage.getByLabel('Tên đăng nhập').fill(shop.seller.phone);
-    await sellerPage.getByLabel('Mật khẩu').fill(shop.seller.password);
+    await sellerPage.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(shop.seller.password);
     await sellerPage.getByTestId('login-submit').click();
     await sellerPage.getByRole('menuitem', { name: 'Chat', exact: true }).click();
     await expect(sellerPage.getByText('Chưa có cuộc trò chuyện nào')).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('Chat', () => {
     const adminPage = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     await adminPage.goto(`${BASE}/admin/`);
     await adminPage.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-    await adminPage.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+    await adminPage.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
     await adminPage.getByTestId('login-submit').click();
     await adminPage.getByRole('menuitem', { name: 'Chat bị báo cáo' }).click();
     await adminPage.getByRole('row', { name: new RegExp(shop.shopName) }).getByTestId('chat-report-open').click();

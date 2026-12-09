@@ -18,7 +18,7 @@ test.describe('ShopHub Marketplace', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(page.locator('header')).toBeVisible();
-    await expect(page.locator('.header-logo-text')).toContainText('ShopHub');
+    await expect(page.locator('.header-logo-text')).toContainText('Chợ Tết');
     await expect(page.locator('.banner')).toBeVisible();
     await expect(page.locator('.feature-shortcuts')).toBeVisible();
     await expect(page.locator('.category-grid-section')).toBeVisible();
@@ -142,7 +142,8 @@ test.describe('ShopHub Marketplace', () => {
     await page.locator('input[aria-label="Mật khẩu"]').fill('SaiMatKhau9');
     await page.locator('[data-testid="login-submit"]').click();
 
-    await expect(page.locator('[data-testid="auth-error"]')).toHaveText('Thông tin đăng nhập không đúng.');
+    // ATTT 1.4: the refusal also tells how many tries are left before the temporary lock
+    await expect(page.locator('[data-testid="auth-error"]')).toHaveText(/^Thông tin đăng nhập không đúng\. Bạn còn \d+ lần thử/);
     // Still signed out: the sign-in page has the slim header (G5-B), so look at the site header of the home page
     await page.goto(BASE);
     await expect(page.locator('[data-testid="login-link"]')).toBeVisible();
@@ -431,7 +432,9 @@ test.describe('ShopHub Marketplace', () => {
     await expect(page.locator('[data-testid="noti-empty"]')).toBeVisible();
   });
 
-  test('Popup quảng cáo hiện cho khách mới, đóng được và không hiện lại khi tải lại', async ({ browser }) => {
+  test('Popup quảng cáo hiện cho khách mới, đóng được và không hiện lại khi tải lại', async ({ browser, request }) => {
+    // The sample popups lead to a sale campaign (10.10, 11.11) and show only while it runs (L206)
+    test.skip(!(await api(request, '/home/banners')).popup, 'Không có popup nào đang chạy theo lịch chiến dịch hôm nay');
     // A fresh browser (no remembered popup), unlike the returning visitor of the other tests (config storageState)
     const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
     await page.goto(BASE);

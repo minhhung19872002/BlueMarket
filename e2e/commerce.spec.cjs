@@ -100,8 +100,8 @@ test.describe('Giỏ hàng & thanh toán', () => {
     await expect(page.getByTestId('platform-voucher-value')).toContainText('SHOPHUB50');
     await expect(page.locator('[data-testid="use-coins"]')).toBeChecked();
     await expect(page.locator('[data-testid="checkout-summary"]')).toContainText('Voucher của shop');
-    await expect(page.locator('[data-testid="checkout-summary"]')).toContainText('ShopHub Voucher');
-    await expect(page.locator('[data-testid="checkout-summary"]')).toContainText('ShopHub Xu');
+    await expect(page.locator('[data-testid="checkout-summary"]')).toContainText('Voucher Chợ Tết');
+    await expect(page.locator('[data-testid="checkout-summary"]')).toContainText('Xu Chợ Tết');
     await expect(page.locator('[data-testid="place-order"]')).toBeEnabled();
     const shown = money(await page.locator('[data-testid="checkout-total"]').textContent());
     const shippingNet = money(await page.getByTestId('checkout-shipping-fee').textContent())

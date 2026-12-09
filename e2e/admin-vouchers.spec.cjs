@@ -20,7 +20,7 @@ function firstLeaf(nodes) {
 async function signIn(page) {
   await page.goto(`${BASE}/admin/`);
   await page.getByLabel('Tên đăng nhập').fill(ADMIN_USER);
-  await page.getByLabel('Mật khẩu').fill(ADMIN_PASSWORD);
+  await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(ADMIN_PASSWORD);
   await page.getByTestId('login-submit').click();
   await expect(page.getByTestId('kpi-orders')).toBeVisible({ timeout: 20_000 });
 }

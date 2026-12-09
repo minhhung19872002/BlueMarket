@@ -26,7 +26,7 @@ test.describe('Quản trị sàn', () => {
     const someone = await registerBuyer(request);
     await page.goto(`${BASE}/admin/`);
     await page.getByLabel('Tên đăng nhập').fill(someone.phone);
-    await page.getByLabel('Mật khẩu').fill('KhongPhaiMatKhau1');
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill('KhongPhaiMatKhau1');
     await page.getByTestId('login-submit').click();
 
     await expect(page.getByTestId('login-error')).toContainText('Thông tin đăng nhập không đúng.');
@@ -36,7 +36,7 @@ test.describe('Quản trị sàn', () => {
     const buyer = await registerBuyer(request);
     await page.goto(`${BASE}/admin/`);
     await page.getByLabel('Tên đăng nhập').fill(buyer.phone);
-    await page.getByLabel('Mật khẩu').fill(buyer.password);
+    await page.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(buyer.password);
     await page.getByTestId('login-submit').click();
 
     await expect(page.getByText('Tài khoản không có quyền quản trị')).toBeVisible();
