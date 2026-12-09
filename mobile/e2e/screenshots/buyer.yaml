@@ -115,6 +115,9 @@ appId: vn.com.bluestar.chotetcongdoan
 - runFlow: { file: _open.yaml, env: { LINK: "lp/cho-tet-cong-doan-2027", SHOT: "UC64_landing-page_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "gioi-thieu", SHOT: "UC54_gioi-thieu_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "tro-giup", SHOT: "UC55_cham-soc-khach-hang_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/chinh-sach-thanh-toan", SHOT: "UC55_chinh-sach-thanh-toan_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/chinh-sach-bao-hanh", SHOT: "UC55_chinh-sach-bao-hanh_3" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/huong-dan-ban-hang", SHOT: "UC55_huong-dan-ban-hang_4" } }
 - runFlow: { file: _open.yaml, env: { LINK: "lien-he", SHOT: "UC56_lien-he_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "chat", SHOT: "UC31_nhan-tin-voi-shop_4" } }
 - tapOn: "Thông báo(, tab.*)?"

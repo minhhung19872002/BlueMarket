@@ -17,8 +17,10 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Trung tâm trợ giúp', to: '/tro-giup' },
       { label: 'Hướng dẫn mua hàng', to: '/trang/huong-dan-mua-hang' },
-      { label: 'Hướng dẫn bán hàng', to: '/tro-giup/tro-giup-dang-ky-ban-hang' },
+      { label: 'Hướng dẫn bán hàng', to: '/trang/huong-dan-ban-hang' },
       { label: 'Trả hàng & hoàn tiền', to: '/trang/chinh-sach-tra-hang' },
+      { label: 'Chính sách thanh toán', to: '/trang/chinh-sach-thanh-toan' },
+      { label: 'Chính sách bảo hành', to: '/trang/chinh-sach-bao-hanh' },
       { label: 'Tra cứu vận đơn', to: '/tra-cuu-van-don' },
       { label: 'Xu Chợ Tết', to: '/tai-khoan/xu' },
     ],
