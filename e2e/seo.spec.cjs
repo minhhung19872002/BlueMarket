@@ -13,7 +13,11 @@ test.describe('SEO cho máy thu thập', () => {
     const res = await request.get(`${BASE}${canonical}`, { headers: BOT });
     expect(res.status()).toBe(200);
     const html = await res.text();
-    expect(html).toContain(`<title>${product.name}`);
+    // The title is HTML-escaped ("Dolce & Gabbana" → "Dolce &amp; Gabbana", "'" → "&#x27;"): compare the decoded text
+    const decode = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+      .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    expect(decode(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '')).toContain(product.name);
     expect(html).toContain('property="og:image"');
     expect(html).toContain(`rel="canonical" href="`);
     expect(html).toContain(canonical);
