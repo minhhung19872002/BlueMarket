@@ -1,9 +1,9 @@
 // Screenshots for the bid file (spec 13.1): one image per screen of UC01–UC64, desktop 1440 px for every app and
 // mobile 390 px for the buyer site (phân hệ C), then screenshots/INDEX.md (UC code → images, plus the codes left without
 // an image). The screens and their UC codes come from the apps themselves — the UC_BY_PATH maps of web, seller and admin
-// (components/UcBadge.tsx) — so this list never drifts from the badges shown on screen.
+// (components/UcBadge.tsx) — so this list never drifts from the apps' routes.
 //
-// Run against a Demo stack (SITE.MODE = demo, so every image carries its UC badge), from the repository root:
+// Run against a stack with demo data (no UC badge on screen since 09/12/2026: the code is in the file name and INDEX), from the repository root:
 //   cd e2e && npm ci && npx playwright install chromium && cd ..
 //   SHOT_BASE_URL=http://localhost:18000 \
 //   SHOT_BUYER_USER=0900000001 SHOT_BUYER_PASSWORD=... \
@@ -71,8 +71,6 @@ async function capture(page, app, label, urlPath, variant, routeKey) {
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await settle(page);
-    if (!(await page.getByTestId('uc-badge').isVisible().catch(() => false)))
-      problems.push(`${app}${urlPath}: không thấy nhãn UC (SITE.MODE chưa là demo, hoặc trang chuyển hướng)`);
     const file = `${fileCode(label)}_${app}-${slugOf(routeKey)}_${variant}.png`;
     await page.screenshot({ path: path.join(OUT, file), fullPage: true });
     shots.push({ codes: codes(label), app, path: urlPath, file });

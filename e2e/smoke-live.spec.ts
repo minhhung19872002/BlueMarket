@@ -109,15 +109,12 @@ test.describe('F.3 — hạ tầng & bảo mật', () => {
     }
   });
 
-  test('Badge mã UC hiện đúng theo SITE.MODE', async ({ browser, request }) => {
-    const site = await getData(request, '/site');
+  test('Không còn nhãn mã UC trên màn hình (bỏ từ 09/12/2026)', async ({ browser }) => {
     const context = await browser.newContext(guest);
     const page = await context.newPage();
     await page.goto(`${BASE}/`);
     await expect(page.locator('footer')).toBeVisible();
-    const badge = page.getByTestId('uc-badge');
-    if (site.mode === 'demo') await expect(badge, 'SITE.MODE = demo → có badge').toBeVisible();
-    else await expect(badge, `SITE.MODE = ${site.mode} → không có badge`).toHaveCount(0);
+    await expect(page.locator('[data-testid="uc-badge"], .uc-badge')).toHaveCount(0);
     await context.close();
   });
 });

@@ -6,7 +6,6 @@ import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import CampaignClickTracker from './components/CampaignClickTracker'
 import IdleSessionGuard from './components/IdleSessionGuard'
-import UcBadge from './components/UcBadge'
 import BackToTop from './components/BackToTop'
 import { ChatProvider, ChatWidget } from './components/chat/Chat'
 import Toaster from './components/Toaster'
@@ -76,7 +75,6 @@ function App() {
             <ScrollToTop />
             <CampaignClickTracker />
             <IdleSessionGuard />
-            <UcBadge />
             <div className="App">
               {/* The slim header on the sign-in pages, the full one elsewhere (G5-B) */}
               <SiteHeader />

@@ -35,7 +35,7 @@
 | UC03 Thêm nhân viên (phòng ban, chức vụ, mật khẩu tạm gửi email/SMS, bắt đổi lần đầu) | ✅ | |
 | Chặn tự gán vai trò / gán vai trò toàn quyền (L219) | ✅ | |
 | `/api/v1` (alias của `/api`) | ✅ | |
-| Badge mã UC ở chế độ Demo (`SITE.MODE = demo`) — admin, seller, web | ✅ | |
+| Badge mã UC ở chế độ Demo — admin, seller, web | Đã bỏ (09/12/2026) | Vướng giao diện, HSMT không yêu cầu; mã UC chỉ còn trong tên ảnh minh họa và `screenshots/INDEX.md` |
 | Tách worker | ✅ | Có sẵn: `SH_JOBS_ENABLED=false` cho instance chỉ phục vụ API |
 | 4.4 Nhập khoá eSMS / SMTP qua UI, lưu mã hoá | ✅ | |
 | Đổi thương hiệu giao diện | ✅ | "Chợ Tết Công đoàn" ở cả 3 app (08/12); chữ "ShopHub" chỉ còn trong comment và tên project `ShopHub.*` |

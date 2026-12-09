@@ -15,7 +15,6 @@ import { useAuthStore } from './stores/auth'
 import LoginPage from './pages/LoginPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import TwoFactorPage from './pages/TwoFactorPage'
-import UcBadge from './components/UcBadge'
 import DashboardPage from './pages/DashboardPage'
 import UsersPage from './pages/UsersPage'
 import RolesPage from './pages/RolesPage'
@@ -237,7 +236,6 @@ const Shell = () => {
                 : 'Mật khẩu của bạn hết hạn hôm nay.'}
               action={<Button size="small" onClick={() => navigate('/doi-mat-khau')}>Đổi mật khẩu</Button>} />
           )}
-          <UcBadge />
           <Modal open={idle.warning} title="Phiên làm việc sắp hết" closable={false} maskClosable={false}
             okText="Tiếp tục làm việc" cancelText="Đăng xuất" onOk={idle.stay} onCancel={() => void logout()}>
             Bạn đã không thao tác một thời gian. Phiên sẽ tự đóng sau <b>{idle.secondsLeft}</b> giây.
@@ -301,7 +299,7 @@ const Gate = () => {
   }, [])
 
   if (status === 'checking') return <div className="center-screen"><Spin size="large" /></div>
-  if (status === 'anonymous' || !user) return <><LoginPage /><UcBadge path="/dang-nhap" /></>
+  if (status === 'anonymous' || !user) return <LoginPage />
   if (user.mustChangePassword) return <ChangePasswordPage forced />
   return <Shell />
 }

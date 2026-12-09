@@ -10,7 +10,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from './api/seller'
 import { apiRequest, refreshSession } from './api/http'
 import { useIdleTimeout } from './lib/useIdleTimeout'
-import UcBadge from './components/UcBadge'
 import { useAuthStore } from './stores/auth'
 import { useShopStore } from './stores/shop'
 import LoginPage from './pages/LoginPage'
@@ -189,7 +188,6 @@ const Shell = () => {
           </Space>
         </Header>
         <Content className="app-content">
-          <UcBadge />
           <Modal open={idle.warning} title="Phiên làm việc sắp hết" closable={false} maskClosable={false}
             okText="Tiếp tục làm việc" cancelText="Đăng xuất" onOk={idle.stay} onCancel={() => void logout()}>
             Bạn đã không thao tác một thời gian. Phiên sẽ tự đóng sau <b>{idle.secondsLeft}</b> giây.
@@ -257,7 +255,7 @@ const Gate = () => {
   }, [])
 
   if (status === 'checking') return <div className="center-screen"><Spin size="large" /></div>
-  if (status === 'anonymous' || !user) return <><LoginPage /><UcBadge path="/dang-nhap" /></>
+  if (status === 'anonymous' || !user) return <LoginPage />
   if (user.mustChangePassword) return <ChangePasswordPage forced />
   return <Shell />
 }

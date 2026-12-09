@@ -23,7 +23,7 @@ bấm và điều cần chỉ cho người xem.
 |---|---|---|
 | Lấy tài khoản demo | VM: `seed-accounts.txt` | Nếu mật khẩu `admin` đã đổi sau lần nạp đầu thì dùng mật khẩu hiện hành |
 | Mở **bốn cửa sổ trình duyệt tách biệt** (bốn hồ sơ Chrome hoặc thường / ẩn danh / trình duyệt khác) | | Ba phân hệ chung một tên miền và **chung cookie đăng nhập**: hai vai trong một cửa sổ sẽ đăng xuất nhau. Cửa sổ 1 = đoàn viên, 2 = cửa hàng, 3 = QTHT, 4 = CBCĐ |
-| `SITE.MODE` = `demo` | `/admin/tham-so`, nhóm SITE | Ở `live` badge mã UC và cổng giả lập bị ẩn |
+| `SITE.MODE` = `demo` | `/admin/tham-so`, nhóm SITE | Ở `live` cổng giả lập và ghi chú nội dung mẫu bị ẩn |
 | Hãng vận chuyển giả lập chạy nhanh: `LOGISTICS.SIM_STEP_SECONDS` = **20** | `/admin/tham-so`, nhóm Logistics | Mặc định 120 giây một bước. **Nhớ trả lại sau buổi** |
 | Có **cán bộ công đoàn** quản lý một đơn vị công đoàn cơ sở có ≥ 3 đoàn viên | `/admin/doan-vien`: tab đơn vị công đoàn (cây TLĐ → LĐLĐ → CĐ cơ sở), tab đoàn viên → bật cột **Cán bộ công đoàn** | Nếu bản seed đã gieo CBCĐ mẫu thì chỉ cần kiểm tra. Nếu chưa: một tài khoản người mua mẫu khai báo đơn vị công đoàn (hồ sơ đoàn viên), QTHT duyệt rồi bật cờ cán bộ |
 | Có **đợt phiếu quà tặng** đang hiệu lực cho đoàn viên A và các đoàn viên được mua hộ | `/admin/phieu-qua-tang` | Nếu seed chưa có: tạo trước một đợt nhỏ (mục 1 tạo thêm đợt mới để trình diễn) |
@@ -35,7 +35,7 @@ bấm và điều cần chỉ cho người xem.
 
 | # | Đường dẫn | Làm gì | Chỉ cho người xem |
 |---|---|---|---|
-| 1.1 | `/admin/` | Đăng nhập QTHT | Menu theo quyền (RBAC permission-based). Badge mã UC ở góc |
+| 1.1 | `/admin/` | Đăng nhập QTHT | Menu theo quyền (RBAC permission-based) |
 | 1.2 | `/admin/phieu-qua-tang` → tab **Đợt phát hành** | **Thêm đợt**: tên "Quà Tết 2027 – demo", mệnh giá 500.000₫, dùng nhiều lần đến hết số dư, hiệu lực tới hết tháng, phạm vi toàn bộ shop; đối tượng **Danh sách SĐT / mã đoàn viên** (nhập SĐT đoàn viên A) hoặc **Theo đơn vị công đoàn** | Đối tượng theo danh sách import, theo cây tổ chức công đoàn hoặc toàn bộ đoàn viên (mục 7.1 SPEC) |
 | 1.3 | | **Phát hành** đợt | Hệ thống sinh mã khó đoán có checksum, gán vào kho voucher của từng đoàn viên, gửi thông báo |
 | 1.4 | tab **Phiếu quà tặng** | Lọc theo đợt vừa tạo | Mỗi phiếu: mã (che bớt), chủ sở hữu, số dư, hạn dùng, trạng thái |

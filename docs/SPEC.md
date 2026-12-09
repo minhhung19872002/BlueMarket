@@ -169,7 +169,7 @@ Mọi bảng có: `Id (uuid)`, `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy
 
 ## 5. ĐẶC TẢ CHỨC NĂNG CHI TIẾT (UC01–UC64, giữ đúng số thứ tự HSMT)
 
-> Giữ nguyên mã UC (HSMT không có UC12 – bỏ qua). Mỗi màn hình hiển thị mã UC ở góc trong môi trường `Demo` (ẩn ở Production) để chụp ảnh minh họa đối chiếu HSMT.
+> Giữ nguyên mã UC (HSMT không có UC12 – bỏ qua). Mã UC **không hiển thị trên màn hình** (nhãn góc màn hình đã bỏ ngày 09/12/2026 vì vướng giao diện; HSMT không yêu cầu). Mã UC chỉ nằm trong tên tệp ảnh minh họa và `screenshots/INDEX.md` để đối chiếu Chương V (HSMT Mục 3, tiêu chí 2.2).
 
 ### A. QUẢN TRỊ HỆ THỐNG (tác nhân: QTHT)
 
