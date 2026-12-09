@@ -19,12 +19,15 @@ appId: vn.com.bluestar.chotetcongdoan
 - inputText: ${REG_PHONE}
 - tapOn:
     id: "register-password"
+# iOS: the form moves while the keyboard opens; type once it settles, into this field
+- waitForAnimationToEnd
 - inputText: "Dangky2027a"
 - tapOn:
     id: "register-password-again"
-- inputText: "Dangky2027a"
-- hideKeyboard
+# iOS: the form moves while the keyboard opens; type once it settles, into this field
 - waitForAnimationToEnd
+- inputText: "Dangky2027a"
+- runFlow: common/dismiss-keyboard.yaml
 # Consent to the privacy policy (Nghị định 13/2023) is part of the form
 - scrollUntilVisible:
     element:

@@ -26,8 +26,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "union-search-input"
 - inputText: ${MEMBER_PHONE}
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow: common/dismiss-keyboard.yaml
 - tapOn:
     id: "union-search"
 - extendedWaitUntil:

@@ -1,0 +1,19 @@
+# Sub-flow: close the keyboard, then let the form settle before the next tap.
+# iOS: Maestro's hideKeyboard gestures on the screen and could land on a link under the keyboard ("Đăng ký" opened
+# instead of signing in); the return key closes a single-line text field (blurOnSubmit) instead.
+# A number / phone pad has no return key: use dismiss-number-pad.yaml. Android: hideKeyboard.
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey:
+          key: Enter
+          optional: true
+- waitForAnimationToEnd

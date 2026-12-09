@@ -11,5 +11,4 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: ${OTP_INPUT}
 - inputText: ${output.otp}
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow: { file: dismiss-number-pad.yaml, env: { LABEL: "Mã xác thực 6 số đã gửi tới số.*" } }

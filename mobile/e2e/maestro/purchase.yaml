@@ -29,8 +29,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "login-password"
 - inputText: ${PASSWORD}
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow: common/dismiss-keyboard.yaml
 - tapOn:
     id: "login-submit"
 # iOS offers to keep the password in the keychain (system sheet)

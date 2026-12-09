@@ -16,8 +16,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "login-password"
 - inputText: ${MUST_CHANGE_PASSWORD}
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow: common/dismiss-keyboard.yaml
 - tapOn:
     id: "login-submit"
 - runFlow:
@@ -39,9 +38,10 @@ appId: vn.com.bluestar.chotetcongdoan
 - inputText: ${NEW_PASSWORD}
 - tapOn:
     id: "cp-again"
-- inputText: ${NEW_PASSWORD}
-- hideKeyboard
+# iOS: the form moves while the keyboard opens; type once it settles, into this field
 - waitForAnimationToEnd
+- inputText: ${NEW_PASSWORD}
+- runFlow: common/dismiss-keyboard.yaml
 - tapOn:
     id: "cp-submit"
 - extendedWaitUntil:
@@ -71,8 +71,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "login-identifier"
 - inputText: ${CHAT_PHONE}
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Số điện thoại" } }
 - takeScreenshot: ATTT_dang-nhap-otp_1
 - runScript: scripts/now.js
 - tapOn:

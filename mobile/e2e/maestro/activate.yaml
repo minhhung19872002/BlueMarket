@@ -15,8 +15,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "activate-phone"
 - inputText: ${ACT_PHONE}
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Số điện thoại" } }
 - runScript: scripts/now.js
 - tapOn:
     id: "activate-send-otp"
@@ -46,9 +45,10 @@ appId: vn.com.bluestar.chotetcongdoan
 - inputText: "Kichhoat2027a"
 - tapOn:
     id: "activate-password-again"
-- inputText: "Kichhoat2027a"
-- hideKeyboard
+# iOS: the form moves while the keyboard opens; type once it settles, into this field
 - waitForAnimationToEnd
+- inputText: "Kichhoat2027a"
+- runFlow: common/dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "activate-accept"

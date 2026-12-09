@@ -39,9 +39,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "login-password"
 - inputText: ${PASSWORD}
-- hideKeyboard
-# The form moves back once the keyboard is gone: tap the button where it ends up, not where it was
-- waitForAnimationToEnd
+- runFlow: ../maestro/common/dismiss-keyboard.yaml
 - tapOn:
     id: "login-submit"
 - runFlow:
@@ -96,9 +94,8 @@ appId: vn.com.bluestar.chotetcongdoan
 # ---- Voucher, giỏ hàng, thanh toán (UC35, UC43, UC51, UC52)
 - runFlow: { file: _open.yaml, env: { LINK: "trung-tam-voucher", SHOT: "UC35_voucher_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "kho-voucher", SHOT: "UC43_kho-voucher_1" } }
-- tapOn: "Giỏ hàng(, tab.*)?"
-- waitForAnimationToEnd
-- takeScreenshot: UC51_gio-hang_1
+# kho-voucher is a pushed screen: on iOS the tab bar is hidden under it, so open the cart tab by link
+- runFlow: { file: _open.yaml, env: { LINK: "gio-hang", SHOT: "UC51_gio-hang_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "thanh-toan", SHOT: "UC52_mua-hang_1" } }
 
 # ---- Đơn hàng (UC44–UC49)
@@ -133,6 +130,4 @@ appId: vn.com.bluestar.chotetcongdoan
 - runFlow: { file: _open.yaml, env: { LINK: "trang/dieu-khoan-su-dung", SHOT: "UC55_dieu-khoan-dich-vu_8" } }
 - runFlow: { file: _open.yaml, env: { LINK: "lien-he", SHOT: "UC56_lien-he_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "chat", SHOT: "UC31_nhan-tin-voi-shop_4" } }
-- tapOn: "Thông báo(, tab.*)?"
-- waitForAnimationToEnd
-- takeScreenshot: M65_thong-bao_1
+- runFlow: { file: _open.yaml, env: { LINK: "thong-bao", SHOT: "M65_thong-bao_1" } }

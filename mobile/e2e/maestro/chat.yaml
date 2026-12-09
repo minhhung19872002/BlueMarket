@@ -44,6 +44,9 @@ appId: vn.com.bluestar.chotetcongdoan
     timeout: 30000
 - assertNotVisible:
     id: "chat-pending"
-- hideKeyboard
-- waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - takeScreenshot: UC31_nhan-tin-voi-shop_e2e
