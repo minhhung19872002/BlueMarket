@@ -16,4 +16,10 @@ appId: vn.com.bluestar.chotetcongdoan
       - pressKey:
           key: Enter
           optional: true
+      # The form slides back down after the keyboard: give it a moment so the next tap aims at where its target ends up
+      # (Maestro may aim with the hierarchy read before waitForAnimationToEnd — "Quên mật khẩu" was hit, not sign-in)
+      - extendedWaitUntil:
+          visible: "__pause__"
+          timeout: 1500
+          optional: true
 - waitForAnimationToEnd

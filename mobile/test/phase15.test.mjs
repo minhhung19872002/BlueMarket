@@ -64,3 +64,9 @@ test('L234: a fresh install (no marker) drops a session the keychain kept from t
   assert.equal(await dropSessionLeftByPreviousInstall(m, clear), false);
   assert.equal(cleared, 1);
 });
+
+test('L235: iOS blanks secret screens in the app switcher, not with the secure layer that hides them from VoiceOver / XCTest', async () => {
+  const { captureProtection } = await import('../src/lib/captureProtection.ts');
+  assert.equal(captureProtection('android'), 'block');
+  assert.equal(captureProtection('ios'), 'switcher');
+});

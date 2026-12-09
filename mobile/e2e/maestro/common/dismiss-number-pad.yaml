@@ -1,6 +1,7 @@
 # Sub-flow: close a number / phone pad, then let the form settle. Param: LABEL — a plain text near the field.
 # iOS: the pad has no return key, and Maestro's hideKeyboard gesture could land on a link or fail ("Couldn't hide the
 # keyboard"): tap the text instead (the form's ScrollView, keyboardShouldPersistTaps="handled", closes the keyboard).
+# Without the text on screen the pad stays up: the forms keep the next button above it (KeyboardAvoidingView on iOS).
 # Android: hideKeyboard.
 appId: vn.com.bluestar.chotetcongdoan
 ---
@@ -15,10 +16,10 @@ appId: vn.com.bluestar.chotetcongdoan
       visible: ${LABEL}
     commands:
       - tapOn: ${LABEL}
-- runFlow:
-    when:
-      platform: iOS
-      notVisible: ${LABEL}
-    commands:
-      - hideKeyboard
+      # The form slides back down after the keyboard: give it a moment so the next tap aims at where its target ends up
+      # (Maestro may aim with the hierarchy read before waitForAnimationToEnd — "Quên mật khẩu" was hit, not sign-in)
+      - extendedWaitUntil:
+          visible: "__pause__"
+          timeout: 1500
+          optional: true
 - waitForAnimationToEnd
