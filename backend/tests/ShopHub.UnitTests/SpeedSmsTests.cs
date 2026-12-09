@@ -64,6 +64,53 @@ public class SpeedSmsTests
         fake.Requests.Should().BeEmpty();
     }
 
+    private sealed class Parameters(Dictionary<string, string> values) : ShopHub.Application.Abstractions.ISystemParameters
+    {
+        public Task<string> GetStringAsync(string key, CancellationToken ct = default) => Task.FromResult(values.GetValueOrDefault(key, ""));
+        public Task<long> GetIntAsync(string key, CancellationToken ct = default) => Task.FromResult(long.Parse(values.GetValueOrDefault(key, "15")));
+        public Task<bool> GetBoolAsync(string key, CancellationToken ct = default) => Task.FromResult(false);
+        public void Invalidate(string? key = null) { }
+    }
+
+    private sealed class SlowSms : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), ct);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+    }
+
+    // HSMT 3.2.5 b: brandname, message type and request timeout come from the parameters screen when set (L225)
+    [Fact]
+    public async Task Brandname_type_and_timeout_set_on_screen_win_over_the_deployment()
+    {
+        var fake = new FakeSpeedSms();
+        var parameters = new Parameters(new()
+        {
+            [ShopHub.Application.SystemConfig.ParameterKeys.SmsBrandname] = "CONGDOAN",
+            [ShopHub.Application.SystemConfig.ParameterKeys.SmsType] = "5",
+        });
+        var sender = new SpeedSmsSender(new OneClientFactory(fake), new SpeedSmsOptions("token-1", "CHOTET", "https://speedsms.fake.test/send", 3),
+            NullLogger<SpeedSmsSender>.Instance, parameters: parameters);
+        await sender.SendAsync("0912345678", "x", CancellationToken.None);
+        var (_, body) = fake.Requests.Single();
+        body.GetProperty("sender").GetString().Should().Be("CONGDOAN");
+        body.GetProperty("sms_type").GetInt32().Should().Be(5);
+
+        // Empty values keep the deployment's own
+        var defaults = await SmsSendSettings.ReadAsync(new Parameters(new()), "CHOTET", "2", CancellationToken.None);
+        defaults.Should().Be(new SmsSendSettings("CHOTET", "2", TimeSpan.FromSeconds(15)));
+
+        var slow = new EsmsSmsSender(new OneClientFactory(new SlowSms()), new EsmsOptions("k", "s", "CHOTET", "https://esms.fake.test/send", "2"),
+            NullLogger<EsmsSmsSender>.Instance,
+            parameters: new Parameters(new() { [ShopHub.Application.SystemConfig.ParameterKeys.SmsRequestTimeoutSeconds] = "1" }));
+        var started = DateTime.UtcNow;
+        var send = () => slow.SendAsync("0912345678", "x", CancellationToken.None);
+        await send.Should().ThrowAsync<OperationCanceledException>();
+        (DateTime.UtcNow - started).Should().BeLessThan(TimeSpan.FromSeconds(10));
+    }
+
     [Theory]
     [InlineData("0", true)]
     [InlineData("12", false)]

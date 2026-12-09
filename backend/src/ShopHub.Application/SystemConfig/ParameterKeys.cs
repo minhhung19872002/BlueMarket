@@ -42,6 +42,10 @@ public static class ParameterKeys
     public const string ProgramTetStart = "PROGRAM.TET_START";
     public const string ProgramTetEnd = "PROGRAM.TET_END";
     public const string SmsCallbackIps = "SMS.CALLBACK_IPS";
+    // HSMT 3.2.5 b: sending parameters set on screen (empty = the SH_*_BRANDNAME / SH_*_SMS_TYPE of the deployment)
+    public const string SmsBrandname = "SMS.BRANDNAME";
+    public const string SmsType = "SMS.SMS_TYPE";
+    public const string SmsRequestTimeoutSeconds = "SMS.REQUEST_TIMEOUT_SECONDS";
 
     // ATTT cấp độ 2 (QĐ 742/QĐ-BTTTT) — màn hình "Chính sách bảo mật"
     public const string SecurityPasswordMinLength = "SECURITY.PASSWORD_MIN_LENGTH";
@@ -293,6 +297,12 @@ public static class ParameterCatalog
             "Ngày kết thúc Chợ Tết (yyyy-MM-dd)", "Hết ngày này giá ưu đãi Chợ Tết thôi áp dụng, sản phẩm về giá bán thường."),
         new(ParameterKeys.SmsCallbackIps, "", ParameterDataType.String, ParameterGroups.Auth,
             "IP được gửi báo cáo trạng thái tin", "Danh sách IP của nhà cung cấp SMS, cách nhau dấu phẩy; bỏ trống: chỉ kiểm tra mã xác thực."),
+        new(ParameterKeys.SmsBrandname, "", ParameterDataType.String, ParameterGroups.Auth,
+            "Brandname gửi SMS", "Tên thương hiệu đã đăng ký với nhà cung cấp SMS (eSMS / SpeedSMS); bỏ trống: dùng giá trị lúc triển khai (SH_ESMS_BRANDNAME / SH_SPEEDSMS_BRANDNAME)."),
+        new(ParameterKeys.SmsType, "", ParameterDataType.String, ParameterGroups.Auth,
+            "Loại tin SMS", "Mã loại tin của nhà cung cấp (eSMS: 2 = brandname chăm sóc khách hàng; SpeedSMS: 3 = brandname); bỏ trống: dùng giá trị lúc triển khai. Số lần gửi lại khi lỗi: JOB.OUTBOX_MAX_ATTEMPTS."),
+        new(ParameterKeys.SmsRequestTimeoutSeconds, "15", ParameterDataType.Int, ParameterGroups.Auth,
+            "Thời gian chờ gọi API SMS (giây)", "Quá thời gian này lần gửi bị coi là lỗi và được gửi lại theo hàng đợi (1–60 giây)."),
         new(ParameterKeys.SecurityPasswordMinLength, "8", ParameterDataType.Int, ParameterGroups.Security,
             "Độ dài mật khẩu tối thiểu", "Số ký tự tối thiểu của mật khẩu (không dưới 8)."),
         new(ParameterKeys.SecurityPasswordRequireUpper, "true", ParameterDataType.Bool, ParameterGroups.Security,

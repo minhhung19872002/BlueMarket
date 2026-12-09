@@ -58,8 +58,9 @@ public static class DependencyInjection
         services.AddSingleton<IOutboxSignal>(sp => sp.GetRequiredService<ImmediateOutboxDispatcher>());
         services.AddHostedService(sp => sp.GetRequiredService<ImmediateOutboxDispatcher>());
         services.AddScoped<IEmailSender, SmtpEmailSender>();
-        services.AddHttpClient(EsmsSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
-        services.AddHttpClient(SpeedSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+        // Upper bound only: the request timeout itself is SMS.REQUEST_TIMEOUT_SECONDS (1–60 s, SmsSendSettings)
+        services.AddHttpClient(EsmsSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(65));
+        services.AddHttpClient(SpeedSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(65));
         services.AddScoped<SmsSendContext>();
         // SPEC 7.2: every provider sits behind TrackedSmsSender, which logs each message for the SMS monitor
         services.AddScoped<ISmsSender>(sp => ActivatorUtilities.CreateInstance<TrackedSmsSender>(sp, (ISmsSender)(settings.SmsProvider switch

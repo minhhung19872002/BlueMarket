@@ -41,7 +41,7 @@ public sealed class SimulatedSmsSender(ShopHubDbContext db, IClock clock) : ISms
 /// the message; anything else throws so the outbox retries the message.
 /// </summary>
 public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, Microsoft.Extensions.Logging.ILogger<EsmsSmsSender> logger,
-    ISecretStore? secrets = null, SmsSendContext? context = null, ShopHubSettings? settings = null) : ISmsSender
+    ISecretStore? secrets = null, SmsSendContext? context = null, ShopHubSettings? settings = null, ISystemParameters? parameters = null) : ISmsSender
 {
     public const string HttpClientName = "esms";
     // eSMS reads the field names as written (ApiKey, Phone…), not camelCase
@@ -58,13 +58,15 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
         var callbackToken = secrets is null ? null : await secrets.GetAsync(SecretKeys.SmsCallbackToken, ct);
         var callbackUrl = settings?.Providers.CallbackBaseUrl is { } baseUrl && callbackToken is not null
             ? $"{baseUrl}/api/sms/callback/esms?token={Uri.EscapeDataString(callbackToken)}" : null;
+        var send = await SmsSendSettings.ReadAsync(parameters, options.Brandname, options.SmsType, ct);
+        using var timeout = send.Timeout(ct);
         using var response = await http.CreateClient(HttpClientName).PostAsJsonAsync(options.Endpoint, new
         {
-            ApiKey = apiKey, SecretKey = secretKey, Phone = to, Content = text, Brandname = options.Brandname, SmsType = options.SmsType,
+            ApiKey = apiKey, SecretKey = secretKey, Phone = to, Content = text, Brandname = send.Brandname, SmsType = send.SmsType,
             RequestId = context?.ClientId?.ToString("N"), CallbackUrl = callbackUrl,
-        }, Exact, ct);
+        }, Exact, timeout.Token);
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(timeout.Token);
         var code = body.TryGetProperty("CodeResult", out var c) ? c.ToString() : null;
         if (code != "100")
         {
@@ -87,7 +89,7 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
 /// (<c>/api/sms/callback/speedsms?token=…</c>); the report carries the tranId we keep as request_id.
 /// </summary>
 public sealed class SpeedSmsSender(IHttpClientFactory http, SpeedSmsOptions options, ILogger<SpeedSmsSender> logger,
-    ISecretStore? secrets = null, SmsSendContext? context = null) : ISmsSender
+    ISecretStore? secrets = null, SmsSendContext? context = null, ISystemParameters? parameters = null) : ISmsSender
 {
     public const string HttpClientName = "speedsms";
 
@@ -98,16 +100,19 @@ public sealed class SpeedSmsSender(IHttpClientFactory http, SpeedSmsOptions opti
                     ?? (string.IsNullOrWhiteSpace(options.AccessToken) ? null : options.AccessToken);
         if (token is null)
             throw new InvalidOperationException("Chưa cấu hình khoá SpeedSMS (Quản trị → Chính sách bảo mật → Khoá bí mật, hoặc SH_SPEEDSMS_ACCESS_TOKEN).");
+        var send = await SmsSendSettings.ReadAsync(parameters, options.Brandname, options.SmsType.ToString(System.Globalization.CultureInfo.InvariantCulture), ct);
+        var smsType = int.TryParse(send.SmsType, out var parsedType) ? parsedType : options.SmsType;
+        using var timeout = send.Timeout(ct);
         using var request = new HttpRequestMessage(HttpMethod.Post, options.Endpoint)
         {
             // TODO-CONFIRM(Q11): sms_type 3 = brandname theo tài liệu SpeedSMS; xác nhận loại tin khi ký hợp đồng
-            Content = JsonContent.Create(new { to = new[] { to }, content = text, sms_type = options.SmsType, sender = options.Brandname }),
+            Content = JsonContent.Create(new { to = new[] { to }, content = text, sms_type = smsType, sender = send.Brandname }),
         };
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes($"{token}:x")));
-        using var response = await http.CreateClient(HttpClientName).SendAsync(request, ct);
+        using var response = await http.CreateClient(HttpClientName).SendAsync(request, timeout.Token);
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(timeout.Token);
         var status = body.TryGetProperty("status", out var st) ? st.GetString() : null;
         if (!string.Equals(status, "success", StringComparison.OrdinalIgnoreCase))
         {
@@ -120,6 +125,32 @@ public sealed class SpeedSmsSender(IHttpClientFactory http, SpeedSmsOptions opti
             ? t.ToString() : null;
         if (context is not null) context.RequestId = tranId;
         logger.LogDebug("SpeedSMS accepted SMS {TranId}", tranId ?? "?");
+    }
+}
+
+/// <summary>
+/// HSMT 3.2.5 b: brandname, message type and request timeout of the SMS providers, set on the parameters screen; an empty
+/// brandname / type keeps the value of the deployment (SH_*_BRANDNAME / SH_*_SMS_TYPE). Retries are the outbox's
+/// (JOB.OUTBOX_MAX_ATTEMPTS); OTP messages kick the dispatcher at once, so they never wait behind a batch.
+/// </summary>
+public sealed record SmsSendSettings(string Brandname, string SmsType, TimeSpan RequestTimeout)
+{
+    public static async Task<SmsSendSettings> ReadAsync(ISystemParameters? parameters, string brandname, string smsType, CancellationToken ct)
+    {
+        if (parameters is null) return new SmsSendSettings(brandname, smsType, TimeSpan.FromSeconds(15));
+        var configuredBrandname = (await parameters.GetStringAsync(ParameterKeys.SmsBrandname, ct)).Trim();
+        var configuredType = (await parameters.GetStringAsync(ParameterKeys.SmsType, ct)).Trim();
+        var seconds = Math.Clamp(await parameters.GetIntAsync(ParameterKeys.SmsRequestTimeoutSeconds, ct), 1, 60);
+        return new SmsSendSettings(configuredBrandname.Length > 0 ? configuredBrandname : brandname,
+            configuredType.Length > 0 ? configuredType : smsType, TimeSpan.FromSeconds(seconds));
+    }
+
+    // A token that also fires after RequestTimeout; a timeout then fails the message (the caller's token is not cancelled)
+    public CancellationTokenSource Timeout(CancellationToken ct)
+    {
+        var source = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        source.CancelAfter(RequestTimeout);
+        return source;
     }
 }
 
