@@ -55,6 +55,7 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
     public DbSet<PasswordHistory> PasswordHistories => Set<PasswordHistory>();
     public DbSet<AdminIpRule> AdminIpRules => Set<AdminIpRule>();
+    public DbSet<BreakGlassGrant> BreakGlassGrants => Set<BreakGlassGrant>();
     public DbSet<Address> Addresses => Set<Address>();
     public DbSet<AdminDivision> AdminDivisions => Set<AdminDivision>();
     public DbSet<SimulatedSms> SimulatedSms => Set<SimulatedSms>();

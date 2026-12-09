@@ -155,6 +155,7 @@ public static class DependencyInjection
         services.AddScoped<Jobs.RemindersJob>();
         services.AddScoped<Jobs.CartCleanupJob>();
         services.AddScoped<Jobs.AuditRetentionJob>();
+        services.AddScoped<Jobs.BreakGlassExpiryJob>();
         services.AddScoped<Jobs.VisitFlushJob>();
         services.AddScoped<Jobs.CarrierSyncJob>();
         services.AddScoped<Jobs.OrderAutomationJob>();
@@ -218,6 +219,9 @@ public static class DependencyInjection
         services.AddScoped<IGoogleTokenVerifier, Identity.GoogleTokenVerifier>();
 
         services.AddHttpClient("health", c => c.Timeout = TimeSpan.FromSeconds(3));
+        // HSMT 3.1 "Nhật ký hệ thống": database / server log search through Loki
+        services.AddHttpClient(Logging.LokiLogStore.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<Application.Features.Admin.ILogStore, Logging.LokiLogStore>();
         services.AddHealthChecks()
             .AddNpgSql(settings.DbConnectionString, name: "postgres", tags: [ReadyTag])
             .AddRedis(sp => sp.GetRequiredService<IConnectionMultiplexer>(), name: "redis", tags: [ReadyTag])

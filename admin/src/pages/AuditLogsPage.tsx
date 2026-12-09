@@ -8,8 +8,19 @@ import { ApiError } from '../api/http'
 import { platformApi, saveBlob } from '../api/platform'
 import { formatDateTime, vnDayBoundsIso } from '../lib/datetime'
 import { ToneTag } from '../components/StatusTag'
+import type { Tone } from '../lib/status'
 
-const ACTION_TONE = { CREATE: 'success', UPDATE: 'info', DELETE: 'error' } as const
+const ACTION_TONE: Record<string, Tone> = {
+  CREATE: 'success', UPDATE: 'info', DELETE: 'error',
+  // HSMT 3.1: reads of personal data, log searches, break-glass
+  VIEW_PERSONAL_DATA: 'warning', EXPORT_PERSONAL_DATA: 'warning', SEARCH_SYSTEM_LOG: 'default', BREAK_GLASS_ACCESS: 'error', BREAK_GLASS_EXPIRED: 'default',
+}
+
+const ACTION_OPTIONS = [
+  { value: 'CREATE', label: 'Tạo' }, { value: 'UPDATE', label: 'Sửa' }, { value: 'DELETE', label: 'Xoá' },
+  { value: 'VIEW_PERSONAL_DATA', label: 'Xem dữ liệu cá nhân' }, { value: 'EXPORT_PERSONAL_DATA', label: 'Xuất dữ liệu cá nhân' },
+  { value: 'SEARCH_SYSTEM_LOG', label: 'Tra cứu nhật ký' }, { value: 'BREAK_GLASS_ACCESS', label: 'Thao tác truy cập khẩn cấp' },
+]
 
 const pretty = (json: string | null) => {
   if (!json) return '—'
@@ -20,7 +31,8 @@ const pretty = (json: string | null) => {
   }
 }
 
-const AuditLogsPage = () => {
+// Also the "Nhật ký phần mềm" tab of Nhật ký hệ thống (embedded: no page title)
+const AuditLogsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const { message } = App.useApp()
   // Opened from a user's detail (?userId=) or a parameter's history (?entity=SystemParameter&entityId=)
   const [params, setParams] = useSearchParams()
@@ -63,11 +75,10 @@ const AuditLogsPage = () => {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Typography.Title level={3} style={{ margin: 0 }}>Nhật ký thao tác</Typography.Title>
+      {!embedded && <Typography.Title level={3} style={{ margin: 0 }}>Nhật ký thao tác</Typography.Title>}
       <Space wrap>
-        <Select placeholder="Hành động" allowClear style={{ width: 140 }} value={action}
-          onChange={(v) => { setAction(v); setPage(1) }}
-          options={[{ value: 'CREATE', label: 'Tạo' }, { value: 'UPDATE', label: 'Sửa' }, { value: 'DELETE', label: 'Xoá' }]} />
+        <Select placeholder="Hành động" allowClear style={{ width: 220 }} value={action}
+          onChange={(v) => { setAction(v); setPage(1) }} options={ACTION_OPTIONS} />
         <Input.Search placeholder="Đối tượng (VD: User)" allowClear style={{ width: 220 }} onSearch={(v) => { setEntity(v); setPage(1) }} />
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} onChange={(v) => { setRange(v); setPage(1) }} />
         {(userId || entityId) && (
@@ -97,7 +108,7 @@ const AuditLogsPage = () => {
         }}
         columns={[
           { title: 'Thời điểm', dataIndex: 'occurredAt', render: (v: string) => formatDateTime(v) },
-          { title: 'Hành động', dataIndex: 'action', render: (a: AuditLog['action']) => <ToneTag tone={ACTION_TONE[a]}>{a}</ToneTag> },
+          { title: 'Hành động', dataIndex: 'action', render: (a: AuditLog['action']) => <ToneTag tone={ACTION_TONE[a] ?? 'default'}>{a}</ToneTag> },
           { title: 'Đối tượng', render: (_, l) => <>{l.entity} <Typography.Text type="secondary" code>{l.entityId}</Typography.Text></> },
           {
             title: 'Người làm',

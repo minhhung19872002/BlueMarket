@@ -22,7 +22,7 @@ public class SmsMonitorTests(ApiFactory factory)
         await factory.RegisterAsync(phone);
         var code = await factory.LatestOtpAsync(phone);
 
-        var admin = await factory.ClientWithPermissionsAsync(Permissions.SmsMonitor);
+        var admin = await factory.ClientWithPermissionsAsync(Permissions.SmsMonitor, Permissions.SmsStats);
         var list = (await (await admin.GetAsync($"/api/admin/sms/messages?phone={phone}")).ReadEnvelopeAsync()).Data;
         var item = list.GetProperty("items").EnumerateArray().Single();
         item.Str("purpose").Should().Be("OTP.Register");

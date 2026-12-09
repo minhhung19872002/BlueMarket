@@ -1,0 +1,122 @@
+// HSMT Chương V 3.1 — log of the servers, the database and the software, gathered in Loki for TLĐ to search
+// ("Nhật ký hệ thống" in the admin app, Grafana dashboard "Nhật ký"). Grafana Alloy (Promtail's successor).
+//
+// Label source:
+//   app      the API (pushes itself through Serilog, label source="app"), image-search, worker containers
+//   db       PostgreSQL (connections, DDL, statements of personal accounts / pgaudit — deploy/db/create-ops-user.sql)
+//   gateway  Nginx access / error log (access log has no query string: deploy/nginx sh_noquery)
+//   host     the VM: SSH sign-ins and sudo (journald, /var/log/auth.log)
+// Nothing secret goes to Loki: token / ticket / OTP / password values and phone numbers are masked below.
+
+// ---------- containers of the stack ----------
+
+discovery.docker "stack" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "stack" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "postgres"
+    target_label  = "source"
+    replacement   = "db"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "nginx|gateway"
+    target_label  = "source"
+    replacement   = "gateway"
+  }
+  rule {
+    source_labels = ["service"]
+    regex         = "image-search|worker"
+    target_label  = "source"
+    replacement   = "app"
+  }
+  // The API's own log arrives structured through Serilog (SH_LOKI_URL); its stdout would be a duplicate.
+  // Everything else (redis, minio, meilisearch, the frontends…) carries no source and is dropped.
+  rule {
+    source_labels = ["source"]
+    regex         = "db|gateway|app"
+    action        = "keep"
+  }
+}
+
+loki.source.docker "stack" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.stack.targets
+  relabel_rules = discovery.relabel.stack.rules
+  labels        = { env = sys.env("SH_LOG_ENV") }
+  forward_to    = [loki.process.redact.receiver]
+}
+
+// ---------- the VM itself ----------
+
+discovery.relabel "journal" {
+  targets = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  rule {
+    source_labels = ["__journal__hostname"]
+    target_label  = "host"
+  }
+  // Sign-ins and privilege use: sshd, sudo, su, logind
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    regex         = "sshd|sudo|su|systemd-logind|login"
+    action        = "keep"
+  }
+}
+
+loki.source.journal "host" {
+  path          = "/var/log/journal"
+  relabel_rules = discovery.relabel.journal.rules
+  labels        = { source = "host", env = sys.env("SH_LOG_ENV") }
+  forward_to    = [loki.process.redact.receiver]
+}
+
+// Debian / Ubuntu without a persistent journal still write auth.log
+local.file_match "authlog" {
+  path_targets = [{ "__path__" = "/var/log/host/auth.log", source = "host", unit = "auth.log" }]
+}
+
+loki.source.file "authlog" {
+  targets    = local.file_match.authlog.targets
+  forward_to = [loki.process.redact.receiver]
+}
+
+// ---------- masking, then Loki ----------
+
+loki.process "redact" {
+  // ?token= / ?access_token= / ?ticket= / otp= / password= values (Nginx error log lines carry the request line)
+  stage.replace {
+    expression = "(?i)(?:access_token|token|ticket|otp|password|signature)=([^&\\s\"']+)"
+    replace    = "***"
+  }
+  // Vietnamese mobile numbers: 09x****xxx
+  stage.replace {
+    expression = "\\b(?:\\+?84|0)\\d{2}(\\d{4})\\d{3}\\b"
+    replace    = "****"
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("SH_LOKI_PUSH_URL")
+  }
+}

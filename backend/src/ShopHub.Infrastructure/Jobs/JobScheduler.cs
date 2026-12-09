@@ -31,6 +31,7 @@ public static class JobIds
     public const string VisitFlush = "engage.visit-flush";
     public const string CustomerRanking = "crm.customer-ranking";
     public const string CampaignDispatch = "crm.campaign-dispatch";
+    public const string BreakGlassExpiry = "iam.break-glass-expiry";
 
     /// <summary>The JOB.*_CRON parameter holding each job's schedule (Vietnam time).</summary>
     public static readonly IReadOnlyDictionary<string, string> ScheduleParameter = new Dictionary<string, string>
@@ -45,13 +46,14 @@ public static class JobIds
         [Backup] = ParameterKeys.JobBackupCron, [FlashAutoOpen] = ParameterKeys.JobFlashAutoOpenCron,
         [DemoSalesBoost] = ParameterKeys.JobDemoSalesBoostCron, [AuditRetention] = ParameterKeys.JobAuditRetentionCron,
         [VisitFlush] = ParameterKeys.JobVisitFlushCron, [CustomerRanking] = ParameterKeys.JobCustomerRankingCron,
-        [CampaignDispatch] = ParameterKeys.JobCampaignDispatchCron,
+        [CampaignDispatch] = ParameterKeys.JobCampaignDispatchCron, [BreakGlassExpiry] = ParameterKeys.JobBreakGlassExpiryCron,
     };
 
     // Jobs an admin may trigger on demand (POST /api/admin/job-runs/{id})
     public static readonly IReadOnlyList<string> Runnable =
         [OutboxDispatch, CounterRecompute, PaymentExpiry, OrderAutomation, CarrierSimulator, Settlement, LedgerCheck, FlashReconcile, CoinExpiry, Reminders,
-            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush, CustomerRanking, CampaignDispatch];
+            CarrierSync, CartCleanup, Backup, FlashAutoOpen, DemoSalesBoost, AuditRetention, VisitFlush, CustomerRanking, CampaignDispatch,
+            BreakGlassExpiry];
 }
 
 /// <summary>Hangfire entry for <see cref="Application.Features.Orders.OrderAutomationService"/>.</summary>
@@ -99,6 +101,13 @@ public sealed class CartCleanupJob(Persistence.ShopHubDbContext db, ISystemParam
         if (removed > 0) logger.LogInformation("Removed {Count} guest carts older than {Days} days", removed, days);
         return removed;
     }
+}
+
+/// <summary>HSMT 3.1 break-glass: closes lapsed grants (the permissions already end on time at every request).</summary>
+public sealed class BreakGlassExpiryJob(Application.Features.Admin.BreakGlassRuntime runtime)
+{
+    [DisableConcurrentExecution(timeoutInSeconds: 300)]
+    public Task RunJobAsync() => runtime.ExpireAsync(CancellationToken.None);
 }
 
 /// <summary>ATTT 3.1: audit entries are kept SECURITY.AUDIT_RETENTION_MONTHS (never under 12), then deleted in batches.</summary>
@@ -266,6 +275,12 @@ public sealed class HangfireJobScheduler(IRecurringJobManager recurringJobs, ISy
             JobIds.AuditRetention,
             j => j.RunJobAsync(),
             await parameters.GetStringAsync(ParameterKeys.JobAuditRetentionCron, ct),
+            options);
+
+        recurringJobs.AddOrUpdate<BreakGlassExpiryJob>(
+            JobIds.BreakGlassExpiry,
+            j => j.RunJobAsync(),
+            await parameters.GetStringAsync(ParameterKeys.JobBreakGlassExpiryCron, ct),
             options);
 
         recurringJobs.AddOrUpdate<VisitFlushJob>(

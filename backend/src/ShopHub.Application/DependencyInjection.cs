@@ -75,6 +75,8 @@ public static class DependencyInjection
         services.AddScoped<Features.Finance.SettlementService>();
         services.AddScoped<Features.Finance.LedgerCheckService>();
         services.AddScoped<Common.AdminAlerts>();
+        services.AddScoped<Features.Admin.BreakGlassNotifier>();
+        services.AddScoped<Features.Admin.BreakGlassRuntime>();
         services.AddScoped<Common.InventoryWriter>();
         services.AddScoped<Common.IWorkingCalendar, Common.WorkingCalendar>();
         services.AddScoped<Features.Finance.WithdrawalService>();

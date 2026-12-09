@@ -87,6 +87,7 @@ public sealed class AdminGiftController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<GiftBatchRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Batches([FromQuery] GiftBatchListQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.View, "gift_voucher_batches", "id")]
     [HttpGet("batches/{id:guid}")]
     [RequirePermission(Permissions.GiftView)]
     [ProducesResponseType<ApiResponse<GiftBatchDto>>(StatusCodes.Status200OK)]
@@ -136,6 +137,7 @@ public sealed class AdminGiftController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<GiftVoucherRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Vouchers([FromQuery] GiftVoucherListQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.View, "gift_vouchers", "id")]
     [HttpGet("vouchers/{id:guid}/history")]
     [RequirePermission(Permissions.GiftView)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<GiftTransactionDto>>>(StatusCodes.Status200OK)]
@@ -155,6 +157,7 @@ public sealed class AdminGiftController : ApiControllerBase
     [ProducesResponseType<ApiResponse<GiftShopReportDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ShopReport([FromQuery] GiftShopReportQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.Export, "gift_shop_usage")]
     [HttpGet("shops/export")]
     [RequirePermission(Permissions.GiftView)]
     public async Task<IActionResult> ShopReportExport([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken ct) =>

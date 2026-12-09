@@ -11,6 +11,7 @@ namespace ShopHub.Api.Controllers.Admin;
 public sealed class AuditLogsController : ApiControllerBase
 {
     /// <summary>Search the change journal by user, action, entity and time range (newest first).</summary>
+    [LogSearch("audit_logs")]
     [HttpGet]
     [RequirePermission(Permissions.AuditLogView)]
     [ProducesResponseType<ApiResponse<PagedResult<AuditLogDto>>>(StatusCodes.Status200OK)]

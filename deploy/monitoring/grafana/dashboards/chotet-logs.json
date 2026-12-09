@@ -1,0 +1,44 @@
+{
+  "uid": "chotet-logs",
+  "title": "Chợ Tết Công đoàn — Nhật ký",
+  "description": "HSMT 3.1: nhật ký máy chủ, cơ sở dữ liệu và phần mềm (chỉ đọc). Tài khoản Viewer của TLĐ.",
+  "schemaVersion": 39,
+  "editable": false,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "1m",
+  "tags": ["chotet", "nhat-ky"],
+  "templating": {
+    "list": [
+      { "name": "search", "label": "Từ khoá", "type": "textbox", "query": "", "current": { "text": "", "value": "" } }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "logs",
+      "title": "Nhật ký CSDL (source=db)",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 11 },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{ "refId": "A", "expr": "{source=\"db\"} |= \"$search\"" }]
+    },
+    {
+      "id": 2,
+      "type": "logs",
+      "title": "Nhật ký máy chủ (source=host|gateway)",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "x": 0, "y": 11, "w": 24, "h": 11 },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{ "refId": "A", "expr": "{source=~\"host|gateway\"} |= \"$search\"" }]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Nhật ký phần mềm (source=app)",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "x": 0, "y": 22, "w": 24, "h": 11 },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{ "refId": "A", "expr": "{source=\"app\"} |= \"$search\"" }]
+    }
+  ]
+}

@@ -187,6 +187,7 @@ public static class ParameterKeys
     public const string DemoSalesBoostMaxUnits = "DEMO.SALES_BOOST_MAX_UNITS";
     public const string JobDemoSalesBoostCron = "JOB.DEMO_SALES_BOOST_CRON";
     public const string JobAuditRetentionCron = "JOB.AUDIT_RETENTION_CRON";
+    public const string JobBreakGlassExpiryCron = "JOB.BREAK_GLASS_EXPIRY_CRON";
     public const string JobVisitFlushCron = "JOB.VISIT_FLUSH_CRON";
     public const string JobCustomerRankingCron = "JOB.CUSTOMER_RANKING_CRON";
     public const string JobCampaignDispatchCron = "JOB.CAMPAIGN_DISPATCH_CRON";
@@ -547,6 +548,8 @@ public static class ParameterCatalog
             "Demo: số đã bán mục tiêu của sản phẩm bán chạy nhất", "Chỉ ở chế độ demo: việc nền đặt thêm đơn thật (qua đúng các lệnh đặt hàng / giao / nhận) cho 20% sản phẩm bán chạy, sản phẩm đứng đầu tới bấy nhiêu đơn vị, các sản phẩm sau giảm dần (≥ 100). 0 = tắt."),
         new(ParameterKeys.JobAuditRetentionCron, "15 3 1 * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch dọn nhật ký quá hạn giữ", "Cron theo giờ Việt Nam: xoá nhật ký thao tác cũ hơn SECURITY.AUDIT_RETENTION_MONTHS tháng."),
+        new(ParameterKeys.JobBreakGlassExpiryCron, "*/5 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
+            "Lịch đóng truy cập khẩn cấp hết hạn", "Cron theo giờ Việt Nam: ghi trạng thái hết hạn và báo TLĐ cho các yêu cầu truy cập khẩn cấp đã quá thời hạn (quyền tạm vẫn tự hết đúng giờ dù việc nền chưa chạy)."),
         new(ParameterKeys.JobVisitFlushCron, "*/10 * * * *", ParameterDataType.Cron, ParameterGroups.Job,
             "Lịch ghi bộ đếm truy cập", "Cron theo giờ Việt Nam: chép số lượt truy cập hôm qua và hôm nay từ Redis vào cơ sở dữ liệu (UC56)."),
         new(ParameterKeys.JobCustomerRankingCron, "30 1 * * *", ParameterDataType.Cron, ParameterGroups.Job,

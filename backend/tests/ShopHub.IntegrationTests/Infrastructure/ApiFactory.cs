@@ -74,6 +74,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stands in for the Python image search service (image-search/ has its own tests).</summary>
     public FakeImageSearch ImageSearch { get; } = new();
 
+    /// <summary>Stands in for Loki's read API ("Nhật ký hệ thống", HSMT 3.1).</summary>
+    public FakeLoki Loki { get; } = new();
+
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
         builder.ConfigureServices(services =>
         {
@@ -93,6 +96,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeImageHostHandler());
             services.AddHttpClient(ShopHub.Infrastructure.Identity.GoogleTokenVerifier.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeGoogleCertsHandler());
+            services.AddHttpClient(ShopHub.Infrastructure.Logging.LokiLogStore.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeLokiHandler(Loki));
         });
 
     public string ConnectionString => _postgres.GetConnectionString();
@@ -122,6 +127,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("SH_MEILI_MASTER_KEY", "integration-test-meili-key");
         Environment.SetEnvironmentVariable("SH_LOG_DIR", Path.Combine(Path.GetTempPath(), "shophub-it-logs"));
         Environment.SetEnvironmentVariable("SH_BACKUP_DIR", BackupDirectory);
+        // Read side only: the API's own logs are not pushed anywhere (SH_LOKI_URL stays unset)
+        Environment.SetEnvironmentVariable("SH_LOKI_QUERY_URL", FakeLoki.BaseUrl);
 
         // The whole suite signs in from one IP
         Environment.SetEnvironmentVariable("SH_RATE_LIMIT_AUTH", "100000");

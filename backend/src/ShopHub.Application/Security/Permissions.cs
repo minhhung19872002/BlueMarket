@@ -64,6 +64,13 @@ public static class Permissions
     public const string CrmCustomerManage = "CRM.CUSTOMER.MANAGE";
     // ATTT cấp độ 2: admin address whitelist, per-user permissions overview
     public const string SecurityManage = "SYS.SECURITY.MANAGE";
+    // HSMT 3.1: TLĐ searches the server / database / software logs ("Nhật ký hệ thống")
+    public const string SystemLogView = "SYS.LOG.VIEW";
+    // SPEC 7.2 totals only (no phone numbers, no message text): the operator's technical staff watch delivery with it
+    public const string SmsStats = "SYS.SMS.STATS";
+    // HSMT 3.1 break-glass: the operator's technical staff ask for temporary access to data, TLĐ approves
+    public const string BreakGlassRequest = "SYS.BREAKGLASS.REQUEST";
+    public const string BreakGlassApprove = "SYS.BREAKGLASS.APPROVE";
 
     public const string ClaimType = "perm";
 }
@@ -120,6 +127,10 @@ public static class PermissionCatalog
         new(Permissions.CrmCustomerView, "CRM", "Xem danh sách khách hàng, hồ sơ 360°, lịch sử mua hàng, trạng thái và hạng khách hàng"),
         new(Permissions.CrmCustomerManage, "CRM", "Thêm / import khách hàng, đổi trạng thái, ghi chú; quản lý danh mục trạng thái và hạng khách hàng"),
         new(Permissions.SecurityManage, "Hệ thống", "Chính sách bảo mật: danh sách địa chỉ IP được vào phân hệ quản trị"),
+        new(Permissions.SystemLogView, "Hệ thống", "Nhật ký hệ thống: tra cứu nhật ký phần mềm, cơ sở dữ liệu và máy chủ"),
+        new(Permissions.SmsStats, "Hệ thống", "Giám sát SMS mức số liệu tổng (không xem số điện thoại, nội dung tin)"),
+        new(Permissions.BreakGlassRequest, "Hệ thống", "Yêu cầu truy cập khẩn cấp vào dữ liệu để xử lý sự cố (cần TLĐ duyệt, tối đa 4 giờ)"),
+        new(Permissions.BreakGlassApprove, "Hệ thống", "Duyệt / từ chối / thu hồi yêu cầu truy cập khẩn cấp"),
     ];
 }
 
@@ -133,6 +144,19 @@ public static class RoleCatalog
     public const string TldAdmin = "TLD_ADMIN";
     public const string TldOperator = "TLD_OPERATOR";
     public const string CrmManager = "CRM_MANAGER";
+    // HSMT 3.1: the operator's technical staff — run the platform, never read TLĐ's data
+    public const string TechOps = "TECH_OPS";
+
+    /// <summary>
+    /// Everything TECH_OPS may hold: background jobs, search index, SMS totals, technical parameters (read), backups
+    /// (SYS.JOB.VIEW) and asking for break-glass access. Nothing that opens orders, members, gift vouchers, CRM, chat or the
+    /// handover export. TechOpsAccessTests holds the role to this list.
+    /// </summary>
+    public static readonly IReadOnlyList<string> TechOpsPermissions =
+    [
+        Permissions.JobDashboardView, Permissions.JobRun, Permissions.SearchReindex, Permissions.SmsStats, Permissions.SystemParameterView,
+        Permissions.BreakGlassRequest,
+    ];
 
     public static readonly IReadOnlyList<RoleDefinition> All =
     [
@@ -141,7 +165,7 @@ public static class RoleCatalog
             [Permissions.UserView, Permissions.UserLock, Permissions.AuditLogView, Permissions.SystemParameterView,
              Permissions.ShopView, Permissions.ShopReview, Permissions.ShopLock, Permissions.ShopLabel, Permissions.OrderView,
              Permissions.JobRun, Permissions.UserResetPassword, Permissions.ShopPenalty, Permissions.OrderIntervene, Permissions.ReportView,
-             Permissions.ContentManage, Permissions.ProviderManage, Permissions.MemberManage, Permissions.SmsMonitor]),
+             Permissions.ContentManage, Permissions.ProviderManage, Permissions.MemberManage, Permissions.SmsMonitor, Permissions.SmsStats]),
         new("CONTENT_REVIEW", "Duyệt nội dung", "Duyệt sản phẩm, xử lý vi phạm.",
             [Permissions.UserView, Permissions.ProductReview, Permissions.ProductBan, Permissions.ShopView,
              Permissions.CategoryManage, Permissions.BrandManage, Permissions.ShopPenalty, Permissions.ContentManage, Permissions.ChatReview]),
@@ -158,12 +182,17 @@ public static class RoleCatalog
         new(TldAdmin, "Cán bộ TLĐ", "Chủ trì thuê dịch vụ: xem toàn bộ dữ liệu, báo cáo và nhật ký hệ thống (chỉ xem).",
             [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
              Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView,
-             Permissions.SmsMonitor, Permissions.CrmCustomerView, Permissions.DataHandover]),
+             Permissions.SmsMonitor, Permissions.CrmCustomerView, Permissions.DataHandover, Permissions.SystemLogView, Permissions.SmsStats,
+             Permissions.BreakGlassApprove]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
              Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),
         new(CrmManager, "Cán bộ CRM", "Khuyến mãi, Flash Sale, khách hàng, chiến dịch, landing page.",
             [Permissions.UserView, Permissions.VoucherManage, Permissions.CoinGrant, Permissions.MarketingManage, Permissions.HotKeywordManage,
              Permissions.ReportView, Permissions.CrmCustomerView, Permissions.CrmCustomerManage]),
+        // TODO-CONFIRM: TECH_OPS reads technical parameters but does not change them (SYS.PARAMETER.UPDATE covers business
+        // rules too); a change goes through TLĐ / SUPER_ADMIN
+        new(TechOps, "Kỹ thuật vận hành", "Kỹ thuật của đơn vị vận hành: việc nền, giám sát, sao lưu — không xem dữ liệu nghiệp vụ, dữ liệu cá nhân.",
+            TechOpsPermissions),
     ];
 }

@@ -22,6 +22,7 @@ public sealed class CrmCustomersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<CustomerRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] CustomersQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.Export, "crm_customers")]
     [HttpGet("export")]
     [RequirePermission(Permissions.CrmCustomerView)]
     public async Task<IActionResult> Export([FromQuery] CustomersQuery query, CancellationToken ct) =>
@@ -62,11 +63,13 @@ public sealed class CrmCustomersController : ApiControllerBase
         return OkData(result, $"Đã xếp hạng {result.Ranked} khách hàng, {result.TierChanged} người đổi hạng.");
     }
 
+    [PersonalData(PersonalDataUse.View, "crm_customers", "userId")]
     [HttpGet("{userId:guid}")]
     [RequirePermission(Permissions.CrmCustomerView)]
     [ProducesResponseType<ApiResponse<CustomerDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Detail(Guid userId, CancellationToken ct) => OkData(await Sender.Send(new CustomerDetailQuery(userId), ct));
 
+    [PersonalData(PersonalDataUse.View, "crm_customers", "userId")]
     [HttpGet("{userId:guid}/orders")]
     [RequirePermission(Permissions.CrmCustomerView)]
     [ProducesResponseType<ApiResponse<PagedResult<CustomerOrderDto>>>(StatusCodes.Status200OK)]
@@ -74,6 +77,7 @@ public sealed class CrmCustomersController : ApiControllerBase
         [FromQuery] int pageSize = PagingLimits.DefaultPageSize, CancellationToken ct = default) =>
         OkData(await Sender.Send(new CustomerOrdersQuery(userId, status, page, pageSize), ct));
 
+    [PersonalData(PersonalDataUse.View, "crm_customers", "userId")]
     [HttpGet("{userId:guid}/vouchers")]
     [RequirePermission(Permissions.CrmCustomerView)]
     [ProducesResponseType<ApiResponse<PagedResult<CustomerVoucherUseDto>>>(StatusCodes.Status200OK)]

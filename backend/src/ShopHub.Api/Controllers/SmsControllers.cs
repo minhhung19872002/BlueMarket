@@ -20,11 +20,13 @@ namespace ShopHub.Api.Controllers;
 [Route("api/admin/sms")]
 public sealed class AdminSmsController : ApiControllerBase
 {
+    // Totals only (phones masked): SYS.SMS.STATS, which the operator's technical staff (TECH_OPS) hold too
     [HttpGet("monitor")]
-    [RequirePermission(Permissions.SmsMonitor)]
+    [RequirePermission(Permissions.SmsStats)]
     [ProducesResponseType<ApiResponse<SmsMonitorDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Monitor([FromQuery] SmsMonitorQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.View, "sms_messages")]
     [HttpGet("messages")]
     [RequirePermission(Permissions.SmsMonitor)]
     [ProducesResponseType<ApiResponse<PagedResult<SmsMessageRowDto>>>(StatusCodes.Status200OK)]

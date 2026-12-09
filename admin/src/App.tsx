@@ -53,6 +53,8 @@ import CatalogExtrasPage from './pages/CatalogExtrasPage'
 import JobsPage from './pages/JobsPage'
 import HotKeywordsPage from './pages/HotKeywordsPage'
 import SecurityPage from './pages/SecurityPage'
+import SystemLogsPage from './pages/SystemLogsPage'
+import BreakGlassPage from './pages/BreakGlassPage'
 import { useIdleTimeout } from './lib/useIdleTimeout'
 import { useThemeMode } from './stores/themeMode'
 import BrandMark from './components/BrandMark'
@@ -117,8 +119,10 @@ const MENU: { group: string; items: MenuEntry[] }[] = [
       { path: '/kiem-tra-mo-ban', label: 'Kiểm tra trước khi mở bán', icon: <SafetyCertificateOutlined aria-hidden />, permission: P.SystemParameterView },
       { path: '/vai-tro', label: 'Vai trò & quyền', icon: <KeyOutlined aria-hidden />, permission: P.RoleView },
       { path: '/nhat-ky', label: 'Nhật ký thao tác', icon: <FileSearchOutlined aria-hidden />, permission: P.AuditLogView },
+      { path: '/nhat-ky-he-thong', label: 'Nhật ký hệ thống', icon: <FileSearchOutlined aria-hidden />, permission: P.SystemLogView },
+      { path: '/truy-cap-khan-cap', label: 'Truy cập khẩn cấp', icon: <LockOutlined aria-hidden />, permission: null, anyOf: [P.BreakGlassRequest, P.BreakGlassApprove] },
       { path: '/nha-cung-cap', label: 'Vận chuyển & cổng thanh toán', icon: <CarOutlined aria-hidden />, permission: P.ProviderManage },
-      { path: '/giam-sat-sms', label: 'Giám sát SMS', icon: <CommentOutlined aria-hidden />, permission: P.SmsMonitor },
+      { path: '/giam-sat-sms', label: 'Giám sát SMS', icon: <CommentOutlined aria-hidden />, permission: null, anyOf: [P.SmsMonitor, P.SmsStats] },
       { path: '/ban-giao-du-lieu', label: 'Xuất dữ liệu bàn giao', icon: <DatabaseOutlined aria-hidden />, permission: P.DataHandover },
       { path: '/viec-nen', label: 'Việc nền', icon: <ScheduleOutlined aria-hidden />, permission: P.JobDashboardView },
     ],
@@ -246,7 +250,7 @@ const Shell = () => {
             <Route path="/noi-dung" element={guard(P.ContentManage, <ContentPage />)} />
             <Route path="/ban-tin" element={guard(P.ContentManage, <PostsPage />)} />
             <Route path="/nha-cung-cap" element={guard(P.ProviderManage, <ProvidersPage />)} />
-            <Route path="/giam-sat-sms" element={guard(P.SmsMonitor, <SmsMonitorPage />)} />
+            <Route path="/giam-sat-sms" element={can(perms, P.SmsStats) || can(perms, P.SmsMonitor) ? <SmsMonitorPage permissions={perms} /> : <Forbidden />} />
             <Route path="/ban-giao-du-lieu" element={guard(P.DataHandover, <HandoverPage />)} />
             <Route path="/crm/khach-hang" element={guard(P.CrmCustomerView, <CrmCustomersPage canManage={can(perms, P.CrmCustomerManage)} />)} />
             <Route path="/crm/trang-thai" element={guard(P.CrmCustomerView, <CustomerStatusesPage canManage={can(perms, P.CrmCustomerManage)} />)} />
@@ -276,6 +280,8 @@ const Shell = () => {
             <Route path="/chinh-sach-bao-mat" element={can(perms, P.SystemParameterView) || can(perms, P.SecurityManage) ? <SecurityPage permissions={perms} /> : <Forbidden />} />
             <Route path="/kiem-tra-mo-ban" element={guard(P.SystemParameterView, <LaunchChecklistPage />)} />
             <Route path="/nhat-ky" element={guard(P.AuditLogView, <AuditLogsPage />)} />
+            <Route path="/nhat-ky-he-thong" element={guard(P.SystemLogView, <SystemLogsPage permissions={perms} />)} />
+            <Route path="/truy-cap-khan-cap" element={can(perms, P.BreakGlassRequest) || can(perms, P.BreakGlassApprove) ? <BreakGlassPage permissions={perms} /> : <Forbidden />} />
             <Route path="/viec-nen" element={guard(P.JobDashboardView, <JobsPage permissions={perms} />)} />
             <Route path="/doi-mat-khau" element={<ChangePasswordPage forced={false} />} />
             <Route path="/xac-thuc-2-lop" element={<TwoFactorPage />} />

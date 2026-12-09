@@ -56,6 +56,8 @@ public static class ApiServiceExtensions
                 o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
                 // Before the automatic 400 of invalid model state (order -2000): another shop's routes are "not found" first
                 o.Filters.Add(typeof(Security.ShopMemberFilter), -3000);
+                // HSMT 3.1: [PersonalData] / [LogSearch] endpoints write their audit row
+                o.Filters.Add(typeof(Security.AccessAuditFilter));
             })
             .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
             .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ModelStateResponse.Create);
@@ -127,6 +129,8 @@ public static class ApiServiceExtensions
 
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+        // HSMT 3.1 break-glass: an approved, unexpired grant adds its permissions to the request (checked every request)
+        services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, BreakGlassClaimsTransformation>();
         // No fallback policy (it would turn unknown routes into 401): every endpoint must declare
         // [RequirePermission] / [AllowAnonymous] / [OwnerGuarded] — enforced by EndpointAuthorisationTests.
         services.AddAuthorization();
