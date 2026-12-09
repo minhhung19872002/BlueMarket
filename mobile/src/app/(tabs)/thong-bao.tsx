@@ -4,11 +4,10 @@ import { Text } from '@/components/AppText';
 import { router } from 'expo-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, routeFor } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
 import { notificationApi, type AppNotificationItem, type NotificationCategory } from '@/features/comms/api';
-import { appRoute } from '@/features/comms/links';
 import { useRealtimeEvent } from '@/features/comms/realtime';
 import { useTranslation } from '@/i18n';
 
@@ -70,7 +69,7 @@ export default function NotificationsScreen() {
         void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       }).catch(() => undefined);
     }
-    const to = appRoute(item.link);
+    const to = routeFor(item.link);
     if (to) router.push(to as never);
   };
 

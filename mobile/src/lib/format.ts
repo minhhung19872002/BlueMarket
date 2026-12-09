@@ -32,25 +32,55 @@ export function productIdFromQr(data: string): string | null {
   return m ? m[1].toLowerCase() : null;
 }
 
-/** A notification / banner link of the web site → the app screen showing the same thing */
+/** The path and query string of a link: a web URL (https://host/…), an app link (chotetcongdoan://product/…) or a path */
+function splitLink(link: string): { path: string; query: string } {
+  const s = link.trim();
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(s);
+  // https://host/path → /path; chotetcongdoan://product/1 → /product/1 (the "host" of an app link is its first segment)
+  const rest = scheme ? (/^https?$/i.test(scheme[1]) ? scheme[2].replace(/^[^/?#]*/, '') : `/${scheme[2]}`) : s;
+  const noHash = rest.split('#')[0];
+  const q = noHash.indexOf('?');
+  const raw = q < 0 ? noHash : noHash.slice(0, q);
+  return { path: `/${raw.replace(/^\/+/, '')}`.replace(/(.)\/+$/, '$1'), query: q < 0 ? '' : noHash.slice(q + 1) };
+}
+
+/**
+ * A link of the web site, a notification, a banner, a landing page block, a CMS page or an app deep link → the app
+ * screen showing the same thing (SPEC_MOBILE 7). The one mapping for every entry point: tapped push notifications,
+ * the notification list, banners, landing pages, CMS links and incoming deep links / app links (app/+native-intent.tsx).
+ */
 export function routeFor(link: string | null | undefined): string | null {
   if (!link) return null;
-  const path = link.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  const { path, query } = splitLink(link);
+  const one = (re: RegExp) => re.exec(path)?.[1] ?? null;
+  // Products: /product/{id} (app link), /san-pham/{id} (web)
   const product = productIdFromQr(path);
   if (product) return `/product/${product}`;
-  // Orders: the app path and the web's /tai-khoan/don-mua/{code}
-  const order = /^\/(?:don-hang|tai-khoan\/don-mua)\/([^/]+)$/.exec(path);
-  if (order) return `/don-hang/${order[1]}`;
-  if (path.startsWith('/don-hang') || path.startsWith('/tai-khoan/don-mua')) return '/don-hang';
-  if (path.startsWith('/kho-voucher') || path.startsWith('/tai-khoan/voucher')) return '/kho-voucher';
-  // SPEC_MOBILE 7: shop, news, landing page, flash sale, vouchers, chat, CMS pages — same slug on web and app
-  const help = /^\/tro-giup\/([^/]+)$/.exec(path);
-  if (help) return `/trang/${help[1]}`;
-  const slugged = /^\/(shop|tin-tuc|lp|su-kien|trang|chat)\/([^/]+)$/.exec(path);
-  if (slugged) return `/${slugged[1] === 'su-kien' ? 'lp' : slugged[1]}/${slugged[2]}`;
+  // Orders: /order/{code} (app link), /don-hang/{code}, the web's /tai-khoan/don-mua/{code}
+  const order = one(/^\/(?:order|don-hang|tai-khoan\/don-mua)\/([^/]+)$/);
+  if (order) return `/don-hang/${order}`;
+  if (/^\/(?:order|don-hang|tai-khoan\/don-mua)(?:\/|$)/.test(path)) return '/don-hang';
+  // Vouchers: /voucher/{id} is a gift voucher (phiếu quà tặng) of the wallet; otherwise the wallet itself
+  const gift = one(/^\/(?:voucher|phieu-qua-tang)\/([^/]+)$/);
+  if (gift) return `/phieu-qua-tang/${gift}`;
+  if (/^\/(?:voucher|kho-voucher|tai-khoan\/voucher)(?:\/|$)/.test(path)) return '/kho-voucher';
+  // News: /news/{slug} (app link), /tin-tuc/{slug} (web)
+  const post = one(/^\/(?:news|tin-tuc)\/([^/]+)$/);
+  if (post) return `/tin-tuc/${post}`;
+  // Landing pages: /lp/{slug}, the web's older /su-kien/{slug}
+  const lp = one(/^\/(?:lp|su-kien)\/([^/]+)$/);
+  if (lp) return `/lp/${lp}`;
+  // Chat: /chat/{conversationId}; chat notifications link to the web's /chat?c={conversationId}
+  const chat = one(/^\/chat\/([^/]+)$/) ?? (path === '/chat' ? /(?:^|&)c=([^&]+)/.exec(query)?.[1] ?? null : null);
+  if (chat) return `/chat/${decodeURIComponent(chat)}`;
+  // CMS pages: /trang/{slug}; help articles /tro-giup/{slug} are CMS pages too
+  const page = one(/^\/(?:trang|tro-giup)\/([^/]+)$/);
+  if (page) return `/trang/${page}`;
+  const shop = one(/^\/shop\/([^/]+)$/);
+  if (shop) return `/shop/${shop}`;
   const exact: Record<string, string> = {
-    '/flash-sale': '/flash-sale', '/ma-giam-gia': '/trung-tam-voucher', '/tin-tuc': '/tin-tuc', '/chat': '/chat',
-    '/tro-giup': '/tro-giup', '/yeu-thich': '/yeu-thich', '/tai-khoan/mua-ho': '/mua-ho',
+    '/flash-sale': '/flash-sale', '/ma-giam-gia': '/trung-tam-voucher', '/tin-tuc': '/tin-tuc', '/news': '/tin-tuc',
+    '/chat': '/chat', '/tro-giup': '/tro-giup', '/yeu-thich': '/yeu-thich', '/tai-khoan/mua-ho': '/mua-ho',
   };
-  return exact[path.replace(/\/$/, '')] ?? null;
+  return exact[path] ?? null;
 }

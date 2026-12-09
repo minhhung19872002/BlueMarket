@@ -48,7 +48,7 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node --import ./test/alias-loader.mjs --test test/format.test.mjs",
+    "test": "node --import ./test/alias-loader.mjs --test test/format.test.mjs test/routes.test.mjs",
     "screenshots:android": "node scripts/screenshots.mjs android",
     "screenshots:ios": "node scripts/screenshots.mjs ios",
     "screenshots:index": "node scripts/screenshots.mjs index"
