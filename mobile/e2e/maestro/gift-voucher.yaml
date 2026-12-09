@@ -15,6 +15,17 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "home-search"
 - inputText: ${VARIANT_SEARCH}
 - pressKey: Enter
+# The Android emulator's hardware Enter does not submit the field (the soft keyboard's search key does): the suggested
+# keyword runs the same search
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: "suggest-.*"
+    commands:
+      - tapOn:
+          id: "suggest-.*"
+          index: 0
 - scrollUntilVisible:
     element:
       id: "product-${VARIANT_PRODUCT_ID}"

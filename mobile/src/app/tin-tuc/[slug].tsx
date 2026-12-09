@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoider } from '@/components/KeyboardAvoider';
 import { Text } from '@/components/AppText';
 import { Image } from '@/components/AppImage';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -74,7 +75,7 @@ export default function PostScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+    <KeyboardAvoider>
       {header}
       <ScrollView testID="post-detail" keyboardShouldPersistTaps="handled">
         <View style={s.box}>
@@ -138,7 +139,7 @@ export default function PostScreen() {
           )}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

@@ -40,6 +40,8 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "login-password"
 - inputText: ${PASSWORD}
 - hideKeyboard
+# The form moves back once the keyboard is gone: tap the button where it ends up, not where it was
+- waitForAnimationToEnd
 - tapOn:
     id: "login-submit"
 - runFlow:

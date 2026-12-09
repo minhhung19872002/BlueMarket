@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoider } from '@/components/KeyboardAvoider';
 import { Text } from '@/components/AppText';
 import { Image } from '@/components/AppImage';
 import * as ImagePicker from 'expo-image-picker';
@@ -206,7 +207,7 @@ export default function ChatThreadScreen() {
   const lastMineId = messages.find((m) => m.senderRole === 'Buyer')?.id;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+    <KeyboardAvoider>
       {header}
       {conversation?.blockedByBuyer && <Text style={s.notice}>{t('comms.thread.blocked')}</Text>}
       <FlatList
@@ -238,7 +239,7 @@ export default function ChatThreadScreen() {
         </View>
       )}
       <Composer onSend={(text) => { void queue({ type: 'Text', text }); return true; }} onPhoto={() => void pickPhoto()} onType={onType} />
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

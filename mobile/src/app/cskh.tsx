@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { KeyboardAvoider } from '@/components/KeyboardAvoider';
 import { Text } from '@/components/AppText';
 import { Stack, router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,7 +68,7 @@ export default function SupportChatScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+    <KeyboardAvoider>
       {header}
       <FlatList
         testID="cskh-messages"
@@ -89,7 +90,7 @@ export default function SupportChatScreen() {
       {chat.data.status === 'Closed' && <Text style={s.notice}>{t('comms.support.closed')}</Text>}
       {error ? <Text style={[s.notice, { color: colors.primary }]} accessibilityLiveRegion="polite">{error}</Text> : null}
       <Composer onSend={send} placeholder={t('comms.support.placeholder')} />
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 
