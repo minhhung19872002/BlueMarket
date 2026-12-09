@@ -81,6 +81,8 @@ export interface CheckoutRequest {
   giftVoucherIds?: string[] | null;
   // UC53: the member a union officer buys for
   proxyForUserId?: string | null;
+  // UC53 / Q45: a receiver typed in for a proxy order (not saved to any address book); the address id is then ignored
+  receiver?: { receiverName: string; phone: string; provinceCode: string; wardCode: string; street: string } | null;
 }
 
 export interface GiftOption {
@@ -276,7 +278,8 @@ export const gatewayApi = {
 
 // ---------- orders ----------
 
-export type OrderTab = 'All' | 'AwaitingPayment' | 'Processing' | 'Shipping' | 'Completed' | 'Cancelled' | 'Returns';
+// 'Processing' = PendingConfirm + AwaitingPickup (still served by the API for older clients)
+export type OrderTab = 'All' | 'AwaitingPayment' | 'Processing' | 'PendingConfirm' | 'AwaitingPickup' | 'Shipping' | 'Completed' | 'Cancelled' | 'Returns';
 
 export interface OrderItem {
   id: string;
