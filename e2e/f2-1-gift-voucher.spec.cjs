@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const { BASE, apiAs, apiLogin, addAddressViaApi, loginInBrowser, shopWithProduct } = require('./helpers.cjs');
 const {
-  HAS_ADMIN, adminLogin, vnToday, newestSms, nextOtp, unionOrgs, importCsv, runImport, activateViaApi, issueGiftBatch,
+  HAS_ADMIN, adminLogin, vnToday, newestSms, nextOtp, waitOtpCooldown, unionOrgs, importCsv, runImport, activateViaApi, issueGiftBatch,
   addToCart, shopConfirms, deliverViaSimulator, newPhone,
 } = require('./f2-helpers.cjs');
 
@@ -62,6 +62,7 @@ test.describe('F.2-1 — phiếu quà tặng Công đoàn từ phát hành tới
     await expect(giftPanel.getByTestId('gift-voucher').first()).toBeChecked();
     // Without the OTP the order cannot be placed
     await expect(page.getByTestId('place-order')).toBeDisabled();
+    await waitOtpCooldown(request, member.phone);   // the activation code was texted less than a minute ago
     const before = await newestSms(request, member.phone);
     await giftPanel.getByTestId('gift-otp-send').click();
     const otp = await nextOtp(request, member.phone, before);

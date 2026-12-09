@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 const {
-  BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones, addAddressViaApi, pickAddress
+  BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones, addAddressViaApi, pickAddress,
+  apiLogin, apiAs,
 } = require('./helpers.cjs');
 
 const filterRealErrors = (errors) =>
@@ -433,22 +434,43 @@ test.describe('ShopHub Marketplace', () => {
   });
 
   test('Popup quảng cáo hiện cho khách mới, đóng được và không hiện lại khi tải lại', async ({ browser, request }) => {
-    // The sample popups lead to a sale campaign (10.10, 11.11) and show only while it runs (L206)
-    test.skip(!(await api(request, '/home/banners')).popup, 'Không có popup nào đang chạy theo lịch chiến dịch hôm nay');
-    // A fresh browser (no remembered popup), unlike the returning visitor of the other tests (config storageState)
-    const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
-    await page.goto(BASE);
-    // Not on arrival (G3 A5): only once the visitor scrolls (or after 8 s)
-    await expect(page.getByTestId('home-banners')).toBeVisible();
-    await page.waitForTimeout(1_500);
-    await expect(page.getByTestId('home-popup')).toHaveCount(0);
-    await page.mouse.wheel(0, 900);
-    await expect(page.getByTestId('home-popup')).toBeVisible();
-    await page.getByRole('button', { name: 'Đóng' }).click();
-    await expect(page.getByTestId('home-popup')).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByTestId('home-banners')).toBeVisible();
-    await expect(page.getByTestId('home-popup')).toHaveCount(0);
+    // The sample popups lead to a sale campaign (10.10, 11.11) and show only while it runs (L206). Outside those days
+    // (the test used to be skipped then, Phase 15 rule 0.4) the platform admin schedules a popup for a few minutes
+    // and switches it off afterwards. The other scenarios' browsers have already "seen" the popup (global-setup).
+    let temporary = null;
+    let admin = null;
+    if (!(await api(request, '/home/banners')).popup) {
+      const { SH_E2E_ADMIN_USER: user, SH_E2E_ADMIN_PASSWORD: password } = process.env;
+      expect(user && password, 'Cần SH_E2E_ADMIN_USER / SH_E2E_ADMIN_PASSWORD để đặt một popup').toBeTruthy();
+      admin = await apiLogin(request, user, password);
+      const banners = await apiAs(request, admin.accessToken, 'GET', '/admin/marketing/banners');
+      const image = (banners.find((b) => b.position === 'Popup') ?? banners[0]).imageUrl;
+      const now = Date.now();
+      temporary = {
+        id: null, position: 'Popup', title: 'Popup thử E2E', imageUrl: image, link: '/flash-sale', categoryId: null,
+        startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 10 * 60_000).toISOString(), sortOrder: 0, isActive: true,
+      };
+      temporary.id = await apiAs(request, admin.accessToken, 'POST', '/admin/marketing/banners', temporary);
+      await expect.poll(async () => (await api(request, '/home/banners')).popup?.id, { timeout: 90_000 }).toBe(temporary.id);
+    }
+    try {
+      // A fresh browser (no remembered popup), unlike the returning visitor of the other tests (config storageState)
+      const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+      await page.goto(BASE);
+      // Not on arrival (G3 A5): only once the visitor scrolls (or after 8 s)
+      await expect(page.getByTestId('home-banners')).toBeVisible();
+      await page.waitForTimeout(1_500);
+      await expect(page.getByTestId('home-popup')).toHaveCount(0);
+      await page.mouse.wheel(0, 900);
+      await expect(page.getByTestId('home-popup')).toBeVisible();
+      await page.getByRole('button', { name: 'Đóng' }).click();
+      await expect(page.getByTestId('home-popup')).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByTestId('home-banners')).toBeVisible();
+      await expect(page.getByTestId('home-popup')).toHaveCount(0);
+    } finally {
+      if (temporary) await apiAs(request, admin.accessToken, 'POST', '/admin/marketing/banners', { ...temporary, isActive: false });
+    }
   });
 
   test('Footer hiển thị đầy đủ', async ({ page, request }) => {

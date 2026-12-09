@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { apiAs, shopWithProduct } = require('./helpers.cjs');
 const {
-  HAS_ADMIN, adminLogin, sleep, unionOrgs, memberOf, issueGiftBatch, walletVoucher, addToCart, giftCheckout, getParam,
+  HAS_ADMIN, adminLogin, sleep, unionOrgs, memberOf, issueGiftBatch, walletVoucher, addToCart, giftCheckout, getParam, waitOtpCooldown,
   shopConfirms, deliverViaSimulator, uploadEvidence,
 } = require('./f2-helpers.cjs');
 
@@ -29,6 +29,8 @@ test.describe('F.2-3 — huỷ / trả hàng hoàn phiếu quà tặng', () => {
     const member = await memberOf(request, admin, org, 'Đoàn Viên Huỷ Đơn');
     const graceDays = Number((await getParam(request, admin, 'GIFT.REFUND_GRACE_DAYS')).value);
     expect(graceDays, 'GIFT.REFUND_GRACE_DAYS > 0 (Q3: gia hạn khi hoàn)').toBeGreaterThan(0);
+    // The registration code was just texted: wait out the resend cooldown before the voucher's short life starts
+    await waitOtpCooldown(request, member.phone);
 
     // A batch that ends in ~75 seconds: long enough to issue and pay, short enough to expire before the cancel
     const faceValue = 500_000;

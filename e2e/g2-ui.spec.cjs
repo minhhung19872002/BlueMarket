@@ -65,8 +65,23 @@ test.describe('G2 — trang người mua', () => {
 
   test('Danh mục đang ẩn: mở link thấy "Danh mục đang cập nhật" và gợi ý, không phải 404', async ({ page, request }) => {
     const tree = await api(request, '/categories');
-    const hidden = tree.find((c) => !c.isVisible);
-    test.skip(!hidden, 'Không có ngành nào đang ẩn trong dữ liệu gieo');
+    let hidden = tree.find((c) => !c.isVisible);
+    if (!hidden) {
+      // The sample data hides no industry (it used to be skipped then, Phase 15 rule 0.4): the platform admin keeps one
+      // hidden, empty test industry at the end of the list — created once, found again on later runs
+      const { SH_E2E_ADMIN_USER: user, SH_E2E_ADMIN_PASSWORD: password } = process.env;
+      expect(user && password, 'Cần SH_E2E_ADMIN_USER / SH_E2E_ADMIN_PASSWORD để tạo một ngành đang ẩn').toBeTruthy();
+      const admin = await apiLogin(request, user, password);
+      const name = 'Ngành thử E2E đang ẩn';
+      const find = async () => (await apiAs(request, admin.accessToken, 'GET', '/admin/categories')).find((c) => c.name === name);
+      if (!(await find())) {
+        await apiAs(request, admin.accessToken, 'POST', '/admin/categories', {
+          id: null, parentId: null, name, iconUrl: null, sortOrder: 9999, commissionRateBp: 0, isActive: true, isVisible: false,
+        });
+      }
+      hidden = await find();
+      expect(hidden.isVisible).toBe(false);
+    }
     await page.goto(`${BASE}/danh-muc/${hidden.slug}`);
     await expect(page.getByTestId('category-hidden')).toContainText('Danh mục đang cập nhật');
     await expect(page.locator('[data-testid="product-card"]').first()).toBeVisible();

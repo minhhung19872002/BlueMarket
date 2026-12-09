@@ -45,11 +45,24 @@ async function nextOtp(request, phone, before) {
   throw new Error(`Không nhận được OTP mới cho ${phone}`);
 }
 
+/**
+ * Waits out the OTP resend cooldown of a phone (AUTH.OTP_RESEND_SECONDS, 60 s by default). The cooldown counts every
+ * code sent to the number whatever its purpose, so a code asked right after the registration / activation code would
+ * be refused with OTP_COOLDOWN (a real member does not pay within a minute of signing up; the scenario does).
+ */
+async function waitOtpCooldown(request, phone, seconds = 61) {
+  const res = await request.get(`${BASE}/api/dev/sms?to=${phone}`, { headers: OTP_HEADERS });
+  const last = res.ok() ? (await res.json()).data?.[0] : null;
+  if (!last) return;
+  const wait = Date.parse(last.createdAt) + seconds * 1000 - Date.now();
+  if (wait > 0) await sleep(wait);
+}
+
 // ---------- system parameters ----------
 
 async function getParam(request, admin, key) {
-  const group = key.split('.')[0];
-  const params = await apiAs(request, admin.accessToken, 'GET', `/admin/system-parameters?group=${group}`);
+  // Every group: a key's prefix is not always its group (GIFT.* parameters sit in MARKETING)
+  const params = await apiAs(request, admin.accessToken, 'GET', '/admin/system-parameters');
   const param = params.find((p) => p.key === key);
   if (!param) throw new Error(`Không có tham số ${key}`);
   return param;
@@ -194,6 +207,7 @@ async function giftCheckout(request, token, shopId, ownerPhone, { forMemberId = 
   const quote = await apiAs(request, token, 'POST', '/checkout/quote', checkout);
   expect(quote.gift, 'báo giá có khối phiếu quà tặng').toBeTruthy();
   expect(quote.gift.missing, 'phiếu đủ trả').toBe(0);
+  await waitOtpCooldown(request, ownerPhone);
   const before = await newestSms(request, ownerPhone);
   await apiAs(request, token, 'POST', '/account/gift-vouchers/otp', { forMemberId });
   const code = await nextOtp(request, ownerPhone, before);
@@ -255,7 +269,7 @@ async function adminSignIn(page) {
 }
 
 module.exports = {
-  ADMIN_USER, ADMIN_PASSWORD, HAS_ADMIN, OTP_HEADERS, sleep, runId, adminLogin, vnToday, newestSms, nextOtp, getParam, setParam,
+  ADMIN_USER, ADMIN_PASSWORD, HAS_ADMIN, OTP_HEADERS, sleep, runId, adminLogin, vnToday, newestSms, nextOtp, waitOtpCooldown, getParam, setParam,
   withParam, unionOrgs, memberOf, importCsv, runImport, activateViaApi, issueGiftBatch, walletVoucher, addToCart, giftCheckout,
   shopConfirms, deliverViaSimulator, uploadEvidence, adminSignIn, newPhone,
 };

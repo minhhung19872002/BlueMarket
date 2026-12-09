@@ -218,7 +218,8 @@ test.describe('F.2-5 — ATTT: hết phiên khi không thao tác', () => {
     await page.clock.fastForward((minutes * 60 - 55) * 1000);
     await expect(page.getByText('Phiên làm việc sắp hết')).toBeVisible({ timeout: 10_000 });
     await page.clock.fastForward(65_000);
-    await expect(page.getByText('Phiên làm việc đã kết thúc')).toBeVisible({ timeout: 15_000 });
+    // The dialog's title shows in two elements (modal title + confirm title)
+    await expect(page.getByText('Phiên làm việc đã kết thúc').first()).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Đăng nhập lại' }).click();
     await expect(page.getByTestId('login-submit')).toBeVisible();
     await context.close();
