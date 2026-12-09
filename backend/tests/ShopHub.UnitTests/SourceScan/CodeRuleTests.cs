@@ -240,7 +240,9 @@ public class NginxConfigParityTests
 
     /// <summary>
     /// L129 (6.1): access logs never carry the query string — SignalR sends the JWT as <c>?access_token=</c> and the
-    /// private files are <c>/s3/…?X-Amz-Signature=</c>. Every server block logs with <c>sh_noquery</c> (a server-level
+    /// private files are <c>/s3/…?X-Amz-Signature=</c>. Nor the referer's (HSMT 3.1, the logs go to Loki for TLĐ): a page
+    /// opened with <c>?ticket=</c> / <c>?token=</c> sends that URL as the referer of its assets, so the format logs
+    /// <c>$sh_referer_noquery</c> instead of <c>$http_referer</c>. Every server block logs with <c>sh_noquery</c> (a server-level
     /// access_log replaces the image's default http-level one), and that format has no request line / args.
     /// </summary>
     [Theory]
@@ -249,9 +251,11 @@ public class NginxConfigParityTests
     {
         var text = string.Join('\n', File.ReadAllText(Path.Combine(RepoFiles.RepoRoot, relativePath)).Replace("\r\n", "\n").Split('\n')
             .Select(l => l.Split('#')[0]));
-        var format = text.Split('\n').FirstOrDefault(l => l.TrimStart().StartsWith("log_format sh_noquery ", StringComparison.Ordinal));
-        format.Should().NotBeNull($"{relativePath} khai log_format sh_noquery");
-        new[] { "$request ", "$request\"", "$request_uri", "$args", "$query_string", "$arg_" }.Where(v => format!.Contains(v, StringComparison.Ordinal))
+        // The whole directive, up to its ';' — a format written over several lines is checked on every line
+        var start = text.IndexOf("log_format sh_noquery ", StringComparison.Ordinal);
+        start.Should().BeGreaterThanOrEqualTo(0, $"{relativePath} khai log_format sh_noquery");
+        var format = text[start..(text.IndexOf(';', start) + 1)];
+        new[] { "$request ", "$request\"", "$request_uri", "$args", "$query_string", "$arg_", "$http_referer" }.Where(v => format!.Contains(v, StringComparison.Ordinal))
             .Should().BeEmpty("định dạng log không chứa chuỗi truy vấn");
         Blocks(text).Where(b => b.Header.StartsWith("server", StringComparison.Ordinal))
             .Where(b => !Direct(b.Body).Contains("access_log /var/log/nginx/access.log sh_noquery;", StringComparison.Ordinal))
