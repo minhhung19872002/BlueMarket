@@ -1383,3 +1383,11 @@ img.header-user-avatar {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
+
+
+/* UC53: proxy order label */
+.order-proxy-label {
+  font-size: 13px;
+  color: var(--sh-primary);
+  margin: 4px 0;
+}

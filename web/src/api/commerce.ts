@@ -313,7 +313,16 @@ export interface OrderSummary {
   firstItem: OrderItem | null;
   createdAt: string;
   checkoutId: string;
+  // UC53 / Q44: set on a proxy order (placed by a union officer for a member)
+  proxy?: OrderProxy | null;
 }
+
+/** UC53: who placed a proxy order and for whom; placedForMe = the caller is the member (the order is read-only for them) */
+export interface OrderProxy { placedByName: string; forName: string; placedForMe: boolean }
+
+/** "Đặt hộ bởi …" for the member, "Đặt hộ cho …" for the officer (same wording as the app) */
+export const proxyLabel = (p: OrderProxy | null | undefined): string =>
+  !p ? '' : p.placedForMe ? `Đặt hộ bởi ${p.placedByName}` : `Đặt hộ cho ${p.forName}`;
 
 export interface ShipmentEvent {
   status: string;
@@ -382,6 +391,7 @@ export interface OrderDetail {
   autoCompleteAt: string | null;
   /** Other unpaid orders of the same payment: cancelling this one cancels them too */
   cancelsWith: string[] | null;
+  proxy?: OrderProxy | null;
 }
 
 export const ordersApi = {
