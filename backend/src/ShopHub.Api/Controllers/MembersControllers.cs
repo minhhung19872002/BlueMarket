@@ -126,6 +126,7 @@ public sealed class AdminMembersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<ImportJobDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ImportJob(Guid id, CancellationToken ct) => OkData(await Sender.Send(new MemberImportJobQuery(id), ct));
 
+    [PersonalData(PersonalDataUse.Export, "member_import_errors", "id")]
     [HttpGet("import/{id:guid}/errors")]
     [RequirePermission(Permissions.MemberManage)]
     public async Task<IActionResult> ImportErrors(Guid id, CancellationToken ct) =>

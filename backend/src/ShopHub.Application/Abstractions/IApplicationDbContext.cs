@@ -58,6 +58,7 @@ public interface IApplicationDbContext
     DbSet<StaffProfile> StaffProfiles { get; }
     DbSet<PasswordHistory> PasswordHistories { get; }
     DbSet<AdminIpRule> AdminIpRules { get; }
+    DbSet<BreakGlassGrant> BreakGlassGrants { get; }
     DbSet<Address> Addresses { get; }
     DbSet<AdminDivision> AdminDivisions { get; }
 

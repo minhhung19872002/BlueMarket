@@ -47,6 +47,7 @@ public sealed class SupportInboxController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<SupportConversationRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] SupportInboxQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.View, "support_conversations", "id")]
     [HttpGet("{id:guid}/messages")]
     [RequirePermission(Permissions.SupportChat)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<SupportMessageDto>>>(StatusCodes.Status200OK)]

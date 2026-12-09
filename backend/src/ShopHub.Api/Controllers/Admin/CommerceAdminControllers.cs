@@ -190,6 +190,7 @@ public sealed class HandoverAdminController(
 
     [HttpGet("{name}")]
     [RequirePermission(Permissions.DataHandover)]
+    [PersonalData(PersonalDataUse.Export, "handover", "name")]
     public async Task<IActionResult> Download(string name, CancellationToken ct)
     {
         var path = exports.PathOf(name) ?? throw new NotFoundException("Không tìm thấy tệp bàn giao.");

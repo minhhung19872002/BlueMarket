@@ -37,4 +37,11 @@ public static class AuditActions
     public const string Create = "CREATE";
     public const string Update = "UPDATE";
     public const string Delete = "DELETE";
+
+    // HSMT 3.1 / ATTT 3.1: reads by internal accounts (the column holds at most 20 characters)
+    public const string ViewPersonalData = "VIEW_PERSONAL_DATA";
+    public const string ExportPersonalData = "EXPORT_PERSONAL_DATA";
+    public const string SearchSystemLog = "SEARCH_SYSTEM_LOG";
+    public const string BreakGlassAccess = "BREAK_GLASS_ACCESS";
+    public const string BreakGlassExpired = "BREAK_GLASS_EXPIRED";
 }

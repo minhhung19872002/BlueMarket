@@ -34,10 +34,11 @@ var settings = ShopHubSettings.FromConfiguration(builder.Configuration);
 
 builder.Host.UseSerilog((ctx, cfg) =>
 {
-    // Spec 10: structured logs to Loki when SH_LOKI_URL is set (labels: app, env — never user data)
+    // Spec 10: structured logs to Loki when SH_LOKI_URL is set (labels: app, env, source=app — never user data); the
+    // collector (Grafana Alloy) brings the db / host / gateway logs next to them (HSMT 3.1)
     if (ctx.Configuration["SH_LOKI_URL"] is { Length: > 0 } loki)
         cfg.WriteTo.GrafanaLoki(loki, labels: [new LokiLabel { Key = "app", Value = "chotet-api" },
-            new LokiLabel { Key = "env", Value = ctx.HostingEnvironment.EnvironmentName }]);
+            new LokiLabel { Key = "env", Value = ctx.HostingEnvironment.EnvironmentName }, new LokiLabel { Key = "source", Value = "app" }]);
     cfg
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
@@ -112,6 +113,9 @@ app.UseAuthentication();
 // After authentication so per-user policies (checkout, upload) partition by the token's subject, not one shared bucket
 app.UseRateLimiter();
 app.UseMiddleware<PasswordChangeGateMiddleware>();
+// HSMT 3.1: every request made under a break-glass grant is journaled (and TLĐ told) — before authorization, so the
+// refused attempts are on record too
+app.UseMiddleware<ShopHub.Api.Security.BreakGlassAuditMiddleware>();
 app.UseAuthorization();
 app.UseOutputCache();
 

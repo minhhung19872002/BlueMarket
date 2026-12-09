@@ -208,6 +208,23 @@ internal sealed class AdminIpRuleConfiguration : IEntityTypeConfiguration<AdminI
     }
 }
 
+internal sealed class BreakGlassGrantConfiguration : IEntityTypeConfiguration<BreakGlassGrant>
+{
+    public void Configure(EntityTypeBuilder<BreakGlassGrant> b)
+    {
+        b.ToTable("break_glass_grants", "iam");
+        b.HasKey(g => g.Id);
+        b.Property(g => g.Reason).HasMaxLength(1000).IsRequired();
+        b.Property(g => g.Permissions).HasColumnType("text[]");
+        b.Property(g => g.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(g => g.DecisionNote).HasMaxLength(500);
+        // Every authenticated request of a TECH_OPS account looks for its active grant
+        b.HasIndex(g => new { g.UserId, g.Status, g.ExpiresAt }).HasDatabaseName("ix_break_glass_grants_user_status");
+        b.HasIndex(g => new { g.Status, g.ExpiresAt }).HasDatabaseName("ix_break_glass_grants_status_expires");
+        b.HasOne<User>().WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
 {
     public void Configure(EntityTypeBuilder<StaffProfile> b)

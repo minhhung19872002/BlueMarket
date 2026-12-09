@@ -55,6 +55,9 @@ public sealed class ShopHubSettings
     public string? ImageSearchUrl { get; init; }
     public string? ImageSearchKey { get; init; }
 
+    // HSMT 3.1 "Nhật ký hệ thống": Loki read API (SH_LOKI_QUERY_URL, else SH_LOKI_URL); empty = the DB / server log tabs are off
+    public string? LokiQueryUrl { get; init; }
+
     // SimulatedGateway (fake payment page that can mark any payment as paid): demo/test only, off unless set
     public bool PaymentSimulated { get; init; }
 
@@ -129,6 +132,8 @@ public sealed class ShopHubSettings
                           && int.TryParse(config["SH_PERF_MEMBERS"], out var members) ? Math.Clamp(members, 0, 1_000_000) : 0,
             ImageSearchUrl = string.IsNullOrWhiteSpace(config["SH_IMAGE_SEARCH_URL"]) ? null : config["SH_IMAGE_SEARCH_URL"]!.Trim().TrimEnd('/'),
             ImageSearchKey = string.IsNullOrWhiteSpace(config["SH_IMAGE_SEARCH_KEY"]) ? null : config["SH_IMAGE_SEARCH_KEY"]!.Trim(),
+            LokiQueryUrl = (config["SH_LOKI_QUERY_URL"] is { Length: > 0 } lokiQuery ? lokiQuery : config["SH_LOKI_URL"]) is { Length: > 0 } loki
+                ? loki.Trim().TrimEnd('/') : null,
         };
     }
 

@@ -57,6 +57,7 @@ public sealed class PlatformAdminController : ApiControllerBase
 
     // ---------- users ----------
 
+    [PersonalData(PersonalDataUse.View, "users", "id")]
     [HttpGet("users/{id:guid}")]
     [RequirePermission(Permissions.UserView)]
     [ProducesResponseType<ApiResponse<AdminUserDetailDto>>(StatusCodes.Status200OK)]
@@ -99,6 +100,7 @@ public sealed class PlatformAdminController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<AdminOrderRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Orders([FromQuery] AdminOrdersQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    [PersonalData(PersonalDataUse.View, "orders", "code")]
     [HttpGet("orders/{code}")]
     [RequirePermission(Permissions.OrderView)]
     [ProducesResponseType<ApiResponse<AdminOrderDetailDto>>(StatusCodes.Status200OK)]
@@ -199,6 +201,7 @@ public sealed class PlatformAdminController : ApiControllerBase
     public async Task<IActionResult> ChatReports([FromQuery] AdminChatReportsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
     /// <summary>The report and the conversation's last 200 messages; every call is written to the audit log.</summary>
+    [PersonalData(PersonalDataUse.View, "chat_reports", "id")]
     [HttpGet("chat-reports/{id:guid}")]
     [RequirePermission(Permissions.ChatReview)]
     [ProducesResponseType<ApiResponse<ChatReportDetailDto>>(StatusCodes.Status200OK)]
@@ -276,6 +279,7 @@ public sealed class PlatformAdminController : ApiControllerBase
     // ---------- audit export ----------
 
     /// <summary>Xuất nhật ký ra Excel (6.4): queued as a background task of the signed-in admin.</summary>
+    [LogSearch("audit_logs")]
     [HttpPost("audit-logs/export-tasks")]
     [RequirePermission(Permissions.AuditLogView)]
     [ProducesResponseType<ApiResponse<BackgroundTaskDto>>(StatusCodes.Status200OK)]
