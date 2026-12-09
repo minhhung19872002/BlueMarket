@@ -444,7 +444,11 @@
     "retry": "Thử lại",
     "run": "Đặt hàng lần lượt",
     "continue": "Tiếp tục",
-    "newList": "Danh sách mới"
+    "newList": "Danh sách mới",
+    "typedReceiver": "Người nhận (nhập tay, dùng cho cả danh sách): {{name}} · {{phone}}",
+    "enterReceiver": "Nhập người nhận khác cho cả danh sách",
+    "editReceiver": "Sửa người nhận",
+    "clearReceiver": "Dùng lại người nhận theo lựa chọn mặc định"
   },
   "voucherPicker": {
     "enterCode": "Nhập mã giảm giá",

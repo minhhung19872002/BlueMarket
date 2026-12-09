@@ -444,7 +444,11 @@
     "retry": "Retry",
     "run": "Order one by one",
     "continue": "Continue",
-    "newList": "New list"
+    "newList": "New list",
+    "typedReceiver": "Receiver (typed in, for the whole list): {{name}} · {{phone}}",
+    "enterReceiver": "Enter another receiver for the whole list",
+    "editReceiver": "Edit receiver",
+    "clearReceiver": "Use the default receiver again"
   },
   "voucherPicker": {
     "enterCode": "Enter a discount code",

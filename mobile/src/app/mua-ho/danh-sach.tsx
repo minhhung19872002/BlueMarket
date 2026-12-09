@@ -10,8 +10,9 @@ import { cart, checkout, union } from '@/lib/endpoints';
 import { formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
-import { checkoutApi, newIdempotencyKey } from '@/features/orders/api';
-import { loadReceiver, receiverAddressFor, receiverLabel, type ProxyReceiver } from '@/features/orders/proxyReceiver';
+import { checkoutApi, newIdempotencyKey, type FullCheckoutRequest } from '@/features/orders/api';
+import { loadReceiver, receiverAddressFor, receiverBody, receiverLabel, typedReceiver, type ProxyReceiver, type TypedReceiver } from '@/features/orders/proxyReceiver';
+import { ReceiverForm } from '@/features/orders/ReceiverForm';
 import { useTranslation } from '@/i18n';
 import type { Cart, CheckoutRequest, UnionMember } from '@/lib/types';
 
@@ -63,6 +64,10 @@ export default function ProxyBatchScreen() {
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
   const [receiver, setReceiver] = useState<ProxyReceiver | null>(null);
+  // Q45: one receiver typed in for the whole list (e.g. the union office); kept in memory only, like at checkout
+  const [typed, setTypedState] = useState<TypedReceiver | null>(typedReceiver.get());
+  const setTyped = (r: TypedReceiver | null) => { typedReceiver.set(r); setTypedState(r); };
+  const [receiverOpen, setReceiverOpen] = useState(false);
 
   const me = useQuery({ queryKey: ['union-me'], queryFn: union.me });
   const members = useQuery({ queryKey: ['union-members', search], queryFn: () => union.members(search, 1), enabled: me.data?.isOfficer === true && !draft?.lines });
@@ -105,17 +110,18 @@ export default function ProxyBatchScreen() {
         if (!m || !d.lines) break;
         try {
           await restoreLines(d.lines);
-          const base: CheckoutRequest = {
-            addressId: await receiverAddressFor(m.userId, receiver ?? { mode: 'member', addressId: null, label: null }),
+          const base: FullCheckoutRequest = {
+            addressId: typed ? null : await receiverAddressFor(m.userId, receiver ?? { mode: 'member', addressId: null, label: null }),
+            receiver: typed ? receiverBody(typed) : null,
             shops: [], platformVoucherCode: null, freeshipVoucherCode: null, useCoins: false,
             paymentMethod: d.useGift ? 'GiftVoucher' : 'Cod', giftVoucherIds: null, proxyForUserId: m.userId,
           };
           const quote = await checkoutApi.quote(base);
           if (!quote.canPlace) throw new Error(quote.problems[0] ?? t('orders.proxyBatch.cannotPlace'));
           if (d.useGift && quote.paymentMethod !== 'GiftVoucher') throw new Error(t('orders.proxyBatch.noUsableGift'));
-          const request: CheckoutRequest = {
+          const request: FullCheckoutRequest = {
             ...base,
-            addressId: base.addressId ?? quote.address?.id ?? null,
+            addressId: base.receiver ? null : base.addressId ?? quote.address?.id ?? null,
             shops: quote.shops.map((s) => ({ shopId: s.shopId, carrierCode: s.carrierCode, voucherCode: null, note: null })),
           };
           if (d.useGift) {
@@ -252,8 +258,20 @@ export default function ProxyBatchScreen() {
               </Pressable>
             ))}
             <Text style={[s.small, { marginTop: space.sm }]}>
-              {t('orders.proxyBatch.receiver', { receiver: receiver ? `${receiverLabel(receiver.mode)}${receiver.label ? ` (${receiver.label})` : ''}` : '…' })}
+              {typed
+                ? t('orders.proxyBatch.typedReceiver', { name: typed.receiverName, phone: typed.phone })
+                : t('orders.proxyBatch.receiver', { receiver: receiver ? `${receiverLabel(receiver.mode)}${receiver.label ? ` (${receiver.label})` : ''}` : '…' })}
             </Text>
+            <Button title={typed ? t('orders.proxyBatch.editReceiver') : t('orders.proxyBatch.enterReceiver')} variant="outline"
+              onPress={() => setReceiverOpen(true)} style={{ marginTop: space.sm }} testID="batch-receiver-other" />
+            {typed && (
+              <Button title={t('orders.proxyBatch.clearReceiver')} variant="outline" onPress={() => setTyped(null)}
+                style={{ marginTop: space.xs }} testID="batch-receiver-clear" />
+            )}
+            {receiverOpen && (
+              <ReceiverForm visible initial={typed} onClose={() => setReceiverOpen(false)}
+                onDone={(r) => { setTyped(r); setReceiverOpen(false); }} />
+            )}
           </View>
         </ScrollView>
         <View style={s.bottom}>
