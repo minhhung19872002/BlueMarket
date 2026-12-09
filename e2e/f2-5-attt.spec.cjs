@@ -192,8 +192,13 @@ test.describe('F.2-5 — ATTT: hết phiên khi không thao tác', () => {
     const page = await context.newPage();
     await page.clock.install();
     await loginInBrowser(page, user);
+    // The idle timer starts once the account (with SECURITY.IDLE_TIMEOUT_MINUTES) is loaded: moving the clock before
+    // that would only start the timer from the new time
+    const meLoaded = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/api/account/me') && r.ok());
     await page.goto(`${BASE}/tai-khoan/ho-so`);
     await expect(page.getByTestId('user-menu')).toBeVisible();
+    await meLoaded;
+    await page.waitForTimeout(500);
     // One minute before the end: the warning with "Tiếp tục"
     await page.clock.fastForward((minutes * 60 - 55) * 1000);
     await expect(page.getByTestId('confirm-dialog')).toBeVisible({ timeout: 10_000 });
@@ -218,8 +223,8 @@ test.describe('F.2-5 — ATTT: hết phiên khi không thao tác', () => {
     await page.clock.fastForward((minutes * 60 - 55) * 1000);
     await expect(page.getByText('Phiên làm việc sắp hết')).toBeVisible({ timeout: 10_000 });
     await page.clock.fastForward(65_000);
-    // The dialog's title shows in two elements (modal title + confirm title)
-    await expect(page.getByText('Phiên làm việc đã kết thúc').first()).toBeVisible({ timeout: 15_000 });
+    // The title is in two elements, one of them hidden: the visible one
+    await expect(page.getByText('Phiên làm việc đã kết thúc').filter({ visible: true })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Đăng nhập lại' }).click();
     await expect(page.getByTestId('login-submit')).toBeVisible();
     await context.close();
