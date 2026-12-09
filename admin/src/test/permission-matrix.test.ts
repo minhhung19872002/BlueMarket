@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMatrix, columnOf, groupState, toggleAll } from '../lib/permissionMatrix'
+import { buildMatrix, columnOf, filterRoles, groupState, toggleAll } from '../lib/permissionMatrix'
 
 const catalog = [
   { code: 'SHOP.SHOP.VIEW', module: 'Shop', name: 'Xem shop' },
@@ -34,5 +34,20 @@ describe('UC02 permission matrix', () => {
     expect(toggleAll(on, shop, false)).toEqual(['PROMO.VOUCHER.MANAGE'])
     expect(groupState(['SHOP.SHOP.VIEW'], shop)).toEqual({ checked: false, indeterminate: true })
     expect(groupState(shop, shop)).toEqual({ checked: true, indeterminate: false })
+  })
+})
+
+describe('UC02 role search (L226)', () => {
+  const roles = [
+    { code: 'TLD_ADMIN', name: 'Cán bộ TLĐ', description: 'Xem toàn bộ dữ liệu' },
+    { code: 'CRM_MANAGER', name: 'Cán bộ CRM', description: 'Khuyến mãi, chiến dịch' },
+    { code: 'SHOP_OWNER', name: 'Chủ cửa hàng', description: '' },
+  ]
+  it('matches code, name and description without accents or case', () => {
+    expect(filterRoles(roles, 'tld').map((r) => r.code)).toEqual(['TLD_ADMIN'])
+    expect(filterRoles(roles, 'cua hang').map((r) => r.code)).toEqual(['SHOP_OWNER'])
+    expect(filterRoles(roles, 'CHIEN DICH').map((r) => r.code)).toEqual(['CRM_MANAGER'])
+    expect(filterRoles(roles, '  ')).toHaveLength(3)
+    expect(filterRoles(roles, 'khong co')).toEqual([])
   })
 })

@@ -6,6 +6,7 @@ import { ApiError } from '../api/http'
 import { P, can } from '../permissions'
 import { ToneTag } from '../components/StatusTag'
 import PermissionMatrix from '../components/PermissionMatrix'
+import { filterRoles } from '../lib/permissionMatrix'
 
 interface RoleForm {
   code: string
@@ -20,6 +21,8 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
   const roles = useQuery({ queryKey: ['roles'], queryFn: adminApi.roles })
   const catalog = useQuery({ queryKey: ['permissions'], queryFn: adminApi.permissions })
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
+  const [viewing, setViewing] = useState<Role | null>(null)
+  const [query, setQuery] = useState('')
   const [form] = Form.useForm<RoleForm>()
   const canManage = can(permissions, P.RoleManage)
 
@@ -55,10 +58,13 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
         <Typography.Title level={3} style={{ margin: 0 }}>Vai trò &amp; quyền</Typography.Title>
         {canManage && <Button type="primary" onClick={() => open('new')}>Thêm vai trò</Button>}
       </Space>
+      {/* UC02 Tìm kiếm: the role list is short, so it is filtered here */}
+      <Input.Search allowClear placeholder="Tìm theo mã, tên, mô tả" style={{ maxWidth: 360 }} value={query}
+        onChange={(e) => setQuery(e.target.value)} data-testid="role-search" />
       <Table<Role>
         rowKey="id"
         loading={roles.isPending}
-        dataSource={roles.data}
+        dataSource={filterRoles(roles.data ?? [], query)}
         pagination={false}
         columns={[
           { title: 'Mã', dataIndex: 'code', render: (c: string, r) => <Space>{c}{r.isSystem && <Tag>Hệ thống</Tag>}</Space> },
@@ -71,10 +77,12 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
           { title: 'Số người', dataIndex: 'userCount' },
           {
             title: '',
-            render: (_, r) => canManage && (
+            render: (_, r) => (
               <Space>
-                <Button size="small" onClick={() => open(r)}>Sửa</Button>
-                {!r.isSystem && (
+                {/* UC02 Xem chi tiết: read-only, for anyone who may see roles */}
+                <Button size="small" onClick={() => setViewing(r)}>Chi tiết</Button>
+                {canManage && <Button size="small" onClick={() => open(r)}>Sửa</Button>}
+                {canManage && !r.isSystem && (
                   <Popconfirm title="Xoá vai trò này?" okText="Xoá" cancelText="Huỷ" onConfirm={() => remove.mutate(r.id)}>
                     <Button size="small" danger>Xoá</Button>
                   </Popconfirm>
@@ -84,6 +92,18 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
           },
         ]}
       />
+
+      <Modal title={`Chi tiết vai trò ${viewing?.code ?? ''}`} open={!!viewing} width={1100} onCancel={() => setViewing(null)}
+        footer={<Button onClick={() => setViewing(null)}>Đóng</Button>}>
+        {viewing && (
+          <Space direction="vertical" style={{ width: '100%' }}>
+            <Typography.Text strong>{viewing.name}</Typography.Text>
+            {viewing.description && <Typography.Text type="secondary">{viewing.description}</Typography.Text>}
+            <Typography.Text>Số người đang có vai trò: {viewing.userCount}</Typography.Text>
+            <PermissionMatrix catalog={catalog.data ?? []} value={viewing.permissions} disabled />
+          </Space>
+        )}
+      </Modal>
 
       <Modal title={editing === 'new' ? 'Thêm vai trò' : 'Sửa vai trò'} open={!!editing} width={1100} onCancel={() => setEditing(null)}
         okText="Lưu" cancelText="Huỷ" onOk={() => form.submit()} okButtonProps={{ loading: save.isPending }}>

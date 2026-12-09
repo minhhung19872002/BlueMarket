@@ -86,7 +86,8 @@ export const CustomerStatusesPage = ({ canManage }: { canManage: boolean }) => {
             title: '', key: 'actions', align: 'right' as const,
             render: (_: unknown, r: CustomerStatus) => (
               <Space>
-                <Button size="small" onClick={() => setEditing(r)}>Sửa</Button>
+                {/* UC61 / UC62 Xem chi tiết + Sửa: one form shows every field */}
+                <Button size="small" onClick={() => setEditing(r)}>Xem / sửa</Button>
                 <Popconfirm title={`Xoá trạng thái "${r.name}"?`} okText="Xoá" cancelText="Không" onConfirm={() => remove.mutateAsync(r.id).catch(() => undefined)}>
                   <Button size="small" danger>Xoá</Button>
                 </Popconfirm>
@@ -196,7 +197,8 @@ export const CustomerTiersPage = ({ canManage }: { canManage: boolean }) => {
             title: '', key: 'actions', align: 'right' as const,
             render: (_: unknown, r: CustomerTier) => (
               <Space>
-                <Button size="small" onClick={() => setEditing(r)}>Sửa</Button>
+                {/* UC61 / UC62 Xem chi tiết + Sửa: one form shows every field */}
+                <Button size="small" onClick={() => setEditing(r)}>Xem / sửa</Button>
                 <Popconfirm title={`Xoá hạng "${r.name}"? Khách hàng của hạng này sẽ được xếp lại.`} okText="Xoá" cancelText="Không"
                   onConfirm={() => remove.mutateAsync(r.id).catch(() => undefined)}>
                   <Button size="small" danger>Xoá</Button>

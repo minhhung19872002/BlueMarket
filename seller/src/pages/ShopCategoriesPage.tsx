@@ -115,7 +115,8 @@ const ShopCategoriesPage = ({ shopId }: { shopId: string }) => {
             render: (_, c) => (
               <Space>
                 <Button size="small" onClick={() => void openMembers(c)} data-testid="shop-category-products">Sản phẩm</Button>
-                <Button size="small" onClick={() => edit(c)}>Sửa</Button>
+                {/* UC11 Xem chi tiết + Sửa: one form shows every field */}
+                <Button size="small" onClick={() => edit(c)}>Xem / sửa</Button>
                 <Popconfirm title={`Xoá danh mục "${c.name}"? Sản phẩm vẫn còn, chỉ bỏ khỏi danh mục.`} okText="Xoá" cancelText="Không"
                   onConfirm={() => remove.mutate(c.id)}>
                   <Button size="small" danger>Xoá</Button>

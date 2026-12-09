@@ -49,3 +49,11 @@ export const groupState = (value: string[], codes: string[]) => {
   const n = codes.filter((c) => value.includes(c)).length
   return { checked: codes.length > 0 && n === codes.length, indeterminate: n > 0 && n < codes.length }
 }
+
+const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
+
+/** UC02 "Tìm kiếm" nhóm quyền: case- and accent-insensitive match on code, name and description (L226). */
+export const filterRoles = <T extends { code: string; name: string; description: string }>(roles: readonly T[], query: string): T[] => {
+  const q = fold(query.trim())
+  return q ? roles.filter((r) => [r.code, r.name, r.description].some((v) => fold(v ?? '').includes(q))) : [...roles]
+}
