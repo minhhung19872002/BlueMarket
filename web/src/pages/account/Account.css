@@ -619,6 +619,11 @@
   color: var(--sh-primary);
 }
 
+.voucher-time-left {
+  color: var(--sh-primary);
+  font-weight: 500;
+}
+
 .coins-balance {
   margin-bottom: 14px;
 }

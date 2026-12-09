@@ -96,6 +96,15 @@
   color: var(--sh-text-muted);
 }
 
+.voucher-dialog-search {
+  display: block;
+  width: calc(100% - 40px);
+  margin: 0 20px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--sh-border-strong);
+  font: inherit;
+}
+
 .voucher-dialog-code {
   display: flex;
   align-items: center;

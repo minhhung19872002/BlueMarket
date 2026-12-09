@@ -12,6 +12,7 @@ import { formatSold } from '../lib/money';
 import { formatDate } from '../lib/datetime';
 import type { ProductSort } from '../types';
 import ShopVouchers from '../components/ShopVouchers';
+import ShopReviews from '../components/ShopReviews';
 import { marketingApi } from '../api/marketing';
 import { postsApi } from '../api/posts';
 import PostTile from '../components/PostTile';
@@ -120,6 +121,7 @@ const ShopPage = () => {
     { key: 'tat-ca', label: 'Tất cả sản phẩm' },
     ...categories.map((c) => ({ key: `dm-${c.id}`, label: c.name })),
     { key: 'tin-tuc', label: 'Tin tức' },
+    { key: 'danh-gia', label: 'Đánh giá' },
     { key: 'ho-so', label: 'Hồ sơ shop' },
   ];
   const category = categories.find((c) => c.id === categoryId);
@@ -238,6 +240,9 @@ const ShopPage = () => {
             {(blocks) => <ShopHomeBlocks blocks={blocks} onOpenCategory={(id) => openTab(`dm-${id}`)} />}
           </QueryState>
         )}
+
+        {/* UC34 Xem đánh giá shop (L230) */}
+        {tab === 'danh-gia' && shopId && <ShopReviews shopId={shopId} />}
 
         {tab === 'ho-so' && (
           <div className="shop-profile" data-testid="shop-profile">

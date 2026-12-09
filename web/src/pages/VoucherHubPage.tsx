@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { walletApi, type WalletVoucher } from '../api/commerce';
+import { walletApi } from '../api/commerce';
 import { ApiError } from '../api/http';
 import { useAuth } from '../context/AuthContext';
 import Countdown from '../components/Countdown';
@@ -9,20 +9,13 @@ import QueryState from '../components/QueryState';
 import { Ticket, VoucherStub } from '../components/ui/Ticket';
 import { formatDate } from '../lib/datetime';
 import { usePageTitle } from '../lib/pageTitle';
-import { describeVoucher } from '../lib/vouchers';
+import { describeVoucher, voucherBuyNowPath as buyNowPath } from '../lib/vouchers';
 import './VoucherHubPage.css';
 
 // UC35 Voucher: every running public voucher of the platform and the shops — search, time left, "Lấy mã", "Mua ngay"
 
 type Owner = 'all' | 'Platform' | 'Shop';
 const DAY_MS = 86_400_000;
-
-/** Where "Mua ngay" leads: the one product it covers, the shop, or the whole market. */
-const buyNowPath = (w: WalletVoucher) => {
-  if (w.voucher.productIds?.length === 1) return `/san-pham/${w.voucher.productIds[0]}`;
-  if (w.voucher.owner === 'Shop' && w.shopSlug) return `/shop/${w.shopSlug}`;
-  return '/tim-kiem';
-};
 
 const TimeLeft = ({ endAt }: { endAt: string }) => {
   const left = new Date(endAt).getTime() - Date.now();

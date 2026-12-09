@@ -49,6 +49,11 @@ export interface ProductReviews {
   reviews: PagedResult<Review>;
 }
 
+export interface ShopReviews {
+  summary: ProductReviews['summary'];
+  reviews: PagedResult<{ review: Review; productId: string; productName: string }>;
+}
+
 export interface ReviewableItem {
   orderItemId: string;
   name: string;
@@ -77,6 +82,13 @@ export const reviewsApi = {
     if (p.withComment) qs.set('withComment', 'true');
     if (p.variant) qs.set('variant', p.variant);
     return apiRequest<ProductReviews>(`/products/${productId}/reviews?${qs}`, { auth: false });
+  },
+  /** UC34 "Xem đánh giá shop": visible reviews of every product of the shop, with its star summary (L230) */
+  forShop: (shopId: string, p: { rating?: number; withMedia?: boolean; page: number }) => {
+    const qs = new URLSearchParams({ page: String(p.page), pageSize: '10' });
+    if (p.rating) qs.set('rating', String(p.rating));
+    if (p.withMedia) qs.set('withMedia', 'true');
+    return apiRequest<ShopReviews>(`/shops/${shopId}/reviews?${qs}`, { auth: false });
   },
   reviewable: (code: string) => apiRequest<ReviewableItem[]>(`/orders/${encodeURIComponent(code)}/reviews`),
   write: (code: string, orderItemId: string, input: ReviewInput) =>

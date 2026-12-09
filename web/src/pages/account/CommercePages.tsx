@@ -12,7 +12,8 @@ import { handleImgError, sizedImage } from '../../lib/image';
 import { usePageTitle } from '../../lib/pageTitle';
 import QueryState from '../../components/QueryState';
 import { Timeline, type TimelineItem } from '../../components/ui/Timeline';
-import { GiftVoucherSection } from './GiftPages';
+import { GiftVoucherSection, timeLeft } from './GiftPages';
+import { voucherBuyNowPath } from '../../lib/vouchers';
 
 const ORDER_TABS: { key: OrderTab; label: string }[] = [
   { key: 'All', label: 'Tất cả' },
@@ -399,8 +400,13 @@ export const VouchersPage = () => {
             <div className="voucher-ticket-body">
               <strong>{describe(w.voucher)}</strong>
               <span>Mã {w.voucher.code} · HSD {formatDate(w.voucher.endAt)}</span>
+              {/* UC43: thời gian còn lại + mua ngay với voucher (L229) */}
+              {(tab === 'Valid' || tab === 'ExpiringSoon') && <span className="voucher-time-left" data-testid="my-voucher-left">{timeLeft(w.voucher.endAt)}</span>}
               {w.problem && <span className="voucher-problem">{w.problem}</span>}
             </div>
+            {(tab === 'Valid' || tab === 'ExpiringSoon') && (
+              <Link to={voucherBuyNowPath(w)} className="account-btn" data-testid="my-voucher-buy">Mua ngay</Link>
+            )}
           </div>
         ))}
       </div>

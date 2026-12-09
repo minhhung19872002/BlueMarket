@@ -3,7 +3,7 @@ import { ChevronRight, Percent, Ticket, Truck, X } from 'lucide-react';
 import type { VoucherOption } from '../api/commerce';
 import { formatPrice } from '../lib/money';
 import { formatDate } from '../lib/datetime';
-import { describeVoucher } from '../lib/vouchers';
+import { describeVoucher, searchVouchers } from '../lib/vouchers';
 import './VoucherPicker.css';
 
 /** "CODE — name (−₫discount)" as the server priced it. */
@@ -57,6 +57,7 @@ const VoucherPicker = ({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(value);
   const [typed, setTyped] = useState('');
+  const [query, setQuery] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const chosen = options.find((o) => o.code === value);
@@ -72,6 +73,7 @@ const VoucherPicker = ({
   const show = () => {
     setDraft(value);
     setTyped('');
+    setQuery('');
     setOpen(true);
   };
   const apply = (code: string | null) => {
@@ -108,9 +110,17 @@ const VoucherPicker = ({
                 aria-label={`Nhập mã ${title}`} data-testid={`${testId}-input`} />
               <button type="submit" disabled={!typed.trim()} data-testid={`${testId}-apply`}>Áp dụng</button>
             </form>
+            {/* UC52 / UC53 "Tìm kiếm mã giảm giá" (L228) */}
+            {options.length > 0 && (
+              <input type="search" className="voucher-dialog-search" value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder="Tìm theo mã hoặc tên voucher" aria-label={`Tìm ${title}`} data-testid={`${testId}-search`} />
+            )}
             <div className="voucher-dialog-list" role="radiogroup" aria-label={title}>
               {options.length === 0 && <p className="voucher-dialog-empty">Chưa có voucher nào cho đơn này.</p>}
-              {orderVouchers(options).map((v) => (
+              {options.length > 0 && searchVouchers(options, query).length === 0 && (
+                <p className="voucher-dialog-empty">Không có voucher khớp “{query.trim()}”.</p>
+              )}
+              {orderVouchers(searchVouchers(options, query)).map((v) => (
                 <VoucherTicket key={v.id} v={v} name={titleId} checked={draft === v.code} onPick={() => setDraft(v.code)} />
               ))}
             </div>
