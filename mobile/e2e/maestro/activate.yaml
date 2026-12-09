@@ -16,6 +16,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "activate-phone"
 - inputText: ${ACT_PHONE}
 - hideKeyboard
+- waitForAnimationToEnd
 - runScript: scripts/now.js
 - tapOn:
     id: "activate-send-otp"
@@ -47,6 +48,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "activate-password-again"
 - inputText: "Kichhoat2027a"
 - hideKeyboard
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: "activate-accept"

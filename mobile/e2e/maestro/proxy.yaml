@@ -27,6 +27,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "union-search-input"
 - inputText: ${MEMBER_PHONE}
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: "union-search"
 - extendedWaitUntil:

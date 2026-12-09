@@ -17,6 +17,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "login-password"
 - inputText: ${MUST_CHANGE_PASSWORD}
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: "login-submit"
 - runFlow:
@@ -40,6 +41,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "cp-again"
 - inputText: ${NEW_PASSWORD}
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: "cp-submit"
 - extendedWaitUntil:
@@ -70,6 +72,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "login-identifier"
 - inputText: ${CHAT_PHONE}
 - hideKeyboard
+- waitForAnimationToEnd
 - takeScreenshot: ATTT_dang-nhap-otp_1
 - runScript: scripts/now.js
 - tapOn:

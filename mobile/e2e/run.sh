@@ -27,12 +27,33 @@ VARS=(API_URL PHONE PASSWORD GIFT_PHONE GIFT_ID GIFT_FACE OFFICER_PHONE MEMBER_P
 ENV_ARGS=()
 for v in "${VARS[@]}"; do ENV_ARGS+=(-e "$v=${!v:-}"); done
 
+# The iOS XCTest driver is installed on first use and is slow to come up on a CI simulator ("iOS driver not ready in
+# time"): give it time, and start it once before the flows
+export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-600000}"
+if [ "$PLATFORM" = ios ]; then
+  for i in 1 2 3; do maestro "${DEVICE_ARGS[@]}" hierarchy > /dev/null 2>&1 && break; echo "Maestro driver warm-up $i failed"; done
+fi
+
+# A flow is run again once only when Maestro could not reach the device (driver start / connection refused): that is
+# the test bench, not the app. Any failure of a step is reported as is.
+DRIVER_ERRORS='iOS driver not ready in time|Connection refused|UNAVAILABLE: io exception|XCTestDriverClient'
 failed=()
+maestro_flow() {
+  local name="$1"
+  # takeScreenshot writes into the working directory
+  (cd "$OUT/flows" && maestro "${DEVICE_ARGS[@]}" test --format junit --output "$OUT/junit/$name.xml" "${ENV_ARGS[@]}" "$MAESTRO_DIR/$name.yaml") 2>&1 | tee "$OUT/$name.log"
+  return "${PIPESTATUS[0]}"
+}
 run_flow() {
   local name="$1"
   echo "::group::Maestro $name ($PLATFORM)"
-  # takeScreenshot writes into the working directory
-  if (cd "$OUT/flows" && maestro "${DEVICE_ARGS[@]}" test --format junit --output "$OUT/junit/$name.xml" "${ENV_ARGS[@]}" "$MAESTRO_DIR/$name.yaml"); then
+  local ok=0
+  if maestro_flow "$name"; then ok=1
+  elif grep -qE "$DRIVER_ERRORS" "$OUT/$name.log" && ! grep -qE '^\[Failed\] .*\(' "$OUT/$name.log"; then
+    echo "::warning title=Maestro $name ($PLATFORM)::device driver unreachable, running the flow once more"
+    maestro_flow "$name" && ok=1
+  fi
+  if [ "$ok" = 1 ]; then
     echo "✔ $name"
   else
     echo "::error title=Maestro $name ($PLATFORM)::flow failed"

@@ -24,6 +24,7 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "register-password-again"
 - inputText: "Dangky2027a"
 - hideKeyboard
+- waitForAnimationToEnd
 # Consent to the privacy policy (Nghị định 13/2023) is part of the form
 - scrollUntilVisible:
     element:

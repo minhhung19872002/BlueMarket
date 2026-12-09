@@ -45,4 +45,5 @@ appId: vn.com.bluestar.chotetcongdoan
 - assertNotVisible:
     id: "chat-pending"
 - hideKeyboard
+- waitForAnimationToEnd
 - takeScreenshot: UC31_nhan-tin-voi-shop_e2e

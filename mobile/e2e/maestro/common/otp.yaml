@@ -12,3 +12,4 @@ appId: vn.com.bluestar.chotetcongdoan
     id: ${OTP_INPUT}
 - inputText: ${output.otp}
 - hideKeyboard
+- waitForAnimationToEnd

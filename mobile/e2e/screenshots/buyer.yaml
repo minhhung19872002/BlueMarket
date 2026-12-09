@@ -64,6 +64,12 @@ appId: vn.com.bluestar.chotetcongdoan
       visible: "Để sau"
     commands:
       - tapOn: "Để sau"
+# Signing in from the app link lands on the home tab (iOS): go to "Tôi"
+- runFlow:
+    when:
+      notVisible: ".*Đơn mua.*"
+    commands:
+      - tapOn: "Tôi(, tab.*)?"
 - extendedWaitUntil:
     visible: ".*Đơn mua.*"
     timeout: 30000
