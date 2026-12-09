@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ORDER_TABS, COUNTED, tabFromParam } from '../src/features/orders/tabs.ts';
+import { bannerPostSlides } from '../src/features/discovery/bannerPosts.ts';
 import { t } from './i18n-stub.mjs';
 
 const locales = new URL('../src/i18n/locales/', import.meta.url);
@@ -31,4 +32,16 @@ test('a ?tab= link opens the matching tab; the old shared tab opens "Chờ xác 
   assert.equal(tabFromParam('Shipping'), 'Shipping');
   assert.equal(tabFromParam('khong-co'), 'All');
   assert.equal(tabFromParam(undefined), 'All');
+});
+
+test('UC38: banner posts become home slides that open the article', () => {
+  const slides = bannerPostSlides([
+    { id: '1', slug: 'khai-mac-cho-tet-cong-doan-2027', title: 'Khai mạc', coverUrl: 'https://cdn.example/a_600.webp' },
+    { id: '2', slug: 'khong-anh', title: 'Không ảnh', coverUrl: null },
+  ]);
+  assert.deepEqual(slides.map((x) => x.link), ['/tin-tuc/khai-mac-cho-tet-cong-doan-2027', '/tin-tuc/khong-anh']);
+  assert.equal(slides[0].imageUrl, 'https://cdn.example/a_600.webp');
+  assert.equal(slides[1].imageUrl, '');
+  assert.equal(slides[1].title, 'Không ảnh');
+  assert.equal(t('discovery.home.bannerPosts'), 'Bài viết banner');
 });
