@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { accountApi } from '../api/account';
-import SearchSelect from '../components/ui/SearchSelect';
+import SearchSelect from './ui/SearchSelect';
 
 /** UC53 / Q45: checkout `receiver` of a proxy order, typed in and never saved to an address book (the server checks it like an address). */
 export interface TypedReceiver {
@@ -78,7 +78,7 @@ export const ProxyReceiverForm = ({ initial, onDone, onCancel }: {
       {shown && <div className="account-error" role="alert">{shown}</div>}
       <div className="account-actions">
         <button type="submit" className="account-btn" data-testid="proxy-receiver-save">Giao tới người nhận này</button>
-        <button type="button" className="account-btn-outline" onClick={onCancel}>Huỷ</button>
+        <button type="button" className="account-btn-outline" onClick={onCancel} data-confirm="local">Huỷ</button>
       </div>
     </form>
   );

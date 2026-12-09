@@ -24,7 +24,7 @@ import { useCoinChoice } from '../stores/coinChoice';
 import { usePlatformVoucher } from '../stores/platformVoucher';
 import { useProxyMember } from '../stores/proxyMember';
 import { giftApi, unionApi } from '../api/gift';
-import { ProxyReceiverForm, type TypedReceiver } from './ProxyReceiverForm';
+import { ProxyReceiverForm, type TypedReceiver } from '../components/ProxyReceiverForm';
 
 const METHOD_ICONS: Partial<Record<PaymentMethod, LucideIcon>> = { Cod: Banknote, Wallet, Simulated: QrCode, VnPay: QrCode, MoMo: Wallet, ZaloPay: Wallet, GiftVoucher: Gift };
 

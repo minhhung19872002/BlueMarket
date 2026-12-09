@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { receiverBody, receiverProblem, type TypedReceiver } from '../pages/ProxyReceiverForm';
+import { receiverBody, receiverProblem, type TypedReceiver } from '../components/ProxyReceiverForm';
 
 // Phase 15 (HSMT UC53 "Thay đổi thông tin người mua hộ, nhận hộ"): the web checkout takes a receiver typed in, like the app (Q45)
 const ok: TypedReceiver = { receiverName: ' Chị Lan ', phone: '+84 912 345 678', provinceCode: '01', wardCode: '00004', street: ' Thôn 3 ' };
