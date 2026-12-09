@@ -42,6 +42,12 @@ Biến tuỳ chọn: `ARCHS=x86_64` (chỉ build cho emulator, nhanh hơn), `GRA
 giữ https). Chạy thử trên emulator: stack `docker compose up -d` (gateway `127.0.0.1:18000`), API mặc định của bản build là
 `http://10.0.2.2:18000` (địa chỉ máy host nhìn từ emulator), `adb install -r <apk>`. Kết quả lần chạy 09/12/2026: `docs/PROGRESS.md` (Phase 8).
 
+## iOS trên Simulator (CI, không cần tài khoản Apple)
+
+Workflow `.github/workflows/ios-e2e.yml` (chạy tay hoặc khi `mobile/**` đổi) build bản Release cho iOS Simulator trên runner macOS
+và chạy luồng mua hàng `e2e/maestro/purchase.yaml` (Maestro) với stack dựng ngay trên runner. Chạy flow trên máy có Maestro:
+`maestro test -e PHONE=… -e PASSWORD=… -e PRODUCT_ID=… e2e/maestro/purchase.yaml` (Android hoặc iOS).
+
 ## Build (EAS)
 
 `eas.json` có 3 profile; mỗi profile đặt `EXPO_PUBLIC_API_URL` (thay tên miền chính thức khi có — TODO-CONFIRM):
