@@ -126,3 +126,14 @@ ingress:
 
 serviceMonitor:
   enabled: false               # true when the Prometheus Operator runs in the cluster
+
+# HSMT 3.1: Grafana Alloy DaemonSet — pod logs (source app / gateway) and the nodes' SSH / sudo journal (source host) to
+# Loki. Set config.SH_LOKI_URL too: the API pushes its own log there and reads it back for "Nhật ký hệ thống".
+logCollector:
+  enabled: false
+  image: grafana/alloy:v1.8.3
+  lokiPushUrl: http://loki.monitoring:3100/loki/api/v1/push
+  env: production
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
