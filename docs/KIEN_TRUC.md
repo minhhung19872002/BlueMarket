@@ -181,3 +181,37 @@ flowchart TB
 - Danh sách IP được phép quản trị áp dụng ở API và có thể thêm ở ingress.
 - Bí mật lấy từ Kubernetes Secret. Khoá của nhà cung cấp (SMS, thanh toán) nhập trên giao diện và lưu mã hoá.
 - Nhật ký hệ thống (`AuditLog`) ghi người làm, thời điểm, IP, dữ liệu trước / sau, có che trường nhạy cảm, lưu ≥ 12 tháng.
+
+### 6.1 Luồng nhật ký (HSMT 3.1 — đơn vị vận hành không truy cập dữ liệu TLĐ)
+
+```mermaid
+flowchart LR
+  subgraph Nguon["Nguồn"]
+    API2["API (Serilog)"]
+    PG2["PostgreSQL / FEP<br/>pgaudit hoặc log_statement"]
+    GW2["Gateway Nginx<br/>(không ghi query string)"]
+    HOST["Máy chủ: journal SSH / sudo, auth.log"]
+  end
+  ALLOY["Grafana Alloy<br/>(che token / OTP / SĐT)"]
+  LOKI2["Loki"]
+  AUD["iam.audit_logs"]
+  ADM2["Admin: Nhật ký hệ thống<br/>(SYS.LOG.VIEW)"]
+  GRA2["Grafana — tài khoản Viewer TLĐ<br/>dashboard Nhật ký"]
+
+  API2 -->|"source=app"| LOKI2
+  PG2 -->|"source=db"| ALLOY
+  GW2 -->|"source=gateway"| ALLOY
+  HOST -->|"source=host"| ALLOY
+  ALLOY --> LOKI2
+  API2 -->|"thao tác, VIEW/EXPORT_PERSONAL_DATA,<br/>BREAK_GLASS_ACCESS"| AUD
+  ADM2 -->|"tab Phần mềm"| AUD
+  ADM2 -->|"tab CSDL / Máy chủ: API dựng LogQL,<br/>≤ 7 ngày, ≤ 1000 dòng, ghi SEARCH_SYSTEM_LOG"| LOKI2
+  GRA2 --> LOKI2
+```
+
+- Vai trò `TECH_OPS` (kỹ thuật của đơn vị vận hành) chỉ có quyền vận hành. Cần xem dữ liệu để xử lý sự cố thì xin
+  **truy cập khẩn cấp**: TLĐ duyệt, tối đa 4 giờ; quyền tạm được nạp ở mỗi request (`BreakGlassClaimsTransformation`),
+  nên thu hồi / hết hạn có hiệu lực ngay; mọi request trong thời hạn ghi `BREAK_GLASS_ACCESS` và báo TLĐ.
+- Trong CSDL, người vận hành dùng tài khoản riêng (`deploy/db/create-ops-user.sql`) — không dùng tài khoản của ứng dụng —
+  nên mọi câu lệnh của họ được pgaudit / `log_statement` ghi với `user=<tên>`.
+- Kubernetes: Alloy chạy DaemonSet (`logCollector.enabled`); CSDL dịch vụ (FEP) lấy log từ nhà cung cấp đẩy về Loki.

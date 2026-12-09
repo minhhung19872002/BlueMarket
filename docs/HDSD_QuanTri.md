@@ -183,6 +183,32 @@ Sản phẩm nổi bật trang chủ (UC30): `/admin/marketing` → tab *Sản p
 
 ![Nhật ký](images/03-nhat-ky.jpg)
 
+**Nhật ký hệ thống (HSMT 3.1)** — `/admin/nhat-ky-he-thong` (quyền *Xem nhật ký hệ thống* `SYS.LOG.VIEW`, mặc định
+vai trò `TLD_ADMIN`; kỹ thuật vận hành `TECH_OPS` **không** có). Ba tab:
+
+1. *Nhật ký phần mềm* — như màn Nhật ký thao tác, thêm các hành động *Xem dữ liệu cá nhân*, *Xuất dữ liệu cá nhân*,
+   *Tra cứu nhật ký*, *Thao tác truy cập khẩn cấp*; xuất Excel.
+2. *Nhật ký CSDL* — câu lệnh của tài khoản người vận hành trong cơ sở dữ liệu, đăng nhập / ngắt kết nối CSDL.
+3. *Nhật ký máy chủ* — đăng nhập SSH, `sudo`, nhật ký cổng Nginx.
+
+Cách tra cứu: chọn khoảng thời gian (để trống = 1 giờ gần nhất, tối đa 7 ngày), nhập *tài khoản* (VD tài khoản CSDL
+`nguyenvana`), chọn *Mức* (Cảnh báo trở lên / Lỗi), *Từ khoá*, số dòng (tối đa 1000) → **Tra cứu**. Hệ thống tự dựng
+câu truy vấn (hiện ở khung xanh để đối chiếu với Grafana); số điện thoại, OTP, token đã được che. Mỗi lần tra cứu được
+ghi vào nhật ký thao tác.
+
+Ngoài ra TLĐ có tài khoản **Grafana chỉ xem** (tên đăng nhập do đơn vị vận hành bàn giao, mặc định `tld`), dashboard
+*"Chợ Tết Công đoàn — Nhật ký"*: 3 bảng log CSDL / máy chủ / phần mềm, ô *Từ khoá* ở đầu trang.
+
+**Truy cập khẩn cấp (break-glass)** — `/admin/truy-cap-khan-cap`:
+
+- Kỹ thuật vận hành (`TECH_OPS`) cần xem dữ liệu để xử lý sự cố: nhập *Lý do*, chọn *Quyền cần cấp tạm* và *Thời hạn*
+  (tối đa 4 giờ) → *Gửi yêu cầu*. Cán bộ TLĐ nhận thông báo trong ứng dụng và email.
+- Cán bộ TLĐ (`TLD_ADMIN`): bảng *Duyệt truy cập khẩn cấp* → **Duyệt** (thời hạn tính từ lúc duyệt), **Từ chối** (nhập
+  lý do), hoặc **Thu hồi** sớm quyền đang hiệu lực. Không tự duyệt yêu cầu của chính mình.
+- Trong thời hạn, mọi thao tác của người được cấp ghi `BREAK_GLASS_ACCESS` (xem ở Nhật ký phần mềm, lọc *Thao tác truy
+  cập khẩn cấp*), cột *Số thao tác* tăng dần, TLĐ nhận thông báo "Đang dùng quyền truy cập khẩn cấp" (tối đa 10 phút / lần).
+  Hết hạn → quyền tự thu hồi, có thông báo "Quyền truy cập khẩn cấp đã hết hạn".
+
 **Báo cáo cho TLĐ (mục 11)** — `/admin/bao-cao`: ngoài các báo cáo GMV, top shop, top sản phẩm, huỷ / trả, có thêm
 *Đoàn viên theo tỉnh / thành*, *Đoàn viên theo đơn vị công đoàn* (đã import / đã kích hoạt / đã mua), *Đoàn viên theo thời gian*,
 *Voucher Công đoàn theo tỉnh*, *Đơn mua hộ theo cán bộ*. Mỗi báo cáo có bảng, biểu đồ, xuất Excel / PDF.

@@ -119,6 +119,44 @@ Số đo nghiệp vụ trên `/metrics`. Không dùng số điện thoại hay I
 | `shophub_sms_sent_total{purpose,outcome}`, `shophub_sms_send_seconds` | Tin SMS gửi đi, độ trễ gửi tới nhà mạng |
 | `npgsql_db_client_connections_*` | Pool kết nối CSDL |
 
+### 4.1 Nhật ký CSDL, máy chủ và tài khoản vận hành (HSMT 3.1)
+
+HSMT: đơn vị vận hành không được truy cập dữ liệu của TLĐ; TLĐ tra cứu được log máy chủ, CSDL, phần mềm.
+
+**Tài khoản CSDL cho người vận hành** — mỗi người một tài khoản, không dùng tài khoản của ứng dụng (`SH_DB_USER`):
+
+```bash
+psql "host=<db> dbname=chotet user=postgres" -v ops_user=nguyenvana -v ops_password='<≥ 16 ký tự>' \
+     -v app_user=chotet -f deploy/db/create-ops-user.sql
+```
+
+- Quyền: `LOGIN`, `CONNECT`, `pg_monitor` (xem `pg_stat_activity`, `pg_stat_statements`), `pg_signal_backend` (huỷ câu
+  truy vấn treo). **Không** có quyền gì trên các schema nghiệp vụ. Chạy lại = đổi mật khẩu.
+- Có extension `pgaudit` (`shared_preload_libraries = 'pgaudit'`): người vận hành `pgaudit.log = 'read, write, ddl, role'`
+  kèm tham số; tài khoản ứng dụng `none` (đã có nhật ký phần mềm). Không có pgaudit: dự phòng
+  `ALTER ROLE … SET log_statement = 'all'`. Kiểm tra bằng `deploy/db/check-compat.sql`.
+- Máy chủ CSDL cần `log_line_prefix` có `user=%u` (compose đã đặt `%m [%p] user=%u db=%d app=%a client=%h`),
+  `log_connections`, `log_disconnections`, `log_statement=ddl`. FEP / CSDL dịch vụ: đặt các tham số này ở nhà cung cấp và
+  cho log đẩy về Loki với nhãn `source="db"`.
+- Mật khẩu `postgres` (superuser) do TLĐ giữ; người vận hành chỉ dùng tài khoản riêng.
+
+**Gom log (Grafana Alloy)** — `docker-compose.monitoring.yml` có service `alloy` (`deploy/monitoring/alloy/config.alloy`):
+log container `postgres` → `source=db`, `gateway`/`nginx` → `source=gateway`, `worker`/`image-search` → `source=app`;
+journal `sshd`/`sudo`/`su`/`systemd-logind` và `/var/log/auth.log` → `source=host`. API tự đẩy (`source=app`). Alloy che
+`token=`, `ticket=`, `otp=`, `password=` và số điện thoại trước khi gửi. Kubernetes: `--set logCollector.enabled=true`
+(DaemonSet, `logCollector.lokiPushUrl`) và đặt `config.SH_LOKI_URL`. Nginx không ghi query string, kể cả trong referer.
+
+**Màn "Nhật ký hệ thống"** đọc Loki ở `SH_LOKI_QUERY_URL` (mặc định `SH_LOKI_URL`); thiếu cả hai thì tab CSDL / Máy chủ
+báo "chưa cấu hình".
+
+**Grafana cho TLĐ** — service một lần `grafana-users` tạo / đặt lại tài khoản Viewer `SH_GRAFANA_TLD_USER` (mặc định
+`tld`), mật khẩu `SH_GRAFANA_TLD_PASSWORD` (≥ 12 ký tự, trong `.env`), mỗi lần chạy stack giám sát. Viewer chỉ xem
+dashboard (`GF_USERS_VIEWERS_CAN_EDIT=false`), gồm dashboard "Chợ Tết Công đoàn — Nhật ký" (`chotet-logs.json`).
+
+**Truy cập khẩn cấp** — kỹ thuật vận hành (`TECH_OPS`) cần xem dữ liệu nghiệp vụ: xin ở `/admin/truy-cap-khan-cap`, TLĐ
+duyệt, tối đa 4 giờ, tự hết hạn (job `iam.break-glass-expiry`, lịch `JOB.BREAK_GLASS_EXPIRY_CRON`, mặc định 5 phút; quyền
+còn được kiểm tra ở mỗi request nên hết hạn là mất ngay).
+
 ## 5. Xử lý sự cố theo cảnh báo
 
 | Cảnh báo | Kiểm tra | Xử lý |
