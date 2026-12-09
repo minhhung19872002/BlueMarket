@@ -5058,9 +5058,9 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
-                    b.Property<DateOnly?>("DateOfBirth")
-                        .HasColumnType("date")
-                        .HasColumnName("date_of_birth");
+                    b.Property<string>("DateOfBirth")
+                        .HasColumnType("text")
+                        .HasColumnName("date_of_birth_cipher");
 
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")

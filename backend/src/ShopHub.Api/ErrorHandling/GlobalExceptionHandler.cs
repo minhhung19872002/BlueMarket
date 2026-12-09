@@ -26,6 +26,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             ValidationException ve => (StatusCodes.Status400BadRequest, ApiResponse.Fail(
                 "Dữ liệu gửi lên chưa hợp lệ.",
                 ve.Errors.Select(e => new ApiError(ToCamel(e.PropertyName), e.ErrorMessage)).ToList())),
+            UploadRejectedException ur => (StatusCodes.Status400BadRequest, ApiResponse.Fail(ur.Message, [new ApiError("file", ur.Message)])),
             NotFoundException nf => (StatusCodes.Status404NotFound, ApiResponse.Fail(nf.Message)),
             AuthenticationFailedException af => (StatusCodes.Status401Unauthorized, ApiResponse.Fail(af.Message, data: af.Details)),
             ForbiddenException fe => (StatusCodes.Status403Forbidden, ApiResponse.Fail(fe.Message)),

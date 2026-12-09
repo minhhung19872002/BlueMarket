@@ -160,7 +160,7 @@ public sealed class ListShopsValidator : AbstractValidator<ListShopsQuery>
     public ListShopsValidator() => this.ApplyPagingRules();
 }
 
-public sealed class ListShopsHandler(IApplicationDbContext db) : IRequestHandler<ListShopsQuery, PagedResult<AdminShopRowDto>>
+public sealed class ListShopsHandler(IApplicationDbContext db, ICurrentUser currentUser) : IRequestHandler<ListShopsQuery, PagedResult<AdminShopRowDto>>
 {
     public async Task<PagedResult<AdminShopRowDto>> Handle(ListShopsQuery request, CancellationToken ct)
     {
@@ -177,7 +177,7 @@ public sealed class ListShopsHandler(IApplicationDbContext db) : IRequestHandler
                 || db.ShopKycs.Any(k => k.ShopId == s.Id && k.TaxCode != null && k.TaxCode.StartsWith(q))
                 || db.Users.IgnoreQueryFilters().Any(u => u.Id == s.OwnerId && (u.FullName.ToLower().Contains(q) || (phone != null && u.Phone == phone))));
         }
-        return await shops
+        var page = await shops
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .ToPagedResultAsync(s => new AdminShopRowDto(s.Id, s.Name, s.Type, s.Status, s.IsPreferred,
                 db.Users.IgnoreQueryFilters().Where(u => u.Id == s.OwnerId).Select(u => u.FullName).FirstOrDefault() ?? "",
@@ -185,6 +185,7 @@ public sealed class ListShopsHandler(IApplicationDbContext db) : IRequestHandler
                 db.Products.Count(p => p.ShopId == s.Id), s.CreatedAt, s.ApprovedAt,
                 db.ShopKycs.Where(k => k.ShopId == s.Id).Select(k => k.TaxCode).FirstOrDefault(),
                 db.ShopWarehouses.Where(w => w.ShopId == s.Id && w.IsPickupDefault).Select(w => w.ProvinceCode).FirstOrDefault()), request, ct);
+        return page with { Items = page.Items.Select(r => r with { OwnerPhone = currentUser.PhoneFor(r.OwnerPhone) }).ToList() };
     }
 }
 
@@ -222,7 +223,7 @@ public record AdminShopDetailDto(
 public record GetShopForAdminQuery(Guid ShopId) : IRequest<AdminShopDetailDto>;
 
 /// <summary>KYC files are only exposed as signed URLs valid for a few minutes, generated per request.</summary>
-public sealed class GetShopForAdminHandler(IApplicationDbContext db, IObjectStorage storage, IDataEncryptor encryptor)
+public sealed class GetShopForAdminHandler(IApplicationDbContext db, IObjectStorage storage, IDataEncryptor encryptor, ICurrentUser currentUser)
     : IRequestHandler<GetShopForAdminQuery, AdminShopDetailDto>
 {
     private static readonly TimeSpan SignedUrlLifetime = TimeSpan.FromMinutes(5);
@@ -257,12 +258,12 @@ public sealed class GetShopForAdminHandler(IApplicationDbContext db, IObjectStor
         {
             var codes = new[] { warehouse.WardCode, warehouse.DistrictCode, warehouse.ProvinceCode }.OfType<string>().ToArray();
             var names = await db.AdminDivisions.AsNoTracking().Where(d => codes.Contains(d.Code)).ToDictionaryAsync(d => d.Code, d => d.Name, ct);
-            warehouseDto = new WarehouseDto(warehouse.ContactName, warehouse.Phone,
+            warehouseDto = new WarehouseDto(warehouse.ContactName, currentUser.PhoneFor(warehouse.Phone)!,
                 string.Join(", ", new[] { warehouse.Street }.Concat(codes.Select(c => names.GetValueOrDefault(c) ?? c))));
         }
 
         return new AdminShopDetailDto(shop.Id, shop.Name, shop.Description, shop.Type, shop.Status, shop.IsPreferred, shop.RejectReason,
-            shop.LockReason, shop.OwnerId, owner?.FullName ?? "", owner?.Phone, kycDto, warehouseDto, bank?.BankCode, bank?.AccountNoLast4,
+            shop.LockReason, shop.OwnerId, owner?.FullName ?? "", currentUser.PhoneFor(owner?.Phone), kycDto, warehouseDto, bank?.BankCode, bank?.AccountNoLast4,
             shop.CreatedAt);
     }
 

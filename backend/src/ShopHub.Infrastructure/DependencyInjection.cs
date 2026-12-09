@@ -186,6 +186,7 @@ public static class DependencyInjection
         services.AddScoped<Marketing.CoinExpiryJob>();
         services.AddScoped<MarketingSeeder>();
         services.AddScoped<ContentSeeder>();
+        services.AddScoped<Persistence.BirthDateBackfill>();
         services.AddScoped<PerfSeeder>();
         services.AddScoped<PerfMemberSeeder>();
         services.AddScoped<LoadUserSeeder>();

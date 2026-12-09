@@ -51,6 +51,8 @@ public static class DatabaseInitializer
             }
         }
 
+        // NĐ 13/2023: birth dates written before the column was encrypted move to the encrypted column (idempotent)
+        await sp.GetRequiredService<BirthDateBackfill>().RunAsync(ct);
         await SeedSystemParametersAsync(db, logger, ct);
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.IdentitySeeder>().SeedAsync(settings.SeedSampleData, ct);
 

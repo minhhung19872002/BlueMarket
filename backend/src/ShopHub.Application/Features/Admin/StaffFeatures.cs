@@ -178,7 +178,7 @@ public sealed class UpdateStaffValidator : AbstractValidator<UpdateStaffCommand>
         RuleFor(x => x.FullName).NotEmpty().WithMessage("Vui lòng nhập họ tên.").MaximumLength(100).WithMessage("Họ tên tối đa 100 ký tự.");
         RuleFor(x => x).Must(x => !string.IsNullOrWhiteSpace(x.Phone) || !string.IsNullOrWhiteSpace(x.Email))
             .WithName("phone").WithMessage("Cần ít nhất số điện thoại hoặc email.");
-        RuleFor(x => x.Phone).Must(p => Identifiers.NormalisePhone(p) is not null).When(x => !string.IsNullOrWhiteSpace(x.Phone))
+        RuleFor(x => x.Phone).Must(p => Identifiers.NormalisePhone(p) is not null).When(x => !string.IsNullOrWhiteSpace(x.Phone) && !PersonalDataMask.IsMaskedPhone(x.Phone))
             .WithMessage("Số điện thoại không hợp lệ.");
         RuleFor(x => x.Email).Must(e => Identifiers.NormaliseEmail(e) is not null).When(x => !string.IsNullOrWhiteSpace(x.Email))
             .WithMessage("Email không hợp lệ.");
@@ -200,7 +200,10 @@ public sealed class UpdateStaffHandler(IApplicationDbContext db, ICurrentUser cu
         await StaffRules.EnsureStaffAsync(db, user.Id, ct);
         await StaffRules.EnsureMayManageAsync(db, currentUser, user.Id, ct);
 
-        var phone = Identifiers.NormalisePhone(request.Phone);
+        // The form of someone without IAM.PII.VIEW_FULL shows (and sends back) the masked number: that means "unchanged"
+        var phone = !PersonalDataMask.IsMaskedPhone(request.Phone) ? Identifiers.NormalisePhone(request.Phone)
+            : Identifiers.MaskPhone(user.Phone) == request.Phone!.Trim() ? user.Phone
+            : throw new ValidationException([new FluentValidation.Results.ValidationFailure("phone", "Số điện thoại không hợp lệ.")]);
         var email = Identifiers.NormaliseEmail(request.Email);
         var username = string.IsNullOrWhiteSpace(request.Username) ? null : request.Username.Trim().ToLowerInvariant();
         if (phone is not null && await db.Users.AnyAsync(u => u.Id != user.Id && u.Phone == phone, ct))

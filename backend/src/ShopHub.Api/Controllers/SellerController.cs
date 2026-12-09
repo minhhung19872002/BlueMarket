@@ -276,11 +276,8 @@ public sealed class SellerController : ApiControllerBase
     [ProducesResponseType<ApiResponse<BackgroundTaskDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> BulkStart(Guid shopId, BackgroundTaskKind kind, IFormFile? file, CancellationToken ct)
     {
-        if (file is null || file.Length == 0)
-            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp Excel.", [new ApiError("file", "Vui lòng chọn tệp Excel.")]));
-        using var ms = new MemoryStream();
-        await file.CopyToAsync(ms, ct);
-        return OkData(await Sender.Send(new StartBulkTaskCommand(shopId, kind, file.FileName, ms.ToArray()), ct), "Đã nhận tệp, đang xử lý.");
+        var bytes = await UploadedFile.ReadAsync(file, UploadKinds.Xlsx, "Vui lòng chọn tệp Excel.", ct, wrongKindMessage: "Chỉ nhận tệp Excel (.xlsx).");
+        return OkData(await Sender.Send(new StartBulkTaskCommand(shopId, kind, file!.FileName, bytes), ct), "Đã nhận tệp, đang xử lý.");
     }
 
     [HttpGet("shops/{shopId:guid}/bulk/tasks")]

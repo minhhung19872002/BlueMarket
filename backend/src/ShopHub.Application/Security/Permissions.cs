@@ -64,6 +64,9 @@ public static class Permissions
     public const string CrmCustomerManage = "CRM.CUSTOMER.MANAGE";
     // ATTT cấp độ 2: admin address whitelist, per-user permissions overview
     public const string SecurityManage = "SYS.SECURITY.MANAGE";
+    // NĐ 13/2023: see phone numbers in full on back-office lists (everyone else sees 0912***678)
+    // TODO-CONFIRM: Q47 — granted to SUPER_ADMIN (*) and TLD_ADMIN only; should operators / CSKH (TLD_OPERATOR) see full numbers?
+    public const string PiiViewFull = "IAM.PII.VIEW_FULL";
 
     public const string ClaimType = "perm";
 }
@@ -120,6 +123,7 @@ public static class PermissionCatalog
         new(Permissions.CrmCustomerView, "CRM", "Xem danh sách khách hàng, hồ sơ 360°, lịch sử mua hàng, trạng thái và hạng khách hàng"),
         new(Permissions.CrmCustomerManage, "CRM", "Thêm / import khách hàng, đổi trạng thái, ghi chú; quản lý danh mục trạng thái và hạng khách hàng"),
         new(Permissions.SecurityManage, "Hệ thống", "Chính sách bảo mật: danh sách địa chỉ IP được vào phân hệ quản trị"),
+        new(Permissions.PiiViewFull, "Người dùng", "Xem đầy đủ số điện thoại trên các danh sách quản trị (không có quyền này: chỉ thấy dạng 0912***678)"),
     ];
 }
 
@@ -158,7 +162,7 @@ public static class RoleCatalog
         new(TldAdmin, "Cán bộ TLĐ", "Chủ trì thuê dịch vụ: xem toàn bộ dữ liệu, báo cáo và nhật ký hệ thống (chỉ xem).",
             [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
              Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView,
-             Permissions.SmsMonitor, Permissions.CrmCustomerView, Permissions.DataHandover]),
+             Permissions.SmsMonitor, Permissions.CrmCustomerView, Permissions.DataHandover, Permissions.PiiViewFull]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
              Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),

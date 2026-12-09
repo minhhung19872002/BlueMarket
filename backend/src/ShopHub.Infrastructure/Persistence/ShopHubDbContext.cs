@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
@@ -284,6 +285,19 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
         modelBuilder.HasDbFunction(typeof(DbText).GetMethod(nameof(DbText.Unaccent))!).HasName("unaccent").IsBuiltIn();
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShopHubDbContext).Assembly);
+
+        // NĐ 13/2023: the birth date is stored encrypted (BirthDateCipher); the encryptor comes from the app's services
+        IDataEncryptor? encryptor;
+        try
+        {
+            encryptor = this.GetService<IDataEncryptor>();
+        }
+        catch (InvalidOperationException)
+        {
+            encryptor = null; // design-time tools: no application services
+        }
+        modelBuilder.Entity<User>().Property(u => u.DateOfBirth).HasColumnName("date_of_birth_cipher").HasColumnType("text")
+            .HasConversion(BirthDateCipher.Converter(encryptor));
 
         modelBuilder.HasDbFunction(typeof(Search.SearchFunctions).GetMethod(nameof(Search.SearchFunctions.Unaccent))!)
             .HasName("immutable_unaccent").HasSchema("public");

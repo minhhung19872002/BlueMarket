@@ -53,15 +53,9 @@ public sealed class StorefrontController : ApiControllerBase
     [ProducesResponseType<ApiResponse<IReadOnlyList<ProductCardDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SearchByImage(IFormFile? image, CancellationToken ct)
     {
-        byte[] bytes = [];
-        if (image is { Length: > 0 and <= SearchByImageValidator.MaxBytes })
-        {
-            using var buffer = new MemoryStream();
-            await image.CopyToAsync(buffer, ct);
-            bytes = buffer.ToArray();
-        }
-        else if (image is { Length: > SearchByImageValidator.MaxBytes }) bytes = new byte[SearchByImageValidator.MaxBytes + 1];
-        return OkData(await Sender.Send(new SearchByImageQuery(bytes, image?.FileName ?? "photo.jpg"), ct));
+        var bytes = await UploadedFile.ReadAsync(image, UploadKinds.Image, "Vui lòng chọn ảnh.", ct,
+            maxBytes: SearchByImageValidator.MaxBytes, tooLargeMessage: "Ảnh tối đa 8 MB.", wrongKindMessage: "Chỉ nhận ảnh JPG, PNG hoặc WebP.");
+        return OkData(await Sender.Send(new SearchByImageQuery(bytes, image!.FileName), ct));
     }
 
     [HttpGet("search/suggest")]

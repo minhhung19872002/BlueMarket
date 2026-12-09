@@ -32,6 +32,8 @@ public enum SniffedType
     WebP,
     Mp4,
     Pdf,
+    // .xlsx (Office Open XML is a zip package)
+    Zip,
 }
 
 public static class FileSignature
@@ -44,10 +46,22 @@ public static class FileSignature
         if (b.Length >= 12 && b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8)) return SniffedType.WebP;
         if (b.Length >= 12 && b[4..8].SequenceEqual("ftyp"u8)) return SniffedType.Mp4;
         if (b.Length >= 5 && b[..5].SequenceEqual("%PDF-"u8)) return SniffedType.Pdf;
+        if (b.Length >= 4 && b[0] == (byte)'P' && b[1] == (byte)'K' && b[2] == 3 && b[3] == 4) return SniffedType.Zip;
         return SniffedType.Unknown;
     }
 
     public static bool IsImage(SniffedType t) => t is SniffedType.Jpeg or SniffedType.Png or SniffedType.Gif or SniffedType.WebP;
+
+    /// <summary>Plain text (CSV): no known binary signature and no NUL byte in the first 8 KB.</summary>
+    public static bool IsText(ReadOnlySpan<byte> b) => Sniff(b) == SniffedType.Unknown && !b[..Math.Min(b.Length, 8192)].Contains((byte)0);
+
+    /// <summary>What the media upload accepts for a purpose (the upload endpoint and the handler say the same).</summary>
+    public static string AcceptedMedia(MediaPurpose purpose) => purpose switch
+    {
+        MediaPurpose.Product or MediaPurpose.Shop => "Chỉ nhận ảnh (JPG, PNG, GIF, WebP) hoặc video MP4.",
+        MediaPurpose.Kyc => "Chỉ nhận ảnh (JPG, PNG, WebP) hoặc PDF.",
+        _ => "Chỉ nhận ảnh JPG, PNG, GIF hoặc WebP.",
+    };
 }
 
 /// <summary>Sizes produced for every public image (longest side, px).</summary>
@@ -150,12 +164,7 @@ public sealed class UploadMediaHandler(
         }
         else
         {
-            throw Invalid(request.Purpose switch
-            {
-                MediaPurpose.Product or MediaPurpose.Shop => "Chỉ nhận ảnh (JPG, PNG, GIF, WebP) hoặc video MP4.",
-                MediaPurpose.Kyc => "Chỉ nhận ảnh (JPG, PNG, WebP) hoặc PDF.",
-                _ => "Chỉ nhận ảnh JPG, PNG, GIF hoặc WebP.",
-            });
+            throw Invalid(FileSignature.AcceptedMedia(request.Purpose));
         }
 
         db.MediaAssets.Add(asset);
