@@ -1,10 +1,14 @@
 const { defineConfig } = require('@playwright/test');
 
 const BASE_URL = process.env.SH_E2E_BASE_URL || 'http://localhost:5173';
+// Phase 15 F.3: smoke-live.spec.ts runs only against the live demo site (or when asked with SH_E2E_LIVE=1), never in
+// the default CI / local run on the Docker stack
+const LIVE = process.env.SH_E2E_LIVE === '1' || /bluemarket\.bluestar\.com\.vn/.test(BASE_URL);
 
 module.exports = defineConfig({
   testDir: '.',
   testMatch: ['*.spec.cjs', '*.spec.ts'],
+  testIgnore: LIVE ? [] : ['**/smoke-live.spec.ts'],
   globalSetup: require.resolve('./global-setup.cjs'),
   use: {
     baseURL: BASE_URL,
