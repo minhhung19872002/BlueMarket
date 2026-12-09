@@ -16,7 +16,13 @@ public record OrderItemDto(Guid Id, Guid SkuId, Guid ProductId, string Name, str
 
 public record OrderSummaryDto(Guid Id, string Code, Guid ShopId, string ShopName, string ShopSlug, OrderStatus Status, string StatusLabel,
     OrderPaymentStatus PaymentStatus, PaymentMethod PaymentMethod, long GrandTotal, int ItemCount, OrderItemDto? FirstItem, DateTimeOffset CreatedAt,
-    Guid CheckoutId);
+    Guid CheckoutId, OrderProxyDto? Proxy = null);
+
+/// <summary>
+/// UC53 mua hộ, nhận hộ: the union officer who placed the order and the member it was placed for. <see cref="PlacedForMe"/> = the caller
+/// is that member: the order shows in their "Đơn mua" read-only (the officer who placed it acts on it, Q44).
+/// </summary>
+public record OrderProxyDto(string PlacedByName, string ForName, bool PlacedForMe);
 
 public record OrderHistoryDto(OrderStatus? From, OrderStatus To, string ToLabel, OrderActor Actor, string? Reason, DateTimeOffset OccurredAt);
 
@@ -75,7 +81,79 @@ public record OrderDetailDto(
     DateTimeOffset? AutoCompleteAt,
     IReadOnlyList<OrderParcelDto>? Parcels = null,
     // Unpaid orders of the same checkout: one payment covers them all, so cancelling this one cancels them too (L127)
-    IReadOnlyList<string>? CancelsWith = null);
+    IReadOnlyList<string>? CancelsWith = null,
+    OrderProxyDto? Proxy = null,
+    // SPEC 7.1: what the e-gift vouchers Công đoàn actually paid for this order, and what went back to them (cancel / return)
+    long GiftVoucherPaid = 0,
+    long GiftVoucherRefunded = 0);
+
+/// <summary>Number of orders per tab of "Đơn mua" (badges), counted like <see cref="ListMyOrdersQuery"/>.</summary>
+public record BuyerOrderCountsDto(int All, int AwaitingPayment, int Processing, int Shipping, int Completed, int Cancelled, int Returns);
+
+public record BuyerOrderCountsQuery : IRequest<BuyerOrderCountsDto>;
+
+public sealed class BuyerOrderCountsHandler(IApplicationDbContext db, ICurrentUser currentUser) : IRequestHandler<BuyerOrderCountsQuery, BuyerOrderCountsDto>
+{
+    public async Task<BuyerOrderCountsDto> Handle(BuyerOrderCountsQuery request, CancellationToken ct)
+    {
+        var userId = UserGuard.Require(currentUser);
+        var mine = BuyerOrderScope.Visible(db, userId);
+        var byStatus = await mine.GroupBy(o => o.Status).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        int Of(params OrderStatus[] statuses) => statuses.Sum(s => byStatus.GetValueOrDefault(s));
+        var returns = await BuyerOrderScope.ForTab(db, mine, BuyerOrderTab.Returns).CountAsync(ct);
+        return new BuyerOrderCountsDto(byStatus.Values.Sum(), Of(OrderStatus.PendingPayment), Of(OrderStatus.PendingConfirmation, OrderStatus.ReadyToShip),
+            Of(OrderStatus.Shipping, OrderStatus.DeliveryFailed), Of(OrderStatus.Delivered, OrderStatus.Completed), Of(OrderStatus.Cancelled), returns);
+    }
+}
+
+/// <summary>UC44 / UC45: the reasons a buyer picks from when cancelling (or asking the shop to cancel); the web and the app show the same list.</summary>
+public record BuyerCancelReasonsQuery : IRequest<IReadOnlyList<string>>;
+
+public sealed class BuyerCancelReasonsHandler : IRequestHandler<BuyerCancelReasonsQuery, IReadOnlyList<string>>
+{
+    public static readonly IReadOnlyList<string> Reasons =
+    [
+        "Muốn thay đổi địa chỉ giao hàng",
+        "Muốn thay đổi sản phẩm (kích cỡ, màu sắc, số lượng…)",
+        "Tìm thấy giá rẻ hơn ở chỗ khác",
+        "Đổi ý, không muốn mua nữa",
+        "Thủ tục thanh toán rắc rối",
+        "Lý do khác",
+    ];
+
+    public Task<IReadOnlyList<string>> Handle(BuyerCancelReasonsQuery request, CancellationToken ct) => Task.FromResult(Reasons);
+}
+
+internal static class BuyerOrderScope
+{
+    /// <summary>The caller's own orders and, since Q44, the proxy orders a union officer placed for them (UC53).</summary>
+    public static IQueryable<Order> Visible(IApplicationDbContext db, Guid userId) =>
+        db.Orders.AsNoTracking().Where(o => o.BuyerId == userId || o.ProxyForUserId == userId);
+
+    public static IQueryable<Order> ForTab(IApplicationDbContext db, IQueryable<Order> q, BuyerOrderTab tab) => tab switch
+    {
+        BuyerOrderTab.AwaitingPayment => q.Where(o => o.Status == OrderStatus.PendingPayment),
+        BuyerOrderTab.Processing => q.Where(o => o.Status == OrderStatus.PendingConfirmation || o.Status == OrderStatus.ReadyToShip),
+        BuyerOrderTab.Shipping => q.Where(o => o.Status == OrderStatus.Shipping || o.Status == OrderStatus.DeliveryFailed),
+        BuyerOrderTab.Completed => q.Where(o => o.Status == OrderStatus.Delivered || o.Status == OrderStatus.Completed),
+        BuyerOrderTab.Cancelled => q.Where(o => o.Status == OrderStatus.Cancelled),
+        BuyerOrderTab.Returns => q.Where(o => o.Status == OrderStatus.Returning || o.Status == OrderStatus.Returned
+                                              || db.ReturnRequests.Any(r => r.OrderId == o.Id)),
+        _ => q,
+    };
+
+    /// <summary>Proxy labels of the given orders: placed-by name (the officer) and for whom, seen from <paramref name="userId"/>.</summary>
+    public static async Task<Dictionary<Guid, OrderProxyDto>> ProxiesAsync(IApplicationDbContext db, IReadOnlyCollection<Order> orders, Guid userId,
+        CancellationToken ct)
+    {
+        var proxied = orders.Where(o => o.ProxyForUserId is not null).ToList();
+        if (proxied.Count == 0) return [];
+        var officerIds = proxied.Select(o => o.BuyerId).Distinct().ToList();
+        var names = await db.Users.AsNoTracking().IgnoreQueryFilters().Where(u => officerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName, ct);
+        return proxied.ToDictionary(o => o.Id, o => new OrderProxyDto(names.GetValueOrDefault(o.BuyerId) ?? "", o.ProxyForName ?? "",
+            o.ProxyForUserId == userId && o.BuyerId != userId));
+    }
+}
 
 /// <summary>Buyer's order tabs (spec II.8). Status groups map to the tabs; other buyers' orders never show (404).</summary>
 public enum BuyerOrderTab
@@ -116,18 +194,7 @@ public sealed class ListMyOrdersHandler(IApplicationDbContext db, ICurrentUser c
     public async Task<PagedResult<OrderSummaryDto>> Handle(ListMyOrdersQuery request, CancellationToken ct)
     {
         var userId = UserGuard.Require(currentUser);
-        var q = db.Orders.AsNoTracking().Where(o => o.BuyerId == userId);
-        q = request.Tab switch
-        {
-            BuyerOrderTab.AwaitingPayment => q.Where(o => o.Status == OrderStatus.PendingPayment),
-            BuyerOrderTab.Processing => q.Where(o => o.Status == OrderStatus.PendingConfirmation || o.Status == OrderStatus.ReadyToShip),
-            BuyerOrderTab.Shipping => q.Where(o => o.Status == OrderStatus.Shipping || o.Status == OrderStatus.DeliveryFailed),
-            BuyerOrderTab.Completed => q.Where(o => o.Status == OrderStatus.Delivered || o.Status == OrderStatus.Completed),
-            BuyerOrderTab.Cancelled => q.Where(o => o.Status == OrderStatus.Cancelled),
-            BuyerOrderTab.Returns => q.Where(o => o.Status == OrderStatus.Returning || o.Status == OrderStatus.Returned
-                                                  || db.ReturnRequests.Any(r => r.OrderId == o.Id)),
-            _ => q,
-        };
+        var q = BuyerOrderScope.ForTab(db, BuyerOrderScope.Visible(db, userId), request.Tab);
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var term = request.Q.Trim();
@@ -141,12 +208,14 @@ public sealed class ListMyOrdersHandler(IApplicationDbContext db, ICurrentUser c
         var shopIds = page.Items.Select(o => o.ShopId).Distinct().ToList();
         var shops = await db.Shops.AsNoTracking().Where(s => shopIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         var items = await db.OrderItems.AsNoTracking().Include(i => i.Discounts).Where(i => ids.Contains(i.OrderId)).ToListAsync(ct);
+        var proxies = await BuyerOrderScope.ProxiesAsync(db, page.Items, userId, ct);
         return new PagedResult<OrderSummaryDto>(page.Items.Select(o =>
         {
             var mine = items.Where(i => i.OrderId == o.Id).OrderBy(i => i.Id).ToList();
             var shop = shops[o.ShopId];
             return new OrderSummaryDto(o.Id, o.Code, o.ShopId, shop.Name, shop.Slug, o.Status, OrderStateMachine.Label(o.Status), o.PaymentStatus,
-                o.PaymentMethod, o.GrandTotal, mine.Sum(i => i.Quantity), mine.Select(OrderProjections.Item).FirstOrDefault(), o.CreatedAt, o.CheckoutId);
+                o.PaymentMethod, o.GrandTotal, mine.Sum(i => i.Quantity), mine.Select(OrderProjections.Item).FirstOrDefault(), o.CreatedAt, o.CheckoutId,
+                proxies.GetValueOrDefault(o.Id));
         }).ToList(), page.TotalCount, page.Page, page.PageSize);
     }
 }
@@ -160,16 +229,19 @@ public sealed class GetMyOrderHandler(IApplicationDbContext db, ISystemParameter
     {
         var userId = UserGuard.Require(currentUser);
         var code = request.Code.Trim().ToUpperInvariant();
-        // Owner filter in the query itself: someone else's order is "not found"
+        // Owner filter in the query itself: someone else's order is "not found" (the member a proxy order was placed for sees it, Q44)
         var order = await db.Orders.AsNoTracking().Include(o => o.Items).ThenInclude(i => i.Discounts).Include(o => o.History)
-            .FirstOrDefaultAsync(o => o.Code == code && o.BuyerId == userId, ct) ?? throw new NotFoundException("Không tìm thấy đơn hàng.");
-        return await OrderDetails.BuildAsync(db, parameters, clock, order, ct);
+            .FirstOrDefaultAsync(o => o.Code == code && (o.BuyerId == userId || o.ProxyForUserId == userId), ct)
+            ?? throw new NotFoundException("Không tìm thấy đơn hàng.");
+        return await OrderDetails.BuildAsync(db, parameters, clock, order, ct, userId);
     }
 }
 
 internal static class OrderDetails
 {
-    public static async Task<OrderDetailDto> BuildAsync(IApplicationDbContext db, ISystemParameters parameters, IClock clock, Order order, CancellationToken ct)
+    /// <param name="viewerId">The buyer looking at it; a member viewing a proxy order placed for them gets no actions (they belong to the officer).</param>
+    public static async Task<OrderDetailDto> BuildAsync(IApplicationDbContext db, ISystemParameters parameters, IClock clock, Order order, CancellationToken ct,
+        Guid? viewerId = null)
     {
         var now = clock.UtcNow;
         var reviewDeadline = order.CompletedAt?.AddDays(await parameters.GetIntAsync(ParameterKeys.ReviewWindowDays, ct));
@@ -219,6 +291,11 @@ internal static class OrderDetails
             BuyAgain: order.Status is OrderStatus.Completed or OrderStatus.Cancelled or OrderStatus.Delivered or OrderStatus.Returned,
             Review: order.Status == OrderStatus.Completed && reviewDeadline > now && reviewed < order.Items.Count,
             Return: order.Status is OrderStatus.Delivered or OrderStatus.Completed && returnDeadline > now && !openReturns);
+        var proxy = (await BuyerOrderScope.ProxiesAsync(db, [order], viewerId ?? Guid.Empty, ct)).GetValueOrDefault(order.Id);
+        // Q44: the member it was placed for follows the order; paying, cancelling, receiving, reviewing, returning stay with the officer
+        if (proxy?.PlacedForMe == true) actions = new BuyerOrderActionsDto(false, false, false, false, false, false, false);
+        var gift = await db.GiftVoucherTransactions.AsNoTracking().Where(t => t.OrderId == order.Id)
+            .GroupBy(t => t.Kind).Select(g => new { g.Key, Amount = g.Sum(t => t.Amount) }).ToDictionaryAsync(x => x.Key, x => x.Amount, ct);
         return new OrderDetailDto(order.Id, order.Code, order.CheckoutId, shop.Id, shop.Name, shop.Slug, order.Status, OrderStateMachine.Label(order.Status),
             order.PaymentStatus, order.PaymentMethod, order.CarrierCode, carrier, order.ExpectedDeliveryDays, address, order.BuyerNote,
             order.Items.OrderBy(i => i.Id).Select(OrderProjections.Item).ToList(),
@@ -228,6 +305,7 @@ internal static class OrderDetails
                 .Select(h => new OrderHistoryDto(h.FromStatus, h.ToStatus, OrderStateMachine.Label(h.ToStatus), h.ActorType, h.Reason, h.OccurredAt)).ToList(),
             shipment is null ? null : ShipmentDto.From(shipment, carrier),
             cancel is null ? null : new CancelRequestDto(cancel.Id, cancel.Reason, cancel.Status, cancel.CreatedAt, cancel.DueAt, cancel.RejectReason),
-            actions, order.AutoCompleteAt, parcels, cancelsWith);
+            actions, order.AutoCompleteAt, parcels, cancelsWith, proxy,
+            gift.GetValueOrDefault(Domain.Gift.GiftTransactionKind.Spend), gift.GetValueOrDefault(Domain.Gift.GiftTransactionKind.Refund));
     }
 }

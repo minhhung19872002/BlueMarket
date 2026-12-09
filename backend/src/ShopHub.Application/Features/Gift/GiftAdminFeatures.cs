@@ -221,7 +221,7 @@ public sealed class IssueGiftBatchHandler(IApplicationDbContext db, ICurrentUser
             {
                 var voucher = new GiftVoucher(batch.Id, GiftCodes.New(), m.UserId, batch.FaceValue, batch.ValidTo, now);
                 db.GiftVouchers.Add(voucher);
-                db.Notifications.Add(new Notification(m.UserId, NotificationCategory.Promotion, title, body, "/tai-khoan/voucher?tab=qua-tang",
+                db.Notifications.Add(new Notification(m.UserId, NotificationCategory.Gift, title, body, "/tai-khoan/voucher?tab=qua-tang",
                     "gift-voucher", voucher.Id, now, $"gift:{batch.Id}:{m.UserId}"));
                 if (batch.NotifySms && m.Phone is not null)
                     outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(m.Phone,

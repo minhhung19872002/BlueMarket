@@ -86,6 +86,9 @@ public static class ParameterKeys
     public const string SiteGooglePlayUrl = "SITE.GOOGLE_PLAY_URL";
     // Zalo Official Account id: the official "Chia sẻ qua Zalo" button needs one (E4); empty = button hidden
     public const string SiteZaloOaId = "SITE.ZALO_OA_ID";
+    // UC56 Liên hệ: the office pin on the map (decimal degrees); empty = the app opens the map by address
+    public const string SiteMapLatitude = "SITE.MAP_LATITUDE";
+    public const string SiteMapLongitude = "SITE.MAP_LONGITUDE";
     // Mobile app (SPEC_MOBILE 3): versions below the minimum must update; feature flags; home block order
     public const string AppMinVersion = "APP.MIN_VERSION";
     public const string AppLatestVersion = "APP.LATEST_VERSION";
@@ -395,6 +398,10 @@ public static class ParameterCatalog
             "Tính năng bật trên app", "Danh sách tính năng app di động được bật, cách nhau bởi dấu phẩy: image-search, qr-scan, chat, flash-sale, proxy-order. Bỏ tên nào thì app ẩn tính năng đó."),
         new(ParameterKeys.AppHomeBlocks, "banners,gift,categories,flash-sale,vouchers,featured,posts,recommendations", ParameterDataType.String, ParameterGroups.Site,
             "Khối trang chủ app", "Thứ tự các khối trên trang chủ app di động, cách nhau bởi dấu phẩy: banners, gift, categories, flash-sale, vouchers, featured, posts, recommendations. Bỏ tên nào thì khối đó ẩn."),
+        new(ParameterKeys.SiteMapLatitude, "", ParameterDataType.String, ParameterGroups.Site,
+            "Vĩ độ trụ sở (bản đồ)", "Vĩ độ của địa chỉ liên hệ, dạng số thập phân (vd. 21.0245). Để trống thì trang Liên hệ mở bản đồ theo địa chỉ."),
+        new(ParameterKeys.SiteMapLongitude, "", ParameterDataType.String, ParameterGroups.Site,
+            "Kinh độ trụ sở (bản đồ)", "Kinh độ của địa chỉ liên hệ, dạng số thập phân (vd. 105.8412). Để trống thì trang Liên hệ mở bản đồ theo địa chỉ."),
         new(ParameterKeys.SiteZaloOaId, "", ParameterDataType.String, ParameterGroups.Site,
             "Mã Zalo Official Account", "Mã OA của sàn trên Zalo — nút \"Chia sẻ qua Zalo\" ở trang sản phẩm chỉ hiện khi đã nhập mã này."),
         new(ParameterKeys.ShopStaffInviteDays, "7", ParameterDataType.Int, ParameterGroups.Shop,

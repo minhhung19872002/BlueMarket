@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSecureScreen } from '@/lib/secureScreen';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { colors, space } from '@/lib/theme';
 
 /** Digits only, "+84…" / "84…" written as "0…" */
@@ -48,6 +50,8 @@ const LENGTH = 6;
  * (Android autoComplete="sms-otp", iOS textContentType="oneTimeCode"), with a resend countdown.
  */
 export function OtpInput({ value, onChange, phone, onResend, resendAfter = 60, error, sentAt, autoFocus = true, testID = 'otp-input' }: Props) {
+  // D11: no screenshots while a one-time code is on screen
+  useSecureScreen();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [left, setLeft] = useState(resendAfter);
   const [sending, setSending] = useState(false);

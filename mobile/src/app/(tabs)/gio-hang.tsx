@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, Modal, Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';

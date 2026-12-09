@@ -34,11 +34,33 @@ internal static class PostViews
 
 /// <summary>Kind null = news and product articles together (footer pages are listed by <see cref="FooterPostsQuery"/>).</summary>
 public record PublicPostsQuery(PostKind? Kind = null, bool? Featured = null, bool? Banner = null, string? Q = null, Guid? ShopId = null,
-    string? Tag = null, int Page = 1, int PageSize = 12) : IRequest<PagedResult<PostCardDto>>, IPagedRequest;
+    string? Tag = null, int Page = 1, int PageSize = 12, string? Category = null) : IRequest<PagedResult<PostCardDto>>, IPagedRequest;
 
 public sealed class PublicPostsValidator : AbstractValidator<PublicPostsQuery>
 {
-    public PublicPostsValidator() => this.ApplyPagingRules();
+    public PublicPostsValidator()
+    {
+        this.ApplyPagingRules();
+        RuleFor(x => x.Category).MaximumLength(100).WithMessage("Chuyên mục tối đa 100 ký tự.");
+    }
+}
+
+/// <summary>UC36: a post category (free text set when writing) with how many live posts it holds.</summary>
+public record PostCategoryDto(string Name, int Count);
+
+/// <summary>Categories of the live news / product articles (footer pages excluded), most used first.</summary>
+public record PostCategoriesQuery(PostKind? Kind = null) : IRequest<IReadOnlyList<PostCategoryDto>>;
+
+public sealed class PostCategoriesHandler(IApplicationDbContext db, IClock clock) : IRequestHandler<PostCategoriesQuery, IReadOnlyList<PostCategoryDto>>
+{
+    public async Task<IReadOnlyList<PostCategoryDto>> Handle(PostCategoriesQuery request, CancellationToken ct)
+    {
+        var q = PostViews.Live(db, clock.UtcNow);
+        q = request.Kind is { } kind ? q.Where(p => p.Kind == kind) : q.Where(p => p.Kind != PostKind.Footer);
+        var rows = await q.Where(p => p.Category != null).GroupBy(p => p.Category!)
+            .Select(g => new { Name = g.Key, Count = g.Count() }).OrderByDescending(c => c.Count).ThenBy(c => c.Name).Take(50).ToListAsync(ct);
+        return rows.Select(r => new PostCategoryDto(r.Name, r.Count)).ToList();
+    }
 }
 
 public sealed class PublicPostsHandler(IApplicationDbContext db, IClock clock) : IRequestHandler<PublicPostsQuery, PagedResult<PostCardDto>>
@@ -51,6 +73,11 @@ public sealed class PublicPostsHandler(IApplicationDbContext db, IClock clock) :
         if (request.Banner == true) q = q.Where(p => p.IsBanner);
         if (request.ShopId is { } shopId) q = q.Where(p => p.ShopId == shopId);
         if (!string.IsNullOrWhiteSpace(request.Tag)) q = q.Where(p => p.Tags.Contains(request.Tag.Trim()));
+        if (!string.IsNullOrWhiteSpace(request.Category))
+        {
+            var category = request.Category.Trim();
+            q = q.Where(p => p.Category == category);
+        }
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var k = request.Q.Trim().ToLower();

@@ -73,6 +73,9 @@ internal sealed class CategoryMember
     public Guid ProductId { get; init; }
     public int SortOrder { get; init; }
     public Guid Id { get; init; }
+    public DateTimeOffset? PublishedAt { get; init; }
+    public int SoldCount { get; init; }
+    public long MinPrice { get; init; }
 }
 
 internal static class ShopCategoryListing
@@ -82,7 +85,7 @@ internal static class ShopCategoryListing
         (from x in db.ShopCategoryProducts
          join p in ProductCards.Visible(db) on x.ProductId equals p.Id
          where x.ShopCategoryId == categoryId && p.ShopId == shopId
-         select new CategoryMember { ProductId = p.Id, SortOrder = x.SortOrder, Id = x.Id });
+         select new CategoryMember { ProductId = p.Id, SortOrder = x.SortOrder, Id = x.Id, PublishedAt = p.PublishedAt, SoldCount = p.SoldCount, MinPrice = p.MinPrice });
 
     /// <summary>Cards for the given products, in the given order.</summary>
     public static async Task<IReadOnlyList<ProductCardDto>> CardsAsync(IApplicationDbContext db, IReadOnlyList<Guid> ids, CancellationToken ct)
@@ -94,7 +97,8 @@ internal static class ShopCategoryListing
     }
 }
 
-public record ShopCategoryProductsQuery(Guid ShopId, Guid CategoryId, int Page = 1, int PageSize = 30)
+/// <param name="Sort">Relevance = the shop's own order; price sorts use the list price (programme prices are applied to the page afterwards).</param>
+public record ShopCategoryProductsQuery(Guid ShopId, Guid CategoryId, int Page = 1, int PageSize = 30, ProductSort Sort = ProductSort.Relevance)
     : IRequest<PagedResult<ProductCardDto>>, IPagedRequest;
 
 public sealed class ShopCategoryProductsHandler(IApplicationDbContext db, CardPricing pricing) : IRequestHandler<ShopCategoryProductsQuery, PagedResult<ProductCardDto>>
@@ -103,8 +107,16 @@ public sealed class ShopCategoryProductsHandler(IApplicationDbContext db, CardPr
     {
         if (!await db.ShopCategories.AnyAsync(c => c.Id == request.CategoryId && c.ShopId == request.ShopId && c.IsVisible, ct))
             throw new NotFoundException("Không tìm thấy danh mục của shop.");
-        var page = await ShopCategoryListing.Members(db, request.CategoryId, request.ShopId)
-            .OrderBy(m => m.SortOrder).ThenBy(m => m.Id).ToPagedResultAsync(m => m.ProductId, request, ct);
+        var members = ShopCategoryListing.Members(db, request.CategoryId, request.ShopId);
+        var ordered = request.Sort switch
+        {
+            ProductSort.Newest => members.OrderByDescending(m => m.PublishedAt),
+            ProductSort.BestSelling => members.OrderByDescending(m => m.SoldCount),
+            ProductSort.PriceAsc => members.OrderBy(m => m.MinPrice),
+            ProductSort.PriceDesc => members.OrderByDescending(m => m.MinPrice),
+            _ => members.OrderBy(m => m.SortOrder),
+        };
+        var page = await ordered.ThenBy(m => m.Id).ToPagedResultAsync(m => m.ProductId, request, ct);
         return new PagedResult<ProductCardDto>(await pricing.ApplyAsync(await ShopCategoryListing.CardsAsync(db, page.Items, ct), ct), page.TotalCount,
             page.Page, page.PageSize);
     }

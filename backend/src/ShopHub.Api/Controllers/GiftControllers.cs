@@ -22,6 +22,11 @@ public sealed class MyGiftVouchersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<MyGiftVouchersDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(CancellationToken ct) => OkData(await Sender.Send(new MyGiftVouchersQuery(), ct));
 
+    /// <summary>M62: one voucher of the caller with its usage history.</summary>
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<ApiResponse<MyGiftVoucherDetailDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get(Guid id, CancellationToken ct) => OkData(await Sender.Send(new MyGiftVoucherQuery(id), ct));
+
     [HttpGet("{id:guid}/history")]
     [ProducesResponseType<ApiResponse<IReadOnlyList<GiftTransactionDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> History(Guid id, CancellationToken ct) => OkData(await Sender.Send(new GiftVoucherHistoryQuery(id), ct));

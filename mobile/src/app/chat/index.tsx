@@ -1,5 +1,6 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { Stack, router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';

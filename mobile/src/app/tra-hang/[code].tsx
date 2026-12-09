@@ -1,5 +1,6 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime, formatPrice } from '@/lib/format';

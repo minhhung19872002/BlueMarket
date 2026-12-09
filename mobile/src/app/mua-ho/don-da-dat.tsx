@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Stack, router } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { formatDateTime, formatPrice } from '@/lib/format';
@@ -22,14 +23,12 @@ export default function ProxyOrders() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
   const list = useInfiniteQuery({
-    queryKey: ['union-orders', search],
-    queryFn: ({ pageParam }) => unionOrdersApi.list(search, pageParam),
+    queryKey: ['union-orders', search, filter],
+    queryFn: ({ pageParam }) => unionOrdersApi.list(search, pageParam, 20, FILTERS.find((f) => f.key === filter)?.statuses ?? null),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page * last.pageSize < last.totalCount ? last.page + 1 : undefined),
   });
-  // The API filters by member / code only: the status filter is applied to the loaded pages
-  const statuses = FILTERS.find((f) => f.key === filter)?.statuses ?? null;
-  const rows = (list.data?.pages.flatMap((p) => p.items) ?? []).filter((o) => !statuses || statuses.includes(o.status));
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <View style={{ flex: 1 }}>
@@ -56,7 +55,7 @@ export default function ProxyOrders() {
           refreshing={list.isRefetching}
           onRefresh={() => void list.refetch()}
           onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
-          ListEmptyComponent={<Empty text={list.hasNextPage ? 'Kéo xuống để tải thêm đơn.' : 'Chưa có đơn đặt hộ nào.'} />}
+          ListEmptyComponent={<Empty text="Chưa có đơn đặt hộ nào." />}
           renderItem={({ item: o }) => (
             <Pressable style={[ui.card, { marginTop: space.sm }]} onPress={() => router.push(`/don-hang/${o.code}`)}
               accessibilityRole="button" testID={`proxy-order-${o.code}`}>

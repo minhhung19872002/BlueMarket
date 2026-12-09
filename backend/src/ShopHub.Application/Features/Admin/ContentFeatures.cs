@@ -457,7 +457,10 @@ public record SocialLinkDto(string Name, string Url);
 public record SiteInfoDto(string PlatformName, string Hotline, string SupportEmail, string LegalName, string LegalAddress, string TaxCode, string BusinessLicense,
     IReadOnlyList<SocialLinkDto> Social, string? ZaloOaId, string? MoitUrl, string? AppStoreUrl, string? GooglePlayUrl, IReadOnlyList<string> Carriers,
     // SITE.MODE: "demo" shows the showcase notice on the buyer site (G4-D)
-    string Mode = SiteMode.Live);
+    string Mode = SiteMode.Live,
+    // UC56: office position for the contact map (SITE.MAP_LATITUDE / SITE.MAP_LONGITUDE); null when not set or not valid
+    double? Latitude = null,
+    double? Longitude = null);
 
 public record SiteInfoQuery : IRequest<SiteInfoDto>;
 
@@ -498,6 +501,11 @@ public sealed class SiteInfoHandler(ISystemParameters parameters, IApplicationDb
             (await parameters.GetStringAsync(ParameterKeys.SiteZaloOaId, ct)).Trim() is { Length: > 0 } oa ? oa : null,
             await HttpsAsync(ParameterKeys.SiteMoitUrl, ct), await HttpsAsync(ParameterKeys.SiteAppStoreUrl, ct),
             await HttpsAsync(ParameterKeys.SiteGooglePlayUrl, ct), carriers,
-            await SiteMode.IsDemoAsync(parameters, ct) ? SiteMode.Demo : SiteMode.Live);
+            await SiteMode.IsDemoAsync(parameters, ct) ? SiteMode.Demo : SiteMode.Live,
+            await CoordinateAsync(ParameterKeys.SiteMapLatitude, 90, ct), await CoordinateAsync(ParameterKeys.SiteMapLongitude, 180, ct));
     }
+
+    private async Task<double?> CoordinateAsync(string key, double limit, CancellationToken ct) =>
+        double.TryParse((await parameters.GetStringAsync(key, ct)).Trim(), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) && Math.Abs(v) <= limit && double.IsFinite(v) ? v : null;
 }

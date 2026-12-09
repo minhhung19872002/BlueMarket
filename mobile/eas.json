@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "http://10.0.2.2:18000"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -17,14 +18,16 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://staging.chotet-congdoan.example"
-      }
+        "EXPO_PUBLIC_API_URL": "https://bluemarket.bluestar.com.vn"
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://chotet-congdoan.example"
-      }
+        "EXPO_PUBLIC_API_URL": "https://bluemarket.bluestar.com.vn"
+      },
+      "channel": "production"
     }
   },
   "submit": {

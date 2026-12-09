@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,8 +9,7 @@ import { formatDate, formatDateTime, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
 import { CancelSheet } from '@/features/orders/CancelSheet';
-import { PAYMENT_LABEL, ordersApi } from '@/features/orders/api';
-import { useProxyLabels } from '@/features/orders/useProxyLabels';
+import { PAYMENT_LABEL, ordersApi, proxyLabel } from '@/features/orders/api';
 
 // M51 – Chi tiết đơn hàng (UC44–UC49, UC53 "theo dõi hành trình"): status, shipment journey + tracking number, receiver, items,
 // payment breakdown, times; actions from the server: cancel / cancel request (M52), received, review (M54), return (M53), buy again, chat
@@ -18,7 +18,6 @@ export default function OrderDetailScreen() {
   const queryClient = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
   const order = useQuery({ queryKey: ['order', code], queryFn: () => ordersApi.get(code) });
-  const proxyLabels = useProxyLabels();
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['orders'] });
     void queryClient.invalidateQueries({ queryKey: ['order-counts'] });
@@ -33,7 +32,7 @@ export default function OrderDetailScreen() {
   if (order.isPending) return <Loading />;
   if (order.isError) return <ErrorView error={order.error} onRetry={() => void order.refetch()} />;
   const o = order.data;
-  const forName = proxyLabels.get(o.code);
+  const forName = proxyLabel(o.proxy);
   const gift = o.paymentMethod === 'GiftVoucher';
   const trackingNo = o.shipment?.trackingNo;
 
@@ -55,7 +54,7 @@ export default function OrderDetailScreen() {
       <View style={[ui.card, { backgroundColor: colors.primary }]}>
         <Text style={s.white} testID="order-status">{o.statusLabel}</Text>
         <Text style={{ color: '#fff' }} selectable>Mã đơn {o.code}</Text>
-        {!!forName && <Text style={{ color: '#fff', fontWeight: '600' }}>Đặt hộ cho {forName}</Text>}
+        {!!forName && <Text style={{ color: '#fff', fontWeight: '600' }}>{forName}</Text>}
         {!!o.autoCompleteAt && o.status === 'Delivered' && <Text style={{ color: '#fff' }}>Tự hoàn thành vào {formatDate(o.autoCompleteAt)}</Text>}
       </View>
 
@@ -132,8 +131,9 @@ export default function OrderDetailScreen() {
         {o.platformDiscount > 0 && <Row label="Giảm giá của sàn" value={`-${formatPrice(o.platformDiscount)}`} />}
         {o.shippingDiscount > 0 && <Row label="Giảm phí vận chuyển" value={`-${formatPrice(o.shippingDiscount)}`} />}
         {o.coinUsed > 0 && <Row label="Dùng xu" value={`-${formatPrice(o.coinUsed)}`} />}
-        {/* TODO-CONFIRM: the order DTO has no gift amount; an order paid by gift vouchers is paid in full by them (missing must be 0 to place) */}
-        {gift && <Row label="Trừ phiếu quà tặng Công đoàn" value={`-${formatPrice(o.grandTotal)}`} />}
+        {/* What the gift vouchers actually paid (older payloads without it: the whole order) */}
+        {gift && <Row label="Trừ phiếu quà tặng Công đoàn" value={`-${formatPrice(o.giftVoucherPaid ?? o.grandTotal)}`} />}
+        {gift && (o.giftVoucherRefunded ?? 0) > 0 && <Row label="Hoàn vào phiếu quà tặng" value={formatPrice(o.giftVoucherRefunded ?? 0)} />}
         <View style={s.line}>
           <Text style={ui.title}>Thành tiền</Text>
           <Text style={ui.price}>{formatPrice(o.grandTotal)}</Text>

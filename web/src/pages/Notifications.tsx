@@ -7,18 +7,19 @@ import { useUnreadNotifications } from '../context/NotificationsContext';
 import { formatDateTime } from '../lib/datetime';
 import QueryState from '../components/QueryState';
 import './Notifications.css';
-import { Bell, Gift, Package, Wallet, type LucideIcon } from 'lucide-react';
+import { Bell, Gift, Package, Ticket, Wallet, type LucideIcon } from 'lucide-react';
 import { usePageTitle } from '../lib/pageTitle';
 
 const TABS: { key: NotificationCategory | null; label: string }[] = [
   { key: null, label: 'Tất cả' },
   { key: 'Order', label: 'Cập nhật đơn hàng' },
   { key: 'Promotion', label: 'Khuyến mãi' },
+  { key: 'Gift', label: 'Phiếu quà tặng' },
   { key: 'Wallet', label: 'Cập nhật ví' },
   { key: 'Activity', label: 'Hoạt động' },
 ];
 
-const ICONS: Record<NotificationCategory, LucideIcon> = { Order: Package, Promotion: Gift, Wallet: Wallet, Activity: Bell };
+const ICONS: Record<NotificationCategory, LucideIcon> = { Order: Package, Promotion: Gift, Wallet: Wallet, Activity: Bell, Gift: Ticket };
 
 const Notifications = () => {
   usePageTitle('Thông báo');

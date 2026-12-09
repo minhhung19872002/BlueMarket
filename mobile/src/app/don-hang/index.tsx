@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useInfiniteQuery, useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
 import { CancelSheet } from '@/features/orders/CancelSheet';
-import { ordersApi, returnsApi, type FullOrderSummary, type ReturnInfo } from '@/features/orders/api';
-import { useProxyLabels } from '@/features/orders/useProxyLabels';
+import { ordersApi, proxyLabel, returnsApi, type FullOrderSummary, type OrderCounts, type ReturnInfo } from '@/features/orders/api';
 import type { OrderTab } from '@/lib/types';
 
 // M50 – Đơn mua (UC44–UC49) as tabs with counts. The server groups "chờ xác nhận" and "chờ lấy hàng" in one tab (Processing).
@@ -20,7 +20,8 @@ const TABS: { key: OrderTab; label: string }[] = [
   { key: 'Cancelled', label: 'Đã huỷ' },
   { key: 'Returns', label: 'Trả hàng' },
 ];
-const COUNTED: OrderTab[] = ['Processing', 'Shipping'];
+// Badges on the tabs that wait on someone
+const COUNTED: Partial<Record<OrderTab, keyof OrderCounts>> = { Processing: 'processing', Shipping: 'shipping' };
 
 export default function Orders() {
   const queryClient = useQueryClient();
@@ -29,12 +30,8 @@ export default function Orders() {
   const VALID_TABS: OrderTab[] = ['All', 'AwaitingPayment', 'Processing', 'Shipping', 'Completed', 'Cancelled', 'Returns'];
   const [tab, setTab] = useState<OrderTab>(VALID_TABS.includes(params.tab as OrderTab) ? (params.tab as OrderTab) : 'All');
   const [cancelling, setCancelling] = useState<{ code: string; request: boolean } | null>(null);
-  const proxyLabels = useProxyLabels();
-  // Badges: no count endpoint — the total of a one-row page per tab (only the tabs that wait on someone)
-  const counts = useQueries({
-    queries: COUNTED.map((t) => ({ queryKey: ['order-counts', t], queryFn: () => ordersApi.list(t, 1, 1), staleTime: 60_000 })),
-  });
-  const countOf = (t: OrderTab) => counts[COUNTED.indexOf(t)]?.data?.totalCount ?? 0;
+  const counts = useQuery({ queryKey: ['order-counts'], queryFn: ordersApi.counts, staleTime: 60_000 });
+  const countOf = (t: OrderTab) => { const k = COUNTED[t]; return k ? counts.data?.[k] ?? 0 : 0; };
 
   const list = useInfiniteQuery({
     queryKey: ['orders', tab],
@@ -85,6 +82,8 @@ export default function Orders() {
 
   const actions = (o: FullOrderSummary) => {
     const buttons: { title: string; onPress: () => void; primary?: boolean; id: string }[] = [];
+    // Q44: an order placed for me by a union officer is read-only for me (the officer acts on it)
+    if (o.proxy?.placedForMe) return buttons;
     if (o.status === 'PendingConfirmation' || o.status === 'ReadyToShip' || o.status === 'PendingPayment') {
       buttons.push({ id: 'cancel', title: 'Huỷ đơn', onPress: () => void startCancel(o.code) });
       buttons.push({ id: 'chat', title: 'Liên hệ shop', onPress: () => router.push(`/chat/shop/${o.shopId}` as never) });
@@ -100,7 +99,7 @@ export default function Orders() {
   };
 
   const orderCard = (o: FullOrderSummary) => {
-    const forName = proxyLabels.get(o.code);
+    const forName = proxyLabel(o.proxy);
     return (
       <Pressable style={[ui.card, { marginTop: space.sm }]} onPress={() => router.push(`/don-hang/${o.code}`)} testID={`order-${o.code}`}>
         <View style={s.head}>
@@ -109,7 +108,7 @@ export default function Orders() {
           </Pressable>
           <Text style={{ color: colors.primary }}>{o.statusLabel}</Text>
         </View>
-        {!!forName && <Text style={s.proxy}>Đặt hộ cho {forName}</Text>}
+        {!!forName && <Text style={s.proxy}>{forName}</Text>}
         {o.firstItem && (
           <View style={s.item}>
             <Image source={o.firstItem.imageUrl} style={s.img} cachePolicy="disk" />
@@ -167,7 +166,7 @@ export default function Orders() {
       <Stack.Screen options={{ title: 'Đơn mua' }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: colors.surface }}>
         {TABS.map((t) => {
-          const n = COUNTED.includes(t.key) ? countOf(t.key) : 0;
+          const n = countOf(t.key);
           return (
             <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]}
               accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }} accessibilityLabel={n ? `${t.label}, ${n} đơn` : t.label} testID={`orders-tab-${t.key}`}>

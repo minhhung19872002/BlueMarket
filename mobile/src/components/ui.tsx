@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type PressableProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type ViewStyle } from 'react-native';
+import { Text } from '@/components/AppText';
 import { colors, space } from '@/lib/theme';
 import { ApiError } from '@/lib/api';
 
@@ -25,7 +26,7 @@ export const Loading = () => (
   <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>
 );
 
-// The app has no captcha widget: when sending an OTP needs one (spec 7.2) point to the other ways in
+// Captcha cancelled or no widget configured (spec 7.2): point to the other ways in
 const needsCaptcha = (e: ApiError) => (e.data as { captchaRequired?: boolean } | null)?.captchaRequired === true;
 
 export const errorMessage = (e: unknown) =>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, TextInput } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Stack, router } from 'expo-router';
 import { ApiError } from '@/lib/api';
 import { colors, space } from '@/lib/theme';

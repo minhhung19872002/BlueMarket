@@ -1,4 +1,5 @@
 import { api, command } from './api';
+import { withCaptcha } from './captcha';
 import type {
   Address, AppNotification, AuthResult, Cart, CategoryNode, CategoryPage, CheckoutQuote, CheckoutRequest, CheckoutResult, MyGiftVouchers, OrderDetail,
   OrderSummary, OrderTab, PagedResult, ProductCard, ProductPage, SearchResult, TopCategoryProduct, UnionMember, UnionMemberAddress, UnionOfficerInfo,
@@ -31,9 +32,10 @@ export const catalog = {
 };
 
 export const auth = {
-  login: (identifier: string, password: string, device: string) => api<AuthResult>('/auth/login', { body: { identifier, password, device }, auth: false }),
+  login: (identifier: string, password: string, device: string) =>
+    withCaptcha((captchaToken) => api<AuthResult>('/auth/login', { body: { identifier, password, device, captchaToken }, auth: false })),
   sendOtp: (target: string, purpose: 'Login' | 'Activate' | 'Register' | 'ResetPassword') =>
-    api<{ expiresInSeconds: number; resendAfterSeconds: number }>('/auth/otp/send', { body: { target, purpose }, auth: false }),
+    withCaptcha((captchaToken) => api<{ expiresInSeconds: number; resendAfterSeconds: number }>('/auth/otp/send', { body: { target, purpose, captchaToken }, auth: false })),
   loginOtp: (phone: string, code: string, device: string) => api<AuthResult>('/auth/login-otp', { body: { phone, code, device }, auth: false }),
   logout: (refreshToken: string | null) => command('/auth/logout', { body: { refreshToken }, auth: false }),
   registerDevice: (platform: 'android' | 'ios', token: string) => command('/notifications/devices', { body: { platform, token } }),

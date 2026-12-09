@@ -9,6 +9,7 @@ public enum NotificationCategory
     Promotion,  // Khuyến mãi
     Wallet,     // Ví & xu
     Activity,   // Hoạt động (shop, tài khoản…)
+    Gift,       // Phiếu quà tặng Công đoàn (SPEC 7.1, Q43)
 }
 
 /// <summary>In-app notification, created by outbox handlers after the business transaction committed.</summary>

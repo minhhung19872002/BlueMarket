@@ -1,7 +1,10 @@
 import { api, command } from '@/lib/api';
 import type {
-  PagedResult, ProductCard, SearchParams, SearchResult, ShippingEstimate, ShopHomeBlock, ShopPage, Suggestion,
+  PagedResult, ProductCard, ProductSort, SearchParams as WebSearchParams, SearchResult, ShippingEstimate, ShopHomeBlock, ShopPage, Suggestion,
 } from '@web/types';
+
+/** The web's search params + the app's flash-sale filter (only products on a running flash sale) */
+export type SearchParams = WebSearchParams & { hasFlashSale?: boolean };
 
 // Discovery screens (SPEC_MOBILE 4.3–4.5, M91): home blocks, flash sale, search, product extras, shop page, reviews, wishlist.
 // Shapes mirror web/src/api (marketing.ts, aftercare.ts, posts.ts, commerce.ts, chat.ts, storefront.ts).
@@ -153,6 +156,11 @@ export interface ProductReviews {
   reviews: PagedResult<Review>;
 }
 
+export interface ShopReviews {
+  summary: ProductReviews['summary'];
+  reviews: PagedResult<{ review: Review; productId: string; productName: string }>;
+}
+
 export interface ReviewFilter {
   rating?: number;
   withMedia?: boolean;
@@ -200,6 +208,7 @@ export function searchQueryString(p: SearchParams): string {
   set('minRating', p.minRating);
   set('voucher', p.voucher);
   set('vietnam', p.vietnam);
+  set('hasFlashSale', p.hasFlashSale);
   set('sort', p.sort && p.sort !== 'Relevance' ? p.sort : undefined);
   set('page', p.page && p.page > 1 ? p.page : undefined);
   set('pageSize', p.pageSize);
@@ -214,6 +223,8 @@ export const discovery = {
   featuredPosts: () => api<PagedResult<PostCard>>('/posts?featured=true&page=1&pageSize=6', { auth: false }),
   platformVouchers: () => api<PublicVoucher[]>('/vouchers'),
   shopVouchers: (shopId: string) => api<PublicVoucher[]>(`/vouchers?shopId=${shopId}`),
+  /** M30: vouchers that can apply to this product — the platform's and its shop's, scope (category / product) checked by the server */
+  productVouchers: (productId: string) => api<PublicVoucher[]>(`/vouchers?productId=${productId}`),
   claimVoucher: (voucherId: string) => command(`/account/vouchers/${voucherId}/claim`, { method: 'POST' }),
 
   // flash sale (UC59): no slot = the running one (or the next)
@@ -249,8 +260,15 @@ export const discovery = {
   shopHome: (shopId: string) => api<ShopHomeBlock[]>(`/shops/${shopId}/home`),
   shopOffers: (shopId: string) => api<ShopOffer[]>(`/shops/${shopId}/offers`, { auth: false }),
   shopChatStats: (shopId: string) => api<ShopChatStats>(`/shops/${shopId}/chat-stats`, { auth: false }),
-  shopCategoryProducts: (shopId: string, categoryId: string, page: number) =>
-    api<PagedResult<ProductCard>>(`/shops/${shopId}/categories/${categoryId}/products?page=${page}&pageSize=${PAGE}`),
+  shopCategoryProducts: (shopId: string, categoryId: string, page: number, sort: ProductSort = 'Relevance') =>
+    api<PagedResult<ProductCard>>(`/shops/${shopId}/categories/${categoryId}/products?page=${page}&pageSize=${PAGE}&sort=${sort}`),
+  /** UC34: reviews of all the shop's products (the shop's own summary, star filter) */
+  shopReviews: (shopId: string, f: ReviewFilter, page: number, pageSize = 10) => {
+    const qs = [`page=${page}`, `pageSize=${pageSize}`];
+    if (f.rating) qs.push(`rating=${f.rating}`);
+    if (f.withMedia) qs.push('withMedia=true');
+    return api<ShopReviews>(`/shops/${shopId}/reviews?${qs.join('&')}`, { auth: false });
+  },
   follow: (shopId: string, on: boolean) => command<number>(`/shops/${shopId}/follow`, { method: on ? 'POST' : 'DELETE' }),
 };
 

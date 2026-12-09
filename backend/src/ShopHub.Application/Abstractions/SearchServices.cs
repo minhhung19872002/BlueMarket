@@ -35,7 +35,9 @@ public record ProductSearchRequest(
     // Shop (any of): the "Shop" filter group of the search / category page (G-VIS round 5, L208)
     IReadOnlyList<Guid>? ShopIds = null,
     // UC28: only "Hàng Việt Nam" (the product's own flag, UC09)
-    bool VietnameseOnly = false);
+    bool VietnameseOnly = false,
+    // UC59: only products on a Flash Sale running now (live state: answered by PostgreSQL, the index does not hold it)
+    bool FlashSaleOnly = false);
 
 public record ProductCardDto(
     Guid Id,

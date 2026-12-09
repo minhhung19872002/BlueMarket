@@ -187,8 +187,9 @@ public sealed class NotificationsController : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<ApiResponse<PagedResult<NotificationDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> List([FromQuery] NotificationCategory? category = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
-        CancellationToken ct = default) => OkData(await Sender.Send(new ListNotificationsQuery(category, page, pageSize), ct));
+    public async Task<IActionResult> List([FromQuery] string[]? category = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        CancellationToken ct = default) =>
+        OkData(await Sender.Send(new ListNotificationsQuery(ListNotificationsQuery.ParseCategories(category), page, pageSize), ct));
 
     [HttpGet("unread")]
     [ProducesResponseType<ApiResponse<UnreadCountsDto>>(StatusCodes.Status200OK)]

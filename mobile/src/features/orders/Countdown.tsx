@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Text, type TextStyle } from 'react-native';
+import { type TextStyle } from 'react-native';
+import { Text } from '@/components/AppText';
 import { formatDate, timeLeft } from '@/lib/format';
 import { colors } from '@/lib/theme';
 

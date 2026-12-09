@@ -130,6 +130,16 @@ public sealed class OrdersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<OrderSummaryDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] ListMyOrdersQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    /// <summary>Badges of "Đơn mua": how many orders each tab holds (same filters as the list).</summary>
+    [HttpGet("counts")]
+    [ProducesResponseType<ApiResponse<BuyerOrderCountsDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Counts(CancellationToken ct) => OkData(await Sender.Send(new BuyerOrderCountsQuery(), ct));
+
+    /// <summary>UC44 / UC45: reasons to pick from when cancelling an order.</summary>
+    [HttpGet("cancel-reasons")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<string>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CancelReasons(CancellationToken ct) => OkData(await Sender.Send(new BuyerCancelReasonsQuery(), ct));
+
     [HttpGet("{code}")]
     [ProducesResponseType<ApiResponse<OrderDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(string code, CancellationToken ct) => OkData(await Sender.Send(new GetMyOrderQuery(code), ct));
@@ -180,12 +190,15 @@ public sealed class PaymentsController(PaymentWebhookIntake intake) : ApiControl
 [AllowAnonymous]
 public sealed class VouchersController : ApiControllerBase
 {
-    /// <summary>Running public vouchers of the platform, or of a shop (<c>?shopId=</c>). Signed-in buyers also see why one does not apply.</summary>
+    /// <summary>
+    /// Running public vouchers of the platform, or of a shop (<c>?shopId=</c>), or every one that can apply to a product — platform and its
+    /// shop (<c>?productId=</c>). Signed-in buyers also see why one does not apply.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType<ApiResponse<IReadOnlyList<WalletVoucherDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Available([FromQuery] Guid? shopId, [FromQuery] bool all = false, [FromQuery] string? q = null,
-        CancellationToken ct = default) =>
-        OkData(await Sender.Send(new AvailableVouchersQuery(shopId, all, q), ct));
+        [FromQuery] Guid? productId = null, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new AvailableVouchersQuery(shopId, all, q, productId), ct));
 }
 
 [Route("api/account")]

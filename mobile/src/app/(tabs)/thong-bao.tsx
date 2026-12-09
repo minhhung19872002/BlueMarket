@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { router } from 'expo-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
@@ -14,15 +15,13 @@ import { useRealtimeEvent } from '@/features/comms/realtime';
 // tapping opens the screen it is about; new ones arrive live over SignalR.
 type Group = 'all' | 'order' | 'promo' | 'gift' | 'system';
 
-// Gift vouchers Công đoàn are sent as Promotion with the link of the gift tab of the voucher wallet (GiftAdminFeatures)
-const isGift = (n: AppNotificationItem) => /qua-tang|gift/i.test(n.link ?? '') || /phiếu quà tặng/i.test(n.title);
-
-const GROUPS: { key: Group; label: string; category?: NotificationCategory; keep?: (n: AppNotificationItem) => boolean }[] = [
+// Filtered on the server (Q43: gift vouchers Công đoàn have their own category; one tab may ask for several)
+const GROUPS: { key: Group; label: string; categories?: NotificationCategory[] }[] = [
   { key: 'all', label: 'Tất cả' },
-  { key: 'order', label: 'Đơn hàng', category: 'Order' },
-  { key: 'promo', label: 'Khuyến mãi', category: 'Promotion', keep: (n) => !isGift(n) },
-  { key: 'gift', label: 'Phiếu quà tặng', category: 'Promotion', keep: isGift },
-  { key: 'system', label: 'Hệ thống', keep: (n) => n.category === 'Activity' || n.category === 'Wallet' },
+  { key: 'order', label: 'Đơn hàng', categories: ['Order'] },
+  { key: 'promo', label: 'Khuyến mãi', categories: ['Promotion'] },
+  { key: 'gift', label: 'Phiếu quà tặng', categories: ['Gift'] },
+  { key: 'system', label: 'Hệ thống', categories: ['Activity', 'Wallet'] },
 ];
 
 export default function NotificationsScreen() {
@@ -35,7 +34,7 @@ export default function NotificationsScreen() {
   const def = GROUPS.find((g) => g.key === group) ?? GROUPS[0];
   const list = useInfiniteQuery({
     queryKey: ['notifications', group],
-    queryFn: ({ pageParam }) => notificationApi.list(pageParam, def.category),
+    queryFn: ({ pageParam }) => notificationApi.list(pageParam, def.categories),
     initialPageParam: 1,
     enabled: signedIn,
     getNextPageParam: (last) => (last.page * last.pageSize < last.totalCount ? last.page + 1 : undefined),
@@ -72,7 +71,7 @@ export default function NotificationsScreen() {
     if (to) router.push(to as never);
   };
 
-  const items = (list.data?.pages.flatMap((p) => p.items) ?? []).filter((n) => !def.keep || def.keep(n));
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const toolbar = (
     <View style={s.toolbar}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
@@ -103,11 +102,7 @@ export default function NotificationsScreen() {
       onRefresh={() => void list.refetch()}
       onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
       ListEmptyComponent={list.isPending ? <Loading /> : list.isError ? <ErrorView error={list.error} onRetry={() => void list.refetch()} />
-        : list.hasNextPage ? undefined : <Empty text="Chưa có thông báo nào." />}
-      // Groups filtered on the phone (gift / system) may leave a short page: offer the next one
-      ListFooterComponent={list.hasNextPage
-        ? <Button title="Xem thêm" variant="outline" loading={list.isFetchingNextPage} onPress={() => void list.fetchNextPage()} style={{ margin: space.md }} testID="notif-more" />
-        : undefined}
+        : <Empty text="Chưa có thông báo nào." />}
       renderItem={({ item }) => (
         <Pressable
           style={[s.item, !item.isRead && { backgroundColor: colors.primarySoft }]}

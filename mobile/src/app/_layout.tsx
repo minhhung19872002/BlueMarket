@@ -1,7 +1,9 @@
+import '@/i18n';
 import { useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, View, Text } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, useQuery } from '@tanstack/react-query';
@@ -18,6 +20,9 @@ import { useIdleTimeout } from '@/lib/idle';
 import { ChangePasswordGate, ConsentGate, ForceUpdate, Onboarding, onboardingDone } from '@/features/account/Gates';
 import { consentApi } from '@/features/account/api';
 import { recordAppVisit } from '@/features/comms/visits';
+import { CaptchaHost } from '@/lib/captcha';
+import { withMonitoring } from '@/lib/monitoring';
+import { warnIfRooted } from '@/lib/deviceIntegrity';
 import type { AuthUser } from '@/lib/types';
 
 const queryClient = new QueryClient({
@@ -48,6 +53,7 @@ function Shell() {
   useEffect(() => { void onboardingDone().then(setOnboarded); }, []);
   // UC56: one visit per app launch (anonymous id kept on the phone)
   useEffect(() => { void recordAppVisit().catch(() => undefined); }, []);
+  useEffect(() => { void warnIfRooted(); }, []);
   // M03 / M09: a signed-in user first accepts the current privacy policy, then replaces a default or expired password
   const consent = useQuery({ queryKey: ['consent'], queryFn: consentApi.status, enabled: signedIn });
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<AuthUser>('/account/me'), enabled: signedIn });
@@ -96,7 +102,7 @@ function Shell() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <PersistQueryClientProvider
       client={queryClient}
@@ -105,7 +111,10 @@ export default function RootLayout() {
       <AuthProvider>
         <StatusBar style="dark" />
         <Shell />
+        <CaptchaHost />
       </AuthProvider>
     </PersistQueryClientProvider>
   );
 }
+
+export default withMonitoring(RootLayout);

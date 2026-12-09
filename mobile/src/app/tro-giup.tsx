@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Stack, router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAppConfig, useFeature } from '@/lib/appConfig';

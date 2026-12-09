@@ -25,7 +25,25 @@ public record CheckoutRequest(
     // SPEC 7.1: the e-gift vouchers chosen to pay with (PaymentMethod.GiftVoucher); empty = every usable one
     IReadOnlyList<Guid>? GiftVoucherIds = null,
     // UC53: a union officer buying for this member (their e-gift vouchers, their addresses or the officer's)
-    Guid? ProxyForUserId = null);
+    Guid? ProxyForUserId = null,
+    // Q45: a receiver typed at checkout (not saved in the address book); when given it wins over AddressId
+    CheckoutReceiver? Receiver = null);
+
+/// <summary>A one-off receiver (name, phone, two-level address), validated like an address-book entry.</summary>
+public record CheckoutReceiver(string ReceiverName, string Phone, string ProvinceCode, string WardCode, string Street);
+
+public sealed class CheckoutReceiverValidator : FluentValidation.AbstractValidator<CheckoutReceiver>
+{
+    // Same rules and messages as an address-book entry (AddressInputValidator)
+    private static readonly Account.AddressInputValidator Address = new();
+
+    public CheckoutReceiverValidator() => FluentValidation.DefaultValidatorExtensions.Custom(RuleFor(x => x), (r, context) =>
+    {
+        var result = Address.Validate(new Account.AddressInput(r.ReceiverName ?? "", r.Phone ?? "", r.ProvinceCode ?? "", r.WardCode ?? "", r.Street ?? "",
+            null, null, AddressType.Home, false));
+        foreach (var e in result.Errors) context.AddFailure($"receiver.{char.ToLowerInvariant(e.PropertyName[0])}{e.PropertyName[1..]}", e.ErrorMessage);
+    });
+}
 
 // PriceLabel: "Flash Sale" / "Giảm giá" / "Mua kèm" when the unit price comes from a programme
 public record QuoteLineDto(Guid SkuId, Guid ProductId, string Name, string? ImageUrl, string? Variant, long UnitPrice, long OriginalPrice,
@@ -160,8 +178,19 @@ public sealed class CheckoutBuilder(
         }
         var giftOwnerId = proxy?.UserId ?? userId;
 
-        // ----- address (the officer may also ship to one of the member's own addresses) -----
-        var address = request.AddressId is { } addressId
+        // ----- address (the officer may also ship to one of the member's own addresses, or to a receiver typed in, Q45) -----
+        Address? address;
+        if (request.Receiver is { } receiver)
+        {
+            var invalid = new CheckoutReceiverValidator().Validate(receiver);
+            if (!invalid.IsValid) throw new FluentValidation.ValidationException(invalid.Errors);
+            await Account.AddressRules.EnsureHierarchyAsync(db, receiver.ProvinceCode, receiver.WardCode, ct);
+            // Never saved: it only feeds the quote and the order's address snapshot
+            address = new Address(userId);
+            address.Update(receiver.ReceiverName, Identity.Identifiers.NormalisePhone(receiver.Phone)!, receiver.ProvinceCode, receiver.WardCode,
+                receiver.Street, null, null, AddressType.Home);
+        }
+        else address = request.AddressId is { } addressId
             ? await db.Addresses.AsNoTracking().FirstOrDefaultAsync(a => a.Id == addressId && (a.UserId == userId || a.UserId == giftOwnerId), ct)
               ?? throw new NotFoundException("Không tìm thấy địa chỉ nhận hàng.")
             : await db.Addresses.AsNoTracking().Where(a => a.UserId == userId).OrderByDescending(a => a.IsDefault).ThenBy(a => a.Id).FirstOrDefaultAsync(ct);
@@ -179,7 +208,8 @@ public sealed class CheckoutBuilder(
             // A province merged away in the 2025 reform: fees and delivery need the new one
             if (units.GetValueOrDefault(address.ProvinceCode) is not { IsActive: true })
                 problems.Add("Địa chỉ nhận hàng dùng đơn vị hành chính cũ — vui lòng cập nhật Tỉnh/Thành phố và Phường/Xã.");
-            addressDto = new CheckoutAddressDto(address.Id, address.ReceiverName, address.Phone, full, address.ProvinceCode);
+            // A typed-in receiver has no address-book id (Guid.Empty): the client sends the receiver again, not an id
+            addressDto = new CheckoutAddressDto(request.Receiver is null ? address.Id : Guid.Empty, address.ReceiverName, address.Phone, full, address.ProvinceCode);
             snapshot = JsonSerializer.Serialize(new
             {
                 address.ReceiverName, address.Phone, address.ProvinceCode, address.DistrictCode, address.WardCode, address.Street, FullAddress = full,

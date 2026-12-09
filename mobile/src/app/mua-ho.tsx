@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
@@ -62,7 +63,7 @@ export default function UnionBuyScreen() {
               <Text style={{ fontWeight: '600' }}>{RECEIVER_LABEL[mode]}</Text>
               <Text style={s.small}>
                 {mode === 'member' ? 'Địa chỉ mặc định của đoàn viên (đổi được ở bước thanh toán)'
-                  : mode === 'union' ? 'Chọn địa chỉ công đoàn cơ sở trong sổ địa chỉ của bạn' : 'Thêm địa chỉ của người nhận (họ tên, SĐT, địa chỉ) vào sổ địa chỉ của bạn'}
+                  : mode === 'union' ? 'Chọn địa chỉ công đoàn cơ sở trong sổ địa chỉ của bạn' : 'Chọn trong sổ địa chỉ của bạn, hoặc "Nhập người nhận khác" ở bước thanh toán'}
               </Text>
             </Pressable>
           );

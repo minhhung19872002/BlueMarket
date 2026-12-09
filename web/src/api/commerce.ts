@@ -409,7 +409,7 @@ export const trackingApi = {
 
 // ---------- notifications ----------
 
-export type NotificationCategory = 'Order' | 'Promotion' | 'Wallet' | 'Activity';
+export type NotificationCategory = 'Order' | 'Promotion' | 'Wallet' | 'Activity' | 'Gift';
 
 export interface AppNotification {
   id: string;

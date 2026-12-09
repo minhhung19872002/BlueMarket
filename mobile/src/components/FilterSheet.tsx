@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +10,7 @@ import { discovery } from '@/features/discovery/api';
 import type { FacetValue, SearchFacets } from '@web/types';
 
 // M23 bộ lọc: only what GET /api/search/products supports (SearchProductsQuery): minPrice / maxPrice, brands, vietnam,
-// minRating, provinces (shop's province), voucher. "Có flash sale" has no query parameter on the API yet — not offered.
+// minRating, provinces (shop's province), voucher, hasFlashSale (on a running flash sale).
 
 export interface SearchFilters {
   minPrice?: number;
@@ -19,10 +20,11 @@ export interface SearchFilters {
   minRating?: number;
   provinces?: string[];
   voucher?: boolean;
+  hasFlashSale?: boolean;
 }
 
 export const countFilters = (f: SearchFilters) =>
-  [f.minPrice !== undefined || f.maxPrice !== undefined, !!f.brands?.length, !!f.vietnam, !!f.minRating, !!f.provinces?.length, !!f.voucher]
+  [f.minPrice !== undefined || f.maxPrice !== undefined, !!f.brands?.length, !!f.vietnam, !!f.minRating, !!f.provinces?.length, !!f.voucher, !!f.hasFlashSale]
     .filter(Boolean).length;
 
 const toNumber = (t: string) => {
@@ -111,6 +113,11 @@ export function FilterSheet({ visible, value, facets, onApply, onClose }: {
             <Text style={s.switchLabel}>Có voucher của shop</Text>
             <Switch value={!!draft.voucher} onValueChange={(v) => setDraft((d) => ({ ...d, voucher: v }))} testID="filter-voucher"
               trackColor={{ true: colors.primary }} accessibilityLabel="Có voucher của shop" />
+          </View>
+          <View style={s.switchRow}>
+            <Text style={s.switchLabel}>Đang flash sale</Text>
+            <Switch value={!!draft.hasFlashSale} onValueChange={(v) => setDraft((d) => ({ ...d, hasFlashSale: v }))} testID="filter-flash-sale"
+              trackColor={{ true: colors.primary }} accessibilityLabel="Đang flash sale" />
           </View>
 
           <Text style={ui.label}>Đánh giá</Text>

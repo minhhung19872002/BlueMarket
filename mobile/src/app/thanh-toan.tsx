@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSecureScreen } from '@/lib/secureScreen';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Stack, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,9 +13,10 @@ import { formatDate, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
 import { VoucherPicker } from '@/components/VoucherPicker';
-import { checkoutApi, newIdempotencyKey, type FullQuote, type PlacedResult } from '@/features/orders/api';
-import { loadReceiver } from '@/features/orders/proxyReceiver';
-import type { AuthUser, CheckoutRequest, PaymentMethod } from '@/lib/types';
+import { checkoutApi, newIdempotencyKey, type FullCheckoutRequest, type FullQuote, type PlacedResult } from '@/features/orders/api';
+import { loadReceiver, receiverBody, typedReceiver, type TypedReceiver } from '@/features/orders/proxyReceiver';
+import { ReceiverForm } from '@/features/orders/ReceiverForm';
+import type { AuthUser, PaymentMethod } from '@/lib/types';
 
 type Picker = { kind: 'platform' } | { kind: 'freeship' } | { kind: 'shop'; shopId: string } | null;
 
@@ -40,6 +43,10 @@ export default function CheckoutScreen() {
   const [otpPhone, setOtpPhone] = useState<string | null>(null);
   const [picker, setPicker] = useState<Picker>(null);
   const [addressOpen, setAddressOpen] = useState(false);
+  // Q45: a receiver typed in for a proxy order (not in any address book)
+  const [typed, setTypedState] = useState<TypedReceiver | null>(typedReceiver.get());
+  const [receiverOpen, setReceiverOpen] = useState(false);
+  const setTyped = (r: TypedReceiver | null) => { typedReceiver.set(r); setTypedState(r); };
   const [placed, setPlaced] = useState<{ result: PlacedResult; quote: FullQuote; forName: string | null } | null>(null);
   // One key per attempt: a double tap or a retry after a timeout never places twice; a refused price (409) gets a new one
   const key = useRef(newIdempotencyKey());
@@ -66,8 +73,9 @@ export default function CheckoutScreen() {
     });
   }, [forMemberId, memberAddresses.data, addresses.data]);
 
-  const request: CheckoutRequest = useMemo(() => ({
+  const request: FullCheckoutRequest = useMemo(() => ({
     addressId,
+    receiver: forMemberId && typed ? receiverBody(typed) : null,
     shops: Object.entries(shopVouchers).map(([shopId, voucherCode]) => ({ shopId, voucherCode })),
     platformVoucherCode: platformCode,
     freeshipVoucherCode: freeshipCode,
@@ -75,9 +83,11 @@ export default function CheckoutScreen() {
     paymentMethod: method ?? 'Cod',
     giftVoucherIds: method === 'GiftVoucher' ? giftIds : null,
     proxyForUserId: forMemberId,
-  }), [addressId, shopVouchers, platformCode, freeshipCode, method, giftIds, forMemberId]);
+  }), [addressId, shopVouchers, platformCode, freeshipCode, method, giftIds, forMemberId, typed]);
   const quote = useQuery({ queryKey: ['checkout-quote', request], queryFn: () => checkoutApi.quote(request), placeholderData: (prev) => prev, staleTime: 0 });
 
+  // D11: no screenshots while the gift voucher OTP is on screen
+  useSecureScreen(!!otpPhone);
   const resetOtp = () => { setOtp(''); setOtpPhone(null); };
   const sendOtp = useMutation({
     mutationFn: () => checkout.giftOtp(forMemberId),
@@ -88,10 +98,11 @@ export default function CheckoutScreen() {
   const place = useMutation({
     mutationFn: async () => {
       const q = quote.data!;
-      const body: CheckoutRequest = {
+      const body: FullCheckoutRequest = {
         ...request,
         paymentMethod: q.paymentMethod,
-        addressId: request.addressId ?? q.address?.id ?? null,
+        // A typed receiver has no address id: the receiver itself is sent again
+        addressId: request.receiver ? null : request.addressId ?? q.address?.id ?? null,
         shops: q.shops.map((s) => ({ shopId: s.shopId, carrierCode: s.carrierCode, voucherCode: shopVouchers[s.shopId] ?? null, note: notes[s.shopId]?.trim() || null })),
       };
       // Prices, stock and vouchers checked again right before placing; a change is shown and confirmed (M41)
@@ -155,7 +166,7 @@ export default function CheckoutScreen() {
             <Party label="Đoàn viên được mua hộ" value={[q.proxyFor.fullName, q.proxyFor.maskedPhone, q.proxyFor.memberCode && `Mã ĐV ${q.proxyFor.memberCode}`].filter(Boolean).join(' · ')} />
             {!!q.proxyFor.unionName && <Party label="Đơn vị" value={q.proxyFor.unionName} />}
             <Party label="Người nhận" value={q.address ? `${q.address.receiverName}` : 'Chưa chọn'} />
-            <Button title="Mua cho chính tôi" variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); resetOtp(); setGiftIds(null); }}
+            <Button title="Mua cho chính tôi" variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); setTyped(null); resetOtp(); setGiftIds(null); }}
               style={{ marginTop: space.md }} testID="proxy-clear" />
           </View>
         )}
@@ -319,14 +330,27 @@ export default function CheckoutScreen() {
           <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
             {forMemberId && (memberAddresses.data ?? []).length > 0 && <Text style={s.group}>Địa chỉ của đoàn viên</Text>}
             {forMemberId && (memberAddresses.data ?? []).map((a) => (
-              <AddressChoice key={a.id} on={q.address?.id === a.id} title={`${a.receiverName}${a.maskedPhone ? ` · ${a.maskedPhone}` : ''}`}
-                text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setAddressId(a.id); setAddressOpen(false); }} />
+              <AddressChoice key={a.id} on={!request.receiver && q.address?.id === a.id} title={`${a.receiverName}${a.maskedPhone ? ` · ${a.maskedPhone}` : ''}`}
+                text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setTyped(null); setAddressId(a.id); setAddressOpen(false); }} />
             ))}
             <Text style={s.group}>{forMemberId ? 'Địa chỉ của tôi (nhận hộ, nhận tại công đoàn cơ sở)' : 'Địa chỉ của tôi'}</Text>
             {addresses.isPending ? <Loading /> : (addresses.data ?? []).map((a) => (
-              <AddressChoice key={a.id} on={q.address?.id === a.id} title={`${a.receiverName} · ${a.phone}${a.isDefault ? '  (mặc định)' : ''}`}
-                text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setAddressId(a.id); setAddressOpen(false); }} />
+              <AddressChoice key={a.id} on={!request.receiver && q.address?.id === a.id} title={`${a.receiverName} · ${a.phone}${a.isDefault ? '  (mặc định)' : ''}`}
+                text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setTyped(null); setAddressId(a.id); setAddressOpen(false); }} />
             ))}
+            {forMemberId && (
+              <>
+                <Text style={s.group}>Người nhận khác (không lưu vào sổ địa chỉ)</Text>
+                {typed && (
+                  <AddressChoice on={!!request.receiver} title={`${typed.receiverName} · ${typed.phone}`}
+                    text={[typed.street, typed.wardName, typed.provinceName].filter(Boolean).join(', ')} onPress={() => setAddressOpen(false)} />
+                )}
+                <View style={{ paddingHorizontal: space.md, paddingTop: space.sm }}>
+                  <Button title={typed ? 'Sửa người nhận khác' : 'Nhập người nhận khác'} variant="outline" testID="checkout-receiver-other"
+                    onPress={() => { setAddressOpen(false); setReceiverOpen(true); }} />
+                </View>
+              </>
+            )}
             <View style={{ padding: space.md }}>
               <Button title="Thêm địa chỉ" variant="outline" testID="checkout-address-add"
                 onPress={() => { setAddressOpen(false); router.push('/so-dia-chi/sua' as never); }} />
@@ -334,6 +358,10 @@ export default function CheckoutScreen() {
           </ScrollView>
         </SafeAreaView>
       </Modal>
+      {receiverOpen && (
+        <ReceiverForm visible initial={typed} onClose={() => setReceiverOpen(false)}
+          onDone={(r) => { setTyped(r); setReceiverOpen(false); }} />
+      )}
     </View>
   );
 }

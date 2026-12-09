@@ -91,6 +91,8 @@ export interface GiftTransaction {
 export const giftApi = {
   mine: () => api<{ usableBalance: number; usableCount: number; items: GiftVoucherFull[] }>('/account/gift-vouchers'),
   history: (id: string) => api<GiftTransaction[]>(`/account/gift-vouchers/${id}/history`),
+  /** M62: one voucher of the caller with its usage history (404 for someone else's) */
+  one: (id: string) => api<{ voucher: GiftVoucherFull; transactions: GiftTransaction[] }>(`/account/gift-vouchers/${id}`),
 };
 
 // ---------- cart ----------
@@ -177,9 +179,14 @@ export interface PlacedResult {
   orders: { id: string; code: string; shopId: string; shopName: string; status: OrderStatus; grandTotal: number }[];
 }
 
+/** Q45: a receiver typed at checkout instead of an address-book id (wins over addressId) */
+export type FullCheckoutRequest = CheckoutRequest & {
+  receiver?: { receiverName: string; phone: string; provinceCode: string; wardCode: string; street: string } | null;
+};
+
 export const checkoutApi = {
-  quote: (r: CheckoutRequest) => api<FullQuote>('/checkout/quote', { body: r }),
-  place: (key: string, r: CheckoutRequest, expectedGrandTotal: number, giftTicket: string | null) =>
+  quote: (r: FullCheckoutRequest) => api<FullQuote>('/checkout/quote', { body: r }),
+  place: (key: string, r: FullCheckoutRequest, expectedGrandTotal: number, giftTicket: string | null) =>
     api<PlacedResult>('/checkout', { body: { checkout: r, expectedGrandTotal, walletPin: null, giftTicket }, headers: { 'Idempotency-Key': key } }),
 };
 
@@ -228,7 +235,15 @@ export interface FullOrderSummary {
   itemCount: number;
   firstItem: FullOrderItem | null;
   createdAt: string;
+  /** UC53: set on a proxy order; placedForMe = the member it was placed for is looking (read-only for them, Q44) */
+  proxy?: OrderProxy | null;
 }
+
+export interface OrderProxy { placedByName: string; forName: string; placedForMe: boolean }
+
+/** "Đặt hộ cho …" for the officer, "Đặt hộ bởi …" for the member */
+export const proxyLabel = (p: OrderProxy | null | undefined) =>
+  !p ? '' : p.placedForMe ? `Đặt hộ bởi ${p.placedByName}` : `Đặt hộ cho ${p.forName}`;
 
 export interface ShipmentInfo {
   trackingNo: string;
@@ -257,9 +272,14 @@ export interface FullOrderDetail extends FullOrderSummary {
   actions: { pay: boolean; cancel: boolean; requestCancel: boolean; confirmReceived: boolean; buyAgain: boolean; review: boolean; return: boolean };
   autoCompleteAt: string | null;
   cancelsWith: string[] | null;
+  /** What the e-gift vouchers Công đoàn actually paid, and what went back to them */
+  giftVoucherPaid?: number;
+  giftVoucherRefunded?: number;
 }
 
-/** Same list as the web Orders page (no API gives the reasons, API_MAPPING M52) */
+export interface OrderCounts { all: number; awaitingPayment: number; processing: number; shipping: number; completed: number; cancelled: number; returns: number }
+
+/** Fallback when GET /orders/cancel-reasons cannot be reached (same list as the server) */
 export const CANCEL_REASONS = [
   'Muốn thay đổi địa chỉ giao hàng',
   'Muốn thay đổi sản phẩm (kích cỡ, màu sắc, số lượng…)',
@@ -282,6 +302,8 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 export const ordersApi = {
   list: (tab: OrderTab, page: number, pageSize = 10) => api<PagedResult<FullOrderSummary>>(`/orders?tab=${tab}&page=${page}&pageSize=${pageSize}`),
   get: (code: string) => api<FullOrderDetail>(`/orders/${enc(code)}`),
+  counts: () => api<OrderCounts>('/orders/counts'),
+  cancelReasons: () => api<string[]>('/orders/cancel-reasons'),
   cancel: (code: string, reason: string) => command(`/orders/${enc(code)}/cancel`, { body: { reason } }),
   requestCancel: (code: string, reason: string) => command(`/orders/${enc(code)}/cancel-request`, { body: { reason } }),
   received: (code: string) => command(`/orders/${enc(code)}/received`, { body: {} }),
@@ -380,9 +402,10 @@ export interface ProxyOrder {
 }
 
 export const unionOrdersApi = {
-  // keyword: member name or order code (the server has no status filter: it is applied on the phone)
-  list: (keyword: string, page: number, pageSize = 20) =>
-    api<PagedResult<ProxyOrder>>(`/union/orders?page=${page}&pageSize=${pageSize}${keyword ? `&keyword=${enc(keyword)}` : ''}`),
+  // keyword: member name or order code; statuses: any of them (filtered on the server)
+  list: (keyword: string, page: number, pageSize = 20, statuses: OrderStatus[] | null = null) =>
+    api<PagedResult<ProxyOrder>>(`/union/orders?page=${page}&pageSize=${pageSize}${keyword ? `&keyword=${enc(keyword)}` : ''}${
+      (statuses ?? []).map((s) => `&status=${s}`).join('')}`),
 };
 
 // ---------- media (review photos, return evidence) ----------

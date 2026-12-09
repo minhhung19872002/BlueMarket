@@ -208,8 +208,23 @@ public sealed class TrackShipmentHandler(IApplicationDbContext db) : IRequestHan
 
 public record NotificationDto(Guid Id, NotificationCategory Category, string Title, string Body, string? Link, bool IsRead, DateTimeOffset CreatedAt);
 
-public record ListNotificationsQuery(NotificationCategory? Category = null, int Page = 1, int PageSize = 20)
-    : IRequest<PagedResult<NotificationDto>>, IPagedRequest;
+/// <param name="Categories">Any of these categories (Q43: a tab may group several, e.g. Activity + Wallet); null or empty = all.</param>
+public record ListNotificationsQuery(IReadOnlyList<NotificationCategory>? Categories = null, int Page = 1, int PageSize = 20)
+    : IRequest<PagedResult<NotificationDto>>, IPagedRequest
+{
+    /// <summary>?category=Order&amp;category=Gift or ?category=Activity,Wallet (names, any case); an unknown name is a 400.</summary>
+    public static IReadOnlyList<NotificationCategory> ParseCategories(IEnumerable<string?>? values)
+    {
+        var result = new List<NotificationCategory>();
+        foreach (var name in (values ?? []).SelectMany(v => (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+        {
+            if (!Enum.TryParse<NotificationCategory>(name, true, out var c) || !Enum.IsDefined(c))
+                throw new ValidationException([new FluentValidation.Results.ValidationFailure("category", "Nhóm thông báo không hợp lệ.")]);
+            result.Add(c);
+        }
+        return result;
+    }
+}
 
 public sealed class ListNotificationsValidator : AbstractValidator<ListNotificationsQuery>
 {
@@ -223,7 +238,11 @@ public sealed class ListNotificationsHandler(IApplicationDbContext db, ICurrentU
     {
         var userId = UserGuard.Require(currentUser);
         var q = db.Notifications.AsNoTracking().Where(n => n.UserId == userId);
-        if (request.Category is { } c) q = q.Where(n => n.Category == c);
+        if (request.Categories is { Count: > 0 } categories)
+        {
+            var wanted = categories.Distinct().ToList();
+            q = q.Where(n => wanted.Contains(n.Category));
+        }
         return await q.OrderByDescending(n => n.CreatedAt).ThenBy(n => n.Id)
             .ToPagedResultAsync(n => new NotificationDto(n.Id, n.Category, n.Title, n.Body, n.Link, n.IsRead, n.CreatedAt), request, ct);
     }

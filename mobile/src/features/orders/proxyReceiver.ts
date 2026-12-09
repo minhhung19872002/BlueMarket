@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { union } from '@/lib/endpoints';
 
-// M71 (UC53): who receives a proxy order. The checkout API only takes an address id — one of the officer's own addresses
-// or one of the member's — so "nhận tại công đoàn cơ sở" and "người khác" are addresses in the officer's address book.
-// The last choice is kept on the phone for next time (no phone number stored, only the address id and its label).
+// M71 (UC53): who receives a proxy order: one of the officer's own addresses, one of the member's, or (Q45) a receiver typed in
+// at checkout and never saved to an address book. The last address choice is kept on the phone for next time (only the address id
+// and its label); a typed receiver lives in memory for the session only (a third person's phone number is not written to disk).
 
 export type ReceiverMode = 'member' | 'union' | 'other';
 export interface ProxyReceiver { mode: ReceiverMode; addressId: string | null; label: string | null }
@@ -22,6 +22,28 @@ export async function loadReceiver(): Promise<ProxyReceiver> {
 }
 
 export const saveReceiver = (r: ProxyReceiver) => AsyncStorage.setItem(KEY, JSON.stringify(r));
+
+/** Q45: checkout `receiver` — validated by the server like an address (ward of the province, phone, lengths) */
+export interface TypedReceiver {
+  receiverName: string;
+  phone: string;
+  provinceCode: string;
+  wardCode: string;
+  street: string;
+  /** Display only */
+  provinceName: string | null;
+  wardName: string | null;
+}
+
+let typed: TypedReceiver | null = null;
+export const typedReceiver = {
+  get: () => typed,
+  set: (r: TypedReceiver | null) => { typed = r; },
+};
+
+/** The body field the server takes (display names left out) */
+export const receiverBody = (r: TypedReceiver) =>
+  ({ receiverName: r.receiverName, phone: r.phone, provinceCode: r.provinceCode, wardCode: r.wardCode, street: r.street });
 
 export const RECEIVER_LABEL: Record<ReceiverMode, string> = {
   member: 'Giao tới địa chỉ của đoàn viên',

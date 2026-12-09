@@ -55,7 +55,7 @@ export const chatApi = {
     apiRequest<{ responseRatePercent: number; responseTime: string; lastActiveAt: string | null; conversations: number }>(`/shops/${shopId}/chat-stats`, { auth: false }),
 };
 
-export type NotificationCategory = 'Order' | 'Promotion' | 'Wallet' | 'Activity';
+export type NotificationCategory = 'Order' | 'Promotion' | 'Wallet' | 'Activity' | 'Gift';
 export type NotificationChannel = 'InApp' | 'Email' | 'Sms' | 'Push';
 
 export interface NotificationPref {

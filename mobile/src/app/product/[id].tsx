@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Dimensions, FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Dimensions, FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
+import { Image } from '@/components/AppImage';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -107,14 +108,13 @@ export default function ProductScreen() {
   const wish = useWishlist();
 
   const product = useQuery({ queryKey: ['product', id], queryFn: () => catalog.product(id) });
-  const shopId = product.data?.shop.id;
   const related = useQuery({ queryKey: ['related', id], queryFn: () => catalog.related(id) });
   const sameShop = useQuery({ queryKey: ['shop-products-of', id], queryFn: () => discovery.shopProducts(id) });
   const deals = useQuery({ queryKey: ['deals', id], queryFn: () => discovery.deals(id) });
   const shipping = useQuery({ queryKey: ['shipping', id, signedIn], queryFn: () => discovery.shipping(id), retry: false });
   const reviews = useQuery({ queryKey: ['reviews', id, 'top3'], queryFn: () => discovery.reviews(id, {}, 1, 3) });
-  const vouchers = useQuery({ queryKey: ['shop-vouchers', shopId], queryFn: () => discovery.shopVouchers(shopId!), enabled: !!shopId });
-  const claim = useClaimVoucher(['shop-vouchers', shopId]);
+  const vouchers = useQuery({ queryKey: ['product-vouchers', id], queryFn: () => discovery.productVouchers(id), enabled: !!id });
+  const claim = useClaimVoucher(['product-vouchers', id]);
 
   // UC31: one view per opening of the screen (best effort)
   const viewed = useRef(false);
@@ -168,7 +168,7 @@ export default function ProductScreen() {
   const original = sku?.originalPrice ?? p.originalMinPrice;
   const liked = wish.has(p.id);
   const webUrl = `${API_ORIGIN}/san-pham/${p.id}`;
-  const applicable = (vouchers.data ?? []).filter((v) => !v.voucher.productIds?.length || v.voucher.productIds.includes(p.id));
+  const applicable = vouchers.data ?? [];
   const ship = shipping.data?.options.slice().sort((a, b) => a.fee - b.fee)[0];
 
   const open = (what: Intent) => {
@@ -204,7 +204,7 @@ export default function ProductScreen() {
             onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / WIDTH))}
             renderItem={({ item, index }) => (
               <Pressable onPress={() => setViewer(index)} accessibilityRole="imagebutton" accessibilityLabel={`Ảnh ${index + 1}, chạm để phóng to`}>
-                <Image source={item.url} style={{ width: WIDTH, height: WIDTH }} contentFit="contain" cachePolicy="disk" />
+                <Image full source={item.url} style={{ width: WIDTH, height: WIDTH }} contentFit="contain" cachePolicy="disk" />
               </Pressable>
             )}
           />

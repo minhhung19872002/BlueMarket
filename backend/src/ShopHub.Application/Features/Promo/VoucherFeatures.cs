@@ -283,7 +283,8 @@ public record WalletVoucherDto(VoucherDto Voucher, bool Claimed, int UsedByMe, s
 
 /// <summary>Public vouchers still running — of the platform, or of one shop (shop page / cart block).</summary>
 // UC35: All = the voucher hub (platform and every shop's public vouchers), Q searches name / code / shop name without accents
-public record AvailableVouchersQuery(Guid? ShopId, bool All = false, string? Q = null) : IRequest<IReadOnlyList<WalletVoucherDto>>;
+// ProductId: the vouchers that can apply to this product (M30) — the platform's and its shop's, scope (categories / products) matching
+public record AvailableVouchersQuery(Guid? ShopId, bool All = false, string? Q = null, Guid? ProductId = null) : IRequest<IReadOnlyList<WalletVoucherDto>>;
 
 public sealed class AvailableVouchersHandler(IApplicationDbContext db, VoucherEvaluator evaluator, ICurrentUser currentUser, IClock clock)
     : IRequestHandler<AvailableVouchersQuery, IReadOnlyList<WalletVoucherDto>>
@@ -292,7 +293,12 @@ public sealed class AvailableVouchersHandler(IApplicationDbContext db, VoucherEv
     {
         var now = clock.UtcNow;
         var q = db.Vouchers.AsNoTracking().Where(v => v.IsActive && v.IsPublic && v.EndAt > now);
-        if (request.ShopId is { } shopId) q = q.Where(v => v.Owner == VoucherOwner.Shop && v.ShopId == shopId);
+        var product = request.ProductId is { } productId
+            ? await db.Products.AsNoTracking().Where(p => p.Id == productId).Select(p => new { p.Id, p.ShopId, p.CategoryId }).FirstOrDefaultAsync(ct)
+              ?? throw new NotFoundException("Không tìm thấy sản phẩm.")
+            : null;
+        if (product is not null) q = q.Where(v => v.Owner == VoucherOwner.Platform || (v.Owner == VoucherOwner.Shop && v.ShopId == product.ShopId));
+        else if (request.ShopId is { } shopId) q = q.Where(v => v.Owner == VoucherOwner.Shop && v.ShopId == shopId);
         else if (request.All) q = q.Where(v => v.Owner == VoucherOwner.Platform
                                                || (v.Owner == VoucherOwner.Shop && db.Shops.Any(s => s.Id == v.ShopId && s.Status == Domain.Shops.ShopStatus.Active)));
         else q = q.Where(v => v.Owner == VoucherOwner.Platform);
@@ -303,7 +309,11 @@ public sealed class AvailableVouchersHandler(IApplicationDbContext db, VoucherEv
                              || db.Shops.Any(s => s.Id == v.ShopId && DbText.Unaccent(s.Name.ToLower()).Contains(DbText.Unaccent(k))));
         }
         // Platform vouchers first, then the ones ending soonest
-        var list = await q.OrderBy(v => v.Owner).ThenBy(v => v.EndAt).ThenBy(v => v.Id).Take(request.All ? 100 : 50).ToListAsync(ct);
+        var list = await q.OrderBy(v => v.Owner).ThenBy(v => v.EndAt).ThenBy(v => v.Id).Take(request.All || product is not null ? 100 : 50).ToListAsync(ct);
+        // Same coverage rule as checkout (PricingVoucher.Covers): no scope = everything, else the product or its category is named
+        if (product is not null)
+            list = list.Where(v => (v.CategoryIds.Count == 0 || v.CategoryIds.Contains(product.CategoryId))
+                                   && (v.ProductIds.Count == 0 || v.ProductIds.Contains(product.Id))).ToList();
         var shopIds = list.Where(v => v.ShopId != null).Select(v => v.ShopId!.Value).Distinct().ToList();
         var shops = await db.Shops.AsNoTracking().Where(s => shopIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => new { s.Name, s.Slug }, ct);
         var userId = currentUser.UserId;

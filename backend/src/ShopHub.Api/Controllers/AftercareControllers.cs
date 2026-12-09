@@ -23,6 +23,14 @@ public sealed class ReviewsController : ApiControllerBase
         [FromQuery] bool withComment = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 10, [FromQuery] string? variant = null,
         CancellationToken ct = default) =>
         OkData(await Sender.Send(new ProductReviewsQuery(productId, rating, withMedia, withComment, page, pageSize, variant), ct));
+
+    /// <summary>UC34: visible reviews of every product of a shop, with the shop's star summary; filters: rating, with photo/video.</summary>
+    [HttpGet("shops/{shopId:guid}/reviews")]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<ShopPublicReviewsDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ForShop(Guid shopId, [FromQuery] int? rating = null, [FromQuery] bool withMedia = false, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new ShopPublicReviewsQuery(shopId, rating, withMedia, page, pageSize), ct));
 }
 
 [Route("api")]

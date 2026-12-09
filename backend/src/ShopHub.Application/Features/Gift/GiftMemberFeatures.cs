@@ -24,23 +24,48 @@ public sealed class MyGiftVouchersHandler(IApplicationDbContext db, ICurrentUser
     public async Task<MyGiftVouchersDto> Handle(MyGiftVouchersQuery request, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? throw new AuthenticationFailedException("Bạn cần đăng nhập để tiếp tục.");
-        var now = clock.UtcNow;
+        var items = await GiftWalletView.ItemsAsync(db, userId, clock.UtcNow, null, ct);
+        return new MyGiftVouchersDto(items.Where(i => i.Usable).Sum(i => i.Balance), items.Count(i => i.Usable), items);
+    }
+}
+
+/// <summary>M62: one voucher of the caller's wallet with its usage history (spend / refund per order).</summary>
+public record MyGiftVoucherDetailDto(MyGiftVoucherDto Voucher, IReadOnlyList<GiftTransactionDto> Transactions);
+
+public record MyGiftVoucherQuery(Guid VoucherId) : IRequest<MyGiftVoucherDetailDto>;
+
+public sealed class MyGiftVoucherHandler(IApplicationDbContext db, ICurrentUser currentUser, IClock clock) : IRequestHandler<MyGiftVoucherQuery, MyGiftVoucherDetailDto>
+{
+    public async Task<MyGiftVoucherDetailDto> Handle(MyGiftVoucherQuery request, CancellationToken ct)
+    {
+        var userId = currentUser.UserId ?? throw new AuthenticationFailedException("Bạn cần đăng nhập để tiếp tục.");
+        // Owner filter in the query: someone else's voucher (or a draft batch) is "not found"
+        var voucher = (await GiftWalletView.ItemsAsync(db, userId, clock.UtcNow, request.VoucherId, ct)).SingleOrDefault()
+                      ?? throw new NotFoundException("Không tìm thấy phiếu quà tặng.");
+        return new MyGiftVoucherDetailDto(voucher, await GiftHistory.OfVoucherAsync(db, voucher.Id, ct));
+    }
+}
+
+internal static class GiftWalletView
+{
+    /// <summary>The owner's vouchers of issued (or revoked) batches, usable ones first; <paramref name="voucherId"/> narrows to one.</summary>
+    public static async Task<List<MyGiftVoucherDto>> ItemsAsync(IApplicationDbContext db, Guid userId, DateTimeOffset now, Guid? voucherId, CancellationToken ct)
+    {
         var rows = await (from v in db.GiftVouchers.AsNoTracking()
                           join b in db.GiftVoucherBatches.AsNoTracking() on v.BatchId equals b.Id
-                          where v.OwnerUserId == userId && b.Status != GiftBatchStatus.Draft
+                          where v.OwnerUserId == userId && b.Status != GiftBatchStatus.Draft && (voucherId == null || v.Id == voucherId)
                           orderby v.ExpiresAt, v.Id
                           select new { v, b.Name, b.Description, b.MultiUse, b.ValidFrom, b.ShopIds, BatchRevoked = b.Status == GiftBatchStatus.Revoked })
             .ToListAsync(ct);
         var shopIds = rows.SelectMany(r => r.ShopIds.Take(5)).Distinct().ToList();
         var shopNames = await db.Shops.AsNoTracking().Where(s => shopIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
-        var items = rows.Select(r =>
+        return rows.Select(r =>
         {
             var usable = !r.BatchRevoked && r.v.IsUsable(now) && r.ValidFrom <= now;
             return new MyGiftVoucherDto(r.v.Id, r.v.Code, r.Name, r.Description, r.v.FaceValue, r.v.Balance, r.ValidFrom, r.v.ExpiresAt,
                 r.BatchRevoked ? GiftVoucherStatus.Revoked : r.v.Status, r.MultiUse, usable, r.ShopIds.Count,
                 r.ShopIds.Take(5).Select(id => shopNames.GetValueOrDefault(id)).OfType<string>().ToList());
         }).OrderByDescending(i => i.Usable).ThenBy(i => i.ExpiresAt).ToList();
-        return new MyGiftVouchersDto(items.Where(i => i.Usable).Sum(i => i.Balance), items.Count(i => i.Usable), items);
     }
 }
 
@@ -236,11 +261,18 @@ public sealed class UnionMemberGiftVouchersHandler(IApplicationDbContext db, ICu
 public record ProxyOrderDto(Guid Id, string Code, string MemberName, string? MemberPhoneMasked, string ShopName, long GrandTotal, OrderStatus Status,
     PaymentMethod PaymentMethod, DateTimeOffset CreatedAt);
 
-public record ProxyOrdersQuery(string? Keyword, int Page = 1, int PageSize = PagingLimits.DefaultPageSize) : IRequest<PagedResult<ProxyOrderDto>>, IPagedRequest;
+/// <param name="Status">Any of these statuses (?status=Shipping&amp;status=Delivered); none = every proxy order.</param>
+public record ProxyOrdersQuery(string? Keyword, int Page = 1, int PageSize = PagingLimits.DefaultPageSize, OrderStatus[]? Status = null)
+    : IRequest<PagedResult<ProxyOrderDto>>, IPagedRequest;
 
 public sealed class ProxyOrdersValidator : AbstractValidator<ProxyOrdersQuery>
 {
-    public ProxyOrdersValidator() => this.ApplyPagingRules();
+    public ProxyOrdersValidator()
+    {
+        this.ApplyPagingRules();
+        RuleFor(x => x.Keyword).MaximumLength(100).WithMessage("Từ khoá tối đa 100 ký tự.");
+        RuleForEach(x => x.Status).IsInEnum().WithMessage("Trạng thái đơn không hợp lệ.");
+    }
 }
 
 public sealed class ProxyOrdersHandler(IApplicationDbContext db, ICurrentUser currentUser) : IRequestHandler<ProxyOrdersQuery, PagedResult<ProxyOrderDto>>
@@ -253,6 +285,11 @@ public sealed class ProxyOrdersHandler(IApplicationDbContext db, ICurrentUser cu
         {
             var k = r.Keyword.Trim();
             q = q.Where(o => o.Code == k.ToUpper() || (o.ProxyForName != null && DbText.Unaccent(o.ProxyForName.ToLower()).Contains(DbText.Unaccent(k.ToLower()))));
+        }
+        if (r.Status is { Length: > 0 })
+        {
+            var statuses = r.Status.Distinct().ToList();
+            q = q.Where(o => statuses.Contains(o.Status));
         }
         var page = await q.OrderByDescending(o => o.CreatedAt).ThenBy(o => o.Id)
             .ToPagedResultAsync(o => new

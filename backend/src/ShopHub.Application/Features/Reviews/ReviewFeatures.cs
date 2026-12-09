@@ -271,6 +271,52 @@ public sealed class ProductReviewsHandler(IApplicationDbContext db, IObjectStora
     }
 }
 
+// ---------- shop page (UC34 "xem đánh giá shop") ----------
+
+public record ShopPublicReviewDto(ReviewDto Review, Guid ProductId, string ProductName);
+
+public record ShopPublicReviewsDto(ReviewSummaryDto Summary, PagedResult<ShopPublicReviewDto> Reviews);
+
+public record ShopPublicReviewsQuery(Guid ShopId, int? Rating = null, bool WithMedia = false, int Page = 1, int PageSize = 10)
+    : IRequest<ShopPublicReviewsDto>, IPagedRequest;
+
+public sealed class ShopPublicReviewsValidator : AbstractValidator<ShopPublicReviewsQuery>
+{
+    public ShopPublicReviewsValidator()
+    {
+        this.ApplyPagingRules();
+        RuleFor(x => x.Rating).InclusiveBetween(1, 5).When(x => x.Rating is not null).WithMessage("Số sao từ 1 đến 5.");
+    }
+}
+
+/// <summary>Visible reviews of every product of an open shop, newest first, with the shop's star summary.</summary>
+public sealed class ShopPublicReviewsHandler(IApplicationDbContext db, IObjectStorage storage, ICurrentUser currentUser)
+    : IRequestHandler<ShopPublicReviewsQuery, ShopPublicReviewsDto>
+{
+    public async Task<ShopPublicReviewsDto> Handle(ShopPublicReviewsQuery request, CancellationToken ct)
+    {
+        if (!await db.Shops.AnyAsync(s => s.Id == request.ShopId && (s.Status == Domain.Shops.ShopStatus.Active || s.Status == Domain.Shops.ShopStatus.Vacation), ct))
+            throw new NotFoundException("Không tìm thấy shop.");
+        var visible = db.Reviews.AsNoTracking().Where(r => r.ShopId == request.ShopId && !r.IsHidden);
+        var byStar = await visible.GroupBy(r => r.Rating).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        var summary = new ReviewSummaryDto(
+            byStar.Count == 0 ? 0 : Math.Round(byStar.Sum(kv => kv.Key * kv.Value) / (double)byStar.Values.Sum(), 1),
+            byStar.Values.Sum(), Enumerable.Range(1, 5).ToDictionary(s => s, s => byStar.GetValueOrDefault(s)),
+            await visible.CountAsync(r => r.Media.Any(), ct), await visible.CountAsync(r => r.Content != "", ct));
+
+        var q = visible;
+        if (request.Rating is { } rating) q = q.Where(r => r.Rating == rating);
+        if (request.WithMedia) q = q.Where(r => r.Media.Any());
+        var page = await q.Include(r => r.Media).OrderByDescending(r => r.CreatedAt).ThenBy(r => r.Id).ToPagedResultAsync(request, ct);
+        var dtos = await ReviewViews.MapAsync(db, storage, page.Items, ct, currentUser.UserId);
+        var productIds = page.Items.Select(r => r.ProductId).Distinct().ToList();
+        var names = await db.Products.AsNoTracking().IgnoreQueryFilters().Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+        return new ShopPublicReviewsDto(summary, new PagedResult<ShopPublicReviewDto>(
+            page.Items.Select((r, i) => new ShopPublicReviewDto(dtos[i], r.ProductId, names.GetValueOrDefault(r.ProductId) ?? "")).ToList(),
+            page.TotalCount, page.Page, page.PageSize));
+    }
+}
+
 // ---------- seller ----------
 
 public record ShopReviewDto(ReviewDto Review, Guid ProductId, string ProductName, string OrderCode);

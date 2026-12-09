@@ -105,7 +105,7 @@ export const supportApi = {
 // ---------- Notifications (M65) ----------
 
 /** NotificationCategory of the backend (Engage/Notification.cs) */
-export type NotificationCategory = 'Order' | 'Promotion' | 'Wallet' | 'Activity';
+export type NotificationCategory = 'Order' | 'Promotion' | 'Wallet' | 'Activity' | 'Gift';
 
 export interface AppNotificationItem {
   id: string;
@@ -118,8 +118,9 @@ export interface AppNotificationItem {
 }
 
 export const notificationApi = {
-  list: (page: number, category?: NotificationCategory) =>
-    api<PagedResult<AppNotificationItem>>(`/notifications?${qs({ page, pageSize: 20, category })}`),
+  /** Several categories = any of them (one tab may group e.g. Activity + Wallet) */
+  list: (page: number, categories?: NotificationCategory[]) =>
+    api<PagedResult<AppNotificationItem>>(`/notifications?${qs({ page, pageSize: 20, category: categories?.join(',') })}`),
   read: (id: string) => api<number>(`/notifications/${id}/read`, { method: 'POST' }),
   readAll: () => command<number>('/notifications/read-all', { method: 'POST' }),
 };
@@ -164,8 +165,10 @@ export interface PostComment {
 }
 
 export const postsApi = {
-  list: (p: { kind?: PostKind; featured?: boolean; banner?: boolean; q?: string; tag?: string; page?: number; pageSize?: number }) =>
+  list: (p: { kind?: PostKind; featured?: boolean; banner?: boolean; q?: string; tag?: string; category?: string; page?: number; pageSize?: number }) =>
     api<PagedResult<PostCard>>(`/posts?${qs(p)}`, { auth: false }),
+  /** UC36: categories of the live posts, most used first */
+  categories: (kind?: PostKind) => api<{ name: string; count: number }[]>(`/posts/categories${kind ? `?kind=${kind}` : ''}`, { auth: false }),
   footer: () => api<{ slug: string; title: string }[]>('/posts/footer', { auth: false }),
   detail: (slug: string) => api<PostDetail>(`/posts/${enc(slug)}`, { auth: false }),
   view: (id: string) => api<null>(`/posts/${id}/views`, { method: 'POST', auth: false }),
@@ -188,6 +191,9 @@ export interface SiteInfo {
   businessLicense: string;
   social: { name: string; url: string }[];
   zaloOaId: string | null;
+  /** UC56: office pin for the map (SITE.MAP_LATITUDE / _LONGITUDE); null = not configured */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface VisitStats { total: number; today: number; online: number; pageViewsToday: number }

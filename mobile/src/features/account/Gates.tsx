@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';

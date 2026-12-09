@@ -184,8 +184,8 @@ public sealed class StorefrontController : ApiControllerBase
     [AllowAnonymous]
     [ProducesResponseType<ApiResponse<PagedResult<ProductCardDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ShopCategoryProducts(Guid shopId, Guid categoryId, [FromQuery] int page = 1, [FromQuery] int pageSize = 30,
-        CancellationToken ct = default) =>
-        OkData(await Sender.Send(new ShopCategoryProductsQuery(shopId, categoryId, page, pageSize), ct));
+        [FromQuery] ProductSort sort = ProductSort.Relevance, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new ShopCategoryProductsQuery(shopId, categoryId, page, pageSize, sort), ct));
 }
 
 [Route("api")]

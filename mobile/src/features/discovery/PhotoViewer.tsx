@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Dimensions, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Dimensions, FlatList, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '@/components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
+import { Image } from '@/components/AppImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { space } from '@/lib/theme';
 
@@ -22,7 +23,7 @@ export function PhotoViewer({ urls, start, onClose }: { urls: string[]; start: n
           onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / WIDTH))}
           renderItem={({ item }) => (
             <ScrollView style={{ width: WIDTH }} contentContainerStyle={{ flex: 1, justifyContent: 'center' }} maximumZoomScale={3} minimumZoomScale={1} centerContent>
-              <Image source={item} style={{ width: WIDTH, height: '100%' }} contentFit="contain" />
+              <Image full source={item} style={{ width: WIDTH, height: '100%' }} contentFit="contain" />
             </ScrollView>
           )}
         />

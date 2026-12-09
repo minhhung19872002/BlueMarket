@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
+import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { Stack, router } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { formatDate, formatNumber } from '@/lib/format';
@@ -8,7 +9,7 @@ import { colors, space } from '@/lib/theme';
 import { Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { postsApi, type PostCard, type PostKind } from '@/features/comms/api';
 
-// M85 (UC36 Tin tức, UC37 Bài viết nổi bật): featured posts on top, then the list filtered by type, with paging
+// M85 (UC36 Tin tức, UC37 Bài viết nổi bật): featured posts on top, then the list filtered by type and category, with paging
 const KINDS: { key: PostKind | 'all'; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
   { key: 'News', label: 'Tin tức' },
@@ -22,10 +23,16 @@ export default function NewsScreen() {
   const [kind, setKind] = useState<PostKind | 'all'>('all');
   const [draft, setDraft] = useState('');
   const [q, setQ] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const categories = useQuery({
+    queryKey: ['posts', 'categories', kind], queryFn: () => postsApi.categories(kind === 'all' ? undefined : kind), staleTime: 5 * 60_000,
+  });
   const featured = useQuery({ queryKey: ['posts', 'featured'], queryFn: () => postsApi.list({ featured: true, pageSize: 6 }), staleTime: 5 * 60_000 });
   const list = useInfiniteQuery({
-    queryKey: ['posts', 'list', kind, q],
-    queryFn: ({ pageParam }) => postsApi.list({ kind: kind === 'all' ? undefined : kind, q: q || undefined, page: pageParam, pageSize: 12 }),
+    queryKey: ['posts', 'list', kind, q, category],
+    queryFn: ({ pageParam }) => postsApi.list({
+      kind: kind === 'all' ? undefined : kind, q: q || undefined, category: category ?? undefined, page: pageParam, pageSize: 12,
+    }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page * last.pageSize < last.totalCount ? last.page + 1 : undefined),
   });
@@ -61,12 +68,25 @@ export default function NewsScreen() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         {KINDS.map((k) => (
-          <Pressable key={k.key} onPress={() => setKind(k.key)} style={[s.chip, kind === k.key && s.chipOn]}
+          <Pressable key={k.key} onPress={() => { setKind(k.key); setCategory(null); }} style={[s.chip, kind === k.key && s.chipOn]}
             accessibilityRole="tab" accessibilityState={{ selected: kind === k.key }} testID={`news-kind-${k.key.toLowerCase()}`}>
             <Text style={[s.chipText, kind === k.key && { color: '#fff' }]}>{k.label}</Text>
           </Pressable>
         ))}
       </ScrollView>
+      {(categories.data?.length ?? 0) > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingTop: 0 }]}>
+          {(categories.data ?? []).map((c) => {
+            const on = category === c.name;
+            return (
+              <Pressable key={c.name} onPress={() => setCategory(on ? null : c.name)} style={[s.chip, on && s.chipOn]}
+                accessibilityRole="button" accessibilityState={{ selected: on }} testID="news-category">
+                <Text style={[s.chipText, on && { color: '#fff' }]}>{c.name} ({formatNumber(c.count)})</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
     </View>
   );
 

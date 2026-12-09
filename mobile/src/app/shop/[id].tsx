@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -10,16 +11,18 @@ import { formatDate, formatNumber, routeFor } from '@/lib/format';
 import { useFeature } from '@/lib/appConfig';
 import { HtmlView } from '@/components/HtmlView';
 import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
-import { discovery, nextPage } from '@/features/discovery/api';
-import { OfflineStrip, ProductStrip, SectionHeader, SortBar, Tile, VoucherTicket } from '@/features/discovery/components';
+import { discovery, nextPage, type ReviewFilter } from '@/features/discovery/api';
+import { OfflineStrip, ProductStrip, SectionHeader, SortBar, Stars, Tile, VoucherTicket } from '@/features/discovery/components';
+import { PhotoViewer } from '@/features/discovery/PhotoViewer';
+import { ReviewItem } from '@/features/discovery/ReviewItem';
 import { useClaimVoucher, useRequireSignIn } from '@/features/discovery/hooks';
 import type { PagedResult, ProductCard, ProductSort, ShopHomeBlock, ShopPage } from '@web/types';
 
-type Tab = 'home' | 'products' | 'intro';
-// No buyer endpoint lists a shop's reviews (only per product) — the "Đánh giá" tab is left out; the rating shows in the header.
+type Tab = 'home' | 'products' | 'reviews' | 'intro';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Shop' },
   { key: 'products', label: 'Sản phẩm' },
+  { key: 'reviews', label: 'Đánh giá' },
   { key: 'intro', label: 'Giới thiệu' },
 ];
 
@@ -58,7 +61,7 @@ function HomeBlock({ b }: { b: ShopHomeBlock }) {
   return null;
 }
 
-// M33 / UC34: shop header, follow, chat, tabs Shop · Sản phẩm · Giới thiệu.
+// M33 / UC34: shop header, follow, chat, tabs Shop · Sản phẩm · Đánh giá · Giới thiệu.
 // The route param is the shop's slug (same as the web's /shop/:slug) or its id: GET /api/shops/{slugOrId} takes both.
 export default function ShopScreen() {
   const params = useLocalSearchParams<{ id: string; slug?: string }>();
@@ -69,6 +72,8 @@ export default function ShopScreen() {
   const [tab, setTab] = useState<Tab>('home');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [sort, setSort] = useState<ProductSort>('Relevance');
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>({});
+  const [viewer, setViewer] = useState<{ urls: string[]; index: number } | null>(null);
 
   const page = useQuery({ queryKey: ['shop', slug], queryFn: () => discovery.shop(slug), enabled: !!slug });
   const shopId = page.data?.shop.id;
@@ -83,11 +88,18 @@ export default function ShopScreen() {
   const products = useInfiniteQuery({
     queryKey: ['shop-products', shopId, categoryId, sort],
     queryFn: ({ pageParam }): Promise<PagedResult<ProductCard>> => categoryId
-      ? discovery.shopCategoryProducts(shopId!, categoryId, pageParam)
+      ? discovery.shopCategoryProducts(shopId!, categoryId, pageParam, sort)
       : discovery.search({ shopId, sort, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: nextPage,
     enabled: !!shopId && tab === 'products',
+  });
+  const reviews = useInfiniteQuery({
+    queryKey: ['shop-reviews', shopId, reviewFilter],
+    queryFn: ({ pageParam }) => discovery.shopReviews(shopId!, reviewFilter, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => nextPage(last.reviews),
+    enabled: !!shopId && tab === 'reviews',
   });
   const claim = useClaimVoucher(['shop-vouchers', shopId]);
 
@@ -238,8 +250,52 @@ export default function ShopScreen() {
           })}
         </ScrollView>
       )}
-      {/* The shop category list has no sort on the API: sorting applies to "Tất cả" */}
-      {categoryId === null && <SortBar value={sort} onChange={setSort} />}
+      {/* In a shop category "Relevance" keeps the shop's own order */}
+      <SortBar value={sort} onChange={setSort} />
+    </View>
+  );
+
+  const summary = reviews.data?.pages[0]?.summary;
+  const reviewChip = (label: string, on: boolean, next: ReviewFilter, testID: string) => (
+    <Pressable key={testID} onPress={() => setReviewFilter(next)} style={[s.chip, on && s.chipOn]} accessibilityRole="button"
+      accessibilityState={{ selected: on }} testID={testID}>
+      <Text style={{ color: on ? colors.primary : colors.text }}>{label}</Text>
+    </Pressable>
+  );
+  const reviewsTab = (
+    <View style={{ paddingBottom: space.xl }}>
+      {summary && (
+        <View style={[s.block, { paddingHorizontal: space.md }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Text style={s.avg}>{summary.average.toFixed(1)}</Text>
+            <View>
+              <Stars value={summary.average} size={18} />
+              <Text style={s.statLabel}>{formatNumber(summary.total)} đánh giá</Text>
+            </View>
+          </View>
+          <View style={[s.chipWrap, { marginTop: space.md }]}>
+            {reviewChip('Tất cả', !reviewFilter.rating && !reviewFilter.withMedia, {}, 'shop-review-filter-all')}
+            {reviewChip(`Có hình ảnh (${formatNumber(summary.withMedia)})`, !!reviewFilter.withMedia,
+              { ...reviewFilter, withMedia: !reviewFilter.withMedia }, 'shop-review-filter-media')}
+            {[5, 4, 3, 2, 1].map((n) => reviewChip(`${n} sao (${formatNumber(summary.byStar[String(n)] ?? 0)})`, reviewFilter.rating === n,
+              { ...reviewFilter, rating: reviewFilter.rating === n ? undefined : n }, `shop-review-filter-${n}`))}
+          </View>
+        </View>
+      )}
+      {reviews.isPending ? <Loading /> : reviews.isError ? <ErrorView error={reviews.error} onRetry={() => void reviews.refetch()} />
+        : (reviews.data.pages[0]?.reviews.totalCount ?? 0) === 0 ? <Empty text="Chưa có đánh giá phù hợp." />
+        : reviews.data.pages.flatMap((pg) => pg.reviews.items).map((x) => (
+          <View key={x.review.id}>
+            <Pressable onPress={() => router.push(`/product/${x.productId}`)} style={s.reviewProduct} accessibilityRole="link">
+              <Text style={s.statLabel} numberOfLines={1}>{x.productName} ›</Text>
+            </Pressable>
+            <ReviewItem r={x.review} onPhoto={(urls, index) => setViewer({ urls, index })} />
+          </View>
+        ))}
+      {reviews.hasNextPage && (
+        <Button title="Xem thêm" variant="outline" loading={reviews.isFetchingNextPage} onPress={() => void reviews.fetchNextPage()}
+          style={{ margin: space.md, minHeight: 48 }} testID="shop-reviews-more" />
+      )}
     </View>
   );
 
@@ -259,6 +315,7 @@ export default function ShopScreen() {
           <View>
             {header}
             {tab === 'home' && homeTab}
+            {tab === 'reviews' && reviewsTab}
             {tab === 'intro' && introTab}
             {tab === 'products' && productsBar}
           </View>
@@ -271,9 +328,13 @@ export default function ShopScreen() {
         onEndReached={() => { if (tab === 'products' && products.hasNextPage && !products.isFetchingNextPage) void products.fetchNextPage(); }}
         onEndReachedThreshold={0.6}
         refreshing={page.isRefetching}
-        onRefresh={() => { void page.refetch(); void stats.refetch(); if (tab === 'products') void products.refetch(); else { void home.refetch(); void vouchers.refetch(); } }}
+        onRefresh={() => {
+          void page.refetch(); void stats.refetch();
+          if (tab === 'products') void products.refetch(); else if (tab === 'reviews') void reviews.refetch(); else { void home.refetch(); void vouchers.refetch(); }
+        }}
         contentContainerStyle={{ paddingBottom: space.xl }}
       />
+      {viewer && <PhotoViewer urls={viewer.urls} start={viewer.index} onClose={() => setViewer(null)} />}
     </View>
   );
 }
@@ -300,6 +361,9 @@ const s = StyleSheet.create({
   offer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingVertical: 4 },
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingHorizontal: space.md, minHeight: 40, justifyContent: 'center' },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  avg: { fontSize: 36, fontWeight: '700', color: colors.primary },
+  reviewProduct: { backgroundColor: colors.surface, paddingHorizontal: space.md, paddingTop: space.sm, minHeight: 32 },
   linked: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
   linkedLogo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg },
 });

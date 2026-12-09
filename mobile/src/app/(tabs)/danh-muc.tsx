@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { catalog } from '@/lib/endpoints';

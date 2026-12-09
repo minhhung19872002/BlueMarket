@@ -1,4 +1,5 @@
 import { api, command } from '@/lib/api';
+import { withCaptcha } from '@/lib/captcha';
 import type { AuthResult } from '@/lib/types';
 
 export interface CmsPage { slug: string; title: string; content: string; updatedAt: string }
@@ -32,7 +33,8 @@ export interface MembershipInput {
 export interface ActivationPreview { maskedName: string; unionName: string | null; maskedPhone: string }
 
 export const authFlowApi = {
-  sendOtp: (target: string, purpose: OtpPurpose) => api<OtpIssued>('/auth/otp/send', { body: { target, purpose }, auth: false }),
+  sendOtp: (target: string, purpose: OtpPurpose) =>
+    withCaptcha((captchaToken) => api<OtpIssued>('/auth/otp/send', { body: { target, purpose, captchaToken }, auth: false })),
   verifyOtp: (target: string, purpose: OtpPurpose, code: string) =>
     api<{ ticket: string }>('/auth/otp/verify', { body: { target, purpose, code }, auth: false }),
   register: (body: { target: string; ticket: string; password: string; fullName: string; acceptTerms: boolean; device: string; member: MembershipInput }) =>
@@ -40,7 +42,8 @@ export const authFlowApi = {
   activationPreview: (phone: string, ticket: string) => api<ActivationPreview>('/auth/activate/preview', { body: { phone, ticket }, auth: false }),
   activate: (body: { phone: string; ticket: string; password: string; acceptTerms: boolean; device: string }) =>
     api<AuthResult>('/auth/activate', { body, auth: false }),
-  forgotPassword: (target: string) => api<OtpIssued>('/auth/forgot-password', { body: { target }, auth: false }),
+  forgotPassword: (target: string) =>
+    withCaptcha((captchaToken) => api<OtpIssued>('/auth/forgot-password', { body: { target, captchaToken }, auth: false })),
   resetPassword: (target: string, ticket: string, newPassword: string) =>
     command('/auth/reset-password', { body: { target, ticket, newPassword }, auth: false }),
 };

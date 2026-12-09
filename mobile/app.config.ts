@@ -7,6 +7,8 @@ const LINKED_PATHS = ['/san-pham/', '/shop/', '/tin-tuc/', '/lp/', '/flash-sale'
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const brand = currentBrand();
+  // D12: EAS Update only once the publisher's Expo project exists (EAS_PROJECT_ID); otherwise updates stay off
+  const projectId = process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId || '';
   return {
     ...config,
     name: brand.name,
@@ -41,6 +43,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
     },
-    extra: { ...config.extra, brand: process.env.BRAND ?? 'chotet-congdoan', webHost: brand.webHost },
+    runtimeVersion: { policy: 'appVersion' },
+    updates: projectId
+      ? { url: `https://u.expo.dev/${projectId}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 }
+      : { enabled: false },
+    plugins: [...(config.plugins ?? []), ['./plugins/withSslPinning.js', { host: brand.webHost }]],
+    extra: { ...config.extra, eas: { ...config.extra?.eas, projectId }, brand: process.env.BRAND ?? 'chotet-congdoan', webHost: brand.webHost },
   };
 };

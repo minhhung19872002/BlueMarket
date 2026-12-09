@@ -329,6 +329,7 @@ public sealed class PostgresProductSearch(ShopHubDbContext db, IClock clock)
         if (r.WithVoucherOnly) q = q.Where(WithVoucher(db, clock.UtcNow));
         if (r.CodOnly) q = q.Where(Cod(db));
         if (r.VietnameseOnly) q = q.Where(p => p.IsVietnamese);
+        if (r.FlashSaleOnly) q = q.Where(OnFlashSale(db, clock.UtcNow));
         foreach (var group in r.Attributes.Where(a => a.Contains('=')).GroupBy(a => a[..a.IndexOf('=')]))
         {
             var name = group.Key;
@@ -349,6 +350,12 @@ public sealed class PostgresProductSearch(ShopHubDbContext db, IClock clock)
         p => db.Vouchers.Any(v => v.ShopId == p.ShopId && v.Owner == VoucherOwner.Shop && v.IsActive && v.IsPublic && v.StartAt <= now && v.EndAt > now
                                   && (v.TotalQuota == null || v.UsedCount < v.TotalQuota));
 
+    // A flash price in force on one of its SKUs: a shop flash sale, or a platform one approved, with quota left and its slot open (PriceBook rules)
+    private static Expression<Func<Product, bool>> OnFlashSale(ShopHubDbContext db, DateTimeOffset now) =>
+        p => p.Skus.Any(s => s.IsActive && db.PricePrograms.Any(pp => pp.SkuId == s.Id && pp.IsActive && pp.StartAt <= now && pp.EndAt > now && pp.Price < s.Price
+            && (pp.Kind == PriceProgramKind.ShopFlash || (pp.Kind == PriceProgramKind.PlatformFlash && db.FlashSaleItems.Any(i => i.Id == pp.RefId
+                && i.Status == FlashItemStatus.Approved && i.Sold < i.Quota && db.FlashSaleSlots.Any(sl => sl.Id == i.SlotId && sl.Status == FlashSlotStatus.Open))))));
+
     private static Expression<Func<Product, bool>> Cod(ShopHubDbContext db) =>
         p => db.Carriers.Any(c => c.IsActive && c.SupportsCod
                                   && !db.ShopShippingChannels.Any(ch => ch.ShopId == p.ShopId && ch.CarrierCode == c.Code && (!ch.IsEnabled || !ch.CodEnabled))
@@ -360,6 +367,8 @@ public sealed class ResilientProductSearch(MeiliProductSearch meili, PostgresPro
 {
     public async Task<ProductSearchResult> SearchAsync(ProductSearchRequest request, CancellationToken ct)
     {
+        // The index does not know which flash sales run right now
+        if (request.FlashSaleOnly) return await postgres.SearchAsync(request, ct);
         try
         {
             return await meili.SearchAsync(request, ct);

@@ -1,6 +1,7 @@
 import { memo, type ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
+import { Image } from '@/components/AppImage';
 import { router } from 'expo-router';
 import { colors, space } from '@/lib/theme';
 import { formatNumber, formatPrice } from '@/lib/format';

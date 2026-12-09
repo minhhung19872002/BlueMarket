@@ -66,7 +66,7 @@ Khảo sát ngày 09/12/2026, 170 endpoint phía người mua (không tính `adm
 |---|---|---|---|---|
 | M50 Đơn mua (6 tab) | UC44–UC49 | `GET /api/orders?status=`, `GET /api/returns` | ✅ | ✅ |
 | M51 Chi tiết đơn + hành trình | UC44–UC49, UC53 | `GET /api/orders/{code}`, `GET /api/tracking/{trackingNo}` | ✅ | ✅ |
-| M52 Huỷ đơn | UC44, UC45 | `POST /api/orders/{code}/cancel`, `/cancel-request`; danh sách lý do: cố định theo web | 🟡 lý do huỷ chưa có API (dùng hằng giống web) | 🟡 |
+| M52 Huỷ đơn | UC44, UC45 | `POST /api/orders/{code}/cancel`, `/cancel-request`; lý do: `GET /api/orders/cancel-reasons` (app dự phòng bằng hằng khi lỗi) | ✅ | ✅ |
 | M53 Yêu cầu trả hàng | UC47, UC49 | `GET /api/orders/{code}/returnable`, `POST /api/orders/{code}/returns`, `POST /api/media/{purpose}` | ✅ | ❌ |
 | M54 Đánh giá | UC47 | `POST /api/orders/{code}/items/{itemId}/review` | ✅ | ❌ |
 | Mua lại | UC47, UC48 | `POST /api/orders/{code}/buy-again` | ✅ | ✅ |
@@ -112,3 +112,22 @@ Khảo sát ngày 09/12/2026, 170 endpoint phía người mua (không tính `adm
 | B5 | Huỷ token thiết bị khi đăng xuất | M92, mục 7 | `DELETE /api/notifications/devices/{token}` hoặc `auth/logout` nhận `deviceToken` |
 | B6 | Tài khoản duyệt app của Apple / Google với OTP cố định | Mục 8 | Tham số `APP.REVIEW_PHONES` + mã cố định, chỉ áp cho số trong danh sách, có nhật ký |
 | B7 | `apple-app-site-association`, `assetlinks.json` | Mục 7 universal link | File tĩnh ở web / Nginx |
+
+## 10. Bổ sung 09/12/2026 — khoảng trống app phải đi vòng (Q43–Q45)
+
+| Endpoint | Màn | Ghi chú |
+|---|---|---|
+| `GET /api/notifications?category=Gift` · `?category=Activity,Wallet` (hoặc lặp `category=`) | M65 | Nhóm `Gift` mới cho thông báo phiếu quà tặng (Q43); nhiều nhóm một lần; nhóm lạ → 400. Thông báo cũ đã gửi dạng `Promotion` không chuyển nhóm |
+| `GET /api/orders/counts` | M50 | `{ all, awaitingPayment, processing, shipping, completed, cancelled, returns }` — badge tab |
+| `OrderSummaryDto.proxy`, `OrderDetailDto.proxy` = `{ placedByName, forName, placedForMe }` | M50, M51, M74 | Đơn đặt hộ hiện trong "Đơn mua" của đoàn viên được mua hộ, chỉ xem (mọi `actions` = false) — Q44 |
+| `OrderDetailDto.giftVoucherPaid`, `giftVoucherRefunded` | M51 | Số thực trừ / hoàn vào phiếu quà tặng (từ giao dịch phiếu) |
+| `GET /api/union/orders?status=…&status=…` | M74 | Lọc trạng thái ở server |
+| `GET /api/account/gift-vouchers/{id}` | M62 | Một phiếu của chính người gọi + lịch sử; phiếu người khác → 404 |
+| `GET /api/orders/cancel-reasons` | M52 | Danh sách lý do huỷ (giống web) |
+| `POST /api/checkout/quote`, `/api/checkout` nhận `receiver: { receiverName, phone, provinceCode, wardCode, street }` | M71, M72 | Người nhận nhập tay khi đặt (Q45), kiểm tra như địa chỉ, **không lưu** sổ địa chỉ; có `receiver` thì bỏ qua `addressId` |
+| `GET /api/shops/{shopId}/reviews?rating=&withMedia=&page=&pageSize=` | M33 | Đánh giá mọi sản phẩm của shop + tổng hợp sao; không cần đăng nhập |
+| `GET /api/search/products?hasFlashSale=true` | M23 | Chỉ SP đang có flash sale chạy (shop hoặc sàn); luôn truy vấn PostgreSQL |
+| `GET /api/shops/{shopId}/categories/{id}/products?sort=` | M33 | `Relevance` giữ thứ tự của shop; `Newest`, `BestSelling`, `PriceAsc`, `PriceDesc` |
+| `GET /api/vouchers?productId=` | M30 | Voucher sàn + voucher shop áp được cho SP (phạm vi danh mục / sản phẩm kiểm ở server) |
+| `GET /api/posts?category=`, `GET /api/posts/categories?kind=` | M85 | Lọc theo chuyên mục; danh sách chuyên mục kèm số bài |
+| `GET /api/site` / `/api/site/info` → `latitude`, `longitude` | M95 | Tham số `SITE.MAP_LATITUDE`, `SITE.MAP_LONGITUDE` (trống = không có) |

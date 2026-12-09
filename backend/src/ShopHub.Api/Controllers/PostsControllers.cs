@@ -20,6 +20,13 @@ public sealed class PostsController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<PostCardDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] PublicPostsQuery query, CancellationToken ct) => OkData(await Sender.Send(query, ct));
 
+    /// <summary>UC36: categories of the live posts (for the category tabs of "Tin tức"); filter the list with <c>?category=</c>.</summary>
+    [HttpGet("categories")]
+    [AllowAnonymous]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<PostCategoryDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Categories([FromQuery] PostKind? kind, CancellationToken ct) =>
+        OkData(await Sender.Send(new PostCategoriesQuery(kind), ct));
+
     [HttpGet("footer")]
     [AllowAnonymous]
     [ProducesResponseType<ApiResponse<IReadOnlyList<FooterPostDto>>>(StatusCodes.Status200OK)]

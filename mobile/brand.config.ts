@@ -21,8 +21,7 @@ export const BRANDS: Record<string, Brand> = {
     slug: 'chotet-congdoan',
     appId: 'vn.com.bluestar.chotetcongdoan',
     scheme: 'chotetcongdoan',
-    // TODO-CONFIRM: tên miền chính thức của sàn (Q39) — đang dùng tên miền giữ chỗ như eas.json
-    webHost: 'chotet-congdoan.example',
+    webHost: 'bluemarket.bluestar.com.vn',
     primaryColor: '#C93D19',
   },
 };

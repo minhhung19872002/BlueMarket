@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatDate, formatDateTime, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
-import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
+import { Button, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { Countdown } from '@/features/orders/Countdown';
 import { giftApi } from '@/features/orders/api';
+import { useSecureScreen } from '@/lib/secureScreen';
 
 /** Only the last 4 characters stay visible until the owner holds the code */
 const mask = (code: string) => (code.length <= 4 ? code : `${'•'.repeat(Math.min(code.length - 4, 8))}${code.slice(-4)}`);
@@ -15,14 +17,14 @@ const mask = (code: string) => (code.length <= 4 ? code : `${'•'.repeat(Math.m
 export default function GiftVoucherDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [reveal, setReveal] = useState(false);
-  // No single-voucher endpoint: the wallet list carries every field of the voucher
-  const list = useQuery({ queryKey: ['gift-vouchers-full'], queryFn: giftApi.mine });
-  const history = useQuery({ queryKey: ['gift-history', id], queryFn: () => giftApi.history(id) });
+  // The voucher code is shown here: no screenshots / app switcher preview
+  useSecureScreen();
+  const detail = useQuery({ queryKey: ['gift-voucher', id], queryFn: () => giftApi.one(id) });
 
-  if (list.isPending) return <Loading />;
-  if (list.isError) return <ErrorView error={list.error} onRetry={() => void list.refetch()} />;
-  const g = list.data.items.find((v) => v.id === id);
-  if (!g) return <Empty text="Không tìm thấy phiếu quà tặng." />;
+  if (detail.isPending) return <Loading />;
+  if (detail.isError) return <ErrorView error={detail.error} onRetry={() => void detail.refetch()} />;
+  const g = detail.data.voucher;
+  const history = detail.data.transactions;
   const statusText = g.status === 'Used' ? 'Đã dùng hết' : g.status === 'Revoked' ? 'Đã bị thu hồi' : g.usable ? 'Đang dùng được' : 'Chưa đến ngày dùng / đã hết hạn';
 
   return (
@@ -66,9 +68,8 @@ export default function GiftVoucherDetail() {
 
       <View style={ui.card}>
         <Text style={ui.title}>Lịch sử sử dụng</Text>
-        {history.isPending ? <Loading /> : history.isError ? <ErrorView error={history.error} onRetry={() => void history.refetch()} /> :
-          history.data.length === 0 ? <Text style={[ui.muted, { textAlign: 'left', marginTop: space.sm }]}>Chưa dùng lần nào.</Text> :
-          history.data.map((t) => (
+        {history.length === 0 ? <Text style={[ui.muted, { textAlign: 'left', marginTop: space.sm }]}>Chưa dùng lần nào.</Text> :
+          history.map((t) => (
             <Pressable key={t.id} style={s.tx} disabled={!t.orderCode} onPress={() => t.orderCode && router.push(`/don-hang/${t.orderCode}`)}
               accessibilityRole={t.orderCode ? 'link' : undefined}>
               <View style={{ flex: 1 }}>
