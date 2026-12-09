@@ -258,7 +258,8 @@ export interface StaffRevenue {
   period: string
   rows: { staffId: string | null; name: string; invoices: number; revenue: number; returns: number; net: number; cost: number; grossProfit: number }[]
   seriesNames: string[]
-  series: { label: string; values: number[] }[]
+  // values: one per seriesNames (top staff); total: the shop's net revenue in the period, every staff included
+  series: { label: string; values: number[]; total: number }[]
 }
 
 export type OrderWarningKind = 'ConfirmOverdue' | 'ShipOverdue' | 'DeliveryOverdue' | 'Complaint' | 'CancelRequested'

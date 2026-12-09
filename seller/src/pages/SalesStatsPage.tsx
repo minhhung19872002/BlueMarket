@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Alert, Badge, Card, Col, DatePicker, Row, Segmented, Space, Statistic, Table, Tabs, Tag } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ApiError } from '../api/http'
 import { WARNING_LABELS, booksApi, type Granularity, type OrderWarningKind, type OrderWarnings } from '../api/books'
 import { addDaysIso, formatDateTime, vnTodayIso } from '../lib/datetime'
@@ -13,13 +13,13 @@ import { palette } from '../theme'
 const errorOf = (e: unknown) => (e instanceof ApiError ? e.message : 'Không tải được dữ liệu.')
 const SERIES_COLORS = [palette.primary, palette.secondary, palette.up, palette.primaryDark, palette.price]
 
-/** UC27 thống kê: doanh thu nhân viên (chart + table) and orders that need attention (cảnh báo). */
+/** UC27 thống kê: doanh thu của shop (chart), doanh thu nhân viên (chart + table) and orders that need attention (cảnh báo). */
 const SalesStatsPage = ({ shopId }: { shopId: string }) => {
   const [tab, setTab] = useState('staff')
   return (
     <Card title="Thống kê bán hàng">
       <Tabs activeKey={tab} onChange={setTab} items={[
-        { key: 'staff', label: 'Doanh thu nhân viên', children: tab === 'staff' && <StaffRevenueView shopId={shopId} /> },
+        { key: 'staff', label: 'Doanh thu', children: tab === 'staff' && <StaffRevenueView shopId={shopId} /> },
         { key: 'warnings', label: 'Đơn hàng cảnh báo', children: tab === 'warnings' && <WarningsView shopId={shopId} /> },
       ]} />
     </Card>
@@ -43,6 +43,19 @@ const StaffRevenueView = ({ shopId }: { shopId: string }) => {
       {data.isError && <Alert type="error" showIcon message={errorOf(data.error)} />}
       {d && (
         <>
+          {/* UC27 "Thống kê doanh thu theo biểu đồ": the whole shop, every staff included (L227) */}
+          <Card size="small" title="Doanh thu thuần của cửa hàng" data-testid="shop-revenue-chart">
+            <ResponsiveContainer width="100%" height={240}>
+              <LineChart data={d.series.map((p) => ({ label: p.label, 'Doanh thu thuần': p.total }))}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" />
+                <YAxis tickFormatter={(v: number) => formatNumber(v)} width={90} />
+                <Tooltip formatter={(v: number) => formatPrice(v)} />
+                <Legend />
+                <Line type="monotone" dataKey="Doanh thu thuần" stroke={palette.primary} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </Card>
           <Card size="small" title="Doanh thu thuần theo nhân viên">
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={d.series.map((p) => ({ label: p.label, ...Object.fromEntries(d.seriesNames.map((n, i) => [n, p.values[i]])) }))}>

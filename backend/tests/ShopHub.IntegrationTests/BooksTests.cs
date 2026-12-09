@@ -136,6 +136,8 @@ public class BooksTests(ApiFactory factory)
         // Staff revenue: the sale (net of VAT, none here) counted for the staff who wrote it
         var staff = (await (await c.GetAsync($"{b}/books/staff-revenue?from={Today}&to={Today}")).ReadEnvelopeAsync()).Data;
         staff.GetProperty("rows")[0].GetProperty("net").GetInt64().Should().Be(1_200_000);
+        // UC27 "doanh thu theo biểu đồ": the shop's total per bucket, every staff included (L227)
+        staff.GetProperty("series").EnumerateArray().Sum(p => p.GetProperty("total").GetInt64()).Should().Be(1_200_000);
 
         // Q19: a partner with documents cannot be deleted
         (await c.PostAsJsonAsync($"{b}/partners/delete", new { ids = new[] { supplier } })).StatusCode.Should().Be(HttpStatusCode.Conflict);

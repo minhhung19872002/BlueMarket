@@ -193,7 +193,8 @@ public record StaffRevenueRowDto(Guid? StaffId, string Name, long Invoices, long
 public record StaffRevenueDto(string Period, IReadOnlyList<StaffRevenueRowDto> Rows, IReadOnlyList<string> SeriesNames,
     IReadOnlyList<StaffRevenuePointDto> Series);
 
-public record StaffRevenuePointDto(string Label, IReadOnlyList<long> Values);
+// Values: one per SeriesNames (top staff); Total: the shop's net revenue in the bucket, every staff included (UC27, L227)
+public record StaffRevenuePointDto(string Label, IReadOnlyList<long> Values, long Total);
 
 /// <summary>Doanh thu nhân viên from approved sales invoices (counter and market) less customer returns, by the staff on the document.</summary>
 public record StaffRevenueQuery(Guid ShopId, DateOnly? From, DateOnly? To, Granularity Granularity = Granularity.Day, Guid? BranchId = null)
@@ -229,9 +230,11 @@ public sealed class StaffRevenueHandler(IApplicationDbContext db, SellerAccess a
             return new StaffRevenueRowDto(g.Key, Name(g.Key), sales.Count, revenue, back, revenue - back, cost, revenue - back - cost);
         }).OrderByDescending(r => r.Net).ThenBy(r => r.Name).ToList();
         var top = rows.Take(ChartStaff).Select(r => r.StaffId).ToList();
+        long Signed(StockDocumentKind kind, long total, long vat) => (kind == StockDocumentKind.SalesInvoice ? 1 : -1) * (total - vat);
         var series = range.Buckets().Select(bucket => new StaffRevenuePointDto(range.Label(bucket), top.Select(s => docs
             .Where(d => d.StaffId == s && range.BucketOf(d.DocumentDate) == bucket)
-            .Sum(d => (d.Kind == StockDocumentKind.SalesInvoice ? 1 : -1) * (d.Total - d.VatTotal))).ToList())).ToList();
+            .Sum(d => Signed(d.Kind, d.Total, d.VatTotal))).ToList(),
+            docs.Where(d => range.BucketOf(d.DocumentDate) == bucket).Sum(d => Signed(d.Kind, d.Total, d.VatTotal)))).ToList();
         return new StaffRevenueDto(range.Describe(), rows, top.Select(Name).ToList(), series);
     }
 }
