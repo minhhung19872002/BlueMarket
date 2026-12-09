@@ -46,6 +46,11 @@ export const P = {
   DataHandover: 'SYS.DATA.HANDOVER',
   CrmCustomerView: 'CRM.CUSTOMER.VIEW',
   CrmCustomerManage: 'CRM.CUSTOMER.MANAGE',
+  // HSMT 3.1: nhật ký hệ thống (TLĐ), SMS mức số liệu tổng, truy cập khẩn cấp
+  SystemLogView: 'SYS.LOG.VIEW',
+  SmsStats: 'SYS.SMS.STATS',
+  BreakGlassRequest: 'SYS.BREAKGLASS.REQUEST',
+  BreakGlassApprove: 'SYS.BREAKGLASS.APPROVE',
 } as const
 
 export const can = (permissions: readonly string[] | undefined, code: string): boolean =>

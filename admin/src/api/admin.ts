@@ -143,7 +143,8 @@ export interface AuditLog {
   userId: string | null
   userName: string | null
   ip: string | null
-  action: 'CREATE' | 'UPDATE' | 'DELETE'
+  // CREATE / UPDATE / DELETE from the change journal; LOGIN…, VIEW_PERSONAL_DATA, SEARCH_SYSTEM_LOG… from explicit records
+  action: string
   entity: string
   entityId: string | null
   oldValue: string | null

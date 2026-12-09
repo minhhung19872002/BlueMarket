@@ -7,6 +7,7 @@ import { addDaysIso, formatDateTime, formatIsoDay, vnTodayIso } from '../lib/dat
 import { formatNumber } from '../lib/money'
 import DataTable from '../components/DataTable'
 import ReportChart from '../components/ReportChart'
+import { P, can } from '../permissions'
 
 const STATUS_COLOR: Record<SmsStatus, string> = { Queued: 'default', Sent: 'blue', Delivered: 'green', Failed: 'red' }
 const seconds = (ms: number | null | undefined) => (ms == null ? '—' : `${formatNumber(Math.round(ms / 100) / 10)} giây`)
@@ -61,10 +62,12 @@ const MessagesCard = ({ purposes }: { purposes: { value: string; label: string }
 }
 
 /** SPEC 7.2: giám sát SMS — đã gửi / thành công / thất bại, theo ngày và mục đích, độ trễ, gói còn lại, số điện thoại bất thường. */
-const SmsMonitorPage = () => {
+// Totals need SYS.SMS.STATS (TECH_OPS has it); looking messages up by phone needs SYS.SMS.VIEW (HSMT 3.1)
+const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => {
   const today = vnTodayIso()
   const [range, setRange] = useState({ from: addDaysIso(today, -29), to: today })
-  const monitor = useQuery({ queryKey: ['sms-monitor', range], queryFn: () => smsApi.monitor(range) })
+  const canStats = can(permissions, P.SmsStats)
+  const monitor = useQuery({ queryKey: ['sms-monitor', range], queryFn: () => smsApi.monitor(range), enabled: canStats })
   const m = monitor.data
   const purposes = (m?.byPurpose ?? []).map((p) => ({ value: p.purpose, label: p.label }))
   const usedPercent = m ? percent(m.packageUsed, m.packageQuota) : 0
@@ -130,7 +133,7 @@ const SmsMonitorPage = () => {
           </Row>
         </>
       )}
-      <MessagesCard purposes={purposes} />
+      {can(permissions, P.SmsMonitor) && <MessagesCard purposes={purposes} />}
     </Space>
   )
 }
