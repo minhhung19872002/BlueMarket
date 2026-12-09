@@ -1,7 +1,7 @@
 # Q42 / D9: crash reports of the mobile app stay in Vietnam — GlitchTip (open source, Sentry-compatible: the app's
 # @sentry/react-native SDK sends to it unchanged) on the same VM, sharing BlueMarket's PostgreSQL (database
 # "glitchtip") and Redis (db 1). Light enough for the shared host (~300 MB), unlike a self-hosted Sentry (~8 GB).
-#   ./bm.sh -f deploy/docker-compose.glitchtip.yml up -d glitchtip glitchtip-worker   (bm.sh adds the other files)
+#   ./bm.sh up -d --no-deps glitchtip glitchtip-worker   (bm.sh on the VM includes this file, so --remove-orphans keeps it)
 # Needs in .env: GLITCHTIP_SECRET_KEY, GLITCHTIP_DOMAIN (https://…), GLITCHTIP_DB_PASSWORD.
 x-glitchtip: &glitchtip
   image: glitchtip/glitchtip:v5.1
