@@ -103,6 +103,28 @@ public sealed class CatalogAdminController : ApiControllerBase
     public async Task<IActionResult> CreateShop([FromBody] CreateShopByAdminCommand body, CancellationToken ct) =>
         OkData(await Sender.Send(body, ct), "Đã tạo cửa hàng.");
 
+    public record UpdateShopRequest(string Name, string? Description, string LegalName, string? TaxCode);
+
+    /// <summary>UC04 "Sửa": name, description and business identity of a shop.</summary>
+    [HttpPut("shops/{id:guid}")]
+    [RequirePermission(Permissions.ShopReview)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateShop(Guid id, [FromBody] UpdateShopRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new UpdateShopByAdminCommand(id, body.Name, body.Description, body.LegalName, body.TaxCode), ct);
+        return OkData<object?>(null, "Đã cập nhật cửa hàng.");
+    }
+
+    /// <summary>UC04 "Xoá": soft delete of a shop that never traded (otherwise lock it).</summary>
+    [HttpDelete("shops/{id:guid}")]
+    [RequirePermission(Permissions.ShopLock)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteShop(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteShopByAdminCommand(id), ct);
+        return OkData<object?>(null, "Đã xoá cửa hàng.");
+    }
+
     [HttpGet("shops/{id:guid}/branches")]
     [RequirePermission(Permissions.ShopView)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<ShopBranchDto>>>(StatusCodes.Status200OK)]

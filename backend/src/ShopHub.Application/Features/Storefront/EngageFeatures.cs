@@ -30,8 +30,10 @@ public sealed class GetShopPageHandler(IApplicationDbContext db, ICurrentUser cu
 {
     public async Task<ShopPageDto> Handle(GetShopPageQuery request, CancellationToken ct)
     {
+        // Apps link a shop by id as well as by slug (cart groups, vouchers carry the id)
+        Guid? byId = Guid.TryParse(request.Slug, out var id) ? id : null;
         var shop = await db.Shops.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Slug == request.Slug && (s.Status == ShopStatus.Active || s.Status == ShopStatus.Vacation), ct)
+            .FirstOrDefaultAsync(s => (s.Slug == request.Slug || s.Id == byId) && (s.Status == ShopStatus.Active || s.Status == ShopStatus.Vacation), ct)
             ?? throw new NotFoundException("Không tìm thấy shop.");
         var following = currentUser.UserId is { } uid && await db.ShopFollowers.AnyAsync(f => f.ShopId == shop.Id && f.UserId == uid, ct);
         // Visible shop categories with at least one product a buyer can see, in the shop's order

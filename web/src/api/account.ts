@@ -2,7 +2,7 @@ import { apiCommand, apiRequest } from './http';
 import type { OtpIssued } from './auth';
 
 export type Gender = 'Male' | 'Female' | 'Other';
-export type AddressType = 'Home' | 'Office';
+export type AddressType = 'Home' | 'Office' | 'Union';
 
 export interface Me {
   id: string;

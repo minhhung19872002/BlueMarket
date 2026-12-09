@@ -211,13 +211,28 @@ public static class SmsDeliveryReports
     private static readonly HashSet<string> FailedValues = new(StringComparer.OrdinalIgnoreCase)
         { "failed", "fail", "undeliv", "undelivered", "rejected", "expired", "error", "3", "4", "6" };
 
-    public static (string? RequestId, Guid? ClientId, bool? Delivered, string? Error) Parse(IReadOnlyDictionary<string, string> fields)
+    public static (string? RequestId, Guid? ClientId, bool? Delivered, string? Error) Parse(IReadOnlyDictionary<string, string> fields, string? provider = null)
     {
+        if (string.Equals(provider, "speedsms", StringComparison.OrdinalIgnoreCase)) return ParseSpeedSms(fields);
         string? First(string[] names) => names.Select(n => fields.TryGetValue(n, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null)
             .FirstOrDefault(v => v is not null);
         var status = First(StatusFields);
         bool? delivered = status is null ? null : DeliveredValues.Contains(status) ? true : FailedValues.Contains(status) ? false : null;
         var client = First(ClientIdFields);
         return (First(RequestIdFields), Guid.TryParse(client, out var id) ? id : null, delivered, First(ErrorFields));
+    }
+
+    /// <summary>
+    /// SpeedSMS report: <c>{"type":"report","tranId":…,"phone":…,"status":0}</c>. Status 0 = tới máy, a positive code = thất bại,
+    /// a negative one (or none) = still pending. TODO-CONFIRM(Q11): bảng mã trạng thái theo hợp đồng SpeedSMS.
+    /// </summary>
+    private static (string? RequestId, Guid? ClientId, bool? Delivered, string? Error) ParseSpeedSms(IReadOnlyDictionary<string, string> fields)
+    {
+        if (fields.TryGetValue("type", out var type) && !string.Equals(type, "report", StringComparison.OrdinalIgnoreCase)) return (null, null, null, null);
+        var tranId = fields.TryGetValue("tranId", out var t) && !string.IsNullOrWhiteSpace(t) ? t.Trim() : null;
+        bool? delivered = fields.TryGetValue("status", out var s) && int.TryParse(s, out var code)
+            ? code == 0 ? true : code > 0 ? false : null
+            : null;
+        return (tranId, null, delivered, delivered == false ? $"SpeedSMS status {s}" : null);
     }
 }

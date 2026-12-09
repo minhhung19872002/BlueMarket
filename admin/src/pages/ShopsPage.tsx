@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, App as AntApp, Button, Checkbox, Descriptions, Drawer, Image, Input, Modal, Select, Space, Typography } from 'antd'
-import { CheckOutlined, CloseOutlined, LockOutlined, PlusOutlined, ProfileOutlined, UnlockOutlined } from '@ant-design/icons'
+import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, ProfileOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { catalogApi, type ShopRow, type ShopStatus } from '../api/catalog'
 import { ApiError } from '../api/http'
@@ -10,6 +10,7 @@ import { formatNumber } from '../lib/money'
 import { SHOP_STATUS } from '../lib/status'
 import ShopPenalties from '../components/ShopPenalties'
 import CreateShopModal from '../components/CreateShopModal'
+import EditShopModal from '../components/EditShopModal'
 import ShopBranchesStaff from '../components/ShopBranchesStaff'
 import ShopLegalDocuments from '../components/ShopLegalDocuments'
 import { apiRequest } from '../api/http'
@@ -29,6 +30,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const [province, setProvince] = useState<string | undefined>()
   const [creating, setCreating] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [pending, setPending] = useState<{ action: 'reject' | 'lock'; id: string } | null>(null)
   const [reason, setReason] = useState('')
 
@@ -55,6 +57,11 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const act = useMutation({
     mutationFn: (v: { id: string; action: 'approve' | 'reject' | 'lock' | 'unlock'; reason?: string }) => catalogApi.moderateShop(v.id, v.action, v.reason),
     onSuccess: (r) => refresh(r.message),
+    onError: fail,
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => catalogApi.deleteShop(id),
+    onSuccess: (r) => { setViewing(null); refresh(r.message) },
     onError: fail,
   })
   const labels = useMutation({
@@ -114,6 +121,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                   ? <Button size="small" type="primary" icon={<ProfileOutlined aria-hidden />} onClick={() => setViewing(s.id)}>Xem hồ sơ</Button>
                   : <Button size="small" onClick={() => setViewing(s.id)}>Chi tiết</Button>}
                 items={[
+                  { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Sửa', testId: 'edit-shop', hidden: !canReview, onClick: () => setEditing(s.id) },
                   { key: 'approve', icon: <CheckOutlined aria-hidden />, label: 'Duyệt', hidden: !(s.status === 'PendingReview' && canReview),
                     confirm: { title: `Duyệt shop ${s.name}?`, content: 'Nên xem hồ sơ định danh trước khi duyệt.', okText: 'Duyệt' },
                     onClick: () => act.mutateAsync({ id: s.id, action: 'approve' }).catch(() => undefined) },
@@ -125,6 +133,9 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                   { key: 'lock', icon: <LockOutlined aria-hidden />, label: 'Khoá shop', danger: true,
                     hidden: !(s.status !== 'Locked' && s.status !== 'PendingReview' && s.status !== 'Rejected' && canLock),
                     onClick: () => setPending({ action: 'lock', id: s.id }) },
+                  { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Xoá', danger: true, testId: 'delete-shop', hidden: !canLock,
+                    confirm: { title: `Xoá cửa hàng ${s.name}?`, content: 'Chỉ xoá được cửa hàng chưa có đơn hàng / chứng từ; cửa hàng đã giao dịch hãy dùng "Khoá shop".', okText: 'Xoá' },
+                    onClick: () => remove.mutateAsync(s.id).catch(() => undefined) },
                 ]} />
             ),
           },
@@ -164,6 +175,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
               </>
             )}
             <Space wrap>
+              {canReview && <Button icon={<EditOutlined aria-hidden />} onClick={() => setEditing(d.id)}>Sửa</Button>}
               {d.status === 'PendingReview' && can(permissions, P.ShopReview) && (
                 <>
                   <Button type="primary" onClick={() => act.mutate({ id: d.id, action: 'approve' })}>Duyệt</Button>
@@ -188,6 +200,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
         )}
       </Drawer>
 
+      <EditShopModal shopId={editing} onClose={() => setEditing(null)} />
       <CreateShopModal open={creating} onClose={() => setCreating(false)} onCreated={() => void queryClient.invalidateQueries({ queryKey: ['shops'] })} />
 
       <Modal title={pending?.action === 'lock' ? 'Khoá shop' : 'Từ chối hồ sơ'} open={!!pending} onCancel={() => setPending(null)}

@@ -80,6 +80,49 @@ public sealed class EsmsSmsSender(IHttpClientFactory http, EsmsOptions options, 
     private static string? NonEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }
 
+/// <summary>
+/// SpeedSMS brandname SMS — the second provider of SPEC 7.2, on with SH_SMS_PROVIDER=speedsms. Authenticated with the access
+/// token as the Basic-auth user name; answers <c>{"status":"success","data":{"tranId":…}}</c> when it accepted the message,
+/// anything else throws so the outbox retries. The delivery-report URL is set once in the SpeedSMS dashboard
+/// (<c>/api/sms/callback/speedsms?token=…</c>); the report carries the tranId we keep as request_id.
+/// </summary>
+public sealed class SpeedSmsSender(IHttpClientFactory http, SpeedSmsOptions options, ILogger<SpeedSmsSender> logger,
+    ISecretStore? secrets = null, SmsSendContext? context = null) : ISmsSender
+{
+    public const string HttpClientName = "speedsms";
+
+    public async Task SendAsync(string to, string text, CancellationToken ct)
+    {
+        // Key typed in the admin screen wins over the environment (ATTT 4.4)
+        var token = (secrets is null ? null : await secrets.GetAsync(SecretKeys.SpeedSmsAccessToken, ct))
+                    ?? (string.IsNullOrWhiteSpace(options.AccessToken) ? null : options.AccessToken);
+        if (token is null)
+            throw new InvalidOperationException("Chưa cấu hình khoá SpeedSMS (Quản trị → Chính sách bảo mật → Khoá bí mật, hoặc SH_SPEEDSMS_ACCESS_TOKEN).");
+        using var request = new HttpRequestMessage(HttpMethod.Post, options.Endpoint)
+        {
+            // TODO-CONFIRM(Q11): sms_type 3 = brandname theo tài liệu SpeedSMS; xác nhận loại tin khi ký hợp đồng
+            Content = JsonContent.Create(new { to = new[] { to }, content = text, sms_type = options.SmsType, sender = options.Brandname }),
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic",
+            Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes($"{token}:x")));
+        using var response = await http.CreateClient(HttpClientName).SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var status = body.TryGetProperty("status", out var st) ? st.GetString() : null;
+        if (!string.Equals(status, "success", StringComparison.OrdinalIgnoreCase))
+        {
+            // Never the phone number or the text (OTP) in the log
+            var code = body.TryGetProperty("code", out var c) ? c.ToString() : "?";
+            var reason = body.TryGetProperty("message", out var m) ? m.ToString() : null;
+            throw new InvalidOperationException($"SpeedSMS từ chối tin nhắn (code {code}): {reason}");
+        }
+        var tranId = body.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object && data.TryGetProperty("tranId", out var t)
+            ? t.ToString() : null;
+        if (context is not null) context.RequestId = tranId;
+        logger.LogDebug("SpeedSMS accepted SMS {TranId}", tranId ?? "?");
+    }
+}
+
 public sealed class SmtpEmailSender(ShopHubSettings settings, ISecretStore? secrets = null) : IEmailSender
 {
     public async Task SendAsync(string to, string subject, string html, CancellationToken ct)

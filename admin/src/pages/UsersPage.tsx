@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { App as AntApp, Button, Checkbox, Input, InputNumber, Modal, Select, Space, Tag, Typography } from 'antd'
-import { DollarOutlined, EditOutlined, KeyOutlined, LockOutlined, SafetyOutlined, UnlockOutlined, UserAddOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DollarOutlined, EditOutlined, KeyOutlined, LockOutlined, SafetyOutlined, UnlockOutlined, UserAddOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi, type AdminUser, type UserStatus } from '../api/admin'
 import { promoApi } from '../api/promo'
@@ -11,6 +11,7 @@ import { USER_STATUS } from '../lib/status'
 import UserDetailDrawer from '../components/UserDetailDrawer'
 import UserPermissionsModal from '../components/UserPermissionsModal'
 import CreateStaffModal from '../components/CreateStaffModal'
+import EditStaffModal from '../components/EditStaffModal'
 import DataTable from '../components/DataTable'
 import RowActions from '../components/RowActions'
 import StatusTag from '../components/StatusTag'
@@ -38,6 +39,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
   const [resetReason, setResetReason] = useState('')
   const [creating, setCreating] = useState(false)
   const [profiling, setProfiling] = useState<AdminUser | null>(null)
+  const [editing, setEditing] = useState<AdminUser | null>(null)
   const [department, setDepartment] = useState('')
   const [position, setPosition] = useState('')
 
@@ -88,6 +90,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
     },
     onError: fail,
   })
+  const remove = useMutation({ mutationFn: adminApi.deleteStaff, onSuccess: (r) => done(r.message), onError: fail })
   const unlock = useMutation({ mutationFn: adminApi.unlockUser, onSuccess: (r) => done(r.message), onError: fail })
   const assign = useMutation({
     mutationFn: () => adminApi.setUserRoles(assigning!.id, roleIds),
@@ -147,6 +150,8 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
                       setRoleIds((roles.data ?? []).filter((r) => u.roles.includes(r.code)).map((r) => r.id))
                     },
                   },
+                  { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Sửa thông tin', testId: 'edit-staff',
+                    hidden: !(can(permissions, P.UserAssignRole) && u.roles.length > 0), onClick: () => setEditing(u) },
                   { key: 'profile', icon: <EditOutlined aria-hidden />, label: 'Phòng ban, chức vụ', hidden: !(can(permissions, P.UserAssignRole) && u.roles.length > 0),
                     onClick: () => {
                       setProfiling(u)
@@ -164,6 +169,10 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
                   // Opens the reason dialog: the reason is the confirmation
                   { key: 'lock', icon: <LockOutlined aria-hidden />, label: 'Khoá tài khoản', danger: true,
                     hidden: !(can(permissions, P.UserLock) && u.status === 'Active'), onClick: () => setLocking(u) },
+                  { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Xoá nhân viên', danger: true, testId: 'delete-staff',
+                    hidden: !(can(permissions, P.UserAssignRole) && u.roles.length > 0 && u.status !== 'Deleted'),
+                    confirm: { title: `Xoá tài khoản nhân viên ${u.fullName}?`, content: 'Tài khoản không đăng nhập được nữa; nhật ký thao tác của người này vẫn được giữ.', okText: 'Xoá' },
+                    onClick: () => remove.mutateAsync(u.id).catch(() => undefined) },
                 ]} />
             ),
           },
@@ -172,6 +181,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
 
       <UserDetailDrawer userId={viewing} onClose={() => setViewing(null)} permissions={permissions} />
       <UserPermissionsModal user={overriding} onClose={() => setOverriding(null)} />
+      <EditStaffModal user={editing} onClose={() => setEditing(null)} />
       <CreateStaffModal open={creating} roles={roles.data ?? []} onClose={() => setCreating(false)} />
 
       <Modal title={`Thông tin công việc — ${profiling?.fullName ?? ''}`} open={!!profiling} onCancel={() => setProfiling(null)}

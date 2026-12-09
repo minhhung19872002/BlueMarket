@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.vn.com.bluestar.chotetcongdoan"],
+        "components": [
+          { "/": "/san-pham/*" },
+          { "/": "/shop/*" },
+          { "/": "/tin-tuc/*" },
+          { "/": "/lp/*" },
+          { "/": "/flash-sale" },
+          { "/": "/ma-giam-gia" },
+          { "/": "/tai-khoan/don-mua/*" },
+          { "/": "/chat" }
+        ]
+      }
+    ]
+  }
+}

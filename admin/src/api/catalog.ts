@@ -215,6 +215,10 @@ export const catalogApi = {
     apiCommand(`/admin/shops/${shopId}/legal-documents/${documentId}/review`, { method: 'POST', body: { approve, reason } }),
   shopStaff: (id: string) => apiRequest<ShopStaffMember[]>(`/admin/shops/${id}/staff`),
   shop: (id: string) => apiRequest<ShopDetail>(`/admin/shops/${id}`),
+  // UC04 "Sửa" / "Xoá"
+  updateShop: (id: string, body: { name: string; description?: string; legalName: string; taxCode?: string }) =>
+    apiCommand(`/admin/shops/${id}`, { method: 'PUT', body }),
+  deleteShop: (id: string) => apiCommand(`/admin/shops/${id}`, { method: 'DELETE' }),
   moderateShop: (id: string, action: 'approve' | 'reject' | 'lock' | 'unlock', reason?: string) =>
     apiCommand<string>(`/admin/shops/${id}/${action}`, { method: 'POST', body: reason === undefined ? undefined : { reason } }),
   setLabels: (id: string, isMall: boolean, isPreferred: boolean) =>

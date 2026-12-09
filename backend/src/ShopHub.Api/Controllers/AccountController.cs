@@ -7,6 +7,7 @@ using ShopHub.Api.Hosting;
 using ShopHub.Api.Security;
 using ShopHub.Application.Features.Account;
 using ShopHub.Application.Features.Auth;
+using ShopHub.Application.Features.Members;
 using ShopHub.Application.Identity;
 using ShopHub.Domain.Iam;
 
@@ -99,6 +100,24 @@ public sealed class AccountController : ApiControllerBase
         await Sender.Send(body, ct);
         return OkData<object?>(null, "Đã cập nhật thông tin liên hệ.");
     }
+
+    /// <summary>Đã đồng ý chính sách xử lý dữ liệu cá nhân phiên bản hiện hành chưa (Nghị định 13/2023).</summary>
+    [HttpGet("consents")]
+    [ProducesResponseType<ApiResponse<ConsentStatusDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Consent(CancellationToken ct) => OkData(await Sender.Send(new MyConsentQuery(), ct));
+
+    /// <summary>Đồng ý chính sách phiên bản hiện hành (ghi IP, thiết bị, thời điểm).</summary>
+    [HttpPost("consents")]
+    [ProducesResponseType<ApiResponse<ConsentStatusDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AcceptConsent(CancellationToken ct) =>
+        OkData(await Sender.Send(new AcceptConsentCommand(), ct), "Đã ghi nhận sự đồng ý.");
+
+    /// <summary>Gửi OTP tới SĐT của tài khoản để xác nhận xoá tài khoản (app di động).</summary>
+    [HttpPost("delete/otp")]
+    [EnableRateLimiting(ApiServiceExtensions.OtpRateLimit)]
+    [ProducesResponseType<ApiResponse<OtpIssued>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteOtp(CancellationToken ct) =>
+        OkData(await Sender.Send(new SendDeleteAccountOtpCommand(), ct), "Đã gửi mã xác thực.");
 
     /// <summary>Download my personal data (Decree 13/2023).</summary>
     [HttpGet("export")]

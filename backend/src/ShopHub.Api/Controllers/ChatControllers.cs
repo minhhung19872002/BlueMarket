@@ -201,6 +201,17 @@ public sealed class NotificationSettingsController : ApiControllerBase
         await Sender.Send(new RegisterDeviceCommand(body.Platform, body.Token), ct);
         return OkData<object?>(null);
     }
+
+    public record DeviceTokenBody(string Token);
+
+    /// <summary>Gỡ mã thiết bị trước khi đăng xuất trên app.</summary>
+    [HttpPost("devices/remove")]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RemoveDevice([FromBody] DeviceTokenBody body, CancellationToken ct)
+    {
+        await Sender.Send(new UnregisterDeviceCommand(body.Token), ct);
+        return OkData<object?>(null);
+    }
 }
 
 [Route("api/admin/marketing/broadcasts")]

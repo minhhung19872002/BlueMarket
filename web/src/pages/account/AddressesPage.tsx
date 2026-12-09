@@ -102,10 +102,10 @@ export const AddressForm = ({ initial, onDone }: { initial: Address | null; onDo
         )}
       </div>
       <div className="account-radios">
-        {(['Home', 'Office'] as AddressType[]).map((t) => (
+        {(['Home', 'Office', 'Union'] as AddressType[]).map((t) => (
           <label key={t} className="account-radio">
             <input type="radio" name="address-type" checked={form.type === t} onChange={() => set('type', t)} />
-            {t === 'Home' ? 'Nhà riêng' : 'Văn phòng'}
+            {t === 'Home' ? 'Nhà riêng' : t === 'Office' ? 'Văn phòng' : 'Công đoàn cơ sở'}
           </label>
         ))}
       </div>

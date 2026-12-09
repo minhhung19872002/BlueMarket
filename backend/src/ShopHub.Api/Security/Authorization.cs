@@ -83,4 +83,7 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor, ActingUser ac
     public bool HasPermission(string permission) => Context is not null && PermissionClaims.Has(Context.User, permission);
 
     public string Channel => string.Equals(Context?.Request.Headers["X-SH-Channel"].ToString(), "app", StringComparison.OrdinalIgnoreCase) ? "app" : "web";
+
+    // Set by the gateway from CF-IPCountry / GeoIP (it overwrites whatever the client sent); "XX" / "T1" (Tor) count as known values
+    public string? Country => Context?.Request.Headers["X-Country-Code"].ToString() is { Length: 2 } code ? code.ToUpperInvariant() : null;
 }

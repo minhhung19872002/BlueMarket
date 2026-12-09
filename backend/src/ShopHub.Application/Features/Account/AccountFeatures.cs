@@ -301,12 +301,28 @@ public sealed class ExportMyDataHandler(ISender sender, IApplicationDbContext db
     }
 }
 
-public record DeleteMyAccountCommand(string Password) : IRequest<Unit>;
+// Confirmed by the password, or (app, accounts without one) by an OTP sent to the account's phone (SPEC_MOBILE M12)
+public record DeleteMyAccountCommand(string? Password, string? Code = null) : IRequest<Unit>;
 
 public sealed class DeleteMyAccountValidator : AbstractValidator<DeleteMyAccountCommand>
 {
     public DeleteMyAccountValidator() =>
-        RuleFor(x => x.Password).NotEmpty().WithMessage("Vui lòng nhập mật khẩu để xác nhận.");
+        RuleFor(x => x.Password).NotEmpty().When(x => string.IsNullOrWhiteSpace(x.Code))
+            .WithMessage("Vui lòng nhập mật khẩu hoặc mã OTP để xác nhận.");
+}
+
+public record SendDeleteAccountOtpCommand : IRequest<OtpIssued>;
+
+public sealed class SendDeleteAccountOtpHandler(IApplicationDbContext db, ICurrentUser currentUser, OtpService otp)
+    : IRequestHandler<SendDeleteAccountOtpCommand, OtpIssued>
+{
+    public async Task<OtpIssued> Handle(SendDeleteAccountOtpCommand request, CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var phone = await db.Users.Where(u => u.Id == userId).Select(u => u.Phone).FirstOrDefaultAsync(ct)
+                    ?? throw new ConflictException("Tài khoản cần có số điện thoại để xác thực.", "NO_PHONE");
+        return await otp.IssueAsync(phone, OtpPurpose.DeleteAccount, deliver: true, ct);
+    }
 }
 
 public sealed class DeleteMyAccountHandler(
@@ -315,18 +331,27 @@ public sealed class DeleteMyAccountHandler(
     IPasswordHasher hasher,
     IEnumerable<IAccountDeletionGuard> guards,
     SessionService sessions,
+    OtpService otp,
     IClock clock) : IRequestHandler<DeleteMyAccountCommand, Unit>
 {
     public async Task<Unit> Handle(DeleteMyAccountCommand request, CancellationToken ct)
     {
         var userId = currentUser.RequireUserId();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct) ?? throw new NotFoundException();
-        if (!hasher.Verify(request.Password, user.PasswordHash))
+        OtpCode? otpRow = null;
+        if (!string.IsNullOrWhiteSpace(request.Code))
+        {
+            if (user.Phone is null) throw new ConflictException("Tài khoản cần có số điện thoại để xác thực.", "NO_PHONE");
+            otpRow = await otp.VerifyAsync(user.Phone, OtpPurpose.DeleteAccount, request.Code, ct);
+        }
+        else if (!hasher.Verify(request.Password!, user.PasswordHash))
             throw new ValidationException([new ValidationFailure("password", "Mật khẩu không đúng.")]);
 
         foreach (var guard in guards)
             if (await guard.GetBlockingReasonAsync(userId, ct) is { } reason)
                 throw new ConflictException(reason, "ACCOUNT_DELETE_BLOCKED");
+        // The code is spent only once the deletion is allowed (a refused request keeps it for a retry)
+        if (otpRow is not null) await otp.ConsumeAsync(otpRow, ct);
 
         var now = clock.UtcNow;
         // Everything personal goes together or not at all (L074): profile, addresses, shop staff seats, Google / Facebook

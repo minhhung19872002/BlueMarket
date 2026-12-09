@@ -133,6 +133,15 @@ public class Shop : AuditableEntity
         LockReason = reason.Trim();
     }
 
+    /// <summary>UC04 "Xoá": soft delete of a shop that never traded; it stops selling at once and leaves every listing.</summary>
+    public void MarkDeleted(DateTimeOffset now)
+    {
+        if (DeletedAt is not null) throw new BusinessRuleException("Cửa hàng đã bị xoá.");
+        Status = ShopStatus.Locked;
+        LockReason = "Đã xoá";
+        DeletedAt = now;
+    }
+
     public void Unlock()
     {
         if (Status != ShopStatus.Locked) throw new BusinessRuleException("Shop không bị khoá.");
@@ -227,6 +236,13 @@ public class ShopKyc : AuditableEntity
         LegalName = legalName.Trim();
         TaxCode = string.IsNullOrWhiteSpace(taxCode) ? null : taxCode.Trim();
         Review(true, operatorId, null, now);
+    }
+
+    /// <summary>UC04 "Sửa": the operator corrects the business identity (documents are reviewed separately).</summary>
+    public void CorrectIdentity(string legalName, string? taxCode)
+    {
+        LegalName = legalName.Trim();
+        TaxCode = string.IsNullOrWhiteSpace(taxCode) ? null : taxCode.Trim();
     }
 
     public void Review(bool approved, Guid reviewerId, string? reason, DateTimeOffset now)

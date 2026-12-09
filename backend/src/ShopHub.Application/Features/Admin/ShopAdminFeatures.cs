@@ -115,6 +115,106 @@ public sealed class CreateShopByAdminHandler(
     }
 }
 
+// ---------- UC04: edit / delete a shop ----------
+
+public record UpdateShopByAdminCommand(Guid ShopId, string Name, string? Description, string LegalName, string? TaxCode) : IRequest<Unit>;
+
+public sealed class UpdateShopByAdminValidator : AbstractValidator<UpdateShopByAdminCommand>
+{
+    public UpdateShopByAdminValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().WithMessage("Vui lòng nhập tên cửa hàng.")
+            .Must(n => n.Trim().Length is >= 3 and <= 50).WithMessage("Tên cửa hàng phải có từ 3 đến 50 ký tự.");
+        RuleFor(x => x.Description).MaximumLength(3000).WithMessage("Mô tả tối đa 3.000 ký tự.");
+        RuleFor(x => x.LegalName).NotEmpty().WithMessage("Vui lòng nhập tên pháp lý (tên doanh nghiệp / hộ kinh doanh).").MaximumLength(200);
+        RuleFor(x => x.TaxCode).Must(t => System.Text.RegularExpressions.Regex.IsMatch(t!.Trim(), @"^\d{10}(-\d{3})?$"))
+            .When(x => !string.IsNullOrWhiteSpace(x.TaxCode)).WithMessage("Mã số thuế gồm 10 số hoặc 10 số + \"-\" + 3 số.");
+    }
+}
+
+/// <summary>
+/// UC04 "Sửa": the operator corrects the shop's name, description and business identity (tên pháp lý, MST). Name and tax
+/// code stay unique; renaming moves the shop URL and refreshes the search documents of its products.
+/// </summary>
+public sealed class UpdateShopByAdminHandler(IApplicationDbContext db, IOutbox outbox, ICurrentUser currentUser, SecurityAudit audit)
+    : IRequestHandler<UpdateShopByAdminCommand, Unit>
+{
+    public async Task<Unit> Handle(UpdateShopByAdminCommand request, CancellationToken ct)
+    {
+        var shop = await db.Shops.FirstOrDefaultAsync(s => s.Id == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy cửa hàng.");
+        var name = request.Name.Trim();
+        var slug = Slug.From(name);
+        var renamed = shop.Name != name;
+        if (renamed && await db.Shops.AnyAsync(s => s.Id != shop.Id && (s.Slug == slug || s.Name.ToLower() == name.ToLower()), ct))
+            throw new ConflictException("Đã có cửa hàng cùng tên.", "SHOP_NAME_TAKEN");
+        var taxCode = string.IsNullOrWhiteSpace(request.TaxCode) ? null : request.TaxCode.Trim();
+        if (taxCode is not null && await db.ShopKycs.AnyAsync(k => k.ShopId != shop.Id && k.TaxCode == taxCode, ct))
+            throw new ConflictException("Mã số thuế đã được đăng ký cho cửa hàng khác.", "TAX_CODE_TAKEN");
+
+        if (renamed) shop.Rename(name, slug);
+        shop.UpdateProfile(request.Description ?? string.Empty, shop.LogoUrl, shop.CoverUrl);
+        var kyc = await db.ShopKycs.FirstOrDefaultAsync(k => k.ShopId == shop.Id, ct);
+        if (kyc is null)
+        {
+            kyc = new ShopKyc(shop.Id);
+            db.ShopKycs.Add(kyc);
+        }
+        kyc.CorrectIdentity(request.LegalName, taxCode);
+        if (renamed)
+        {
+            // Search documents carry the shop name
+            var products = await db.Products.Where(p => p.ShopId == shop.Id).Select(p => p.Id).Take(10_000).ToListAsync(ct);
+            if (products.Count > 0) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(products));
+        }
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("Cửa hàng vừa được cập nhật ở nơi khác. Vui lòng tải lại.", "STALE_VERSION");
+        }
+        await audit.RecordAsync(SecurityAuditActions.ShopUpdated, shop.OwnerId, new { by = currentUser.UserId, shopId = shop.Id, renamed }, ct);
+        return Unit.Value;
+    }
+}
+
+public record DeleteShopByAdminCommand(Guid ShopId) : IRequest<Unit>;
+
+/// <summary>
+/// UC04 "Xoá" (spec 4: soft delete, refused once business exists): only a shop with no order and no stock / cash document
+/// can be deleted — one that traded must be locked instead, its books stay. The shop, its products, staff seats and
+/// linked-shop membership go; the owner's own account stays (it may also be a buyer).
+/// </summary>
+public sealed class DeleteShopByAdminHandler(IApplicationDbContext db, IOutbox outbox, ICurrentUser currentUser, SecurityAudit audit, IClock clock)
+    : IRequestHandler<DeleteShopByAdminCommand, Unit>
+{
+    public async Task<Unit> Handle(DeleteShopByAdminCommand request, CancellationToken ct)
+    {
+        var shop = await db.Shops.FirstOrDefaultAsync(s => s.Id == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy cửa hàng.");
+        var orders = await db.Orders.IgnoreQueryFilters().CountAsync(o => o.ShopId == shop.Id, ct);
+        if (orders > 0)
+            throw new ConflictException($"Cửa hàng đã có {orders} đơn hàng nên không xoá được. Hãy dùng \"Khoá shop\" để ngừng hoạt động.", "SHOP_HAS_ORDERS");
+        if (await db.StockDocuments.IgnoreQueryFilters().AnyAsync(d => d.ShopId == shop.Id, ct)
+            || await db.CashVouchers.IgnoreQueryFilters().AnyAsync(v => v.ShopId == shop.Id, ct))
+            throw new ConflictException("Cửa hàng đã có phiếu kho / phiếu thu chi nên không xoá được. Hãy dùng \"Khoá shop\" để ngừng hoạt động.",
+                "SHOP_HAS_BOOKS");
+
+        var now = clock.UtcNow;
+        await using var tx = await db.BeginTransactionAsync(ct);
+        shop.MarkDeleted(now);
+        var products = await db.Products.Where(p => p.ShopId == shop.Id).ToListAsync(ct);
+        foreach (var p in products.Where(p => p.Status != Domain.Catalog.ProductStatus.Banned)) p.MarkDeleted(now);
+        await db.ShopStaff.Where(s => s.ShopId == shop.Id && s.DeletedAt == null).ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, now), ct);
+        await db.ShopLinkMembers.Where(m => m.ShopId == shop.Id).ExecuteDeleteAsync(ct);
+        if (products.Count > 0) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(products.Select(p => p.Id).ToList()));
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        await audit.RecordAsync(SecurityAuditActions.ShopDeleted, shop.OwnerId, new { by = currentUser.UserId, shopId = shop.Id, products = products.Count }, ct);
+        return Unit.Value;
+    }
+}
+
 // ---------- UC04: branches and staff of a shop ----------
 
 public record ShopBranchDto(Guid Id, string Name, string ContactName, string Phone, string Address, bool IsPickupDefault, DateTimeOffset CreatedAt);

@@ -17,6 +17,8 @@ public sealed class ProviderSettings
     public FcmOptions? Fcm { get; init; }
     // SMS (G3): eSMS brandname — on when SH_SMS_PROVIDER=esms and its keys are set
     public EsmsOptions? Esms { get; init; }
+    // SMS, second provider (SPEC 7.2): SpeedSMS brandname — on when SH_SMS_PROVIDER=speedsms
+    public SpeedSmsOptions? SpeedSms { get; init; }
 
     // Public base URL the providers call back (IPN / webhooks), e.g. https://shophub.example.vn; null = SITE.PUBLIC_URL
     public string? CallbackBaseUrl { get; init; }
@@ -59,6 +61,14 @@ public sealed class ProviderSettings
                     Value(c, "SH_ESMS_ENDPOINT") ?? "https://rest.esms.vn/MainService.svc/json/SendMultipleMessage_V4_post_json/",
                     Value(c, "SH_ESMS_SMS_TYPE") ?? "2"),
             },
+            SpeedSms = (Value(c, "SH_SPEEDSMS_ACCESS_TOKEN"), Value(c, "SH_SPEEDSMS_BRANDNAME")) switch
+            {
+                (null, null) => null,
+                (_, null) => throw new InvalidOperationException("Bật SpeedSMS cần SH_SPEEDSMS_BRANDNAME (tên thương hiệu đã đăng ký với SpeedSMS)."),
+                var (speedToken, speedBrand) => new SpeedSmsOptions(speedToken ?? "", speedBrand,
+                    Value(c, "SH_SPEEDSMS_ENDPOINT") ?? "https://api.speedsms.vn/index.php/sms/send",
+                    int.TryParse(Value(c, "SH_SPEEDSMS_SMS_TYPE"), out var speedType) ? speedType : 3),
+            },
         };
     }
 }
@@ -99,3 +109,6 @@ public sealed record FcmOptions(string ProjectId, string ClientEmail, string Pri
 
 // SmsType "2" = brandname customer-care messages (OTP, order notices); the brandname must be registered with eSMS
 public sealed record EsmsOptions(string ApiKey, string SecretKey, string Brandname, string Endpoint, string SmsType);
+
+// SmsType 3 = brandname (TODO-CONFIRM Q11); the brandname must be registered with SpeedSMS
+public sealed record SpeedSmsOptions(string AccessToken, string Brandname, string Endpoint, int SmsType);

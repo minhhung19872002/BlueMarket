@@ -57,7 +57,7 @@ public sealed class SmsCallbackController(ISecretStore secrets, ISystemParameter
         var applied = 0;
         foreach (var fields in reports)
         {
-            var (requestId, clientId, delivered, error) = SmsDeliveryReports.Parse(fields);
+            var (requestId, clientId, delivered, error) = SmsDeliveryReports.Parse(fields, provider);
             if (delivered is null || (requestId is null && clientId is null)) continue;
             if (await Sender.Send(new SmsDeliveryReportCommand(provider.ToLowerInvariant(), requestId, clientId, delivered.Value, error), ct)) applied++;
         }

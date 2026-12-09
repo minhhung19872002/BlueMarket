@@ -165,3 +165,137 @@ public sealed class UpdateStaffProfileHandler(IApplicationDbContext db) : IReque
         return Unit.Value;
     }
 }
+
+// ---------- UC03: edit a staff account ----------
+
+public record UpdateStaffCommand(
+    Guid UserId, string FullName, string? Phone, string? Email, string? Username, string? Department, string? Position) : IRequest<Unit>;
+
+public sealed class UpdateStaffValidator : AbstractValidator<UpdateStaffCommand>
+{
+    public UpdateStaffValidator()
+    {
+        RuleFor(x => x.FullName).NotEmpty().WithMessage("Vui lòng nhập họ tên.").MaximumLength(100).WithMessage("Họ tên tối đa 100 ký tự.");
+        RuleFor(x => x).Must(x => !string.IsNullOrWhiteSpace(x.Phone) || !string.IsNullOrWhiteSpace(x.Email))
+            .WithName("phone").WithMessage("Cần ít nhất số điện thoại hoặc email.");
+        RuleFor(x => x.Phone).Must(p => Identifiers.NormalisePhone(p) is not null).When(x => !string.IsNullOrWhiteSpace(x.Phone))
+            .WithMessage("Số điện thoại không hợp lệ.");
+        RuleFor(x => x.Email).Must(e => Identifiers.NormaliseEmail(e) is not null).When(x => !string.IsNullOrWhiteSpace(x.Email))
+            .WithMessage("Email không hợp lệ.");
+        RuleFor(x => x.Username).Must(u => Identifiers.Classify(u)?.Kind == IdentifierKind.Username)
+            .When(x => !string.IsNullOrWhiteSpace(x.Username))
+            .WithMessage("Tên đăng nhập gồm 4–30 ký tự a-z, 0-9, dấu chấm hoặc gạch dưới.");
+        RuleFor(x => x.Department).MaximumLength(150).WithMessage("Phòng ban tối đa 150 ký tự.");
+        RuleFor(x => x.Position).MaximumLength(150).WithMessage("Chức vụ tối đa 150 ký tự.");
+    }
+}
+
+/// <summary>Only staff accounts (a staff profile or an admin role) are edited here; buyers keep their own profile (UC41).</summary>
+public sealed class UpdateStaffHandler(IApplicationDbContext db, ICurrentUser currentUser, ISessionValidator sessions, SecurityAudit audit, IClock clock)
+    : IRequestHandler<UpdateStaffCommand, Unit>
+{
+    public async Task<Unit> Handle(UpdateStaffCommand request, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct) ?? throw new NotFoundException("Không tìm thấy người dùng.");
+        await StaffRules.EnsureStaffAsync(db, user.Id, ct);
+        await StaffRules.EnsureMayManageAsync(db, currentUser, user.Id, ct);
+
+        var phone = Identifiers.NormalisePhone(request.Phone);
+        var email = Identifiers.NormaliseEmail(request.Email);
+        var username = string.IsNullOrWhiteSpace(request.Username) ? null : request.Username.Trim().ToLowerInvariant();
+        if (phone is not null && await db.Users.AnyAsync(u => u.Id != user.Id && u.Phone == phone, ct))
+            throw new ConflictException("Số điện thoại đã được dùng cho tài khoản khác.", "PHONE_TAKEN");
+        if (email is not null && await db.Users.AnyAsync(u => u.Id != user.Id && u.Email == email, ct))
+            throw new ConflictException("Email đã được dùng cho tài khoản khác.", "EMAIL_TAKEN");
+        if (username is not null && await db.Users.AnyAsync(u => u.Id != user.Id && u.Username == username, ct))
+            throw new ConflictException("Tên đăng nhập đã được dùng.", "USERNAME_TAKEN");
+
+        var now = clock.UtcNow;
+        var changed = new List<string>();
+        if (user.FullName != request.FullName.Trim()) changed.Add("fullName");
+        if (user.Phone != phone) changed.Add("phone");
+        if (user.Email != email) changed.Add("email");
+        if (user.Username != username) changed.Add("username");
+        user.UpdateProfile(request.FullName, user.Gender, user.DateOfBirth);
+        user.SetPhone(phone, now);
+        user.SetEmail(email, now);
+        if (username is null) user.ClearUsername(); else user.SetUsername(username);
+
+        var profile = await db.StaffProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
+        if (profile is null) db.StaffProfiles.Add(new StaffProfile(user.Id, request.Department, request.Position));
+        else profile.Update(request.Department, request.Position);
+        await db.SaveChangesAsync(ct);
+        sessions.InvalidateUser(user.Id);
+        // Field names only: the values are personal data (ATTT 3.1 "che trường nhạy cảm")
+        await audit.RecordAsync(SecurityAuditActions.StaffUpdated, user.Id, new { by = currentUser.UserId, changed }, ct);
+        return Unit.Value;
+    }
+}
+
+// ---------- UC03: delete a staff account ----------
+
+public record DeleteStaffCommand(Guid UserId) : IRequest<Unit>;
+
+/// <summary>
+/// Soft delete (spec 4): the row and the name stay for the audit trail, sign-in and roles go, sessions are cut. Refused for
+/// oneself, for an account that still has business attached (open orders, wallet money, a shop it owns) and for the last
+/// full-access administrator.
+/// </summary>
+public sealed class DeleteStaffHandler(
+    IApplicationDbContext db, ICurrentUser currentUser, IEnumerable<IAccountDeletionGuard> guards, SessionService sessions, SecurityAudit audit, IClock clock)
+    : IRequestHandler<DeleteStaffCommand, Unit>
+{
+    public async Task<Unit> Handle(DeleteStaffCommand request, CancellationToken ct)
+    {
+        if (request.UserId == currentUser.UserId) throw new ConflictException("Bạn không thể tự xoá tài khoản của mình.", "SELF_DELETE");
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct) ?? throw new NotFoundException("Không tìm thấy người dùng.");
+        await StaffRules.EnsureStaffAsync(db, user.Id, ct);
+        await StaffRules.EnsureMayManageAsync(db, currentUser, user.Id, ct);
+
+        foreach (var guard in guards)
+            if (await guard.GetBlockingReasonAsync(user.Id, ct) is { } reason)
+                throw new ConflictException(reason.Replace("Bạn ", "Tài khoản này ").Replace("bạn ", "tài khoản "), "STAFF_DELETE_BLOCKED");
+
+        if (await StaffRules.HoldsFullAccessAsync(db, user.Id, ct))
+        {
+            var others = await db.UserRoles.Where(ur => ur.UserId != user.Id
+                    && db.Roles.Any(r => r.Id == ur.RoleId && r.Permissions.Any(p => p.PermissionCode == Permissions.All))
+                    && db.Users.Any(u => u.Id == ur.UserId && u.Status == UserStatus.Active))
+                .Select(ur => ur.UserId).Distinct().CountAsync(ct);
+            if (others == 0) throw new ConflictException("Không thể xoá quản trị viên toàn quyền cuối cùng.", "LAST_SUPER_ADMIN");
+        }
+
+        var now = clock.UtcNow;
+        await using var tx = await db.BeginTransactionAsync(ct);
+        user.RemoveByOperator(now);
+        await db.UserRoles.Where(ur => ur.UserId == user.Id).ExecuteDeleteAsync(ct);
+        await db.ShopStaff.Where(s => s.UserId == user.Id && s.DeletedAt == null).ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, now), ct);
+        await db.UserIdentities.Where(i => i.UserId == user.Id).ExecuteDeleteAsync(ct);
+        await db.DeviceTokens.Where(d => d.UserId == user.Id).ExecuteDeleteAsync(ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        await sessions.RevokeAllAsync(user.Id, RevokeReasons.AccountDeleted, keepFamilyId: null, ct);
+        await audit.RecordAsync(SecurityAuditActions.StaffDeleted, user.Id, new { by = currentUser.UserId }, ct);
+        return Unit.Value;
+    }
+}
+
+internal static class StaffRules
+{
+    public static async Task EnsureStaffAsync(IApplicationDbContext db, Guid userId, CancellationToken ct)
+    {
+        var staff = await db.StaffProfiles.AnyAsync(p => p.UserId == userId, ct) || await db.UserRoles.AnyAsync(ur => ur.UserId == userId, ct);
+        if (!staff) throw new ConflictException("Chỉ sửa / xoá được tài khoản nhân viên (có vai trò quản trị).", "NOT_STAFF");
+    }
+
+    public static Task<bool> HoldsFullAccessAsync(IApplicationDbContext db, Guid userId, CancellationToken ct) =>
+        db.UserRoles.AnyAsync(ur => ur.UserId == userId
+            && db.Roles.Any(r => r.Id == ur.RoleId && r.Permissions.Any(p => p.PermissionCode == Permissions.All)), ct);
+
+    /// <summary>A full-access account is managed only by someone with full access (same rule as granting such a role).</summary>
+    public static async Task EnsureMayManageAsync(IApplicationDbContext db, ICurrentUser currentUser, Guid userId, CancellationToken ct)
+    {
+        if (currentUser.HasPermission(Permissions.All)) return;
+        if (await HoldsFullAccessAsync(db, userId, ct)) throw new ForbiddenException("Chỉ Quản trị cao nhất mới sửa / xoá được tài khoản toàn quyền.");
+    }
+}

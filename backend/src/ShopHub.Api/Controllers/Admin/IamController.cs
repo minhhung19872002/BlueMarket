@@ -66,6 +66,28 @@ public sealed class IamController : ApiControllerBase
         return OkData<object?>(null, "Đã cập nhật thông tin công việc.");
     }
 
+    public record StaffRequest(string FullName, string? Phone, string? Email, string? Username, string? Department, string? Position);
+
+    /// <summary>UC03 "Sửa": name, contact, sign-in name and work details of a staff account.</summary>
+    [HttpPut("users/{id:guid}/staff")]
+    [RequirePermission(Permissions.UserAssignRole)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateStaff(Guid id, [FromBody] StaffRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new UpdateStaffCommand(id, body.FullName, body.Phone, body.Email, body.Username, body.Department, body.Position), ct);
+        return OkData<object?>(null, "Đã cập nhật thông tin nhân viên.");
+    }
+
+    /// <summary>UC03 "Xoá": soft delete of a staff account; refused while business is still attached to it.</summary>
+    [HttpDelete("users/{id:guid}")]
+    [RequirePermission(Permissions.UserAssignRole)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteStaff(Guid id, CancellationToken ct)
+    {
+        await Sender.Send(new DeleteStaffCommand(id), ct);
+        return OkData<object?>(null, "Đã xoá tài khoản nhân viên.");
+    }
+
     public record UserRolesRequest(IReadOnlyList<Guid> RoleIds);
 
     [HttpPut("users/{id:guid}/roles")]

@@ -29,6 +29,45 @@ public static class ConsentPurposes
 {
     public const string Register = "REGISTER";
     public const string Activate = "ACTIVATE";
+    // Re-accepted later, e.g. in the mobile app after the policy version changed (SPEC_MOBILE M03)
+    public const string Reaccept = "REACCEPT";
+}
+
+/// <summary>Nghị định 13/2023: has this user accepted the current version of the privacy policy?</summary>
+public record ConsentStatusDto(string PolicyVersion, bool Accepted, DateTimeOffset? AcceptedAt);
+
+public record MyConsentQuery : IRequest<ConsentStatusDto>;
+
+public sealed class MyConsentHandler(IApplicationDbContext db, ISystemParameters parameters, ICurrentUser currentUser)
+    : IRequestHandler<MyConsentQuery, ConsentStatusDto>
+{
+    public Task<ConsentStatusDto> Handle(MyConsentQuery request, CancellationToken ct) =>
+        StatusAsync(db, parameters, currentUser.RequireUserId(), ct);
+
+    public static async Task<ConsentStatusDto> StatusAsync(IApplicationDbContext db, ISystemParameters parameters, Guid userId, CancellationToken ct)
+    {
+        var version = await parameters.GetStringAsync(ParameterKeys.AccountPrivacyPolicyVersion, ct);
+        var at = await db.ConsentRecords.AsNoTracking()
+            .Where(c => c.UserId == userId && c.PolicyVersion == version)
+            .OrderByDescending(c => c.AcceptedAt).Select(c => (DateTimeOffset?)c.AcceptedAt).FirstOrDefaultAsync(ct);
+        return new ConsentStatusDto(version, at is not null, at);
+    }
+}
+
+public record AcceptConsentCommand : IRequest<ConsentStatusDto>;
+
+public sealed class AcceptConsentHandler(IApplicationDbContext db, ISystemParameters parameters, MemberEnrolment enrolment, ICurrentUser currentUser)
+    : IRequestHandler<AcceptConsentCommand, ConsentStatusDto>
+{
+    public async Task<ConsentStatusDto> Handle(AcceptConsentCommand request, CancellationToken ct)
+    {
+        var userId = currentUser.RequireUserId();
+        var current = await MyConsentHandler.StatusAsync(db, parameters, userId, ct);
+        if (current.Accepted) return current;
+        await enrolment.RecordConsentAsync(userId, ct, ConsentPurposes.Reaccept);
+        await db.SaveChangesAsync(ct);
+        return await MyConsentHandler.StatusAsync(db, parameters, userId, ct);
+    }
 }
 
 /// <summary>Creates the member profile and the consent record that go with a new or activated buyer account.</summary>
@@ -122,6 +161,32 @@ public sealed class ActivateAccountHandler(
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync("ACCOUNT_ACTIVATED", user.Id, new { phone = Identifiers.MaskPhone(phone) }, ct);
         return await sessions.StartAsync(user, request.Device, ct);
+    }
+}
+
+/// <summary>
+/// SPEC_MOBILE M06: after the OTP, before choosing a password, the member sees whose account this is (name masked, union)
+/// so a recycled phone number does not silently take over somebody else's imported account.
+/// </summary>
+public record ActivationPreviewDto(string MaskedName, string? UnionName, string MaskedPhone);
+
+public record ActivationPreviewQuery(string Phone, string Ticket) : IRequest<ActivationPreviewDto>;
+
+public sealed class ActivationPreviewHandler(IApplicationDbContext db, OtpService otp) : IRequestHandler<ActivationPreviewQuery, ActivationPreviewDto>
+{
+    public async Task<ActivationPreviewDto> Handle(ActivationPreviewQuery request, CancellationToken ct)
+    {
+        var phone = Identifiers.NormalisePhone(request.Phone)
+                    ?? throw new ValidationException([new FluentValidation.Results.ValidationFailure("phone", "Số điện thoại không hợp lệ.")]);
+        if (!await otp.IsTicketValidAsync(phone, OtpPurpose.Activate, request.Ticket, ct))
+            throw new ConflictException("Phiên xác thực đã hết hạn. Vui lòng xác thực lại.", "TICKET_INVALID");
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Phone == phone && u.Status == UserStatus.PendingActivation, ct)
+                   ?? throw new ConflictException("Không có tài khoản đoàn viên chờ kích hoạt với số điện thoại này.", "NOT_PENDING");
+        var union = await (from m in db.MemberProfiles.AsNoTracking()
+                           join o in db.UnionOrganizations.AsNoTracking() on m.UnionOrganizationId equals o.Id
+                           where m.UserId == user.Id
+                           select o.Name).FirstOrDefaultAsync(ct);
+        return new ActivationPreviewDto(Identifiers.MaskFullName(user.FullName), union, Identifiers.MaskPhone(phone));
     }
 }
 

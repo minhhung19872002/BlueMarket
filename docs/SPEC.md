@@ -15,7 +15,7 @@ Bạn là senior full-stack engineer / solution architect. Nhiệm vụ: xây d�
 |---|---|
 | Backend | .NET 8 (ASP.NET Core Web API), C#, EF Core 8 + Npgsql |
 | Database | PostgreSQL 16 — **code phải tương thích Fujitsu Enterprise PostgreSQL** (xem mục 2.4) |
-| Frontend web | React 18 + TypeScript + Vite |
+| Frontend web | React 18 + TypeScript + Vite — **giữ React** dù HSMT 3.2.2 ghi "Angular, C#, Python" (quyết định 09/12/2026, Q36): hồ sơ giải trình là giải pháp tương đương (SPA TypeScript); C#, Python đúng yêu cầu |
 | Mobile app (iOS/Android) | React Native (Expo) + TypeScript — dùng chung API, chung type definitions |
 | Dịch vụ phụ | Python 3.12 + FastAPI (tìm kiếm theo ảnh) |
 | Cache / queue | Redis 7 |
@@ -186,12 +186,16 @@ Mọi bảng có: `Id (uuid)`, `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy
 
 **UC03 – Quản lý nhân viên (của đơn vị vận hành / TLĐ)**
 - CRUD + Tìm kiếm (họ tên, email, SĐT, phòng ban, chức vụ, trạng thái).
+- **Sửa:** họ tên, SĐT, email, tên đăng nhập, phòng ban, chức vụ (không trùng với tài khoản khác).
+- **Xoá:** xoá mềm — tài khoản không đăng nhập được, mất vai trò, phiên bị cắt; **giữ họ tên** để nhật ký thao tác còn đọc được. Không cho: tự xoá mình, xoá khi còn đơn / số dư / đang là chủ shop, xoá quản trị toàn quyền cuối cùng; tài khoản toàn quyền chỉ người toàn quyền sửa / xoá (Q37).
 - Phân quyền (gán nhóm quyền).
 - Chỉnh sửa trạng thái (Hoạt động / Khóa).
 - **Lấy lại mật khẩu:** quản trị bấm "Đặt lại mật khẩu" → sinh mật khẩu tạm gửi email/SMS, cờ bắt đổi khi đăng nhập lần đầu.
 
 **UC04 – Quản lý cửa hàng**
 - CRUD + Tìm kiếm cửa hàng (tên, MST, chủ shop, tỉnh, ngành hàng, trạng thái duyệt).
+- **Sửa:** tên cửa hàng, mô tả, tên pháp lý, MST (tên / MST không trùng; đổi tên thì cập nhật chỉ mục tìm kiếm).
+- **Xoá:** xoá mềm, **chỉ khi cửa hàng chưa có đơn hàng và chưa có phiếu kho / thu chi**; cửa hàng đã giao dịch dùng "Khoá shop". Xoá kèm sản phẩm, chỗ nhân viên shop, thành viên nhóm shop liên kết; tài khoản chủ shop giữ nguyên (Q37).
 - Chọn số bản ghi hiển thị/trang.
 - **Duyệt cửa hàng** đăng ký mới (Chờ duyệt → Đã duyệt / Từ chối kèm lý do), xem hồ sơ pháp lý.
 - **Thêm shop chi nhánh** của cửa hàng (tên, địa chỉ, SĐT, người quản lý).
@@ -373,7 +377,7 @@ Máy trạng thái đơn hàng: `PendingConfirm → AwaitingPickup → Shipping 
 
 **UC63 – Danh sách chiến dịch:** Xem danh sách, Thêm mới (tên, mục tiêu, thời gian, tập khách hàng mục tiêu theo bộ lọc, kênh: thông báo in-app/push/SMS/email, voucher gắn kèm, landing page gắn kèm), Xem chi tiết (thống kê: số người nhận, mở, click, đơn phát sinh), Sửa, Xóa, Tìm kiếm.
 
-**UC64 – Landing page:** Xem danh sách, Thêm mới (trình dựng trang dạng khối: banner, lưới sản phẩm, voucher, flash sale, văn bản, ảnh, nút CTA – lưu JSON, render bằng React), Xem chi tiết (xem trước desktop/mobile), Sửa, Xóa. URL dạng `/lp/{slug}`, theo dõi lượt xem.
+**UC64 – Landing page:** Xem danh sách, Thêm mới (trình dựng trang dạng khối: banner, lưới sản phẩm, voucher, flash sale, văn bản, ảnh, nút CTA – lưu JSON, render bằng React), Xem chi tiết (xem trước desktop/mobile), Sửa, Xóa. URL dạng `/lp/{slug}`, theo dõi lượt xem. Dữ liệu mẫu: landing page `/lp/cho-tet-cong-doan-2027` dùng đủ các loại khối.
 
 ---
 
@@ -416,12 +420,12 @@ Bổ sung:
 - Báo cáo cho TLĐ: số voucher phát hành / đã kích hoạt / đã dùng / còn lại theo tỉnh, theo đơn vị công đoàn, theo shop, theo ngày.
 
 ### 7.2 Dịch vụ OTP qua SMS (≥ 600.000 tin / 12 tháng)
-- Tạo interface `ISmsProvider` với 2 cài đặt mẫu (VD eSMS, SpeedSMS hoặc VNPT/Viettel Brandname) + `FakeSmsProvider` cho dev (ghi OTP ra log/console). Chọn provider qua cấu hình.
+- Tạo interface `ISmsProvider` với 2 cài đặt mẫu (VD eSMS, SpeedSMS hoặc VNPT/Viettel Brandname) + `FakeSmsProvider` cho dev (ghi OTP ra log/console). Chọn provider qua cấu hình. **Đã có:** `SH_SMS_PROVIDER=simulated | esms | speedsms` (`EsmsSmsSender`, `SpeedSmsSender`), báo cáo gửi tin `/api/sms/callback/{esms|speedsms}`.
 - Cấu hình trên giao diện: API Key/Secret (lưu mã hóa), Brandname, loại tin, độ ưu tiên, số lần retry, timeout request, endpoint callback.
 - **Webhook delivery report** `/api/sms/callback/{provider}` (xác thực chữ ký/whitelist IP nhà mạng) cập nhật trạng thái tin.
 - Mapping trường: `phone, content, client_id, request_id`.
 - **Hạn mức:** cấu hình giới hạn OTP theo phút/giờ/ngày cho từng SĐT, từng IP, toàn hệ thống; quá hạn mức → từ chối kèm thông báo.
-- **Chống lạm dụng:** captcha (Cloudflare Turnstile hoặc reCAPTCHA – cấu hình) trước khi gửi OTP; OTP 6 số, hết hạn 5 phút, tối đa 5 lần nhập sai; lưu hash OTP, không lưu OTP thô; chặn IP/khu vực không hợp lệ; cảnh báo realtime khi 1 SĐT/IP gửi bất thường (Prometheus alert).
+- **Chống lạm dụng:** captcha (Cloudflare Turnstile hoặc reCAPTCHA – cấu hình) trước khi gửi OTP; OTP 6 số, hết hạn 5 phút, tối đa 5 lần nhập sai; lưu hash OTP, không lưu OTP thô; chặn IP/khu vực không hợp lệ (tham số `SECURITY.OTP_BLOCKED_IPS` — IP / CIDR, và `SECURITY.OTP_ALLOWED_COUNTRIES` — mã ISO như `VN`; quốc gia lấy từ header `X-Country-Code` do gateway ghi đè từ Cloudflare `CF-IPCountry` / GeoIP; Q38); cảnh báo realtime khi 1 SĐT/IP gửi bất thường (Prometheus alert).
 - Gửi OTP qua hàng đợi (Redis stream / channel) để chịu 50–200 OTP/giây, đo độ trễ từng tin (mục tiêu ≤ 3–5 giây).
 - Màn hình **Giám sát SMS**: tổng đã gửi / thành công / thất bại, theo ngày, theo mục đích (đăng nhập, đăng ký, voucher), số còn lại so với gói 600.000 tin, tra cứu theo SĐT.
 - Viết test E2E: gửi tới danh sách số test, mô phỏng lỗi (sai số, timeout, provider trả lỗi, quá hạn mức), stress test bằng k6.

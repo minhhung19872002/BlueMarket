@@ -372,5 +372,34 @@ public sealed class MarketingSeeder(ShopHubDbContext db, IClock clock, IObjectSt
         await SeedCampaignFrameAsync(now, ct);
         await SeedElevenElevenAsync(now, ct);
         await SeedShopProgrammesAsync(now, ct);
+        await SeedTetLandingAsync(now, ct);
+    }
+
+    public const string TetLandingSlug = "cho-tet-cong-doan-2027";
+
+    /// <summary>
+    /// UC64: a sample landing page of the programme itself (/lp/cho-tet-cong-doan-2027) using every kind of block — image,
+    /// text, call-to-action, platform vouchers, flash sale, a product grid — running from the seed through Tết. Guarded on its
+    /// own slug: a database seeded before gets it on the next start, an admin's edits are never overwritten.
+    /// </summary>
+    private async Task SeedTetLandingAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        if (await db.Campaigns.IgnoreQueryFilters().AnyAsync(c => c.Slug == TetLandingSlug, ct)) return;
+        db.Campaigns.Add(new Campaign("Chợ Tết Công đoàn năm 2027", TetLandingSlug, now.AddMinutes(-1), now.AddDays(90),
+        [
+            new(CampaignBlockType.Image, "Chợ Tết Công đoàn năm 2027", await DesignedArtAsync("catbanner-bach-hoa-online.webp", ct),
+                "/tim-kiem?vietnam=true", null, null, null, null, null),
+            new(CampaignBlockType.Text, "Chăm lo Tết cho đoàn viên, người lao động", null, null, null, null, null, null, null,
+                "Hàng nghìn sản phẩm Tết của các doanh nghiệp uy tín, ưu tiên hàng Việt Nam, giá ưu đãi riêng cho đoàn viên. "
+                + "Thanh toán bằng phiếu quà tặng Công đoàn (xác thực mã OTP gửi về số điện thoại) hoặc nhận hàng trả tiền (COD). "
+                + "Cán bộ công đoàn cơ sở có thể mua hộ, nhận hộ cho đoàn viên ở vùng sâu, vùng xa."),
+            new(CampaignBlockType.Cta, "Xem phiếu quà tặng của tôi", null, "/tai-khoan/voucher", null, null, null, null, null),
+            new(CampaignBlockType.Vouchers, "Mã giảm giá của sàn", null, null, ["SHOPHUB50", "FREESHIP", "SALE12"], null, null, null, null),
+            new(CampaignBlockType.FlashSale, "Flash Sale đang diễn ra", null, null, null, null, null, null, null),
+            new(CampaignBlockType.Products, "Quà Tết dưới ₫200.000", null, "/tim-kiem?maxPrice=200000", null, null, null, 200_000, 12),
+            new(CampaignBlockType.Cta, "Mua sắm hàng Việt Nam", null, "/tim-kiem?vietnam=true", null, null, null, null, null),
+        ], now));
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("SEED landing page: {Slug}", TetLandingSlug);
     }
 }

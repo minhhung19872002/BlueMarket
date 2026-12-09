@@ -55,6 +55,16 @@ public static partial class Identifiers
     /// <summary>0912***678 — for logs and admin lists.</summary>
     public static string MaskPhone(string? phone) =>
         phone is { Length: 10 } ? $"{phone[..4]}***{phone[^3..]}" : "***";
+
+    /// <summary>"Nguyễn Văn An" → "Nguyễn V*** A": enough for the owner to recognise, not to learn a stranger's name.</summary>
+    public static string MaskFullName(string? fullName)
+    {
+        var words = (fullName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0) return "***";
+        if (words.Length == 1) return words[0][..1] + "***";
+        var middle = words[1..^1].Select(w => w[..1] + "***");
+        return string.Join(' ', new[] { words[0] }.Concat(middle).Append(words[^1][..1]));
+    }
 }
 
 public static class PasswordRules

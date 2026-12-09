@@ -6,6 +6,8 @@ public enum AddressType
 {
     Home,
     Office,
+    // SPEC_MOBILE M60: delivered to the grassroots union office (nhận tại công đoàn cơ sở)
+    Union,
 }
 
 public enum AdminDivisionLevel

@@ -14,6 +14,9 @@ public interface ICurrentUser
 
     // Where the request comes from: "app" (the mobile app sends X-SH-Channel: app) or "web" — vouchers can be limited to one (L135)
     string Channel => "web";
+
+    // ISO country of the caller, as the gateway resolved it (X-Country-Code, overwritten at the edge); null when unknown (7.2)
+    string? Country => null;
 }
 
 // Time source — always UTC; convert to Asia/Ho_Chi_Minh only for display/business days

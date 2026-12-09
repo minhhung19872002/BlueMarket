@@ -129,6 +129,10 @@ public static class SecurityAuditActions
     public const string StaffCreated = "STAFF_CREATED";
     public const string SecretChanged = "SECRET_CHANGED";
     public const string ShopCreated = "SHOP_CREATED";
+    public const string StaffUpdated = "STAFF_UPDATED";
+    public const string StaffDeleted = "STAFF_DELETED";
+    public const string ShopUpdated = "SHOP_UPDATED";
+    public const string ShopDeleted = "SHOP_DELETED";
 }
 
 /// <summary>UC03: work details of an operator / TLĐ staff account (one per user).</summary>

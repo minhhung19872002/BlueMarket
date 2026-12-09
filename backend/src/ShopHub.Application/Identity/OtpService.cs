@@ -22,7 +22,8 @@ public sealed class OtpService(
     ICurrentUser currentUser,
     Features.Admin.MessageTemplates templates,
     IClock clock,
-    Microsoft.Extensions.Logging.ILogger<OtpService>? logger = null)
+    Microsoft.Extensions.Logging.ILogger<OtpService>? logger = null,
+    ISecretStore? secretStore = null)
 {
     public async Task<OtpIssued> IssueAsync(string target, OtpPurpose purpose, bool deliver, CancellationToken ct)
     {
@@ -74,6 +75,13 @@ public sealed class OtpService(
         await CheckWiderLimitsAsync(target, now, ct);
 
         var code = secrets.NewOtpCode();
+        if (await StoreReviewCodeAsync(target, ct) is { } fixedCode)
+        {
+            // App Store / Google Play reviewers cannot receive our SMS: their numbers get the configured code, never an SMS
+            logger?.LogWarning("Fixed store-review OTP issued for {Target} ({Purpose})", Identifiers.MaskPhone(target), purpose);
+            code = fixedCode;
+            deliver = false;
+        }
         db.OtpCodes.Add(new OtpCode(target, purpose, secrets.Hash(code), currentUser.IpAddress, now, now.AddSeconds(ttl)));
 
         // When the target must not receive a code (e.g. reset for an unknown number) the row is still written so the
@@ -82,6 +90,19 @@ public sealed class OtpService(
 
         await db.SaveChangesAsync(ct);
         return new OtpIssued(ttl, resend);
+    }
+
+    /// <summary>The fixed review code when <paramref name="target"/> is one of AUTH.STORE_REVIEW_PHONES and the secret is 6 digits.</summary>
+    private async Task<string?> StoreReviewCodeAsync(string target, CancellationToken ct)
+    {
+        if (secretStore is null || !Identifiers.IsPhone(target)) return null;
+        var phones = await parameters.GetStringAsync(ParameterKeys.AuthStoreReviewPhones, ct);
+        if (string.IsNullOrWhiteSpace(phones)) return null;
+        var listed = phones.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(p => Identifiers.NormalisePhone(p) == target);
+        if (!listed) return null;
+        var code = (await secretStore.GetAsync(SecretKeys.StoreReviewOtp, ct))?.Trim();
+        return code is { Length: 6 } && code.All(char.IsDigit) ? code : null;
     }
 
     /// <summary>
@@ -95,6 +116,7 @@ public sealed class OtpService(
             throw new ConflictException("Bạn đã yêu cầu quá nhiều mã trong ngày. Vui lòng thử lại vào ngày mai.", "OTP_DAILY_LIMIT");
 
         var ip = currentUser.IpAddress;
+        await CheckOriginAsync(ip, ct);
         var perIp = (int)await parameters.GetIntAsync(ParameterKeys.AuthOtpMaxPerIpHour, ct);
         if (ip is not null && perIp > 0 && await db.OtpCodes.CountAsync(o => o.Ip == ip && o.CreatedAt > now.AddHours(-1), ct) >= perIp)
         {
@@ -107,6 +129,27 @@ public sealed class OtpService(
         {
             logger?.LogWarning("OTP system limit of {PerMinute} per minute reached", perMinute);
             throw new ConflictException("Hệ thống đang quá tải gửi mã xác thực. Vui lòng thử lại sau ít phút.", "OTP_SYSTEM_LIMIT");
+        }
+    }
+
+    /// <summary>
+    /// SPEC 7.2 "chặn toàn bộ các request từ IP / region không hợp lệ": a blocked network or a country outside the allowed list
+    /// gets no code. Both lists are system parameters (empty = off); each refusal is logged and counted for the alerts.
+    /// </summary>
+    private async Task CheckOriginAsync(string? ip, CancellationToken ct)
+    {
+        var blocked = await parameters.GetStringAsync(ParameterKeys.SecurityOtpBlockedIps, ct);
+        if (ip is not null && !string.IsNullOrWhiteSpace(blocked) && System.Net.IPAddress.TryParse(ip, out var address)
+            && OtpOrigin.IsBlocked(address, blocked))
+        {
+            logger?.LogWarning("OTP refused for blocked IP {Ip}", ip);
+            throw new ConflictException("Không thể gửi mã xác thực từ mạng này.", "OTP_IP_BLOCKED");
+        }
+        var countries = await parameters.GetStringAsync(ParameterKeys.SecurityOtpAllowedCountries, ct);
+        if (!OtpOrigin.CountryAllowed(currentUser.Country, countries))
+        {
+            logger?.LogWarning("OTP refused for country {Country} from {Ip}", currentUser.Country, ip);
+            throw new ConflictException("Dịch vụ gửi mã xác thực chỉ phục vụ trong khu vực được phép.", "OTP_REGION_BLOCKED");
         }
     }
 
@@ -157,6 +200,16 @@ public sealed class OtpService(
         return ticket;
     }
 
+    /// <summary>True while a ticket could still be redeemed — read-only, for a step that shows data before the final one.</summary>
+    public async Task<bool> IsTicketValidAsync(string target, OtpPurpose purpose, string ticket, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var ttl = (int)await parameters.GetIntAsync(ParameterKeys.AuthOtpTtlSeconds, ct);
+        var hash = secrets.Hash(ticket);
+        return await db.OtpCodes.AnyAsync(o => o.Target == target && o.Purpose == purpose && o.VerificationTokenHash == hash
+                                               && o.ConsumedAt == null && o.VerifiedAt > now.AddSeconds(-ttl), ct);
+    }
+
     /// <summary>Redeem a ticket exactly once (it must be recent: within the OTP TTL of verification).</summary>
     public async Task RedeemTicketAsync(string target, OtpPurpose purpose, string ticket, CancellationToken ct)
     {
@@ -192,6 +245,7 @@ public sealed class OtpService(
             OtpPurpose.ChangeEmail => "đổi email",
             OtpPurpose.Finance => "xác thực tài khoản ngân hàng / mật khẩu ví",
             OtpPurpose.Activate => "kích hoạt tài khoản",
+            OtpPurpose.DeleteAccount => "xoá tài khoản",
             _ => "xác thực",
         };
         var sms = Identifiers.IsPhone(target);
@@ -206,5 +260,32 @@ public sealed class OtpService(
             }, ct);
         if (sms) outbox.Enqueue(OutboxTypes.NotifySms, new SmsPayload(target, body, Domain.SystemConfig.SmsPurposes.Otp(purpose.ToString())));
         else outbox.Enqueue(OutboxTypes.NotifyEmail, new EmailPayload(target, subject ?? code, body));
+    }
+}
+
+/// <summary>Where an OTP request may come from (SPEC 7.2): blocked networks and allowed countries, both as comma lists.</summary>
+public static class OtpOrigin
+{
+    public static bool IsBlocked(System.Net.IPAddress address, string blockedList)
+    {
+        foreach (var item in blockedList.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            try
+            {
+                if (Domain.Iam.CidrRange.Parse(item).Contains(address)) return true;
+            }
+            catch (Domain.Common.BusinessRuleException)
+            {
+                // A mistyped entry must not open or close the door for everybody: skip it
+            }
+        }
+        return false;
+    }
+
+    /// <summary>No list = everybody; an unknown country (no edge header) is let through — the IP limits still apply.</summary>
+    public static bool CountryAllowed(string? country, string allowedList)
+    {
+        var allowed = allowedList.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return allowed.Length == 0 || country is null || allowed.Contains(country, StringComparer.OrdinalIgnoreCase);
     }
 }

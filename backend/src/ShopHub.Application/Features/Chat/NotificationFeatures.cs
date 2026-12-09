@@ -85,6 +85,20 @@ public sealed class RegisterDeviceHandler(IApplicationDbContext db, ICurrentUser
     }
 }
 
+/// <summary>SPEC_MOBILE 7: the app drops its push token before signing out, so the device stops getting this user's pushes.</summary>
+public record UnregisterDeviceCommand(string Token) : IRequest<Unit>;
+
+public sealed class UnregisterDeviceHandler(IApplicationDbContext db, ICurrentUser currentUser) : IRequestHandler<UnregisterDeviceCommand, Unit>
+{
+    public async Task<Unit> Handle(UnregisterDeviceCommand request, CancellationToken ct)
+    {
+        var userId = UserGuard.Require(currentUser);
+        // Only the caller's own row: a token never reveals or removes somebody else's device
+        await db.DeviceTokens.Where(d => d.Token == request.Token && d.UserId == userId).ExecuteDeleteAsync(ct);
+        return Unit.Value;
+    }
+}
+
 // ---------- platform broadcast (VI.6) ----------
 
 public record BroadcastDto(Guid Id, string Title, string Body, string? Link, BroadcastSegment Segment, int Recipients, int SkippedToday, DateTimeOffset CreatedAt);

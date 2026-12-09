@@ -38,6 +38,10 @@ sửa, xoá. Vai trò hệ thống mặc định không xoá được.
 3. Ở từng dòng: *Gán vai trò*, *Quyền riêng* (hộp *Cấp thêm* / *Loại trừ* quyền lẻ cho riêng người đó), *Khoá tài khoản*
    (lý do bắt buộc, cắt mọi phiên) / *Mở khoá*, *Tắt xác thực 2 lớp*.
 4. *Chi tiết* → *Đặt lại mật khẩu*: sinh mật khẩu tạm, cắt mọi phiên.
+5. *Sửa thông tin*: họ tên, email, SĐT, tên đăng nhập, phòng ban, chức vụ (không được trùng với tài khoản khác).
+6. *Xoá nhân viên* (hỏi xác nhận): tài khoản không đăng nhập được nữa, mất vai trò, mọi phiên bị cắt; họ tên vẫn hiện trong nhật ký.
+   Không xoá được chính mình, nhân viên còn đơn hàng / số dư / đang là chủ shop, hay quản trị toàn quyền cuối cùng. Chỉ người
+   toàn quyền mới sửa / xoá được tài khoản toàn quyền.
 
 Không tự gán vai trò cho chính mình hoặc gán vai trò toàn quyền nếu bạn không có quyền đó.
 
@@ -76,6 +80,9 @@ không đọc lại được.
 2. Hồ sơ *Chờ duyệt*: mở chi tiết, xem giấy tờ định danh và hồ sơ pháp lý → *Duyệt* hoặc *Từ chối hồ sơ* (kèm lý do).
 3. *Tạo cửa hàng*: shop được tạo ở trạng thái đã duyệt, tự tạo (hoặc gắn) tài khoản chủ shop và gửi mật khẩu tạm; MST không trùng.
 4. Ngăn chi tiết shop: mục *Chi nhánh* (*Thêm chi nhánh*: tên, địa chỉ, SĐT, người quản lý) và *Nhân viên của cửa hàng*.
+5. *Sửa* (ở dòng hoặc trong ngăn chi tiết): tên cửa hàng, mô tả, tên pháp lý, MST (không trùng shop khác).
+6. *Xoá* (hỏi xác nhận): chỉ được khi shop **chưa có đơn hàng và chưa có phiếu kho / phiếu thu chi**; shop đã giao dịch thì dùng
+   *Khoá shop*. Xoá shop gỡ luôn sản phẩm, nhân viên shop và nhóm shop liên kết; tài khoản chủ shop vẫn giữ.
 
 **Shop liên kết (UC05)** — `/admin/shop-lien-ket`: *Thêm nhóm* → tên nhóm, chọn ≥ 2 shop, thứ tự, bật / tắt. Mỗi shop chỉ thuộc một
 nhóm; trang shop trên sàn hiện khối "Shop liên kết".

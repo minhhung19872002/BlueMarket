@@ -117,7 +117,8 @@ async function webScreens(browser, variant) {
   }
   // Detail pages (product, shop, landing page, footer page): the first real link of each kind seen on the way
   for (const prefix of [...WEB_DETAIL_ONLY, '/tin-tuc', '/danh-muc']) {
-    const href = [...links].find((h) => h.startsWith(`${prefix}/`));
+    // The landing page is reached from campaigns / notifications, not always from a page on the way: fall back to the seeded one
+    const href = [...links].find((h) => h.startsWith(`${prefix}/`)) ?? (prefix === '/lp' ? '/lp/cho-tet-cong-doan-2027' : undefined);
     if (href) {
       await capture(page, 'web', map[prefix], href, variant, `${prefix}-chi-tiet`);
       if (prefix === '/san-pham') await harvest(); // the product page links its shop

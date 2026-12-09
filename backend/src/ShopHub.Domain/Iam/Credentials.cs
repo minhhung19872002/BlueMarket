@@ -61,6 +61,8 @@ public enum OtpPurpose
     Activate,
     // SPEC 7.1: paying with e-gift vouchers, sent to the voucher owner's phone
     GiftVoucher,
+    // SPEC_MOBILE M12: confirming "delete my account" (sent to the account's own phone)
+    DeleteAccount,
 }
 
 public class OtpCode : Entity

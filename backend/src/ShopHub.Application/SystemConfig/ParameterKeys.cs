@@ -33,6 +33,8 @@ public static class ParameterKeys
     public const string AuthOtpMaxPerDay = "AUTH.OTP_MAX_PER_DAY";
     public const string AuthOtpMaxPerIpHour = "AUTH.OTP_MAX_PER_IP_HOUR";
     public const string AuthOtpMaxSystemPerMinute = "AUTH.OTP_MAX_SYSTEM_PER_MINUTE";
+    // SPEC_MOBILE 8: phone numbers of the App Store / Google Play review accounts (fixed OTP = secret AUTH.STORE_REVIEW_OTP)
+    public const string AuthStoreReviewPhones = "AUTH.STORE_REVIEW_PHONES";
     // SMS package bought for the contract (SPEC 7.2: ≥ 600.000 tin / 12 tháng) and the alert threshold
     public const string SmsPackageQuota = "SMS.PACKAGE_QUOTA";
     public const string SmsPackageStart = "SMS.PACKAGE_START";
@@ -57,6 +59,9 @@ public static class ParameterKeys
     public const string SecurityCaptchaAfterFailures = "SECURITY.CAPTCHA_AFTER_FAILURES";
     // 7.2: captcha before sending an OTP, from the Nth code an IP asked for within the hour
     public const string SecurityOtpCaptchaAfter = "SECURITY.OTP_CAPTCHA_AFTER";
+    // 7.2 "chặn request từ IP / region không hợp lệ": networks never sent a code, and the countries allowed to ask for one
+    public const string SecurityOtpBlockedIps = "SECURITY.OTP_BLOCKED_IPS";
+    public const string SecurityOtpAllowedCountries = "SECURITY.OTP_ALLOWED_COUNTRIES";
     public const string SecurityAuditRetentionMonths = "SECURITY.AUDIT_RETENTION_MONTHS";
 
     public const string AccountMaxAddresses = "ACCOUNT.MAX_ADDRESSES";
@@ -81,6 +86,11 @@ public static class ParameterKeys
     public const string SiteGooglePlayUrl = "SITE.GOOGLE_PLAY_URL";
     // Zalo Official Account id: the official "Chia sẻ qua Zalo" button needs one (E4); empty = button hidden
     public const string SiteZaloOaId = "SITE.ZALO_OA_ID";
+    // Mobile app (SPEC_MOBILE 3): versions below the minimum must update; feature flags; home block order
+    public const string AppMinVersion = "APP.MIN_VERSION";
+    public const string AppLatestVersion = "APP.LATEST_VERSION";
+    public const string AppFeatures = "APP.FEATURES";
+    public const string AppHomeBlocks = "APP.HOME_BLOCKS";
     public const string ShopLowStockThreshold = "SHOP.LOW_STOCK_THRESHOLD";
     public const string ShopStaffInviteDays = "SHOP.STAFF_INVITE_DAYS";
     public const string ShopPenaltyRestrictPoints = "SHOP.PENALTY_RESTRICT_POINTS";
@@ -264,6 +274,8 @@ public static class ParameterCatalog
             "Số OTP tối đa mỗi ngày", "Số mã tối đa gửi tới một số điện thoại/email trong 24 giờ."),
         new(ParameterKeys.AuthOtpMaxPerIpHour, "30", ParameterDataType.Int, ParameterGroups.Auth,
             "Số OTP tối đa mỗi giờ cho một IP", "Số mã tối đa một địa chỉ IP được yêu cầu trong 60 phút (chống lạm dụng gửi tin hàng loạt)."),
+        new(ParameterKeys.AuthStoreReviewPhones, "", ParameterDataType.String, ParameterGroups.Auth,
+            "SĐT tài khoản duyệt app", "Số điện thoại (cách nhau bởi dấu phẩy) của tài khoản dành cho bộ phận duyệt ứng dụng của Apple / Google. Các số này nhận mã OTP cố định (khoá bí mật \"Mã OTP tài khoản duyệt app\"), không gửi SMS; mỗi lần dùng đều ghi nhật ký. Để trống khi không nộp store."),
         new(ParameterKeys.AuthOtpMaxSystemPerMinute, "12000", ParameterDataType.Int, ParameterGroups.Auth,
             "Số OTP tối đa mỗi phút toàn hệ thống", "Trần an toàn của cả hệ thống (12.000 / phút = 200 tin / giây); vượt thì từ chối tạm thời."),
         new(ParameterKeys.SmsPackageQuota, "600000", ParameterDataType.Int, ParameterGroups.Auth,
@@ -310,6 +322,12 @@ public static class ParameterCatalog
         new(ParameterKeys.SecurityCaptchaAfterFailures, "3", ParameterDataType.Int, ParameterGroups.Security,
             "Hỏi captcha sau số lần đăng nhập sai",
             "Từ lần sai thứ này (trong khoảng tính đăng nhập sai) phải qua captcha mới được thử tiếp. Cần cấu hình SH_CAPTCHA_PROVIDER / SH_CAPTCHA_SITE_KEY / SH_CAPTCHA_SECRET; chưa cấu hình thì không hỏi."),
+        new(ParameterKeys.SecurityOtpBlockedIps, "", ParameterDataType.String, ParameterGroups.Security,
+            "Chặn gửi OTP từ các IP / dải mạng",
+            "Mục 7.2: danh sách IP hoặc dải CIDR cách nhau bởi dấu phẩy (vd. 203.0.113.0/24, 198.51.100.7) — yêu cầu gửi mã từ đây bị từ chối. Bỏ trống = không chặn."),
+        new(ParameterKeys.SecurityOtpAllowedCountries, "", ParameterDataType.String, ParameterGroups.Security,
+            "Chỉ gửi OTP cho yêu cầu từ các quốc gia",
+            "Mục 7.2: mã quốc gia ISO 2 chữ cách nhau bởi dấu phẩy (vd. VN). Quốc gia lấy từ header X-Country-Code do gateway đặt (Cloudflare CF-IPCountry hoặc GeoIP ở Nginx); yêu cầu không xác định được quốc gia vẫn được phục vụ. Bỏ trống = không giới hạn."),
         new(ParameterKeys.SecurityOtpCaptchaAfter, "10", ParameterDataType.Int, ParameterGroups.Security,
             "Hỏi captcha trước khi gửi OTP, từ mã thứ",
             "Mục 7.2 chống lạm dụng: một địa chỉ IP đã xin số mã này trong 1 giờ thì lần gửi tiếp theo phải qua captcha (mạng di động dùng chung IP qua CGNAT: đừng đặt quá thấp). 0 = luôn hỏi captcha trước khi gửi OTP. Cần cấu hình captcha (SH_CAPTCHA_PROVIDER); chưa cấu hình thì không hỏi."),
@@ -369,6 +387,14 @@ public static class ParameterCatalog
             "Liên kết App Store", "Liên kết https tới ứng dụng trên App Store; để trống thì ẩn nút ở chân trang."),
         new(ParameterKeys.SiteGooglePlayUrl, "", ParameterDataType.String, ParameterGroups.Site,
             "Liên kết Google Play", "Liên kết https tới ứng dụng trên Google Play; để trống thì ẩn nút ở chân trang."),
+        new(ParameterKeys.AppMinVersion, "1.0.0", ParameterDataType.String, ParameterGroups.Site,
+            "Phiên bản app tối thiểu", "App di động thấp hơn phiên bản này (dạng 1.2.3) bắt buộc cập nhật từ App Store / Google Play mới dùng tiếp."),
+        new(ParameterKeys.AppLatestVersion, "1.0.0", ParameterDataType.String, ParameterGroups.Site,
+            "Phiên bản app khuyến nghị", "App di động thấp hơn phiên bản này được nhắc cập nhật (không bắt buộc)."),
+        new(ParameterKeys.AppFeatures, "image-search,qr-scan,chat,flash-sale,proxy-order", ParameterDataType.String, ParameterGroups.Site,
+            "Tính năng bật trên app", "Danh sách tính năng app di động được bật, cách nhau bởi dấu phẩy: image-search, qr-scan, chat, flash-sale, proxy-order. Bỏ tên nào thì app ẩn tính năng đó."),
+        new(ParameterKeys.AppHomeBlocks, "banners,gift,categories,flash-sale,vouchers,featured,posts,recommendations", ParameterDataType.String, ParameterGroups.Site,
+            "Khối trang chủ app", "Thứ tự các khối trên trang chủ app di động, cách nhau bởi dấu phẩy: banners, gift, categories, flash-sale, vouchers, featured, posts, recommendations. Bỏ tên nào thì khối đó ẩn."),
         new(ParameterKeys.SiteZaloOaId, "", ParameterDataType.String, ParameterGroups.Site,
             "Mã Zalo Official Account", "Mã OA của sàn trên Zalo — nút \"Chia sẻ qua Zalo\" ở trang sản phẩm chỉ hiện khi đã nhập mã này."),
         new(ParameterKeys.ShopStaffInviteDays, "7", ParameterDataType.Int, ParameterGroups.Shop,

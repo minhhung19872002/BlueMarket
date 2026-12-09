@@ -61,6 +61,16 @@ public sealed class AuthController : ApiControllerBase
         await SignedInAsync(await Sender.Send(new Application.Features.Members.ActivateAccountCommand(body.Phone, body.Ticket, body.Password,
             body.FullName, body.AcceptTerms, DeviceOf(body.Device)), ct), ct, "Đã kích hoạt tài khoản.");
 
+    public record ActivationPreviewRequest(string Phone, string Ticket);
+
+    /// <summary>UC40 / app M06: sau OTP, xem họ tên đã che và đơn vị công đoàn của tài khoản sắp kích hoạt (không tiêu vé).</summary>
+    [HttpPost("activate/preview")]
+    [AllowAnonymous]
+    [EnableRateLimiting(ApiServiceExtensions.AuthRateLimit)]
+    [ProducesResponseType<ApiResponse<Application.Features.Members.ActivationPreviewDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ActivationPreview([FromBody] ActivationPreviewRequest body, CancellationToken ct) =>
+        OkData(await Sender.Send(new Application.Features.Members.ActivationPreviewQuery(body.Phone, body.Ticket), ct));
+
     /// <summary>Sign-in methods the site offers besides the password (the Google client id when enabled).</summary>
     [HttpGet("providers")]
     [AllowAnonymous]

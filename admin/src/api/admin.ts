@@ -90,6 +90,15 @@ export interface SecretSetting {
   updatedAt: string | null
 }
 
+export interface UpdateStaffInput {
+  fullName: string
+  phone?: string
+  email?: string
+  username?: string
+  department?: string
+  position?: string
+}
+
 export interface CreateStaffInput {
   fullName: string
   phone?: string
@@ -174,6 +183,8 @@ export const adminApi = {
   // UC03 staff accounts
   createStaff: (body: CreateStaffInput) =>
     apiRequest<{ userId: string; temporaryPassword: string; sentTo: string | null }>('/admin/users/staff', { method: 'POST', body }),
+  updateStaff: (id: string, body: UpdateStaffInput) => apiCommand(`/admin/users/${id}/staff`, { method: 'PUT', body }),
+  deleteStaff: (id: string) => apiCommand(`/admin/users/${id}`, { method: 'DELETE' }),
   updateStaffProfile: (id: string, department: string, position: string) =>
     apiCommand(`/admin/users/${id}/staff-profile`, { method: 'PUT', body: { department, position } }),
   userPermissions: (id: string) => apiRequest<UserPermissions>(`/admin/users/${id}/permissions`),

@@ -189,6 +189,35 @@ public class User : AuditableEntity
     }
 
     /// <summary>
+    /// UC03: an operator deletes a staff account. Unlike <see cref="Anonymise"/> the name stays, so the audit trail still
+    /// says who did what; sign-in is gone (no password, soft-deleted) and phone / e-mail / username are free again
+    /// (their unique indexes skip deleted rows).
+    /// </summary>
+    public void RemoveByOperator(DateTimeOffset now)
+    {
+        if (Status == UserStatus.Deleted) throw new BusinessRuleException("Tài khoản đã bị xoá.");
+        PasswordHash = string.Empty;
+        Status = UserStatus.Deleted;
+        DeletedAt = now;
+    }
+
+    public void SetPhone(string? phone, DateTimeOffset now)
+    {
+        if (phone == Phone) return;
+        Phone = phone;
+        PhoneVerifiedAt = phone is null ? null : now;
+    }
+
+    public void SetEmail(string? email, DateTimeOffset now)
+    {
+        if (email == Email) return;
+        Email = email;
+        EmailVerifiedAt = email is null ? null : now;
+    }
+
+    public void ClearUsername() => Username = null;
+
+    /// <summary>
     /// Account deletion keeps the row (orders reference it for accounting) but erases personal data.
     /// </summary>
     public void Anonymise(DateTimeOffset now)
