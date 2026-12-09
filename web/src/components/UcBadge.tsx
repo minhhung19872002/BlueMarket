@@ -22,6 +22,7 @@ export const UC_BY_PATH: Record<string, string> = {
   '/trang/chinh-sach-tra-hang': 'UC55',
   '/trang/chinh-sach-thanh-toan': 'UC55',
   '/trang/chinh-sach-bao-hanh': 'UC55',
+  '/trang/chinh-sach-quyen-rieng-tu': 'UC55',
   '/tro-giup': 'UC55',
   '/dang-nhap': 'UC39',
   '/quen-mat-khau': 'UC40',

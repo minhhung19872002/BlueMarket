@@ -218,6 +218,34 @@ public sealed class ContentSeeder(ShopHubDbContext db, IClock clock, ILogger<Con
             <p>Đơn trả bằng phiếu quà tặng được ghi nhận như đơn đã thanh toán. Tại Kênh Người Bán → Tài chính → tab <strong>Phiếu quà tặng Công đoàn</strong>, shop xem số tiền khách trả bằng phiếu, phần hoàn lại phiếu (huỷ / trả hàng), số thực nhận và số đơn. Ban tổ chức lập <strong>kỳ đối soát</strong> theo khoảng ngày; mỗi kỳ hiện số phải thanh toán cho shop và trạng thái Chờ thanh toán / Đã thanh toán kèm số chứng từ chuyển tiền.</p>
             {CmsDemoNote.Html}
             """),
+        // UC55 "quyền riêng tư" (Phase 15): its own page next to chinh-sach-bao-mat (UC54); the text states only what the code does
+        // (ConsentRecord + ACCOUNT.PRIVACY_POLICY_VERSION, IdCardCipher / IdCardHash, MaskPhone, UnionScope + gift OTP to the member,
+        // typed receiver not saved, [PersonalData] audit, /account/export, account deletion, notification settings)
+        new(CmsKind.Page, "chinh-sach-quyen-rieng-tu", "Chính sách quyền riêng tư", null, 9, $"""
+            <p>Trang này giải thích cách Chợ Tết Công đoàn tôn trọng quyền riêng tư của đoàn viên, người lao động khi dùng website và ứng dụng di động, theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Danh sách dữ liệu thu thập, mục đích xử lý và thời hạn lưu trữ xem tại <a href="/trang/chinh-sach-bao-mat">Chính sách bảo mật &amp; xử lý dữ liệu cá nhân</a>.</p>
+            <h2>1. Sự đồng ý của bạn</h2>
+            <p>Khi đăng ký tài khoản, hoặc kích hoạt tài khoản do công đoàn cơ sở nhập sẵn, bạn đọc và đồng ý chính sách xử lý dữ liệu cá nhân. Hệ thống lưu bản ghi đồng ý gồm phiên bản chính sách, thời điểm, địa chỉ IP và thiết bị. Khi chính sách đổi sang phiên bản mới, ứng dụng hỏi lại sự đồng ý của bạn.</p>
+            <h2>2. Dữ liệu nhạy cảm được che và mã hoá</h2>
+            <ul>
+            <li>Số CCCD được mã hoá trước khi lưu; hệ thống chỉ giữ thêm một mã băm để kiểm tra trùng khi nhập danh sách đoàn viên, không giải mã.</li>
+            <li>Số điện thoại được che (ví dụ 0912 *** 678) ở những màn hình không cần số đầy đủ, như khi cán bộ công đoàn tìm đoàn viên để mua hộ.</li>
+            <li>Mã OTP không được lưu ở dạng đọc được và không được ghi vào nhật ký.</li>
+            </ul>
+            <h2>3. Mua hộ, nhận hộ</h2>
+            <p>Cán bộ công đoàn cơ sở chỉ tìm được đoàn viên thuộc đơn vị mình quản lý. Muốn dùng phiếu quà tặng của đoàn viên, cán bộ phải nhập mã OTP gửi tới số điện thoại của chính đoàn viên đó. Đơn mua hộ ghi rõ người đặt hộ, và đoàn viên xem được đơn trong mục Đơn mua của mình. Người nhận hộ nhập tay ở bước thanh toán chỉ dùng cho đơn đó, không được lưu vào sổ địa chỉ.</p>
+            <h2>4. Ai được xem dữ liệu của bạn</h2>
+            <p>Người bán và đơn vị vận chuyển chỉ nhận thông tin cần để giao đơn của họ. Cán bộ vận hành, chăm sóc khách hàng chỉ xem trong phạm vi quyền được giao; mỗi lần xem chi tiết hoặc xuất dữ liệu cá nhân của đoàn viên được ghi vào nhật ký hệ thống (ai, khi nào, từ địa chỉ IP nào, lý do) để Tổng Liên đoàn kiểm tra.</p>
+            <h2>5. Quyền của bạn và cách thực hiện</h2>
+            <ul>
+            <li><strong>Xem, sửa thông tin:</strong> Tài khoản → Hồ sơ, Địa chỉ.</li>
+            <li><strong>Tải dữ liệu của tôi:</strong> Tài khoản → Quyền riêng tư → Tải dữ liệu.</li>
+            <li><strong>Chọn thông báo nhận:</strong> Tài khoản → Cài đặt thông báo, bật / tắt từng loại.</li>
+            <li><strong>Rút lại sự đồng ý, xoá dữ liệu:</strong> yêu cầu xoá tài khoản tại Tài khoản → Quyền riêng tư (trên ứng dụng cần xác thực OTP). Tài khoản còn đơn đang xử lý hoặc còn số dư thì phải hoàn tất trước; sau khi xoá, thông tin cá nhân được ẩn danh hoá, chỉ giữ chứng từ đơn hàng theo thời hạn kế toán bắt buộc.</li>
+            </ul>
+            <h2>6. Liên hệ</h2>
+            <p>Mọi câu hỏi hoặc khiếu nại về dữ liệu cá nhân, vui lòng gửi qua trang Liên hệ hoặc chat với Chăm sóc khách hàng; chúng tôi phản hồi trong thời hạn pháp luật quy định.</p>
+            {CmsDemoNote.Html}
+            """),
         new(CmsKind.Help, "tro-giup-quen-mat-khau", "Tôi quên mật khẩu, phải làm sao?", "Tài khoản", 1,
             "<p>Tại trang đăng nhập bấm <strong>Quên mật khẩu</strong>, nhập số điện thoại hoặc email đã đăng ký, nhập mã OTP rồi đặt mật khẩu mới. Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác.</p>"),
         new(CmsKind.Help, "tro-giup-xoa-tai-khoan", "Làm sao để xoá tài khoản?", "Tài khoản", 2,

@@ -21,6 +21,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: 'Trả hàng & hoàn tiền', to: '/trang/chinh-sach-tra-hang' },
       { label: 'Chính sách thanh toán', to: '/trang/chinh-sach-thanh-toan' },
       { label: 'Chính sách bảo hành', to: '/trang/chinh-sach-bao-hanh' },
+      { label: 'Quyền riêng tư', to: '/trang/chinh-sach-quyen-rieng-tu' },
       { label: 'Tra cứu vận đơn', to: '/tra-cuu-van-don' },
       { label: 'Xu Chợ Tết', to: '/tai-khoan/xu' },
     ],

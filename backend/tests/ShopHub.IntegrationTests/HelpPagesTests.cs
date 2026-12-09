@@ -17,10 +17,11 @@ namespace ShopHub.IntegrationTests;
 [Collection(ApiCollection.Name)]
 public class HelpPagesTests(ApiFactory factory)
 {
-    // The eight UC55 items besides the help center itself (HSMT: mua hàng, bán hàng, đổi trả, thanh toán, bảo hành,
-    // quyền riêng tư, điều khoản)
+    // The UC55 items besides the help center itself (HSMT: mua hàng, bán hàng, đổi trả, thanh toán, bảo hành,
+    // quyền riêng tư, điều khoản) and the security policy (UC54) the privacy page points to
     private static readonly string[] Uc55Slugs =
-        ["huong-dan-mua-hang", "huong-dan-ban-hang", "chinh-sach-tra-hang", "chinh-sach-thanh-toan", "chinh-sach-bao-hanh", "chinh-sach-bao-mat", "dieu-khoan-su-dung"];
+        ["huong-dan-mua-hang", "huong-dan-ban-hang", "chinh-sach-tra-hang", "chinh-sach-thanh-toan", "chinh-sach-bao-hanh", "chinh-sach-bao-mat",
+         "chinh-sach-quyen-rieng-tu", "dieu-khoan-su-dung"];
 
     private async Task SeedAsync()
     {
@@ -85,5 +86,20 @@ public class HelpPagesTests(ApiFactory factory)
         {
             await SetSiteModeAsync(SiteMode.Demo);
         }
+    }
+
+    [Fact]
+    public async Task Privacy_policy_is_its_own_page_about_the_consent_and_rights_the_site_implements()
+    {
+        // UC55 "Xem chính sách quyền riêng tư" (Phase 15): seeded if missing, separate from chinh-sach-bao-mat
+        await factory.WithDbAsync(db => db.CmsPages.Where(p => p.Slug == "chinh-sach-quyen-rieng-tu").ExecuteDeleteAsync());
+        await SeedAsync();
+        var page = (await (await factory.CreateClient().GetAsync("/api/cms/chinh-sach-quyen-rieng-tu")).ReadEnvelopeAsync()).Data;
+        page.GetProperty("title").GetString().Should().Be("Chính sách quyền riêng tư");
+        var content = page.GetProperty("content").GetString();
+        content.Should().Contain("13/2023/NĐ-CP").And.Contain("/trang/chinh-sach-bao-mat").And.Contain("bản ghi đồng ý")
+            .And.Contain("Tải dữ liệu").And.Contain("xoá tài khoản");
+        var security = (await (await factory.CreateClient().GetAsync("/api/cms/chinh-sach-bao-mat")).ReadEnvelopeAsync()).Data;
+        security.GetProperty("title").GetString().Should().NotBe("Chính sách quyền riêng tư");
     }
 }

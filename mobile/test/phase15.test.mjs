@@ -45,3 +45,10 @@ test('UC38: banner posts become home slides that open the article', () => {
   assert.equal(slides[1].title, 'Không ảnh');
   assert.equal(t('discovery.home.bannerPosts'), 'Bài viết banner');
 });
+
+test('UC55: the help centre opens the separate privacy page; the screenshot of UC55 quyền riêng tư uses it', () => {
+  const help = readFileSync(new URL('../src/app/tro-giup.tsx', import.meta.url), 'utf8');
+  assert.match(help, /slug: 'chinh-sach-quyen-rieng-tu', label: 'comms\.help\.guides\.privacy'/);
+  const shots = readFileSync(new URL('../e2e/screenshots/buyer.yaml', import.meta.url), 'utf8');
+  assert.match(shots, /LINK: "trang\/chinh-sach-quyen-rieng-tu", SHOT: "UC55_chinh-sach-quyen-rieng-tu_7"/);
+});
