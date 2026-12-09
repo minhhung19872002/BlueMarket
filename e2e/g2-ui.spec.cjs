@@ -2,7 +2,7 @@
 // page and a COD checkout through to the success page — on the seeded data.
 //   SH_E2E_BASE_URL=http://localhost:18300 npx playwright test g2-ui.spec.cjs
 const { test, expect } = require('@playwright/test');
-const { BASE, addAddressViaApi, api, apiAs, apiLogin, findProduct, loginInBrowser, registerViaApi, withTiers, withoutTiers } = require('./helpers.cjs');
+const { BASE, addAddressViaApi, api, apiAs, apiLogin, chooseVariant, findProduct, loginInBrowser, registerViaApi, withTiers, withoutTiers } = require('./helpers.cjs');
 
 /** Exactly this option's text ("S" must not pick "XS"). */
 const exact = (text) => new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
@@ -20,10 +20,8 @@ test.describe('G2 — trang người mua', () => {
     await expect(page.getByTestId('variant-error')).toBeVisible();
 
     const option1 = page.getByTestId('variant-option').filter({ hasText: exact(sku.option1) }).first();
-    await option1.click();
-    await expect(option1).toHaveAttribute('aria-pressed', 'true');
+    await chooseVariant(page, sku);
     await expect(option1.locator('.pd-variant-tick')).toHaveCount(1);
-    if (sku.option2) await page.getByTestId('variant-option').filter({ hasText: exact(sku.option2) }).last().click();
     await page.getByTestId('add-to-cart').click();
     await expect(page.locator('.header-cart .header-cart-badge')).toHaveText('1');
 
@@ -103,8 +101,7 @@ test.describe('G2 — trang người mua', () => {
     await page.getByTestId('mobile-add-to-cart').click();
     const sheet = page.getByTestId('pd-sheet');
     await expect(sheet).toBeVisible();
-    await sheet.getByTestId('variant-option').filter({ hasText: exact(sku.option1) }).first().click();
-    if (sku.option2) await sheet.getByTestId('variant-option').filter({ hasText: exact(sku.option2) }).last().click();
+    await chooseVariant(sheet, sku);
     await sheet.getByTestId('pd-sheet-confirm').click();
     await expect(sheet).toHaveCount(0);
     // No sideways scroll with the bar on screen

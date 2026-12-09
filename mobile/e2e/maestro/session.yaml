@@ -19,6 +19,11 @@ appId: vn.com.bluestar.chotetcongdoan
 - runFlow: common/dismiss-keyboard.yaml
 - tapOn:
     id: "login-submit"
+# (it slides in a moment after the sign-in: wait for it briefly, it is iOS only)
+- extendedWaitUntil:
+    visible: "Not Now"
+    timeout: 5000
+    optional: true
 - runFlow:
     when:
       visible: "Not Now"

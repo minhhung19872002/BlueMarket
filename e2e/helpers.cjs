@@ -172,6 +172,21 @@ async function pickOption(scope, label, option) {
   await scope.getByRole('option', { name: option, exact: true }).click();
 }
 
+/**
+ * Choose a SKU's options on the product page (or its sheet). A tier with one option starts chosen (G-VIS round 2), and
+ * pressing a chosen chip un-chooses it: press only the chips not chosen yet. Exact text, so "S" never picks "XS".
+ */
+async function chooseVariant(scope, sku) {
+  const exact = (text) => new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+  const chips = scope.getByTestId('variant-option');
+  const wanted = [chips.filter({ hasText: exact(sku.option1) }).first()];
+  if (sku.option2) wanted.push(chips.filter({ hasText: exact(sku.option2) }).last());
+  for (const chip of wanted) {
+    if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  }
+}
+
 /** Province → ward of the buyer address form (two levels since 2025-07-01). */
 async function pickAddress(scope, province = 'Thành phố Hà Nội', ward = 'Phường Ba Đình') {
   await pickOption(scope, 'Tỉnh/Thành phố', province);
@@ -190,5 +205,5 @@ async function pickVoucher(scope, testId, code) {
 
 module.exports = {
   BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones,
-  addAddressViaApi, apiLogin, apiAs, shopWithProduct, pickOption, pickAddress, pickVoucher,
+  addAddressViaApi, apiLogin, apiAs, shopWithProduct, pickOption, pickAddress, pickVoucher, chooseVariant,
 };

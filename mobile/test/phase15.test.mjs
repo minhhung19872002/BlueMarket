@@ -52,3 +52,15 @@ test('UC55: the help centre opens the separate privacy page; the screenshot of U
   const shots = readFileSync(new URL('../e2e/screenshots/buyer.yaml', import.meta.url), 'utf8');
   assert.match(shots, /LINK: "trang\/chinh-sach-quyen-rieng-tu", SHOT: "UC55_chinh-sach-quyen-rieng-tu_7"/);
 });
+
+test('L234: a fresh install (no marker) drops a session the keychain kept from the previous install, once', async () => {
+  const { dropSessionLeftByPreviousInstall } = await import('../src/lib/installGuard.ts');
+  let marker = null;
+  let cleared = 0;
+  const m = { get: async () => marker, set: async () => { marker = '1'; } };
+  const clear = async () => { cleared += 1; };
+  assert.equal(await dropSessionLeftByPreviousInstall(m, clear), true);
+  assert.equal(cleared, 1);
+  assert.equal(await dropSessionLeftByPreviousInstall(m, clear), false);
+  assert.equal(cleared, 1);
+});

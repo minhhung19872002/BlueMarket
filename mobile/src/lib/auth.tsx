@@ -35,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSignedOutHandler(() => setStatus('anonymous'));
     void (async () => {
+      await session.forgetIfReinstalled().catch(() => false);
       if (!(await session.getRefresh())) return setStatus('anonymous');
       // A saved session behind biometrics waits for the user; otherwise it is renewed straight away
       if (await session.biometricEnabled()) return setStatus('locked');

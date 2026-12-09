@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const {
   BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones, addAddressViaApi, pickAddress,
-  apiLogin, apiAs,
+  apiLogin, apiAs, chooseVariant,
 } = require('./helpers.cjs');
 
 const filterRealErrors = (errors) =>
@@ -110,8 +110,7 @@ test.describe('ShopHub Marketplace', () => {
     for (const value of soldOut) await expect(options.filter({ hasText: value }).first()).toBeDisabled();
 
     const sku = product.skus.find((s) => s.available > 2);
-    await options.filter({ hasText: sku.option1 }).first().click();
-    if (sku.option2) await options.filter({ hasText: sku.option2 }).last().click();
+    await chooseVariant(page, sku);
     await expect(page.locator('[data-testid="pd-stock"]')).toContainText(`${sku.available} sản phẩm có sẵn`);
     await page.locator('[data-testid="add-to-cart"]').click();
     await expect(page.locator('.header-cart .header-cart-badge')).toHaveText('1');
@@ -222,8 +221,7 @@ test.describe('ShopHub Marketplace', () => {
 
     await page.goto(`${BASE}/san-pham/${a.id}`);
     await page.waitForLoadState('networkidle');
-    await page.locator('[data-testid="variant-option"]').filter({ hasText: skuA.option1 }).first().click();
-    if (skuA.option2) await page.locator('[data-testid="variant-option"]').filter({ hasText: skuA.option2 }).last().click();
+    await chooseVariant(page, skuA);
     await page.locator('[data-testid="add-to-cart"]').click();
     // The cart is on the server: wait for the answer before navigating away (that would abort the request)
     await expect(page.locator('.header-cart .header-cart-badge')).toHaveText('1');
