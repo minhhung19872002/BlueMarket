@@ -18,14 +18,18 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://bluemarket.bluestar.com.vn"
+        "EXPO_PUBLIC_API_URL": "https://bluemarket.bluestar.com.vn",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c2af7633e2454d7d81167c8a1f9a21a1@loi-bluemarket.14-225-83-93.sslip.io/1",
+        "EXPO_PUBLIC_ENV": "staging"
       },
       "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://bluemarket.bluestar.com.vn"
+        "EXPO_PUBLIC_API_URL": "https://bluemarket.bluestar.com.vn",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c2af7633e2454d7d81167c8a1f9a21a1@loi-bluemarket.14-225-83-93.sslip.io/1",
+        "EXPO_PUBLIC_ENV": "production"
       },
       "channel": "production"
     }

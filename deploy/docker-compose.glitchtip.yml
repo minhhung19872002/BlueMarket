@@ -1,0 +1,39 @@
+# Q42 / D9: crash reports of the mobile app stay in Vietnam — GlitchTip (open source, Sentry-compatible: the app's
+# @sentry/react-native SDK sends to it unchanged) on the same VM, sharing BlueMarket's PostgreSQL (database
+# "glitchtip") and Redis (db 1). Light enough for the shared host (~300 MB), unlike a self-hosted Sentry (~8 GB).
+#   ./bm.sh -f deploy/docker-compose.glitchtip.yml up -d glitchtip glitchtip-worker   (bm.sh adds the other files)
+# Needs in .env: GLITCHTIP_SECRET_KEY, GLITCHTIP_DOMAIN (https://…), GLITCHTIP_DB_PASSWORD.
+x-glitchtip: &glitchtip
+  image: glitchtip/glitchtip:v5.1
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "3" }
+  environment:
+    DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD}@postgres:5432/glitchtip
+    REDIS_URL: redis://redis:6379/1
+    SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?GLITCHTIP_SECRET_KEY}
+    GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:?GLITCHTIP_DOMAIN}
+    PORT: "8000"
+    DEFAULT_FROM_EMAIL: glitchtip@bluemarket.local
+    EMAIL_URL: smtp://mailpit:1025
+    # Accounts are created by the operator only
+    ENABLE_USER_REGISTRATION: "false"
+    ENABLE_ORGANIZATION_CREATION: "false"
+    GLITCHTIP_MAX_EVENT_LIFE_DAYS: "90"
+    CELERY_WORKER_AUTOSCALE: "1,2"
+    CELERY_WORKER_MAX_TASKS_PER_CHILD: "1000"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  glitchtip:
+    <<: *glitchtip
+    deploy: { resources: { limits: { memory: 384m } } }
+  glitchtip-worker:
+    <<: *glitchtip
+    command: ./bin/run-celery-with-beat.sh
+    deploy: { resources: { limits: { memory: 384m } } }

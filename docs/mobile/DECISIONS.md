@@ -12,7 +12,7 @@ Ghi lại chỗ app **khác** bảng thư viện ở SPEC_MOBILE mục 1, và l�
 | D6 | react-hook-form + zod | State React + kiểm tra phía server (thông báo lỗi tiếng Việt từ FluentValidation); quy tắc mật khẩu lấy từ `GET /api/app/config` | Form trên app ngắn; server là nơi kiểm tra cuối. |
 | D7 | **i18next**, chuỗi trong `vi.json` | Chuỗi tiếng Việt viết trực tiếp trong màn hình | Chương trình chỉ phục vụ tiếng Việt; tách i18n toàn bộ là việc lớn không đem lại giá trị cho gói thầu. Ghi Q41 — làm khi có yêu cầu tiếng Anh. |
 | D8 | **MSW** / mock server, `EXPO_PUBLIC_USE_MOCK` | Chạy với backend thật (`docker compose up -d`, dữ liệu seed) | Backend đã đủ API; mock dễ lệch với API thật. |
-| D9 | **Sentry** | Chưa bật | Cần DSN và chấp thuận gửi dữ liệu lỗi ra dịch vụ nước ngoài (ATTT, Nghị định 13). Ghi Q42. |
+| D9 | **Sentry** | **GlitchTip tự dựng** trên VM 14.225.83.93 (tương thích `@sentry/react-native`), bật qua `EXPO_PUBLIC_SENTRY_DSN` trong `eas.json` (preview / production) | Dữ liệu lỗi ở lại Việt Nam (ATTT, Nghị định 13 — Q42); Sentry tự dựng cần ~8 GB RAM, GlitchTip ~350 MB. Báo cáo không có IP, thông tin người dùng, nội dung yêu cầu; SĐT bị che. |
 | D10 | Cloudflare Turnstile trong WebView khi gửi OTP | Chưa nhúng; khi server đòi captcha app hướng dẫn dùng mật khẩu / thử lại / dùng web | Captcha OTP chỉ bật khi một mạng gửi quá ngưỡng (`SECURITY.OTP_CAPTCHA_AFTER`). `react-native-webview` đã cài, `GET /api/app/config` trả `captcha.provider` / `siteKey` để nhúng sau. |
 | D11 | SSL pinning, `FLAG_SECURE`, cảnh báo root / jailbreak | Chưa làm | Cần config plugin native riêng (development build). Để Phase M6. |
 | D12 | **EAS Update** | Chưa cấu hình kênh | Cần `eas init` (projectId) — làm khi có tài khoản Expo của đơn vị phát hành (Q40). |
