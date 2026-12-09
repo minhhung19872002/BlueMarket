@@ -81,6 +81,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<IOutboxHandler, TimingOutOutboxHandler>();
+            services.AddSingleton<IOutboxHandler, GatedOutboxHandler>();
             services.RemoveAll<ShopHub.Infrastructure.Ops.IDatabaseDumper>();
             services.AddSingleton<ShopHub.Infrastructure.Ops.IDatabaseDumper>(Dumper);
             services.RemoveAll<ShopHub.Infrastructure.Notifications.IEmailSender>();
@@ -338,4 +339,27 @@ public sealed class TimingOutOutboxHandler : IOutboxHandler
     public string Type => MessageType;
     public Task HandleAsync(string payload, CancellationToken ct) =>
         throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout of 30 seconds elapsing.");
+}
+
+/// <summary>A slow downstream call (Meilisearch waiting for its task) held open until the test lets it go: shows
+/// whether an urgent message delivered in the same dispatch is committed before the slow one finishes (L231).</summary>
+public sealed class GatedOutboxHandler : IOutboxHandler
+{
+    public const string MessageType = "test.gated";
+    public static TaskCompletionSource Entered { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public static TaskCompletionSource Release { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public static void Reset()
+    {
+        Entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    public string Type => MessageType;
+
+    public async Task HandleAsync(string payload, CancellationToken ct)
+    {
+        Entered.TrySetResult();
+        await Release.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
+    }
 }

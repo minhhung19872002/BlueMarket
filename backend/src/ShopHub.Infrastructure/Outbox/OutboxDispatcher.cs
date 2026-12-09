@@ -45,10 +45,22 @@ public sealed class OutboxDispatcher(
     // Codes, password resets and session cut-offs go first: a backlog of ordinary notifications must never delay them
     private static readonly string[] Urgent = [OutboxTypes.NotifySms, OutboxTypes.NotifyEmail, OutboxTypes.SessionsChanged];
 
-    /// <summary>The recurring job: batch after batch until the outbox is empty or ~45 s have passed (the next run continues).</summary>
-    [DisableConcurrentExecution(timeoutInSeconds: 300)]
+    // One recurring run per process at a time. Overlapping runs used to queue behind a Hangfire distributed lock for up
+    // to 300 s each, holding workers (and failing with "Lock timeout") while a reindex backlog was being worked off (L231).
+    // Runs on other instances are harmless: rows are claimed with SKIP LOCKED.
+    private static readonly SemaphoreSlim JobGate = new(1, 1);
+
+    /// <summary>The recurring job: batch after batch until the outbox is empty or ~45 s have passed (the next run continues).
+    /// A run that finds the previous one still going returns at once.</summary>
     [AutomaticRetry(Attempts = 0)]
     public async Task RunJobAsync()
+    {
+        if (!await JobGate.WaitAsync(0)) return;
+        try { await RunBatchesAsync(); }
+        finally { JobGate.Release(); }
+    }
+
+    private async Task RunBatchesAsync()
     {
         var batchSize = (int)await parameters.GetIntAsync(ParameterKeys.JobOutboxBatchSize, CancellationToken.None);
         var until = DateTime.UtcNow.AddSeconds(45);
@@ -62,9 +74,27 @@ public sealed class OutboxDispatcher(
 
     /// <param name="onlyTypes">Only these message types (the sample seeder delivers order events before the search index
     /// exists — search messages must wait for it, G3 L169); null = all.</param>
+    /// <remarks>Urgent messages (OTP SMS, email, session cut-offs) are claimed and committed in a batch of their own
+    /// before the rest: sharing a transaction with a slow message (a search sync waiting for Meilisearch) kept an OTP
+    /// uncommitted — and its delivery record invisible — until that message finished (L231, HSMT 3.2.5 c).</remarks>
     public async Task<OutboxDispatchResult> DispatchAsync(CancellationToken ct, IReadOnlyCollection<string>? onlyTypes = null)
     {
-        var types = onlyTypes?.ToArray() ?? [];
+        string[] urgent = onlyTypes is null ? Urgent : Urgent.Intersect(onlyTypes).ToArray();
+        var first = urgent.Length > 0 ? await DispatchBatchAsync(urgent, [], ct) : new OutboxDispatchResult(0, 0);
+
+        // The rest: every other type, or the requested ones that are not urgent
+        var others = onlyTypes?.Except(Urgent).ToArray();
+        if (others is { Length: 0 }) return first;
+        var second = await DispatchBatchAsync(others ?? [], others is null ? Urgent : [], ct);
+        return new OutboxDispatchResult(first.Processed + second.Processed, first.Failed + second.Failed);
+    }
+
+    /// <summary>Only OTP SMS, email and session cut-offs: the in-process fast lane, never held up by other messages.</summary>
+    public Task<OutboxDispatchResult> DispatchUrgentAsync(CancellationToken ct) => DispatchBatchAsync(Urgent, [], ct);
+
+    // include empty = every type; exclude empty = none excluded
+    private async Task<OutboxDispatchResult> DispatchBatchAsync(string[] include, string[] exclude, CancellationToken ct)
+    {
         var batchSize = (int)await parameters.GetIntAsync(ParameterKeys.JobOutboxBatchSize, ct);
         var maxAttempts = (int)await parameters.GetIntAsync(ParameterKeys.JobOutboxMaxAttempts, ct);
 
@@ -72,8 +102,10 @@ public sealed class OutboxDispatcher(
         var batch = await db.OutboxMessages
             .FromSqlInterpolated($"""
                 SELECT * FROM sys.outbox_messages
-                WHERE processed_at IS NULL AND attempts < {maxAttempts} AND (cardinality({types}) = 0 OR type = ANY({types}))
-                ORDER BY CASE WHEN type = ANY({Urgent}) THEN 0 ELSE 1 END, occurred_at, id
+                WHERE processed_at IS NULL AND attempts < {maxAttempts}
+                  AND (cardinality({include}) = 0 OR type = ANY({include}))
+                  AND NOT (type = ANY({exclude}))
+                ORDER BY occurred_at, id
                 LIMIT {batchSize}
                 FOR UPDATE SKIP LOCKED
                 """)

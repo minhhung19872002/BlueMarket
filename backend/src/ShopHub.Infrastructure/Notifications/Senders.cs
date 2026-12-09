@@ -269,34 +269,54 @@ public sealed class SessionsChangedSubscriber(IConnectionMultiplexer redis, ISes
 /// Wakes an in-process dispatcher right after commit, so an OTP SMS goes out in milliseconds rather than at the
 /// next Hangfire poll (15 s) or cron tick (1 min). The recurring job stays as the safety net; parallel dispatchers
 /// on several instances never collide thanks to FOR UPDATE SKIP LOCKED.
+/// Two lanes: urgent messages (OTP SMS, email, session cut-offs) have their own loop, so they never wait for the
+/// general lane to finish a batch of slow search syncs (L231, HSMT 3.2.5 c — OTP within 3–5 s).
 /// </summary>
 public sealed class ImmediateOutboxDispatcher(
     IServiceScopeFactory scopeFactory,
     ShopHubSettings settings,
     ILogger<ImmediateOutboxDispatcher> logger) : BackgroundService, IOutboxSignal
 {
-    private readonly SemaphoreSlim _signal = new(0, 1);
+    private readonly SemaphoreSlim _urgent = new(0, 1);
+    private readonly SemaphoreSlim _general = new(0, 1);
 
     public void Kick()
     {
         // With background jobs disabled (integration tests) the dispatcher is invoked explicitly by the caller
         if (!settings.JobsEnabled) return;
-        if (_signal.CurrentCount == 0)
-        {
-            try { _signal.Release(); }
-            catch (SemaphoreFullException) { /* already signalled */ }
-        }
+        Signal(_urgent);
+        Signal(_general);
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private static void Signal(SemaphoreSlim signal)
     {
+        if (signal.CurrentCount != 0) return;
+        try { signal.Release(); }
+        catch (SemaphoreFullException) { /* already signalled */ }
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.WhenAll(
+        LaneAsync(_urgent, async (d, ct) =>
+        {
+            // Drain the urgent messages; stop on a failure (the cron job retries later, never a tight retry loop)
+            for (var i = 0; i < 100; i++)
+            {
+                var r = await d.DispatchUrgentAsync(ct);
+                if (r.Processed == 0 || r.Failed > 0) break;
+            }
+        }, stoppingToken),
+        LaneAsync(_general, (d, ct) => d.DispatchAsync(ct), stoppingToken));
+
+    private async Task LaneAsync(SemaphoreSlim signal, Func<OutboxDispatcher, CancellationToken, Task> dispatch, CancellationToken stoppingToken)
+    {
+        await Task.Yield();
         while (!stoppingToken.IsCancellationRequested)
         {
-            await _signal.WaitAsync(stoppingToken);
+            await signal.WaitAsync(stoppingToken);
             try
             {
                 using var scope = scopeFactory.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<OutboxDispatcher>().DispatchAsync(stoppingToken);
+                await dispatch(scope.ServiceProvider.GetRequiredService<OutboxDispatcher>(), stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
             {

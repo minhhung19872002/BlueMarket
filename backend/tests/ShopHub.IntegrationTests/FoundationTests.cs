@@ -348,6 +348,44 @@ public class FoundationTests(ApiFactory factory)
         (await factory.WithDbAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(m => m.Id == id))).Attempts.Should().Be(1, "không lọc thì vẫn xử lý");
     }
 
+    /// <summary>
+    /// L231 (HSMT 3.2.5 c — OTP within 3–5 s): an OTP SMS claimed in the same dispatch as a slow message (a search sync
+    /// waiting for Meilisearch) used to be committed only when the slow one finished, so the code sat invisible for
+    /// minutes under a reindex backlog. Urgent messages are now committed on their own, before the rest is handled.
+    /// </summary>
+    [Fact]
+    public async Task An_urgent_sms_is_committed_before_a_slow_message_of_the_same_dispatch_finishes()
+    {
+        GatedOutboxHandler.Reset();
+        var phone = $"098{Random.Shared.Next(0, 10_000_000):D7}";
+        await factory.WithDbAsync(async db =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            db.OutboxMessages.Add(new OutboxMessage(GatedOutboxHandler.MessageType, "{}", now.AddSeconds(-1)));
+            db.OutboxMessages.Add(new OutboxMessage(OutboxTypes.NotifySms,
+                JsonSerializer.Serialize(new SmsPayload(phone, "Ma OTP: 123456"), new JsonSerializerOptions(JsonSerializerDefaults.Web)), now));
+            return await db.SaveChangesAsync();
+        });
+
+        var dispatch = DispatchAsync();
+        try
+        {
+            await GatedOutboxHandler.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var visible = false;
+            for (var i = 0; i < 20 && !visible; i++)
+            {
+                visible = await factory.WithDbAsync(db => db.SimulatedSms.AnyAsync(s => s.To == phone));
+                if (!visible) await Task.Delay(100);
+            }
+            visible.Should().BeTrue("tin OTP phải được ghi nhận ngay, không chờ tin chậm cùng lượt xử lý");
+        }
+        finally
+        {
+            GatedOutboxHandler.Release.TrySetResult();
+            await dispatch;
+        }
+    }
+
     [Fact]
     public async Task Parallel_dispatchers_never_deliver_the_same_message_twice()
     {
