@@ -1064,3 +1064,13 @@ button.checkout-address-manage {
   border: 1px solid var(--border);
   border-radius: var(--sh-radius-sm);
 }
+
+/* UC53 / Q45: người nhận hộ nhập tay */
+.checkout-proxy-receiver {
+  margin: 8px 0;
+}
+
+.checkout-proxy-note {
+  font-size: 13px;
+  color: var(--sh-text-muted, #757575);
+}

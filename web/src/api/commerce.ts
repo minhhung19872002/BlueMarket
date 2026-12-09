@@ -81,6 +81,8 @@ export interface CheckoutRequest {
   giftVoucherIds?: string[] | null;
   // UC53: the member a union officer buys for
   proxyForUserId?: string | null;
+  // UC53 / Q45: a receiver typed in for a proxy order (not saved to any address book); the address id is then ignored
+  receiver?: { receiverName: string; phone: string; provinceCode: string; wardCode: string; street: string } | null;
 }
 
 export interface GiftOption {
@@ -276,7 +278,8 @@ export const gatewayApi = {
 
 // ---------- orders ----------
 
-export type OrderTab = 'All' | 'AwaitingPayment' | 'Processing' | 'Shipping' | 'Completed' | 'Cancelled' | 'Returns';
+// 'Processing' = PendingConfirm + AwaitingPickup (still served by the API for older clients)
+export type OrderTab = 'All' | 'AwaitingPayment' | 'Processing' | 'PendingConfirm' | 'AwaitingPickup' | 'Shipping' | 'Completed' | 'Cancelled' | 'Returns';
 
 export interface OrderItem {
   id: string;
@@ -310,7 +313,16 @@ export interface OrderSummary {
   firstItem: OrderItem | null;
   createdAt: string;
   checkoutId: string;
+  // UC53 / Q44: set on a proxy order (placed by a union officer for a member)
+  proxy?: OrderProxy | null;
 }
+
+/** UC53: who placed a proxy order and for whom; placedForMe = the caller is the member (the order is read-only for them) */
+export interface OrderProxy { placedByName: string; forName: string; placedForMe: boolean }
+
+/** "Đặt hộ bởi …" for the member, "Đặt hộ cho …" for the officer (same wording as the app) */
+export const proxyLabel = (p: OrderProxy | null | undefined): string =>
+  !p ? '' : p.placedForMe ? `Đặt hộ bởi ${p.placedByName}` : `Đặt hộ cho ${p.forName}`;
 
 export interface ShipmentEvent {
   status: string;
@@ -379,6 +391,7 @@ export interface OrderDetail {
   autoCompleteAt: string | null;
   /** Other unpaid orders of the same payment: cancelling this one cancels them too */
   cancelsWith: string[] | null;
+  proxy?: OrderProxy | null;
 }
 
 export const ordersApi = {

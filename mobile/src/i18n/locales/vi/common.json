@@ -68,7 +68,8 @@
     "orders": "Đơn mua",
     "seeAll": "Xem tất cả ›",
     "shortcuts": {
-      "processing": "Chờ xử lý",
+      "pendingConfirm": "Chờ xác nhận",
+      "awaitingPickup": "Chờ lấy hàng",
       "shipping": "Đang giao",
       "completed": "Đã giao",
       "cancelled": "Đã huỷ",

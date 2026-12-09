@@ -27,7 +27,8 @@ const Item = ({ icon, label, to, testID }: { icon: keyof typeof Ionicons.glyphMa
 // Shortcuts to the order tabs (UC44–UC49)
 // label = key under common.me.shortcuts (translated at render time)
 const ORDER_SHORTCUTS: { tab: OrderTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { tab: 'Processing', label: 'processing', icon: 'time-outline' },
+  { tab: 'PendingConfirm', label: 'pendingConfirm', icon: 'time-outline' },
+  { tab: 'AwaitingPickup', label: 'awaitingPickup', icon: 'cube-outline' },
   { tab: 'Shipping', label: 'shipping', icon: 'car-outline' },
   { tab: 'Completed', label: 'completed', icon: 'checkmark-done-outline' },
   { tab: 'Cancelled', label: 'cancelled', icon: 'close-circle-outline' },
@@ -123,7 +124,7 @@ const s = StyleSheet.create({
   section: { backgroundColor: colors.surface, marginTop: space.sm },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space.md, minHeight: 48 },
   shortcuts: { flexDirection: 'row', justifyContent: 'space-around', paddingBottom: space.md },
-  shortcut: { alignItems: 'center', minWidth: 60, minHeight: 56, justifyContent: 'center' },
+  shortcut: { alignItems: 'center', minWidth: 52, minHeight: 56, justifyContent: 'center', flexShrink: 1 },
   shortcutText: { fontSize: 12, marginTop: 4, color: colors.text, textAlign: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, minHeight: 52, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   itemText: { flex: 1, fontSize: 16, color: colors.text },

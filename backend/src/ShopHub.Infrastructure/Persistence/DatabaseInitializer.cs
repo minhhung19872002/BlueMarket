@@ -65,6 +65,8 @@ public static class DatabaseInitializer
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.FinanceSeeder>().SeedAsync(ct);
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.MasterDataSeeder>().SeedAsync(ct);
         if (settings.SeedSampleData) await sp.GetRequiredService<ShopHub.Infrastructure.Seed.MarketingSeeder>().SeedAsync(ct);
+        // Demo of UC53 and the e-gift vouchers: a union tree slice, members, an officer and an issued batch (only what is missing)
+        if (settings.SeedSampleData) await sp.GetRequiredService<ShopHub.Infrastructure.Seed.UnionDemoSeeder>().SeedAsync(ct);
         await sp.GetRequiredService<ShopHub.Infrastructure.Seed.LoadUserSeeder>().SeedAsync(ct);
         // Sample orders go through the real order commands: last, once products, vouchers and fees exist
         if (settings.SeedSampleData) await sp.GetRequiredService<ShopHub.Infrastructure.Seed.OrderSampleSeeder>().SeedAsync(ct);

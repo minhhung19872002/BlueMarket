@@ -61,4 +61,51 @@ public class ShopProfileTests(ApiFactory factory)
             .StatusCode.Should().Be(HttpStatusCode.OK);
         (await factory.WithDbAsync(db => db.Shops.Where(s => s.Id == store.ShopId).Select(s => s.FooterImageUrl).SingleAsync())).Should().BeNull();
     }
+
+    [Fact]
+    public async Task Shop_owner_edits_their_own_name_avatar_and_phone_with_the_account_endpoints()
+    {
+        // UC08 (Phase 15): the seller app's "Thông tin tài khoản" reuses /api/account/* — a shop owner is an ordinary account
+        var store = await factory.CreateStoreAsync("79");
+        var owner = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            var row = await db.ShopStaff.SingleAsync(s => s.ShopId == store.ShopId && s.Role == ShopStaffRole.Owner);
+            db.ShopStaff.Remove(row);
+            db.ShopStaff.Add(new ShopStaff(store.ShopId, owner.Id, ShopStaffRole.Owner, ShopPermissions.All));
+            return await db.SaveChangesAsync();
+        });
+
+        (await owner.Client.PutAsJsonAsync("/api/account/profile", new { fullName = "Chủ Shop Đã Sửa", gender = "Male", dateOfBirth = (string?)null }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using (var bmp = new SKBitmap(300, 300))
+        {
+            using (var canvas = new SKCanvas(bmp)) canvas.Clear(new SKColor(30, 120, 200));
+            using var img = SKImage.FromBitmap(bmp);
+            using var form = new MultipartFormDataContent();
+            var file = new ByteArrayContent(img.Encode(SKEncodedImageFormat.Png, 90).ToArray());
+            file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            form.Add(file, "file", "anh-dai-dien.png");
+            var asset = (await (await owner.Client.PostAsync("/api/media/avatar", form)).ReadEnvelopeAsync()).Data.Str("id");
+            (await owner.Client.PutAsJsonAsync("/api/account/avatar", new { assetId = asset })).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        // A new phone needs the code texted to that number; a wrong code changes nothing
+        var newPhone = ApiFactory.NewPhone();
+        (await owner.Client.PostAsJsonAsync("/api/account/contact/otp", new { newValue = newPhone })).StatusCode.Should().Be(HttpStatusCode.OK);
+        var code = await factory.LatestOtpAsync(newPhone);
+        var wrong = code == "000000" ? "111111" : "000000";
+        (await owner.Client.PutAsJsonAsync("/api/account/contact", new { newValue = newPhone, code = wrong })).IsSuccessStatusCode.Should().BeFalse();
+        (await (await owner.Client.GetAsync("/api/account/me")).ReadEnvelopeAsync()).Data.Str("phone").Should().Be(owner.Phone);
+        (await owner.Client.PutAsJsonAsync("/api/account/contact", new { newValue = newPhone, code })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var me = (await (await owner.Client.GetAsync("/api/account/me")).ReadEnvelopeAsync()).Data;
+        me.Str("fullName").Should().Be("Chủ Shop Đã Sửa");
+        me.Str("phone").Should().Be(newPhone);
+        me.Str("avatarUrl").Should().EndWith("_600.webp");
+        // Still the owner of the shop
+        (await (await owner.Client.GetAsync("/api/seller/shops")).ReadEnvelopeAsync()).Data.EnumerateArray()
+            .Select(x => x.Str("id")).Should().Contain(store.ShopId.ToString());
+    }
 }

@@ -26,6 +26,9 @@ public sealed class IdentitySeeder(ShopHubDbContext db, IPasswordHasher hasher, 
         "Đinh Công Sơn", "Mai Thị Tâm", "Tạ Đức Thắng", "Lâm Bảo Uyên", "Châu Văn Vinh", "Kiều Hải Yến",
     ];
 
+    /// <summary>Phone of the i-th sample buyer (0-based): 0900000001…</summary>
+    public static string BuyerPhone(int i) => $"09000000{i + 1:D2}";
+
     private static readonly string[] OwnerNames = ["Trương Minh Khoa", "Phan Thị Hạnh", "Võ Quang Tín"];
     private static readonly string[] StaffNames = ["Lưu Thị Ngân", "Quách Văn Tài"];
 
@@ -150,7 +153,7 @@ public sealed class IdentitySeeder(ShopHubDbContext db, IPasswordHasher hasher, 
 
     private async Task SeedSampleAccountsAsync(CancellationToken ct)
     {
-        await SeedGroupAsync("người mua", BuyerNames, i => $"09000000{i + 1:D2}", ct);
+        await SeedGroupAsync("người mua", BuyerNames, BuyerPhone, ct);
         await SeedGroupAsync("chủ shop", OwnerNames, i => $"09000001{i + 1:D2}", ct);
         await SeedGroupAsync("nhân viên shop", StaffNames, i => $"09000002{i + 1:D2}", ct);
     }
@@ -180,10 +183,10 @@ public sealed class IdentitySeeder(ShopHubDbContext db, IPasswordHasher hasher, 
     /// Generated passwords go to the process stdout only (visible in `docker compose logs api` the first time) —
     /// never through Serilog, so they cannot land in log files or the sys.logs table (spec 6.1).
     /// </summary>
-    private static void PrintCredentials(string line) => Console.Out.WriteLine($"[SEED] {line}");
+    internal static void PrintCredentials(string line) => Console.Out.WriteLine($"[SEED] {line}");
 
     // 12 characters, letters + digits (satisfies the password policy)
-    private static string NewPassword()
+    internal static string NewPassword()
     {
         const string letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
         const string digits = "23456789";

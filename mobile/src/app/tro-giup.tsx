@@ -19,7 +19,8 @@ const GUIDES: { slug: string; label: string }[] = [
   // Seeded by ContentSeeder (Phase 15 A2); a line hides itself only if the platform unpublishes its page
   { slug: 'chinh-sach-thanh-toan', label: 'comms.help.guides.payment' },
   { slug: 'chinh-sach-bao-hanh', label: 'comms.help.guides.warranty' },
-  { slug: 'chinh-sach-bao-mat', label: 'comms.help.guides.privacy' },
+  // UC55 "quyền riêng tư" has its own page (Phase 15); "chính sách bảo mật" stays in Cài đặt and the sign-up consent
+  { slug: 'chinh-sach-quyen-rieng-tu', label: 'comms.help.guides.privacy' },
   { slug: 'dieu-khoan-su-dung', label: 'comms.help.guides.terms' },
 ];
 

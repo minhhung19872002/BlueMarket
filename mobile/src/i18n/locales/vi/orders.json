@@ -187,6 +187,8 @@
     "tabs": {
       "all": "Tất cả",
       "processing": "Chờ xác nhận / lấy hàng",
+      "pendingConfirm": "Chờ xác nhận",
+      "awaitingPickup": "Chờ lấy hàng",
       "shipping": "Đang giao",
       "completed": "Đã giao",
       "cancelled": "Đã huỷ",

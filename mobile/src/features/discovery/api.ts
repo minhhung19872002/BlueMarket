@@ -222,6 +222,8 @@ export const discovery = {
   // home
   banners: () => api<HomeBanners>('/home/banners', { auth: false }),
   featuredPosts: () => api<PagedResult<PostCard>>('/posts?featured=true&page=1&pageSize=6', { auth: false }),
+  /** UC38: bài viết banner (same list as the web's /tin-tuc slider) */
+  bannerPosts: () => api<PagedResult<PostCard>>('/posts?banner=true&page=1&pageSize=6', { auth: false }),
   platformVouchers: () => api<PublicVoucher[]>('/vouchers'),
   shopVouchers: (shopId: string) => api<PublicVoucher[]>(`/vouchers?shopId=${shopId}`),
   /** M30: vouchers that can apply to this product — the platform's and its shop's, scope (category / product) checked by the server */

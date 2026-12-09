@@ -87,8 +87,10 @@ public record OrderDetailDto(
     long GiftVoucherPaid = 0,
     long GiftVoucherRefunded = 0);
 
-/// <summary>Number of orders per tab of "Đơn mua" (badges), counted like <see cref="ListMyOrdersQuery"/>.</summary>
-public record BuyerOrderCountsDto(int All, int AwaitingPayment, int Processing, int Shipping, int Completed, int Cancelled, int Returns);
+/// <summary>Number of orders per tab of "Đơn mua" (badges), counted like <see cref="ListMyOrdersQuery"/>.
+/// <c>Processing</c> = <c>PendingConfirm</c> + <c>AwaitingPickup</c>, kept for older app builds.</summary>
+public record BuyerOrderCountsDto(int All, int AwaitingPayment, int Processing, int Shipping, int Completed, int Cancelled, int Returns,
+    int PendingConfirm = 0, int AwaitingPickup = 0);
 
 public record BuyerOrderCountsQuery : IRequest<BuyerOrderCountsDto>;
 
@@ -102,7 +104,8 @@ public sealed class BuyerOrderCountsHandler(IApplicationDbContext db, ICurrentUs
         int Of(params OrderStatus[] statuses) => statuses.Sum(s => byStatus.GetValueOrDefault(s));
         var returns = await BuyerOrderScope.ForTab(db, mine, BuyerOrderTab.Returns).CountAsync(ct);
         return new BuyerOrderCountsDto(byStatus.Values.Sum(), Of(OrderStatus.PendingPayment), Of(OrderStatus.PendingConfirmation, OrderStatus.ReadyToShip),
-            Of(OrderStatus.Shipping, OrderStatus.DeliveryFailed), Of(OrderStatus.Delivered, OrderStatus.Completed), Of(OrderStatus.Cancelled), returns);
+            Of(OrderStatus.Shipping, OrderStatus.DeliveryFailed), Of(OrderStatus.Delivered, OrderStatus.Completed), Of(OrderStatus.Cancelled), returns,
+            Of(OrderStatus.PendingConfirmation), Of(OrderStatus.ReadyToShip));
     }
 }
 
@@ -134,6 +137,8 @@ internal static class BuyerOrderScope
     {
         BuyerOrderTab.AwaitingPayment => q.Where(o => o.Status == OrderStatus.PendingPayment),
         BuyerOrderTab.Processing => q.Where(o => o.Status == OrderStatus.PendingConfirmation || o.Status == OrderStatus.ReadyToShip),
+        BuyerOrderTab.PendingConfirm => q.Where(o => o.Status == OrderStatus.PendingConfirmation),
+        BuyerOrderTab.AwaitingPickup => q.Where(o => o.Status == OrderStatus.ReadyToShip),
         BuyerOrderTab.Shipping => q.Where(o => o.Status == OrderStatus.Shipping || o.Status == OrderStatus.DeliveryFailed),
         BuyerOrderTab.Completed => q.Where(o => o.Status == OrderStatus.Delivered || o.Status == OrderStatus.Completed),
         BuyerOrderTab.Cancelled => q.Where(o => o.Status == OrderStatus.Cancelled),
@@ -160,11 +165,13 @@ public enum BuyerOrderTab
 {
     All,
     AwaitingPayment,
-    Processing,  // chờ xác nhận + chờ lấy hàng
+    Processing,  // chờ xác nhận + chờ lấy hàng (older app builds; the apps show the two tabs below)
     Shipping,
     Completed,   // đã giao + hoàn thành
     Cancelled,
     Returns,
+    PendingConfirm,  // UC44 chờ xác nhận
+    AwaitingPickup,  // UC45 chờ lấy hàng
 }
 
 public record ListMyOrdersQuery(BuyerOrderTab Tab = BuyerOrderTab.All, string? Q = null, int Page = 1, int PageSize = 10)

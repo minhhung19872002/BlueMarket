@@ -22,11 +22,11 @@ chụp lại trên môi trường demo chính thức khi nộp — xem `screensh
 | Nhóm | ✅ | 🟡 | ❌ |
 |---|---|---|---|
 | A. Quản trị hệ thống (UC01–UC05) | 31 | 0 | 0 |
-| B. Quản lý cửa hàng (UC06–UC27, gồm bản tin UC17–UC19) | 131 | 1 | 0 |
-| C. Sàn thương mại (UC28–UC56) | 117 | 5 | 0 |
+| B. Quản lý cửa hàng (UC06–UC27, gồm bản tin UC17–UC19) | 132 | 0 | 0 |
+| C. Sàn thương mại (UC28–UC56) | 122 | 0 | 0 |
 | D. CRM (UC57–UC64) | 48 | 0 | 0 |
-| 3.1, 3.2.2 – 3.2.7, Mục 3 | 60 | 16 | 0 |
-| **Cộng** (đếm theo hành động con; "×N" = N hành động) | **387** | **22** | **0** |
+| 3.1, 3.2.2 – 3.2.7, Mục 3 | 62 | 14 | 0 |
+| **Cộng** (đếm theo hành động con; "×N" = N hành động) | **395** | **14** | **0** |
 
 Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 
@@ -77,7 +77,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC07 | Đăng ký tài khoản | "Đăng ký bán hàng" (SĐT → OTP → mật khẩu + đồng ý DLCN) → `/dang-ky-ban-hang` `s/RegisterShopPage.tsx` (MST không trùng, hồ sơ pháp lý) | IT `IdentityTests.Registration_needs_consent_strong_password_and_a_valid_ticket`, `LegalDocumentTests.A_tax_code_registers_one_shop_and_legal_papers_are_reviewed_one_by_one`; ảnh `UC07_seller-dang-ky-ban-hang_desktop.png` | ✅ |
 | UC07 | Quên mật khẩu | "Quên mật khẩu" → OTP → đặt lại | IT `IdentityTests.Forgot_password_resets_and_ends_every_session` | ✅ |
 | UC08 | Xem | `/thiet-lap` `s/ShopSettingsPage.tsx` | Ảnh `UC08_seller-thiet-lap_desktop.png` | ✅ |
-| UC08 | Sửa thông tin tài khoản | `/thiet-lap`: mô tả ngắn, ảnh, giới thiệu; `PUT /api/seller/shops/{id}/profile` | IT `ShopProfileTests.Introduction_is_sanitised_and_the_footer_image_shows_on_the_shop_page` | 🟡 Tên shop / MST / tên pháp lý do QTHT sửa (UC04) hoặc qua hồ sơ pháp lý; họ tên, email của chủ shop sửa ở web `/tai-khoan/ho-so` — ứng dụng seller chưa có form thông tin cá nhân |
+| UC08 | Sửa thông tin tài khoản | `/thiet-lap`: mô tả ngắn, ảnh, giới thiệu; `PUT /api/seller/shops/{id}/profile` · `/thong-tin-tai-khoan` `s/AccountInfoPage.tsx` (menu tài khoản): họ tên, giới tính, ngày sinh, ảnh đại diện; đổi SĐT / email bằng mã gửi tới liên hệ mới (`/api/account/profile`, `/avatar`, `/contact`). Tên shop / MST / tên pháp lý: QTHT sửa (UC04) hoặc qua hồ sơ pháp lý | IT `ShopProfileTests.Introduction_is_sanitised…`, `ShopProfileTests.Shop_owner_edits_their_own_name_avatar_and_phone_with_the_account_endpoints`; vitest seller `account-info.test.ts` | ✅ |
 | UC08 | Sửa thông tin giới thiệu | Trình soạn rich text (lọc HTML ở server) | IT `ShopProfileTests` (như trên) | ✅ |
 | UC08 | Chọn ảnh đại diện | Ô logo | Ảnh `UC08_seller-thiet-lap_desktop.png` | ✅ |
 | UC08 | Chọn ảnh đầu trang | Ô ảnh bìa | IT `CatalogTests.A_cover_image_that_is_not_square_is_refused` | ✅ |
@@ -184,7 +184,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC36 | Xem số lượt bình luận | Cả danh sách (`PostTile.tsx`) và chi tiết (`PostPage.tsx`) · app có | IT `PostTests` | ✅ |
 | UC36 | Xem bình luận / Bình luận | `PostPage.tsx` (phải đăng nhập, lọc từ cấm `CONTENT.BANNED_WORDS`, QTHT ẩn / xoá) | IT `PostTests` | ✅ ×2 |
 | UC37 | Xem danh sách / chi tiết bài viết nổi bật | Khối "Bài viết nổi bật" trang chủ · app có | IT `PostTests` (cờ nổi bật) | ✅ ×2 |
-| UC38 | Xem bài viết banner / chi tiết | Slider đầu `/tin-tuc` (`posts?banner=true`); banner trang chủ trỏ được tới bài viết | IT `PostTests` | 🟡 App di động chỉ có banner marketing trang chủ, chưa gọi `posts?banner=true` (web đủ) |
+| UC38 | Xem bài viết banner / chi tiết | Slider đầu `/tin-tuc` (`posts?banner=true`); banner trang chủ trỏ được tới bài viết · app: trang chủ có slider bài viết banner dưới banner marketing (`m/(tabs)/index.tsx`, `features/discovery/bannerPosts.ts`), chạm mở bài | IT `PostTests`; mobile `test/phase15.test.mjs` | ✅ |
 | UC39 | Đăng nhập | `/dang-nhap` (SĐT / email / mã đoàn viên + mật khẩu, OTP SMS) · `m/dang-nhap.tsx` (+ vân tay / Face ID) | IT `IdentityTests.Phone_otp_registration_then_password_login`, `Login_with_otp`; e2e "Đăng nhập cập nhật trạng thái header"; Maestro `session.yaml` | ✅ |
 | UC39 | Đăng xuất | Header, trang tài khoản · tab "Tôi" | IT `Logout_ends_the_session_immediately` | ✅ |
 | UC40 | Đăng ký tài khoản | `/dang-ky` (đơn vị công đoàn, tỉnh / xã, OTP; SĐT đã import → `/kich-hoat`) · `m/tai-khoan/dang-ky.tsx` | e2e "Đăng ký bằng SĐT + OTP…", `register-email.spec.cjs`; Maestro `register.yaml`, `activate.yaml` | ✅ |
@@ -194,10 +194,10 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC43 | Xem thông tin | `/tai-khoan/voucher` (phiếu quà tặng Công đoàn + voucher shop / sàn) · `m/kho-voucher.tsx` | IT `GiftVoucherTests`; ảnh `UC43_*` | ✅ |
 | UC43 | Xem thời gian còn lại | Phiếu quà tặng + voucher shop / sàn "Còn x ngày / giờ / phút" (**L229**) | vitest `gift-time-left.test.ts` | ✅ |
 | UC43 | Mua ngay với voucher | Nút "Mua ngay" (**L229**, `voucherBuyNowPath`) · app có | vitest `voucher-search.test.ts` › "wallet voucher Mua ngay" | ✅ |
-| UC44 | Xem danh sách đơn chờ xác nhận | `/tai-khoan/don-mua` tab "Vận chuyển" (gộp Chờ xác nhận + Chờ lấy hàng, mỗi đơn ghi trạng thái) · `m/don-hang/index.tsx` | e2e `orders.spec.cjs` | 🟡 Một tab chung cho UC44 và UC45 (`tab=Processing`, `BuyerOrderFeatures.cs`); tách cần thêm giá trị tab ở backend + 2 ứng dụng |
+| UC44 | Xem danh sách đơn chờ xác nhận | `/tai-khoan/don-mua` tab "Chờ xác nhận" · `m/don-hang/index.tsx` tab "Chờ xác nhận" (có số đếm); `GET /api/orders?tab=PendingConfirm`, `GET /api/orders/counts` → `pendingConfirm` | IT `MobileGapsTests.Pending_confirm_and_awaiting_pickup_are_separate_tabs_with_their_own_counts`; vitest `order-tabs.test.ts`; mobile `test/phase15.test.mjs` | ✅ |
 | UC44 | Xem chi tiết đơn / Xem thông tin shop | `/tai-khoan/don-mua/:code` (hành trình, shop, chat) · `m/don-hang/[code].tsx` | e2e `orders.spec.cjs` "Đơn mua → Liên hệ shop…" | ✅ ×2 |
 | UC44 | Huỷ đơn | "Huỷ đơn" (lý do, hoàn voucher / phiếu quà tặng) | IT `Buyer_cancels_before_confirmation…`; e2e `orders.spec.cjs` "Huỷ trước xác nhận…"; Maestro `cancel-refund.yaml` | ✅ |
-| UC45 | Xem danh sách đơn chờ lấy hàng | Như UC44 | e2e `orders.spec.cjs` | 🟡 Cùng lý do UC44 |
+| UC45 | Xem danh sách đơn chờ lấy hàng | Tab "Chờ lấy hàng" riêng trên web và app; `tab=AwaitingPickup`, đếm `awaitingPickup` | IT, vitest, mobile như UC44 | ✅ |
 | UC45 | Xem chi tiết / Xem thông tin shop | Như UC44 | e2e như trên | ✅ ×2 |
 | UC45 | Huỷ đơn | "Yêu cầu huỷ" (shop chấp thuận); `POST /api/orders/{code}/cancel-request` | IT `After_confirmation_the_buyer_must_ask_and_the_shop_may_refuse` | ✅ |
 | UC46 | Xem danh sách / chi tiết / thông tin shop (đang giao) | Tab "Chờ giao hàng" + dòng thời gian vận chuyển | e2e `orders.spec.cjs` "Người bán xác nhận → … Đã nhận" | ✅ ×3 |
@@ -216,14 +216,14 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC52 | Xem thời gian dự kiến gửi hàng | "Shop gửi hàng dự kiến trước …" từng shop (`expectedShipDate`) | e2e `gvis4.spec.cjs` "Vận chuyển: một dòng…" | ✅ (app hiện ngày nhận dự kiến) |
 | UC53 | Chọn sản phẩm / Chọn mua hàng | `/tai-khoan/mua-ho` `w/pages/account/GiftPages.tsx` → giỏ · `m/mua-ho.tsx`, `m/mua-ho/danh-sach.tsx` | IT `GiftVoucherTests.Officer_buys_for_a_member_of_their_union…`; Maestro `proxy.yaml`; vitest `proxyBatch.test.ts` | ✅ ×2 |
 | UC53 | Chọn người mua hộ, nhận hộ | Tìm đoàn viên trong đơn vị mình quản lý (tên / SĐT / mã); `GET /api/union/members` | IT như trên | ✅ |
-| UC53 | Thay đổi thông tin người mua hộ, nhận hộ | Web: "Đổi đoàn viên" + chọn địa chỉ của đoàn viên ở thanh toán · app: nhập tay người nhận | IT `MobileGapsTests.Officer_order_for_a_member_with_a_typed_receiver…` | 🟡 Web chưa cho gõ người nhận mới (API và app đã có) |
+| UC53 | Thay đổi thông tin người mua hộ, nhận hộ | Web: "Đổi đoàn viên", chọn địa chỉ của đoàn viên hoặc "+ Nhập người nhận khác" (tên, SĐT, tỉnh / xã, địa chỉ — `w/components/ProxyReceiverForm.tsx`, gửi `receiver`, không lưu sổ địa chỉ) · app: nhập tay người nhận. Đoàn viên thấy đơn với nhãn "Đặt hộ bởi …", chỉ xem | IT `MobileGapsTests.Officer_order_for_a_member_with_a_typed_receiver…`; vitest `proxy-receiver.test.ts`, `order-proxy.test.ts` | ✅ |
 | UC53 | Chọn mã giảm giá / Tìm kiếm mã giảm giá | Cùng `VoucherPicker` (**L228**); phiếu quà tặng của đoàn viên, OTP gửi SĐT đoàn viên | IT `GiftVoucherTests`; vitest `voucher-search.test.ts` | ✅ ×2 |
 | UC53 | Đặt hàng | Đặt một đơn hoặc đặt gộp nhiều đoàn viên (mỗi người một đơn) | IT `GiftVoucherTests`; vitest `proxyBatch.test.ts` | ✅ |
 | UC53 | Theo dõi hành trình đơn hàng | Bảng "Đơn đã đặt hộ" → `/tai-khoan/don-mua/:code` (dòng thời gian vận chuyển) · `m/mua-ho/don-da-dat.tsx`; `GET /api/union/orders` | IT `MobileGapsTests` (đơn đặt hộ) | ✅ |
 | UC54 | Xem thông tin giới thiệu / tuyển dụng / chính sách bảo mật | Bài chân trang "Giới thiệu chương trình", "Thông tin tuyển dụng" (`ContentSeeder.cs`), `/trang/chinh-sach-bao-mat` · `m/gioi-thieu.tsx` | IT `PostTests.Footer_pages_are_listed_in_order…`; vitest `uc55-pages.test.ts`; ảnh `UC54_*` | ✅ ×3 |
 | UC55 | Trung tâm trợ giúp | `/tro-giup` (FAQ có tìm, hotline, chat CSKH) · `m/tro-giup.tsx` | IT `HelpPagesTests.Help_center_lists_every_UC55_page…`; ảnh `UC55_*` | ✅ |
 | UC55 | HD mua hàng / HD bán hàng / đổi trả / thanh toán / bảo hành / điều khoản | `/trang/{huong-dan-mua-hang, huong-dan-ban-hang, chinh-sach-tra-hang, chinh-sach-thanh-toan, chinh-sach-bao-hanh, dieu-khoan-su-dung}` (link ở footer) | IT `HelpPagesTests` (7 trang); vitest `uc55-pages.test.ts` | ✅ ×6 |
-| UC55 | Xem chính sách quyền riêng tư | Dùng chung trang `/trang/chinh-sach-bao-mat` ("Bảo mật & xử lý dữ liệu cá nhân") | IT `HelpPagesTests` | 🟡 Chưa có trang "quyền riêng tư" riêng; một trang phục vụ cả UC54 "chính sách bảo mật" và UC55 "quyền riêng tư" |
+| UC55 | Xem chính sách quyền riêng tư | Trang riêng `/trang/chinh-sach-quyen-rieng-tu` (gieo nếu thiếu, `ContentSeeder`; nội dung theo NĐ 13/2023 đúng các chức năng đã làm: bản ghi đồng ý, CCCD mã hoá, che SĐT, OTP mua hộ, nhật ký xem / xuất dữ liệu, tải dữ liệu, xoá tài khoản); link ở footer, trợ giúp web và `m/tro-giup.tsx`; badge UC55 | IT `HelpPagesTests.Privacy_policy_is_its_own_page…`; vitest `uc55-pages.test.ts`; mobile `test/phase15.test.mjs` | ✅ |
 | UC56 | Xem địa chỉ / SĐT / email | Footer `w/components/Footer.tsx` (từ `GET /api/site/info`) · `m/lien-he.tsx` | e2e "Footer hiển thị đầy đủ" | ✅ ×3 |
 | UC56 | Xem số lượt truy cập | Footer: tổng / hôm nay / đang trực tuyến (Redis HyperLogLog, flush `engage.visit_stats`) · `m/lien-he.tsx` | IT `VisitCounterTests.Distinct_visitors_are_counted_once_and_flushed_to_the_database` | ✅ |
 
@@ -263,7 +263,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | 3.1 Dữ liệu | Dữ liệu thuộc sở hữu TLĐ; chuyển giao toàn bộ khi kết thúc / khi có yêu cầu, dạng truy xuất được | Admin `/ban-giao-du-lieu` `a/HandoverPage.tsx` (quyền `SYS.DATA.HANDOVER`, TLD_ADMIN): ZIP gồm CSV từng bảng + `SCHEMA.md` + `database.dump`; ghi nhật ký tạo / tải | IT `HandoverExportTests.Export_holds_every_business_table_without_credentials_and_the_download_is_audited`; ảnh `Muc11_admin-ban-giao-du-lieu_desktop.png` | ✅ |
 | 3.1 Tài khoản chủ trì thuê | TLĐ có tài khoản hệ thống để truy cập, quản lý dữ liệu | Vai trò `TLD_ADMIN` (xem toàn bộ, báo cáo, nhật ký) — `docs/ATTT_CAP_DO_2.md` "Vai trò mặc định" | UT `OperatorAccessUnitTests.Only_tld_reads_the_system_logs_and_approves_break_glass` | ✅ |
 | 3.1 Không truy cập dữ liệu | Nhà cung cấp vận hành mà không truy cập, khai thác dữ liệu của TLĐ | Vai trò `TECH_OPS` chỉ quyền vận hành; truy cập khẩn cấp phải TLĐ duyệt, tự thu hồi (`/truy-cap-khan-cap` `a/BreakGlassPage.tsx`); tài khoản CSDL riêng từng kỹ thuật viên không đọc bảng nghiệp vụ (`deploy/db/create-ops-user.sql`) | IT `OperatorAccessTests.Tech_ops_is_refused_on_every_business_and_personal_data_route`, `BreakGlass…Break_glass_needs_tld_approval_logs_every_request_and_is_revoked_automatically_at_expiry`; UT `Tech_ops_holds_only_operational_permissions` | ✅ |
-| 3.1 Log | Giám sát qua log máy chủ, CSDL, log phần mềm; chủ trì thuê tra cứu được | `/nhat-ky-he-thong` `a/SystemLogsPage.tsx` 3 tab (phần mềm / CSDL / máy chủ, đọc Loki, mỗi lần tra cứu ghi nhật ký); thu log `deploy/monitoring/alloy/config.alloy`; `/nhat-ky` nhật ký thao tác | IT `Log_search_builds_logql_from_filters_bounds_range_and_lines_and_is_journaled`; UT `Log_queries_come_from_filters_and_quote_free_text`; `docs/VAN_HANH.md` 4.1 | 🟡 Nhật ký câu lệnh CSDL (pgaudit / `log_statement`) mới có trong script, chưa bật trong compose / Helm; tên tham số trên FEP chờ xác nhận (Q9) |
+| 3.1 Log | Giám sát qua log máy chủ, CSDL, log phần mềm; chủ trì thuê tra cứu được | `/nhat-ky-he-thong` `a/SystemLogsPage.tsx` 3 tab (phần mềm / CSDL / máy chủ, đọc Loki, mỗi lần tra cứu ghi nhật ký); thu log `deploy/monitoring/alloy/config.alloy`; `/nhat-ky` nhật ký thao tác | IT `Log_search_builds_logql_from_filters_bounds_range_and_lines_and_is_journaled`; UT `Log_queries_come_from_filters_and_quote_free_text`; `docs/VAN_HANH.md` 4.1 | ✅ Nhật ký CSDL đã bật sẵn trong `docker-compose.yml` và `deploy/docker-compose.bluemarket-vm.yml` (`log_connections`, `log_disconnections`, `log_statement=ddl`, `log_line_prefix` có `user=%u`; tài khoản người vận hành `log_statement=all` / pgaudit qua `create-ops-user.sql`), giữ bằng UT `DatabaseLogConfigTests`. Helm không chạy PostgreSQL (CSDL dịch vụ): đặt tham số ở nhà cung cấp theo `docs/VAN_HANH.md` 4.1; tên tham số audit trên FEP thật — nhóm E (Q9, dòng 3.2.2) |
 | 3.1 Bàn giao khi chấm dứt sớm | Cung cấp toàn bộ dữ liệu, tài sản dạng truy xuất được; cam kết bảo mật | Như "3.1 Dữ liệu"; quy trình `docs/VAN_HANH.md` | Như trên | ✅ |
 | 3.1 Bản quyền | Tài liệu chứng minh không vi phạm bản quyền; giấy chứng nhận quyền tác giả; sản xuất / chỉnh sửa tại Việt Nam | Hồ sơ pháp lý của nhà thầu (không thuộc mã nguồn). Mã: phụ thuộc mã nguồn mở có giấy phép (.NET, React, PostgreSQL…) | — | 🟡 Thủ tục pháp lý ngoài mã — chuẩn bị giấy chứng nhận đăng ký quyền tác giả cho ShopHub / Chợ Tết (nhóm E) |
 | 3.1 Tài liệu phát sinh | Bàn giao tài liệu phát sinh | `docs/` (HDSD 3 vai trò, KIEN_TRUC, VAN_HANH, ATTT_CAP_DO_2, API) | — | ✅ |
@@ -361,7 +361,7 @@ của họ trong HSDT.
 | Mục HSMT | Yêu cầu (trích ngắn) | Đáp ứng ở đâu | Bằng chứng | Trạng thái |
 |---|---|---|---|---|
 | a | Hướng dẫn sử dụng, kiểm tra dữ liệu, tra cứu số liệu | `docs/HDSD_QuanTri.md`, `HDSD_NguoiBan.md`, `HDSD_NguoiMua.md`; admin Báo cáo (`/bao-cao`, xuất Excel / PDF), Đơn hàng, Đoàn viên | IT `AdminReportTests` | ✅ |
-| a | Rà soát, phân tích số liệu bằng truy vấn CSDL | Tài khoản CSDL riêng từng kỹ thuật viên, mọi câu lệnh ghi nhật ký TLĐ xem được (`deploy/db/create-ops-user.sql`, `docs/VAN_HANH.md` §4.1) | — | 🟡 Như 3.1 Log: bật pgaudit / `log_statement` trên FEP chờ Q9 |
+| a | Rà soát, phân tích số liệu bằng truy vấn CSDL | Tài khoản CSDL riêng từng kỹ thuật viên, mọi câu lệnh ghi nhật ký TLĐ xem được (`deploy/db/create-ops-user.sql`, `docs/VAN_HANH.md` §4.1) | UT `DatabaseLogConfigTests` | ✅ Như 3.1 Log (compose đã bật; FEP thật — nhóm E, Q9) |
 | a | Hỗ trợ lỗi không vào được ứng dụng (hệ thống, CSDL, đường truyền) | `/health/ready`, Grafana, cảnh báo `ApiDown`, `DbPoolExhausted`; xử lý theo cảnh báo `docs/VAN_HANH.md` §5; `/nhat-ky-he-thong` | `deploy/monitoring/alerts.yml` | ✅ |
 | a | Xử lý dữ liệu theo yêu cầu (kiểm tra CSDL từng đối tượng) | Admin tra cứu người dùng / đoàn viên / đơn / phiếu quà tặng; truy cập khẩn cấp có duyệt (`/truy-cap-khan-cap`) | IT `Break_glass_needs_tld_approval…` | ✅ |
 | a | Backup database, ứng dụng | Job sao lưu, `deploy/scripts/backup-drill.sh`, `restore.sh`, bucket MinIO; diễn tập hằng tháng | IT `BackupTests` | ✅ |
@@ -379,25 +379,26 @@ của họ trong HSDT.
 |---|---|---|---|---|
 | Ảnh minh hoạ chức năng | Ảnh cho từng UC01–UC64 | `tools/screenshots/capture.cjs` → `screenshots/UCxx_*.png` + `screenshots/INDEX.md` (112 ảnh, 63/63 mã UC, badge mã UC ở chế độ Demo); app di động `npm run screenshots:android\|ios` → `screenshots/mobile/INDEX.md` | `screenshots/INDEX.md` (09/12/2026) | 🟡 Ảnh chụp trên stack local, không commit; cần chụp lại trên `https://bluemarket.bluestar.com.vn` sau khi triển khai bản mới (các màn L226–L230 đổi giao diện) |
 | Cam kết demo | Hệ thống chạy được để trình diễn | Môi trường demo `https://bluemarket.bluestar.com.vn` (`SITE.MODE = demo`) | Phase 15 F.3 smoke test | ✅ |
-| Kịch bản trình diễn | `docs/10-kich-ban-trinh-dien.md` | Kịch bản 10 phút người mua → người bán → quản trị | — | 🟡 Kịch bản viết cho site ShopHub cũ (`shophub.bluestar.com.vn`, mã SHOPHUB50); chưa có bước phiếu quà tặng Công đoàn + OTP, mua hộ (UC53), import đoàn viên, ATTT, giám sát SMS; dữ liệu mẫu chưa gieo cán bộ công đoàn / đợt phiếu quà tặng nên cần bước chuẩn bị |
+| Kịch bản trình diễn | `docs/10-kich-ban-trinh-dien.md` | Kịch bản 10 phút người mua → người bán → quản trị | — | 🟡 Kịch bản viết cho site ShopHub cũ (`shophub.bluestar.com.vn`, mã SHOPHUB50); chưa có bước phiếu quà tặng Công đoàn + OTP, mua hộ (UC53), import đoàn viên, ATTT, giám sát SMS (dữ liệu mẫu đã có: cán bộ công đoàn `0900000301`, đoàn viên và đợt phiếu quà tặng — `UnionDemoSeeder`) |
 
 ---
 
 ## Danh sách 🟡 (lý do) và việc chuyển nhóm E
 
-**Phần mềm — còn mở (chưa sửa trong đợt này):**
+**Phần mềm — đã đóng ở Phase 15 (09/12/2026):**
 
-1. UC44 / UC45 — "Chờ xác nhận" và "Chờ lấy hàng" chung một tab trên web và app. Tách cần giá trị tab mới ở
-   `BuyerOrderFeatures.cs` + đếm theo tab + 2 ứng dụng (cỡ vừa).
-2. UC53 — web chưa nhập tay người nhận hộ (API + app có `proxyReceiver`).
-3. UC38 — app di động chưa hiện bài viết banner (`posts?banner=true`).
-4. UC55 — "chính sách quyền riêng tư" dùng chung trang "chính sách bảo mật" (thêm bài / trang riêng nếu chủ đầu
-   tư muốn tách).
-5. UC08 — ứng dụng seller chưa có form sửa thông tin cá nhân chủ shop (đang sửa ở web) và không tự đổi tên shop /
-   MST (QTHT sửa — UC04).
-6. 3.1 Log / 3.2.7 a — nhật ký câu lệnh CSDL (pgaudit / `log_statement`) chưa bật trong compose / Helm.
-7. Mục 3 — chụp lại ảnh trên môi trường demo; cập nhật `docs/10-kich-ban-trinh-dien.md` cho Chợ Tết (phiếu quà tặng
-   + OTP, mua hộ, import, ATTT) và gieo dữ liệu demo (cán bộ công đoàn, đợt phiếu quà tặng).
+1. UC44 / UC45 — tách tab "Chờ xác nhận" / "Chờ lấy hàng" (backend `tab=PendingConfirm|AwaitingPickup` + đếm, web, app).
+2. UC53 — web nhập tay người nhận hộ (`ProxyReceiverForm.tsx`); đoàn viên thấy nhãn "Đặt hộ bởi …", đơn chỉ xem.
+3. UC38 — app di động hiện slider bài viết banner trên trang chủ.
+4. UC55 — trang riêng `/trang/chinh-sach-quyen-rieng-tu`.
+5. UC08 — ứng dụng seller có `/thong-tin-tai-khoan` (họ tên, ảnh, giới tính, ngày sinh, đổi SĐT / email bằng mã).
+6. 3.1 Log / 3.2.7 a — đã có sẵn trong compose (`log_statement=ddl`, `log_connections`…); thêm UT giữ cấu hình.
+7. Mục 3 — dữ liệu demo cán bộ công đoàn / đoàn viên / đợt phiếu quà tặng (`UnionDemoSeeder`).
+
+**Phần mềm — còn mở:**
+
+1. Mục 3 — chụp lại ảnh trên môi trường demo (các màn đổi giao diện ở Phase 15); cập nhật
+   `docs/10-kich-ban-trinh-dien.md` cho Chợ Tết (phiếu quà tặng + OTP, mua hộ, import, ATTT).
 
 **Nhóm E (phụ thuộc tài khoản / bên ngoài):** SMS brandname thật (3.2.5 a, c gửi số test + độ trễ thật, d whitelist
 IP sàn, e hỗ trợ); Fujitsu Enterprise PostgreSQL thật + tham số audit (3.2.2, Q9); tài liệu hạ tầng 2 TTDL / ISO

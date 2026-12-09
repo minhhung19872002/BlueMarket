@@ -4,7 +4,7 @@ import { App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, S
 import {
   AppstoreAddOutlined, BarChartOutlined, BgColorsOutlined, DashboardOutlined, DownOutlined, FileExcelOutlined, FolderOutlined,
   LogoutOutlined, MessageOutlined, MoonOutlined, NotificationOutlined, PlusCircleOutlined, RollbackOutlined, SettingOutlined, ShopOutlined,
-  ShoppingOutlined, StarOutlined, SunOutlined, TagsOutlined, TeamOutlined, TruckOutlined, WalletOutlined, ProfileOutlined, AccountBookOutlined, InboxOutlined,
+  ShoppingOutlined, StarOutlined, SunOutlined, TagsOutlined, TeamOutlined, TruckOutlined, WalletOutlined, ProfileOutlined, AccountBookOutlined, InboxOutlined, UserOutlined,
 } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { sellerApi } from './api/seller'
@@ -43,6 +43,7 @@ import DebtsPage from './pages/DebtsPage'
 import XntReportPage from './pages/XntReportPage'
 import SalesStatsPage from './pages/SalesStatsPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
+import AccountInfoPage from './pages/AccountInfoPage'
 import DecorationPage from './pages/DecorationPage'
 import BulkPage from './pages/BulkPage'
 import { stopRealtime } from './lib/realtime'
@@ -171,12 +172,13 @@ const Shell = () => {
                   { type: 'divider' },
                   ...(selling && shop?.permissions.includes('SETTINGS.MANAGE')
                     ? [{ key: 'settings', icon: <ShopOutlined aria-hidden />, label: 'Thiết lập shop', onClick: () => navigate('/thiet-lap') }] : []),
+                  ...(selling ? [{ key: 'account', icon: <UserOutlined aria-hidden />, label: <span data-testid="menu-account-info">Thông tin tài khoản</span>, onClick: () => navigate('/thong-tin-tai-khoan') }] : []),
                   ...(selling ? [{ key: 'password', icon: <SettingOutlined aria-hidden />, label: 'Đổi mật khẩu', onClick: () => navigate('/doi-mat-khau') }] : []),
                   { key: 'logout', icon: <LogoutOutlined aria-hidden />, danger: true, label: <span data-testid="logout">Đăng xuất</span>, onClick: () => void logout() },
                 ],
               }}>
               <Button type="text" className="user-menu-trigger" data-testid="user-menu" aria-label="Tài khoản">
-                <Avatar size="small" className="user-avatar">{(user?.fullName ?? '?').trim().charAt(0).toUpperCase()}</Avatar>
+                <Avatar size="small" className="user-avatar" src={user?.avatarUrl ?? undefined}>{(user?.fullName ?? '?').trim().charAt(0).toUpperCase()}</Avatar>
                 <span className="user-menu-text">
                   <span className="user-menu-name">{user?.fullName}</span>
                   {shop && <span className="user-menu-shop">{shop.name}</span>}
@@ -218,6 +220,7 @@ const Shell = () => {
               <Route path="/thiet-lap" element={<ShopSettingsPage key={shop.id} shop={shop} />} />
               <Route path="/ho-so-phap-ly" element={<LegalDocumentsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/doi-mat-khau" element={<ChangePasswordPage forced={false} />} />
+              <Route path="/thong-tin-tai-khoan" element={<AccountInfoPage />} />
               <Route path="/tai-khoan-phu" element={<StaffPage shopId={shop.id} />} />
               <Route path="/kho-hang" element={<LogisticsPage key={shop.id} shopId={shop.id} />} />
               <Route path="/trang-tri-shop" element={<DecorationPage key={shop.id} shopId={shop.id} shopSlug={shop.slug} />} />

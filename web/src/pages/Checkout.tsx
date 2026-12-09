@@ -24,6 +24,7 @@ import { useCoinChoice } from '../stores/coinChoice';
 import { usePlatformVoucher } from '../stores/platformVoucher';
 import { useProxyMember } from '../stores/proxyMember';
 import { giftApi, unionApi } from '../api/gift';
+import { ProxyReceiverForm, type TypedReceiver } from '../components/ProxyReceiverForm';
 
 const METHOD_ICONS: Partial<Record<PaymentMethod, LucideIcon>> = { Cod: Banknote, Wallet, Simulated: QrCode, VnPay: QrCode, MoMo: Wallet, ZaloPay: Wallet, GiftVoucher: Gift };
 
@@ -65,6 +66,9 @@ const Checkout = () => {
   // UC53: buying for a member of the officer's union
   const proxy = useProxyMember((st) => st.member);
   const setProxy = useProxyMember((st) => st.setMember);
+  // UC53 / Q45: "người nhận hộ" typed in for this order only (kept in memory, never in an address book)
+  const [receiver, setReceiver] = useState<TypedReceiver | null>(null);
+  const [typingReceiver, setTypingReceiver] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
 
@@ -90,8 +94,9 @@ const Checkout = () => {
       paymentOption: option,
       giftVoucherIds: method === 'GiftVoucher' ? giftIds : null,
       proxyForUserId: proxy?.userId ?? null,
+      receiver: proxy && receiver ? receiver : null,
     }),
-    [addressId, carriers, shopVouchers, platformCode, freeshipCode, useCoins, method, option, giftIds, proxy],
+    [addressId, carriers, shopVouchers, platformCode, freeshipCode, useCoins, method, option, giftIds, proxy, receiver],
   );
 
   const quoteQuery = useQuery({
@@ -125,7 +130,8 @@ const Checkout = () => {
     try {
       const body: CheckoutRequest = {
         ...request,
-        addressId: request.addressId ?? quote.address?.id ?? null,
+        // A typed receiver has no address id: the receiver itself is sent again
+        addressId: request.receiver ? null : request.addressId ?? quote.address?.id ?? null,
         shops: quote.shops.map((s) => ({
           shopId: s.shopId,
           carrierCode: s.carrierCode,
@@ -200,16 +206,35 @@ const Checkout = () => {
                   <div className="checkout-proxy-addresses">
                     <span>Giao tới địa chỉ của đoàn viên:</span>
                     {memberAddresses.data!.map((a) => (
-                      <button key={a.id} type="button" className={`checkout-proxy-address ${quote.address?.id === a.id ? 'active' : ''}`}
-                        onClick={() => setAddressId(a.id)} data-testid="proxy-address">
+                      <button key={a.id} type="button" className={`checkout-proxy-address ${!request.receiver && quote.address?.id === a.id ? 'active' : ''}`}
+                        onClick={() => { setReceiver(null); setAddressId(a.id); }} data-testid="proxy-address">
                         {a.receiverName} · {[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')}
                       </button>
                     ))}
                   </div>
                 )}
+                {receiver && (
+                  <div className="checkout-proxy-addresses">
+                    <span>Người nhận hộ khác:</span>
+                    <button type="button" className={`checkout-proxy-address ${request.receiver ? 'active' : ''}`} onClick={() => setTypingReceiver(true)}
+                      data-testid="proxy-receiver-current">
+                      {receiver.receiverName} · {receiver.phone} · {receiver.street}
+                    </button>
+                  </div>
+                )}
+                {typingReceiver && (
+                  <ProxyReceiverForm initial={receiver} onCancel={() => setTypingReceiver(false)}
+                    onDone={(r) => { setReceiver(r); setTypingReceiver(false); }} />
+                )}
                 <span className="checkout-address-actions">
+                  {!typingReceiver && (
+                    <button type="button" className="checkout-address-manage" onClick={() => setTypingReceiver(true)} data-testid="proxy-receiver-add">
+                      {receiver ? 'Sửa người nhận hộ' : '+ Nhập người nhận khác'}
+                    </button>
+                  )}
                   <Link to="/tai-khoan/mua-ho" className="checkout-address-manage">Đổi đoàn viên</Link>
-                  <button type="button" className="checkout-address-manage" onClick={() => { setProxy(null); setAddressId(null); setGiftIds(null); }}
+                  <button type="button" className="checkout-address-manage"
+                    onClick={() => { setProxy(null); setAddressId(null); setGiftIds(null); setReceiver(null); setTypingReceiver(false); }}
                     data-testid="proxy-clear">Mua cho chính tôi</button>
                 </span>
               </div>
@@ -231,7 +256,7 @@ const Checkout = () => {
               )}
               {adding ? (
                 <div className="checkout-address-form" data-testid="checkout-address-form">
-                  <AddressForm initial={null} onDone={(saved) => { setAdding(false); if (saved) setAddressId(saved.id); }} />
+                  <AddressForm initial={null} onDone={(saved) => { setAdding(false); if (saved) { setReceiver(null); setAddressId(saved.id); } }} />
                 </div>
               ) : (
                 <span className="checkout-address-actions">
@@ -242,7 +267,7 @@ const Checkout = () => {
             </div>
             {picking && addresses.data && (
               <AddressDialog addresses={addresses.data} current={quote.address?.id ?? null}
-                onPick={(id) => { setAddressId(id); setPicking(false); }} onClose={() => setPicking(false)} />
+                onPick={(id) => { setReceiver(null); setAddressId(id); setPicking(false); }} onClose={() => setPicking(false)} />
             )}
 
             {quote.shops.map((shop) => (

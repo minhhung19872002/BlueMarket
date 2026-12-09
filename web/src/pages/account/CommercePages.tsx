@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ordersApi, walletApi, type OrderDetail, type OrderStatus, type OrderTab, type ShipmentEvent, type VoucherInfo, type WalletTab } from '../../api/commerce';
+import { ordersApi, proxyLabel, walletApi, type OrderDetail, type OrderStatus, type OrderTab, type ShipmentEvent, type VoucherInfo, type WalletTab } from '../../api/commerce';
 import { CART_KEY } from '../../context/CartContext';
 import { marketingApi } from '../../api/marketing';
 import { ApiError } from '../../api/http';
@@ -15,10 +15,12 @@ import { Timeline, type TimelineItem } from '../../components/ui/Timeline';
 import { GiftVoucherSection, timeLeft } from './GiftPages';
 import { voucherBuyNowPath } from '../../lib/vouchers';
 
-const ORDER_TABS: { key: OrderTab; label: string }[] = [
+// UC44 / UC45 each have their own tab (Phase 15)
+export const ORDER_TABS: { key: OrderTab; label: string }[] = [
   { key: 'All', label: 'Tất cả' },
   { key: 'AwaitingPayment', label: 'Chờ thanh toán' },
-  { key: 'Processing', label: 'Vận chuyển' },
+  { key: 'PendingConfirm', label: 'Chờ xác nhận' },
+  { key: 'AwaitingPickup', label: 'Chờ lấy hàng' },
   { key: 'Shipping', label: 'Chờ giao hàng' },
   { key: 'Completed', label: 'Hoàn thành' },
   { key: 'Cancelled', label: 'Đã huỷ' },
@@ -70,6 +72,7 @@ export const OrdersPage = () => {
               <Link to={`/shop/${o.shopSlug}`} className="order-card-shop">{o.shopName}</Link>
               <span className="order-card-status" data-testid="order-status">{o.statusLabel}</span>
             </div>
+            {o.proxy && <div className="order-proxy-label" data-testid="order-proxy">{proxyLabel(o.proxy)}</div>}
             {o.firstItem && (
               <Link to={`/tai-khoan/don-mua/${o.code}`} className="order-card-item">
                 <img src={sizedImage(o.firstItem.imageUrl, 200)} alt="" onError={handleImgError} />
@@ -85,7 +88,7 @@ export const OrdersPage = () => {
               <span className="order-card-total">Thành tiền: <strong>{formatPrice(o.grandTotal)}</strong></span>
             </div>
             <div className="order-card-actions">
-              {o.status === 'PendingPayment' && <Link to={`/thanh-toan/ket-qua/${o.checkoutId}`} className="account-btn">Thanh toán ngay</Link>}
+              {o.status === 'PendingPayment' && !o.proxy?.placedForMe && <Link to={`/thanh-toan/ket-qua/${o.checkoutId}`} className="account-btn">Thanh toán ngay</Link>}
               <Link to={`/tai-khoan/don-mua/${o.code}`} className="account-btn-outline">Xem chi tiết</Link>
             </div>
           </div>
@@ -275,7 +278,10 @@ export const OrderDetailPage = () => {
       {data.status === 'Delivered' && data.autoCompleteAt && (
         <div className="order-detail-alert">Đơn sẽ tự hoàn thành lúc {formatDateTime(data.autoCompleteAt)} nếu bạn không phản hồi.</div>
       )}
-      <OrderActions order={data} />
+      {data.proxy && <div className="order-detail-alert order-proxy-label" data-testid="order-proxy">{proxyLabel(data.proxy)}
+        {data.proxy.placedForMe && ' — cán bộ công đoàn theo dõi và xử lý đơn này.'}</div>}
+      {/* Q44: an order placed for me by a union officer is read-only for me (the officer acts on it) */}
+      {!data.proxy?.placedForMe && <OrderActions order={data} />}
 
       <div className="order-detail-grid">
         <div className="order-detail-address">

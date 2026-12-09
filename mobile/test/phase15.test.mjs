@@ -1,0 +1,54 @@
+// Phase 15: the HSMT gaps closed in the app (UC44 / UC45 tabs …) and vi / en key parity of the locale files
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { ORDER_TABS, COUNTED, tabFromParam } from '../src/features/orders/tabs.ts';
+import { bannerPostSlides } from '../src/features/discovery/bannerPosts.ts';
+import { t } from './i18n-stub.mjs';
+
+const locales = new URL('../src/i18n/locales/', import.meta.url);
+const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+const load = (lng, f) => JSON.parse(readFileSync(new URL(`${lng}/${f}`, locales), 'utf8'));
+
+test('vi and en locale files have the same keys', () => {
+  for (const f of readdirSync(new URL('vi/', locales))) {
+    assert.deepEqual(keys(load('en', f)).sort(), keys(load('vi', f)).sort(), f);
+  }
+});
+
+test('UC44 / UC45: "Chờ xác nhận" and "Chờ lấy hàng" are two tabs with their own badges', () => {
+  const tabKeys = ORDER_TABS.map((x) => x.key);
+  assert.ok(!tabKeys.includes('Processing'));
+  assert.equal(tabKeys.indexOf('AwaitingPickup'), tabKeys.indexOf('PendingConfirm') + 1);
+  assert.equal(t(ORDER_TABS.find((x) => x.key === 'PendingConfirm').label), 'Chờ xác nhận');
+  assert.equal(t(ORDER_TABS.find((x) => x.key === 'AwaitingPickup').label), 'Chờ lấy hàng');
+  assert.equal(COUNTED.PendingConfirm, 'pendingConfirm');
+  assert.equal(COUNTED.AwaitingPickup, 'awaitingPickup');
+});
+
+test('a ?tab= link opens the matching tab; the old shared tab opens "Chờ xác nhận"', () => {
+  assert.equal(tabFromParam('AwaitingPickup'), 'AwaitingPickup');
+  assert.equal(tabFromParam('Processing'), 'PendingConfirm');
+  assert.equal(tabFromParam('Shipping'), 'Shipping');
+  assert.equal(tabFromParam('khong-co'), 'All');
+  assert.equal(tabFromParam(undefined), 'All');
+});
+
+test('UC38: banner posts become home slides that open the article', () => {
+  const slides = bannerPostSlides([
+    { id: '1', slug: 'khai-mac-cho-tet-cong-doan-2027', title: 'Khai mạc', coverUrl: 'https://cdn.example/a_600.webp' },
+    { id: '2', slug: 'khong-anh', title: 'Không ảnh', coverUrl: null },
+  ]);
+  assert.deepEqual(slides.map((x) => x.link), ['/tin-tuc/khai-mac-cho-tet-cong-doan-2027', '/tin-tuc/khong-anh']);
+  assert.equal(slides[0].imageUrl, 'https://cdn.example/a_600.webp');
+  assert.equal(slides[1].imageUrl, '');
+  assert.equal(slides[1].title, 'Không ảnh');
+  assert.equal(t('discovery.home.bannerPosts'), 'Bài viết banner');
+});
+
+test('UC55: the help centre opens the separate privacy page; the screenshot of UC55 quyền riêng tư uses it', () => {
+  const help = readFileSync(new URL('../src/app/tro-giup.tsx', import.meta.url), 'utf8');
+  assert.match(help, /slug: 'chinh-sach-quyen-rieng-tu', label: 'comms\.help\.guides\.privacy'/);
+  const shots = readFileSync(new URL('../e2e/screenshots/buyer.yaml', import.meta.url), 'utf8');
+  assert.match(shots, /LINK: "trang\/chinh-sach-quyen-rieng-tu", SHOT: "UC55_chinh-sach-quyen-rieng-tu_7"/);
+});

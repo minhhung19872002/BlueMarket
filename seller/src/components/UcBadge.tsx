@@ -18,6 +18,7 @@ export const UC_BY_PATH: Record<string, string> = {
   '/doi-tac': 'UC10',
   '/ban-tin': 'UC17',
   '/doi-mat-khau': 'UC08',
+  '/thong-tin-tai-khoan': 'UC08',
   '/danh-muc/don-vi-tinh': 'UC14',
   '/danh-muc/ke-hang': 'UC15',
   '/danh-muc/size': 'UC16',

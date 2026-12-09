@@ -8,30 +8,19 @@ import { formatDateTime, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
 import { CancelSheet } from '@/features/orders/CancelSheet';
-import { ordersApi, proxyLabel, returnsApi, type FullOrderSummary, type OrderCounts, type ReturnInfo } from '@/features/orders/api';
+import { ordersApi, proxyLabel, returnsApi, type FullOrderSummary, type ReturnInfo } from '@/features/orders/api';
+import { COUNTED, ORDER_TABS as TABS, tabFromParam } from '@/features/orders/tabs';
 import type { OrderTab } from '@/lib/types';
 import { useTranslation } from '@/i18n';
 
-// M50 – Đơn mua (UC44–UC49) as tabs with counts. The server groups "chờ xác nhận" and "chờ lấy hàng" in one tab (Processing).
-// Labels are translation keys, resolved at render time
-const TABS: { key: OrderTab; label: string }[] = [
-  { key: 'All', label: 'orders.list.tabs.all' },
-  { key: 'Processing', label: 'orders.list.tabs.processing' },
-  { key: 'Shipping', label: 'orders.list.tabs.shipping' },
-  { key: 'Completed', label: 'orders.list.tabs.completed' },
-  { key: 'Cancelled', label: 'orders.list.tabs.cancelled' },
-  { key: 'Returns', label: 'orders.list.tabs.returns' },
-];
-// Badges on the tabs that wait on someone
-const COUNTED: Partial<Record<OrderTab, keyof OrderCounts>> = { Processing: 'processing', Shipping: 'shipping' };
+// M50 – Đơn mua (UC44–UC49) as tabs with counts; "Chờ xác nhận" and "Chờ lấy hàng" are separate tabs (features/orders/tabs.ts).
 
 export default function Orders() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   // ?tab= from the "Tôi" shortcuts, notifications and deep links
   const params = useLocalSearchParams<{ tab?: string }>();
-  const VALID_TABS: OrderTab[] = ['All', 'AwaitingPayment', 'Processing', 'Shipping', 'Completed', 'Cancelled', 'Returns'];
-  const [tab, setTab] = useState<OrderTab>(VALID_TABS.includes(params.tab as OrderTab) ? (params.tab as OrderTab) : 'All');
+  const [tab, setTab] = useState<OrderTab>(tabFromParam(params.tab));
   const [cancelling, setCancelling] = useState<{ code: string; request: boolean } | null>(null);
   const counts = useQuery({ queryKey: ['order-counts'], queryFn: ordersApi.counts, staleTime: 60_000 });
   const countOf = (tb: OrderTab) => { const k = COUNTED[tb]; return k ? counts.data?.[k] ?? 0 : 0; };

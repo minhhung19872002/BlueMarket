@@ -14,6 +14,7 @@ import { formatDate, formatPrice, routeFor } from '@/lib/format';
 import { ProductGrid } from '@/components/ProductGrid';
 import { ErrorView, Loading, styles as ui } from '@/components/ui';
 import { discovery, nextPage, type PublicBanner } from '@/features/discovery/api';
+import { bannerPostSlides } from '@/features/discovery/bannerPosts';
 import { OfflineStrip, ProductStrip, SectionHeader, VoucherTicket } from '@/features/discovery/components';
 import { countdown, useClaimVoucher, useNow, useRequireSignIn } from '@/features/discovery/hooks';
 import { useTranslation } from '@/i18n';
@@ -21,8 +22,8 @@ import { useTranslation } from '@/i18n';
 const WIDTH = Dimensions.get('window').width;
 const DEFAULT_BLOCKS: HomeBlock[] = ['banners', 'gift', 'categories', 'flash-sale', 'vouchers', 'featured', 'posts', 'recommendations'];
 
-/** UC38: auto-advancing banner slider; a tap opens the article / product / landing page it links to */
-function BannerSlider({ banners }: { banners: PublicBanner[] }) {
+/** UC38: auto-advancing banner slider; a tap opens the article / product / landing page it links to. `titled`: the title on the image (banner posts) */
+function BannerSlider({ banners, titled = false, testPrefix = 'banner' }: { banners: PublicBanner[]; titled?: boolean; testPrefix?: string }) {
   const ref = useRef<FlatList<PublicBanner>>(null);
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -46,8 +47,9 @@ function BannerSlider({ banners }: { banners: PublicBanner[] }) {
           const to = routeFor(item.link);
           return (
             <Pressable disabled={!to} onPress={() => to && router.push(to as never)} accessibilityRole={to ? 'link' : 'image'} accessibilityLabel={item.title}
-              testID={`banner-${item.id}`}>
-              <Image source={item.imageUrl} style={s.banner} contentFit="cover" cachePolicy="disk" />
+              testID={`${testPrefix}-${item.id}`}>
+              <Image source={item.imageUrl || null} style={[s.banner, titled && s.bannerPost]} contentFit="cover" cachePolicy="disk" />
+              {titled && <Text numberOfLines={2} style={s.bannerTitle}>{item.title}</Text>}
             </Pressable>
           );
         }}
@@ -75,6 +77,8 @@ export default function Home() {
 
   // 'home…' keys are kept on the phone for weak networks (root layout persister)
   const banners = useQuery({ queryKey: ['home', 'banners'], queryFn: discovery.banners, enabled: has('banners') });
+  // UC38: bài viết banner, under the marketing banners
+  const bannerPosts = useQuery({ queryKey: ['home', 'banner-posts'], queryFn: discovery.bannerPosts, enabled: has('banners') });
   const gift = useQuery({ queryKey: ['gift-vouchers'], queryFn: account.giftVouchers, enabled: signedIn && has('gift') });
   const top = useQuery({ queryKey: ['home', 'top-categories'], queryFn: catalog.topCategories, enabled: has('categories') });
   const flash = useQuery({ queryKey: ['home', 'flash-sale'], queryFn: () => discovery.flashSale(), enabled: flashOn && has('flash-sale'), refetchInterval: 60_000 });
@@ -94,13 +98,26 @@ export default function Home() {
   const now = useNow(1000, offset);
 
   // Cached data on screen while the network fails → the "dữ liệu đã lưu" strip (spec 5)
-  const all = [banners, top, flash, vouchers, featured, posts, feed];
+  const all = [banners, bannerPosts, top, flash, vouchers, featured, posts, feed];
   const offline = all.some((x) => x.isError && x.data !== undefined);
   const search = (keyword: string) => keyword.trim() && router.push({ pathname: '/tim-kiem', params: { q: keyword.trim() } });
   const refresh = () => { all.forEach((x) => void x.refetch()); if (signedIn) void gift.refetch(); void hot.refetch(); };
 
   const render: Record<HomeBlock, () => ReactNode> = {
-    banners: () => (banners.data?.main.length ? <BannerSlider key="banners" banners={banners.data.main} /> : null),
+    banners: () => {
+      const postSlides = bannerPostSlides(bannerPosts.data?.items ?? []);
+      if (!banners.data?.main.length && !postSlides.length) return null;
+      return (
+        <View key="banners">
+          {!!banners.data?.main.length && <BannerSlider banners={banners.data.main} />}
+          {postSlides.length > 0 && (
+            <View style={{ marginTop: space.sm }} accessibilityLabel={t('discovery.home.bannerPosts')} testID="home-banner-posts">
+              <BannerSlider banners={postSlides} titled testPrefix="home-banner-post" />
+            </View>
+          )}
+        </View>
+      );
+    },
 
     gift: () => {
       const g = gift.data;
@@ -268,6 +285,9 @@ const s = StyleSheet.create({
   chip: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 16, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center' },
   chipText: { color: '#fff', fontSize: 13 },
   banner: { width: WIDTH, height: WIDTH * 0.42, backgroundColor: colors.border },
+  bannerPost: { backgroundColor: colors.primaryDark },
+  bannerTitle: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.lg,
+    color: '#fff', fontSize: 15, fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.45)' },
   dots: { position: 'absolute', bottom: 6, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotOn: { backgroundColor: '#fff', width: 14 },

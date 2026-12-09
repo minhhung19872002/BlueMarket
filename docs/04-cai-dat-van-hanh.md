@@ -22,6 +22,7 @@ Lần chạy đầu API tự áp migration và gieo dữ liệu nền: tham số
 | 20 người mua mẫu | `0900000001` … `0900000020` | |
 | 3 chủ shop mẫu | `0900000101` … `0900000103` | Shop được tạo ở Phase 3 |
 | 2 nhân viên shop mẫu | `0900000201` … `0900000202` | |
+| Cán bộ công đoàn mẫu (UC53) | `0900000301` | Cán bộ của "Công đoàn cơ sở Công ty Dệt may Thăng Long (mẫu)" (cây TLĐ → LĐLĐ TP Hà Nội → CĐCS); người mua mẫu `0900000001` … `0900000010` là đoàn viên của đơn vị này, `0900000001` … `0900000005` giữ một phiếu quà tặng 500.000 ₫ của đợt "Phiếu quà tặng Tết 2027 (dữ liệu mẫu)" (`UnionDemoSeeder`) |
 
 Mật khẩu sinh ngẫu nhiên, **chỉ in một lần** ra stdout của API, không ghi vào tệp log hay CSDL:
 
