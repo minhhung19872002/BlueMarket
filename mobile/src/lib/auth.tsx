@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DEVICE, refreshSession, saveSession, setSignedOutHandler } from './api';
 import { auth as authApi } from './endpoints';
 import { session } from './session';
-import { registerForPush } from './push';
+import { pushToken, registerForPush } from './push';
+import { stopRealtime } from '@/features/comms/realtime';
 import type { AuthResult } from './types';
 
 type Status = 'checking' | 'locked' | 'signedIn' | 'anonymous';
@@ -15,6 +16,10 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   /** UC39: after the first sign-in, Face ID / vân tay opens the saved session */
   unlock: () => Promise<boolean>;
+  /** ATTT 2.1: the idle timeout ended the session — biometric users unlock again, others sign in again */
+  expire: () => Promise<void>;
+  /** Set once a session ended by the idle timeout, so the sign-in screen can say why */
+  expired: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -23,6 +28,7 @@ export const biometricAvailable = async () => (await LocalAuthentication.hasHard
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('checking');
+  const [expired, setExpired] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -42,11 +48,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (result: AuthResult) => {
     await saveSession(result);
     queryClient.clear();
+    setExpired(false);
     setStatus('signedIn');
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
     const token = await session.getRefresh();
+    // The device stops getting this user's pushes before the session is gone (the call needs it)
+    const device = pushToken();
+    if (device) await authApi.unregisterDevice(device).catch(() => undefined);
+    await stopRealtime().catch(() => undefined);
     await authApi.logout(token).catch(() => undefined);
     session.accessToken = null;
     await session.clearRefresh();
@@ -63,7 +74,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return ok;
   }, []);
 
-  const value = useMemo(() => ({ status, signIn, signOut, unlock }), [status, signIn, signOut, unlock]);
+  const expire = useCallback(async () => {
+    session.accessToken = null;
+    setExpired(true);
+    await stopRealtime().catch(() => undefined);
+    // The refresh token stays behind biometrics; without them the session is ended on the server too
+    if (await session.biometricEnabled()) return setStatus('locked');
+    const token = await session.getRefresh();
+    await authApi.logout(token).catch(() => undefined);
+    await session.clearRefresh();
+    setStatus('anonymous');
+  }, []);
+
+  const value = useMemo(() => ({ status, signIn, signOut, unlock, expire, expired }), [status, signIn, signOut, unlock, expire, expired]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

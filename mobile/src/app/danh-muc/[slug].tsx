@@ -1,32 +1,44 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { catalog } from '@/lib/endpoints';
-import { ProductGrid } from '@/components/ProductGrid';
+import { colors, space } from '@/lib/theme';
+import { ProductResults } from '@/components/ProductResults';
 import { Empty, ErrorView, Loading } from '@/components/ui';
 
-// UC28: the products of one category
+// UC28 / M23: the products of one category — sub-categories, sort bar, filters, grid / list, infinite scroll
 export default function CategoryProducts() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const page = useQuery({ queryKey: ['categories', slug], queryFn: () => catalog.category(slug) });
-  const categoryId = page.data?.category.id;
-  const list = useInfiniteQuery({
-    queryKey: ['category-products', categoryId],
-    queryFn: ({ pageParam }) => catalog.search({ categoryId, page: pageParam }),
-    initialPageParam: 1,
-    enabled: !!categoryId,
-    getNextPageParam: (last) => (last.page * last.pageSize < last.totalCount ? last.page + 1 : undefined),
-  });
-  if (page.isError) return <ErrorView error={page.error} onRetry={() => void page.refetch()} />;
-  if (page.isPending || list.isPending) return <Loading />;
-  if (list.isError) return <ErrorView error={list.error} onRetry={() => void list.refetch()} />;
+  // Cached (offline) category data still shows; only no data at all is an error
+  if (!page.data) return page.isError ? <ErrorView error={page.error} onRetry={() => void page.refetch()} /> : <Loading />;
+  const c = page.data;
+
+  const children = c.children.length > 0 ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.subs}>
+      {c.children.map((k) => (
+        <Pressable key={k.id} style={s.sub} onPress={() => router.push(`/danh-muc/${k.slug}`)} accessibilityRole="button" testID={`sub-category-${k.slug}`}>
+          <Image source={k.imageUrl} style={s.subImg} cachePolicy="disk" />
+          <Text numberOfLines={2} style={s.subName}>{k.name}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  ) : null;
+
   return (
-    <>
-      <Stack.Screen options={{ title: page.data.category.name }} />
-      <ProductGrid
-        products={list.data.pages.flatMap((p) => p.items)}
-        onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
-        empty={<Empty text="Danh mục chưa có sản phẩm." />}
-      />
-    </>
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ title: c.category.name }} />
+      {!c.isVisible ? <Empty text="Danh mục đang cập nhật, vui lòng quay lại sau." /> : (
+        <ProductResults categoryId={c.category.id} header={children} emptyText="Danh mục chưa có sản phẩm." testID="category-results" />
+      )}
+    </View>
   );
 }
+
+const s = StyleSheet.create({
+  subs: { gap: space.md, padding: space.md, backgroundColor: colors.surface, marginBottom: space.sm },
+  sub: { width: 76, alignItems: 'center', minHeight: 48 },
+  subImg: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.bg },
+  subName: { fontSize: 12, color: colors.text, textAlign: 'center', marginTop: 4 },
+});

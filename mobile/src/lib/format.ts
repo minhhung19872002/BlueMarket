@@ -37,9 +37,19 @@ export function routeFor(link: string | null | undefined): string | null {
   const path = link.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
   const product = productIdFromQr(path);
   if (product) return `/product/${product}`;
-  const order = /^\/don-hang\/([^/]+)$/.exec(path);
+  // Orders: the app path and the web's /tai-khoan/don-mua/{code}
+  const order = /^\/(?:don-hang|tai-khoan\/don-mua)\/([^/]+)$/.exec(path);
   if (order) return `/don-hang/${order[1]}`;
-  if (path.startsWith('/don-hang')) return '/don-hang';
+  if (path.startsWith('/don-hang') || path.startsWith('/tai-khoan/don-mua')) return '/don-hang';
   if (path.startsWith('/kho-voucher') || path.startsWith('/tai-khoan/voucher')) return '/kho-voucher';
-  return null;
+  // SPEC_MOBILE 7: shop, news, landing page, flash sale, vouchers, chat, CMS pages — same slug on web and app
+  const help = /^\/tro-giup\/([^/]+)$/.exec(path);
+  if (help) return `/trang/${help[1]}`;
+  const slugged = /^\/(shop|tin-tuc|lp|su-kien|trang|chat)\/([^/]+)$/.exec(path);
+  if (slugged) return `/${slugged[1] === 'su-kien' ? 'lp' : slugged[1]}/${slugged[2]}`;
+  const exact: Record<string, string> = {
+    '/flash-sale': '/flash-sale', '/ma-giam-gia': '/trung-tam-voucher', '/tin-tuc': '/tin-tuc', '/chat': '/chat',
+    '/tro-giup': '/tro-giup', '/yeu-thich': '/yeu-thich', '/tai-khoan/mua-ho': '/mua-ho',
+  };
+  return exact[path.replace(/\/$/, '')] ?? null;
 }

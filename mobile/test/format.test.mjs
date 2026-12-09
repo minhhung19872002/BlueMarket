@@ -22,7 +22,13 @@ test('a product QR is the app link or the web link', () => {
 test('notification links open the matching screen', () => {
   assert.equal(routeFor(`/san-pham/${id}`), `/product/${id}`);
   assert.equal(routeFor('/don-hang/CT27ABC'), '/don-hang/CT27ABC');
-  assert.equal(routeFor('/lp/tet'), null);
+  assert.equal(routeFor('https://chotet.example/tai-khoan/don-mua/CT27ABC?x=1'), '/don-hang/CT27ABC');
+  assert.equal(routeFor('/lp/tet'), '/lp/tet');
+  assert.equal(routeFor('/su-kien/tet'), '/lp/tet');
+  assert.equal(routeFor('/tin-tuc/bai-viet-1'), '/tin-tuc/bai-viet-1');
+  assert.equal(routeFor('/ma-giam-gia'), '/trung-tam-voucher');
+  assert.equal(routeFor('/flash-sale/'), '/flash-sale');
+  assert.equal(routeFor('/khong-co'), null);
 });
 
 test('time left counts down', () => {

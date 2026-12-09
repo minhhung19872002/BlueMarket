@@ -1,98 +1,178 @@
-import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '@/lib/api';
 import { account, checkout, union } from '@/lib/endpoints';
 import { proxyMember, useProxyMember } from '@/lib/proxyMember';
 import { formatDate, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
-import type { CheckoutRequest, PaymentMethod } from '@/lib/types';
+import { VoucherPicker } from '@/components/VoucherPicker';
+import { checkoutApi, newIdempotencyKey, type FullQuote, type PlacedResult } from '@/features/orders/api';
+import { loadReceiver } from '@/features/orders/proxyReceiver';
+import type { AuthUser, CheckoutRequest, PaymentMethod } from '@/lib/types';
 
-const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+type Picker = { kind: 'platform' } | { kind: 'freeship' } | { kind: 'shop'; shopId: string } | null;
 
-// UC52: the ticked cart lines → address, payment (COD / e-gift voucher Công đoàn), expected delivery, place the order.
-// Paying with e-gift vouchers needs the SMS code sent to the vouchers' owner (spec 7.1, 7.2).
+/** Resolves with the buyer's answer to an Alert */
+const ask = (title: string, message: string, ok: string) =>
+  new Promise<boolean>((resolve) => Alert.alert(title, message, [
+    { text: 'Xem lại', style: 'cancel', onPress: () => resolve(false) },
+    { text: ok, onPress: () => resolve(true) },
+  ], { cancelable: false }));
+
+// M41 / M72 – Thanh toán (UC52, UC53): address, items per shop (shop voucher, note, expected delivery), platform voucher (M42),
+// e-gift vouchers Công đoàn with the OTP sent to their owner (spec 7.1, 7.2), payment, totals; re-quoted right before placing.
+// M43 – success: one order per shop. Every place request carries the Idempotency-Key.
 export default function CheckoutScreen() {
   const queryClient = useQueryClient();
   const [addressId, setAddressId] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [shopVouchers, setShopVouchers] = useState<Record<string, string | null>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [platformCode, setPlatformCode] = useState<string | null>(null);
+  const [freeshipCode, setFreeshipCode] = useState<string | null>(null);
+  const [giftIds, setGiftIds] = useState<string[] | null>(null);
   const [otp, setOtp] = useState('');
   const [otpPhone, setOtpPhone] = useState<string | null>(null);
-  // One key per screen: a double tap or a retry after a timeout never places twice
-  const [key] = useState(newKey);
+  const [picker, setPicker] = useState<Picker>(null);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [placed, setPlaced] = useState<{ result: PlacedResult; quote: FullQuote; forName: string | null } | null>(null);
+  // One key per attempt: a double tap or a retry after a timeout never places twice; a refused price (409) gets a new one
+  const key = useRef(newIdempotencyKey());
 
   // UC53: buying for a member — their addresses are offered too, their vouchers and their phone receive the OTP
   const proxy = useProxyMember();
   const forMemberId = proxy?.userId ?? null;
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<AuthUser>('/account/me') });
   const addresses = useQuery({ queryKey: ['addresses'], queryFn: account.addresses });
   const memberAddresses = useQuery({ queryKey: ['union-member-addresses', forMemberId], queryFn: () => union.addresses(forMemberId!), enabled: !!forMemberId });
-  const request: CheckoutRequest = useMemo(() => ({
-    addressId, shops: [], platformVoucherCode: null, freeshipVoucherCode: null, useCoins: false, paymentMethod: method ?? 'Cod', giftVoucherIds: null,
-    proxyForUserId: forMemberId,
-  }), [addressId, method, forMemberId]);
-  const quote = useQuery({ queryKey: ['quote', request], queryFn: () => checkout.quote(request), placeholderData: (prev) => prev });
 
+  // M71: the receiver chosen last time for proxy orders (member's default address, or one of the officer's)
+  const preset = useRef(false);
+  useEffect(() => {
+    if (!forMemberId || preset.current || !memberAddresses.data || !addresses.data) return;
+    preset.current = true;
+    void loadReceiver().then((r) => {
+      if (r.mode === 'member') {
+        const a = memberAddresses.data.find((x) => x.isDefault) ?? memberAddresses.data[0];
+        if (a) setAddressId((cur) => cur ?? a.id);
+      } else if (r.addressId && addresses.data.some((x) => x.id === r.addressId)) {
+        setAddressId((cur) => cur ?? r.addressId);
+      }
+    });
+  }, [forMemberId, memberAddresses.data, addresses.data]);
+
+  const request: CheckoutRequest = useMemo(() => ({
+    addressId,
+    shops: Object.entries(shopVouchers).map(([shopId, voucherCode]) => ({ shopId, voucherCode })),
+    platformVoucherCode: platformCode,
+    freeshipVoucherCode: freeshipCode,
+    useCoins: false,
+    paymentMethod: method ?? 'Cod',
+    giftVoucherIds: method === 'GiftVoucher' ? giftIds : null,
+    proxyForUserId: forMemberId,
+  }), [addressId, shopVouchers, platformCode, freeshipCode, method, giftIds, forMemberId]);
+  const quote = useQuery({ queryKey: ['checkout-quote', request], queryFn: () => checkoutApi.quote(request), placeholderData: (prev) => prev, staleTime: 0 });
+
+  const resetOtp = () => { setOtp(''); setOtpPhone(null); };
   const sendOtp = useMutation({
     mutationFn: () => checkout.giftOtp(forMemberId),
     onSuccess: (r) => setOtpPhone(r.data.maskedPhone),
     onError: (e) => Alert.alert('Mã OTP', errorMessage(e)),
   });
+
   const place = useMutation({
     mutationFn: async () => {
       const q = quote.data!;
-      const ticket = q.paymentMethod === 'GiftVoucher' ? (await checkout.giftVerify(otp, forMemberId)).ticket : null;
-      return checkout.place(key, { ...request, paymentMethod: q.paymentMethod }, q.grandTotal, ticket);
+      const body: CheckoutRequest = {
+        ...request,
+        paymentMethod: q.paymentMethod,
+        addressId: request.addressId ?? q.address?.id ?? null,
+        shops: q.shops.map((s) => ({ shopId: s.shopId, carrierCode: s.carrierCode, voucherCode: shopVouchers[s.shopId] ?? null, note: notes[s.shopId]?.trim() || null })),
+      };
+      // Prices, stock and vouchers checked again right before placing; a change is shown and confirmed (M41)
+      const fresh = await checkoutApi.quote(body);
+      if (!fresh.canPlace) {
+        queryClient.setQueryData(['checkout-quote', request], fresh);
+        throw new Error(fresh.problems[0] ?? 'Đơn hàng đã thay đổi, vui lòng xem lại.');
+      }
+      if (fresh.grandTotal !== q.grandTotal) {
+        const ok = await ask('Đơn hàng đã thay đổi',
+          `Tổng thanh toán trước: ${formatPrice(q.grandTotal)}\nTổng thanh toán bây giờ: ${formatPrice(fresh.grandTotal)}\n${fresh.problems.join('\n')}`.trim(),
+          'Đặt với giá mới');
+        queryClient.setQueryData(['checkout-quote', request], fresh);
+        if (!ok) return null;
+      }
+      const ticket = fresh.paymentMethod === 'GiftVoucher' ? (await checkout.giftVerify(otp, forMemberId)).ticket : null;
+      const result = await checkoutApi.place(key.current, body, fresh.grandTotal, ticket);
+      return { result, quote: fresh };
     },
     onSuccess: (r) => {
+      if (!r) return;
       void queryClient.invalidateQueries({ queryKey: ['cart'] });
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
-      const codes = r.orders.map((o) => o.code).join(', ');
-      if (forMemberId) proxyMember.set(null);
-      Alert.alert('Đặt hàng thành công', `Mã đơn: ${codes}`, [{ text: 'Xem đơn mua', onPress: () => router.replace('/don-hang') }]);
+      void queryClient.invalidateQueries({ queryKey: ['gift-vouchers-full'] });
+      if (forMemberId) {
+        void queryClient.invalidateQueries({ queryKey: ['union-orders'] });
+        proxyMember.set(null);
+      }
+      setPlaced({ ...r, forName: r.quote.proxyFor?.fullName ?? null });
     },
-    onError: (e) => { Alert.alert('Chưa đặt được hàng', errorMessage(e)); void quote.refetch(); },
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409) { key.current = newIdempotencyKey(); resetOtp(); }
+      Alert.alert('Chưa đặt được hàng', e instanceof ApiError ? errorMessage(e) : e instanceof Error ? e.message : errorMessage(e));
+      void quote.refetch();
+    },
   });
 
+  if (placed) return <Success {...placed} />;
   if (quote.isPending) return <Loading />;
   if (quote.isError) return <ErrorView error={quote.error} onRetry={() => void quote.refetch()} />;
   const q = quote.data;
   const gift = q.paymentMethod === 'GiftVoucher';
+  const chosenGifts = q.gift?.vouchers.filter((v) => v.selected) ?? [];
+  const giftLeft = chosenGifts.reduce((n, v) => n + v.balance, 0) - (q.gift?.covered ?? 0);
+  const toggleGift = (id: string) => {
+    const ids = chosenGifts.map((v) => v.id);
+    setGiftIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  };
+  const discount = q.shopDiscount + q.platformDiscount + q.shippingDiscount;
+  const pickerShop = picker?.kind === 'shop' ? q.shops.find((s) => s.shopId === picker.shopId) : undefined;
+  const ownerName = q.gift?.ownerName ?? q.proxyFor?.fullName ?? '';
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView>
+      <Stack.Screen options={{ title: q.proxyFor ? 'Thanh toán mua hộ' : 'Thanh toán' }} />
+      <ScrollView keyboardShouldPersistTaps="handled">
         {q.proxyFor && (
           <View style={[ui.card, { backgroundColor: colors.primarySoft }]} testID="checkout-proxy">
             <Text style={ui.title}>Mua hộ, nhận hộ cho đoàn viên</Text>
-            <Text>{[q.proxyFor.fullName, q.proxyFor.maskedPhone, q.proxyFor.memberCode && `Mã ĐV ${q.proxyFor.memberCode}`, q.proxyFor.unionName].filter(Boolean).join(' · ')}</Text>
-            {(memberAddresses.data ?? []).map((a) => {
-              const on = (addressId ?? q.address?.id) === a.id;
-              return (
-                <Pressable key={a.id} onPress={() => setAddressId(a.id)} style={[s.choice, on && s.choiceOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                  <Text style={{ fontWeight: '600' }}>Giao tới đoàn viên: {a.receiverName}{a.maskedPhone ? ` · ${a.maskedPhone}` : ''}</Text>
-                  <Text style={ui.muted}>{[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')}</Text>
-                </Pressable>
-              );
-            })}
-            <Button title="Mua cho chính tôi" variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); setOtp(''); setOtpPhone(null); }}
+            <Party label="Người đặt" value={me.data?.fullName ?? 'Tôi'} />
+            <Party label="Đoàn viên được mua hộ" value={[q.proxyFor.fullName, q.proxyFor.maskedPhone, q.proxyFor.memberCode && `Mã ĐV ${q.proxyFor.memberCode}`].filter(Boolean).join(' · ')} />
+            {!!q.proxyFor.unionName && <Party label="Đơn vị" value={q.proxyFor.unionName} />}
+            <Party label="Người nhận" value={q.address ? `${q.address.receiverName}` : 'Chưa chọn'} />
+            <Button title="Mua cho chính tôi" variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); resetOtp(); setGiftIds(null); }}
               style={{ marginTop: space.md }} testID="proxy-clear" />
           </View>
         )}
 
-        <View style={ui.card}>
-          <Text style={ui.title}>{q.proxyFor ? 'Hoặc nhận hộ tại địa chỉ của tôi' : 'Địa chỉ nhận hàng'}</Text>
-          {(addresses.data ?? []).map((a) => {
-            const on = (addressId ?? q.address?.id) === a.id;
-            return (
-              <Pressable key={a.id} onPress={() => setAddressId(a.id)} style={[s.choice, on && s.choiceOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                <Text style={{ fontWeight: '600' }}>{a.receiverName} · {a.phone}{a.isDefault ? '  (mặc định)' : ''}</Text>
-                <Text style={ui.muted}>{[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')}</Text>
-              </Pressable>
-            );
-          })}
-          {addresses.data?.length === 0 && <Text style={ui.muted}>Chưa có địa chỉ: vui lòng thêm địa chỉ trên website (Tài khoản › Địa chỉ).</Text>}
-        </View>
+        <Pressable style={ui.card} onPress={() => setAddressOpen(true)} accessibilityRole="button" accessibilityLabel="Thay đổi địa chỉ nhận hàng" testID="checkout-address">
+          <View style={s.rowCenter}>
+            <Ionicons name="location-outline" size={22} color={colors.primary} />
+            <Text style={[ui.title, { flex: 1 }]}>Địa chỉ nhận hàng</Text>
+            <Text style={{ color: colors.primary }}>Thay đổi ›</Text>
+          </View>
+          {q.address ? (
+            <>
+              <Text style={{ marginTop: 4, fontWeight: '600' }}>{q.address.receiverName} · {q.address.phone}</Text>
+              <Text style={s.small}>{q.address.fullAddress}</Text>
+            </>
+          ) : <Text style={{ color: colors.warning, marginTop: 4 }}>Chưa có địa chỉ — bấm để thêm.</Text>}
+        </Pressable>
 
         {q.shops.map((shop) => {
           const carrier = shop.shippingOptions.find((o) => o.code === shop.carrierCode) ?? shop.shippingOptions[0];
@@ -106,32 +186,81 @@ export default function CheckoutScreen() {
                 </View>
               ))}
               {carrier && <Text style={s.ship}>{carrier.name}: {formatPrice(shop.shippingFee)} · dự kiến giao trước {formatDate(carrier.expectedDate)}</Text>}
+              {!!shop.expectedShipDate && <Text style={s.small}>Shop gửi hàng trước {formatDate(shop.expectedShipDate)}</Text>}
+              <Pressable style={s.pick} onPress={() => setPicker({ kind: 'shop', shopId: shop.shopId })} accessibilityRole="button" testID={`shop-voucher-${shop.shopId}`}>
+                <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
+                <Text style={{ flex: 1 }}>Voucher của shop</Text>
+                <Text style={{ color: shop.shopVoucher ? colors.success : colors.muted }}>
+                  {shop.shopVoucher ? `-${formatPrice(shop.shopDiscount)}` : shop.shopVoucherOptions.some((o) => o.usable) ? 'Chọn mã ›' : 'Không có ›'}
+                </Text>
+              </Pressable>
+              <TextInput style={[ui.input, { marginTop: space.sm }]} value={notes[shop.shopId] ?? ''} maxLength={200}
+                onChangeText={(t) => setNotes((n) => ({ ...n, [shop.shopId]: t }))} placeholder="Lời nhắn cho shop (không bắt buộc)"
+                accessibilityLabel={`Lời nhắn cho ${shop.shopName}`} testID={`shop-note-${shop.shopId}`} />
             </View>
           );
         })}
+
+        <View style={ui.card}>
+          <Pressable style={s.pick} onPress={() => setPicker({ kind: 'platform' })} accessibilityRole="button" testID="platform-voucher">
+            <Ionicons name="ticket-outline" size={18} color={colors.primary} />
+            <Text style={{ flex: 1, fontWeight: '600' }}>Voucher Chợ Tết</Text>
+            <Text style={{ color: platformCode ? colors.success : colors.muted }}>{platformCode ? `${platformCode} · -${formatPrice(q.platformDiscount)}` : 'Chọn hoặc nhập mã ›'}</Text>
+          </Pressable>
+          {q.freeshipVouchers.length > 0 && (
+            <Pressable style={s.pick} onPress={() => setPicker({ kind: 'freeship' })} accessibilityRole="button" testID="freeship-voucher">
+              <Ionicons name="car-outline" size={18} color={colors.primary} />
+              <Text style={{ flex: 1, fontWeight: '600' }}>Mã miễn phí vận chuyển</Text>
+              <Text style={{ color: freeshipCode ? colors.success : colors.muted }}>{freeshipCode ? `-${formatPrice(q.shippingDiscount)}` : 'Chọn ›'}</Text>
+            </Pressable>
+          )}
+        </View>
 
         <View style={ui.card}>
           <Text style={ui.title}>Phương thức thanh toán</Text>
           {q.paymentMethods.filter((m) => m.code === 'Cod' || m.code === 'GiftVoucher' || m.available).map((m) => {
             const on = q.paymentMethod === m.code;
             return (
-              <Pressable key={m.code} disabled={!m.available} onPress={() => { setMethod(m.code); setOtp(''); setOtpPhone(null); }}
-                style={[s.choice, on && s.choiceOn, !m.available && { opacity: 0.5 }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+              <Pressable key={m.code} disabled={!m.available} onPress={() => { setMethod(m.code); resetOtp(); }}
+                style={[s.choice, on && s.choiceOn, !m.available && { opacity: 0.5 }]} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                testID={`pay-${m.code}`}>
                 <Text style={{ fontWeight: '600' }}>{m.name}</Text>
                 {!!m.reason && <Text style={ui.muted}>{m.reason}</Text>}
               </Pressable>
             );
           })}
           {gift && q.gift && (
-            <View style={{ marginTop: space.md }}>
-              <Text>Voucher Công đoàn của {q.gift.ownerName}: dùng {formatPrice(q.gift.covered)}{q.gift.missing > 0 ? `, còn thiếu ${formatPrice(q.gift.missing)}` : ''}</Text>
+            <View style={{ marginTop: space.md }} testID="gift-section">
+              <Text style={{ fontWeight: '600' }}>Phiếu quà tặng Công đoàn của {q.gift.ownerName}</Text>
+              {q.gift.vouchers.map((v) => (
+                <Pressable key={v.id} disabled={!v.applies} onPress={() => { toggleGift(v.id); resetOtp(); }}
+                  style={[s.choice, s.rowCenter, v.selected && s.choiceOn, !v.applies && { opacity: 0.5 }]}
+                  accessibilityRole="checkbox" accessibilityState={{ checked: v.selected, disabled: !v.applies }} testID={`gift-option-${v.id}`}>
+                  <Ionicons name={v.selected ? 'checkbox' : 'square-outline'} size={22} color={v.applies ? colors.primary : colors.border} />
+                  <View style={{ flex: 1 }}>
+                    <Text>{v.batchName} · {v.code}</Text>
+                    <Text style={s.small}>Số dư {formatPrice(v.balance)} · HSD {formatDate(v.expiresAt)}</Text>
+                    {!v.applies && !!v.reason && <Text style={{ color: colors.warning, fontSize: 13 }}>{v.reason}</Text>}
+                  </View>
+                </Pressable>
+              ))}
+              <Text style={{ marginTop: space.sm }}>Trừ vào phiếu: <Text style={ui.price}>{formatPrice(q.gift.covered)}</Text></Text>
+              <Text style={s.small}>Số dư còn lại sau thanh toán: {formatPrice(Math.max(0, giftLeft))}</Text>
+              {q.gift.missing > 0 && <Text style={{ color: colors.warning }}>Còn thiếu {formatPrice(q.gift.missing)}</Text>}
               {otpPhone ? (
                 <>
-                  <Text style={ui.label}>Nhập mã OTP đã gửi tới {otpPhone}</Text>
-                  <TextInput style={ui.input} value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp" textContentType="oneTimeCode" testID="gift-otp" />
+                  <Text style={ui.label}>
+                    {q.proxyFor ? `Mã OTP đã gửi đến số của ${ownerName} (${otpPhone}), vui lòng nhờ họ đọc mã` : `Nhập mã OTP đã gửi tới ${otpPhone}`}
+                  </Text>
+                  <TextInput style={ui.input} value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp"
+                    textContentType="oneTimeCode" accessibilityLabel="Mã OTP" testID="gift-otp" />
+                  <Pressable onPress={() => sendOtp.mutate()} disabled={sendOtp.isPending} style={s.resend} accessibilityRole="button">
+                    <Text style={{ color: colors.primary }}>Gửi lại mã</Text>
+                  </Pressable>
                 </>
               ) : (
-                <Button title={`Gửi mã OTP tới ${q.gift.maskedPhone ?? 'chủ voucher'}`} variant="outline" loading={sendOtp.isPending} onPress={() => sendOtp.mutate()} style={{ marginTop: space.md }} />
+                <Button title={`Gửi mã OTP tới ${q.proxyFor ? ownerName : q.gift.maskedPhone ?? 'chủ phiếu'}`} variant="outline" loading={sendOtp.isPending}
+                  onPress={() => sendOtp.mutate()} style={{ marginTop: space.md }} testID="gift-otp-send" />
               )}
             </View>
           )}
@@ -140,8 +269,17 @@ export default function CheckoutScreen() {
         <View style={ui.card}>
           <Row label="Tiền hàng" value={formatPrice(q.subtotal)} />
           <Row label="Phí vận chuyển" value={formatPrice(q.shippingFee)} />
-          {q.shopDiscount + q.platformDiscount + q.shippingDiscount > 0 && <Row label="Giảm giá" value={`-${formatPrice(q.shopDiscount + q.platformDiscount + q.shippingDiscount)}`} />}
+          {q.shopDiscount > 0 && <Row label="Giảm giá của shop" value={`-${formatPrice(q.shopDiscount)}`} />}
+          {q.platformDiscount > 0 && <Row label="Giảm giá của sàn" value={`-${formatPrice(q.platformDiscount)}`} />}
+          {q.shippingDiscount > 0 && <Row label="Giảm phí vận chuyển" value={`-${formatPrice(q.shippingDiscount)}`} />}
           <Row label="Tổng thanh toán" value={formatPrice(q.grandTotal)} strong />
+          {gift && q.gift && (
+            <>
+              <Row label="Trừ phiếu quà tặng" value={`-${formatPrice(q.gift.covered)}`} />
+              <Row label="Còn phải trả" value={formatPrice(Math.max(0, q.grandTotal - q.gift.covered))} />
+            </>
+          )}
+          {discount > 0 && <Text style={{ color: colors.success, marginTop: 4 }}>Bạn tiết kiệm {formatPrice(discount)}</Text>}
           {q.problems.map((p) => <Text key={p} style={{ color: colors.warning, marginTop: 4 }}>{p}</Text>)}
         </View>
       </ScrollView>
@@ -155,9 +293,101 @@ export default function CheckoutScreen() {
           testID="place-order"
         />
       </View>
+
+      <VoucherPicker
+        visible={picker !== null}
+        title={picker?.kind === 'shop' ? `Voucher của ${pickerShop?.shopName ?? 'shop'}` : picker?.kind === 'freeship' ? 'Mã miễn phí vận chuyển' : 'Voucher Chợ Tết'}
+        options={picker?.kind === 'shop' ? pickerShop?.shopVoucherOptions ?? [] : picker?.kind === 'freeship' ? q.freeshipVouchers : q.platformVouchers}
+        selectedCode={picker?.kind === 'shop' ? shopVouchers[picker.shopId] ?? null : picker?.kind === 'freeship' ? freeshipCode : platformCode}
+        onApply={(code) => {
+          if (picker?.kind === 'shop') setShopVouchers((v) => ({ ...v, [picker.shopId]: code }));
+          else if (picker?.kind === 'freeship') setFreeshipCode(code);
+          else setPlatformCode(code);
+        }}
+        onClose={() => setPicker(null)}
+        testID="voucher-picker"
+      />
+
+      <Modal visible={addressOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAddressOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+          <View style={s.modalHead}>
+            <Text style={[ui.title, { flex: 1 }]}>Chọn địa chỉ nhận hàng</Text>
+            <Pressable onPress={() => setAddressOpen(false)} style={s.close} accessibilityRole="button" accessibilityLabel="Đóng">
+              <Ionicons name="close" size={26} color={colors.text} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
+            {forMemberId && (memberAddresses.data ?? []).length > 0 && <Text style={s.group}>Địa chỉ của đoàn viên</Text>}
+            {forMemberId && (memberAddresses.data ?? []).map((a) => (
+              <AddressChoice key={a.id} on={q.address?.id === a.id} title={`${a.receiverName}${a.maskedPhone ? ` · ${a.maskedPhone}` : ''}`}
+                text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setAddressId(a.id); setAddressOpen(false); }} />
+            ))}
+            <Text style={s.group}>{forMemberId ? 'Địa chỉ của tôi (nhận hộ, nhận tại công đoàn cơ sở)' : 'Địa chỉ của tôi'}</Text>
+            {addresses.isPending ? <Loading /> : (addresses.data ?? []).map((a) => (
+              <AddressChoice key={a.id} on={q.address?.id === a.id} title={`${a.receiverName} · ${a.phone}${a.isDefault ? '  (mặc định)' : ''}`}
+                text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setAddressId(a.id); setAddressOpen(false); }} />
+            ))}
+            <View style={{ padding: space.md }}>
+              <Button title="Thêm địa chỉ" variant="outline" testID="checkout-address-add"
+                onPress={() => { setAddressOpen(false); router.push('/so-dia-chi/sua' as never); }} />
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
+
+/** M43 – Đặt hàng thành công: one order per shop, amounts, expected delivery */
+function Success({ result, quote, forName }: { result: PlacedResult; quote: FullQuote; forName: string | null }) {
+  return (
+    <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
+      <Stack.Screen options={{ title: 'Đặt hàng thành công', headerBackVisible: false }} />
+      <View style={[ui.card, s.success]}>
+        <Ionicons name="checkmark-circle" size={56} color={colors.success} />
+        <Text style={[ui.title, { fontSize: 20 }]} testID="order-success">Đặt hàng thành công</Text>
+        {!!forName && <Text>Đơn mua hộ cho {forName}</Text>}
+        <Text style={s.small}>Tổng thanh toán {formatPrice(result.grandTotal)}</Text>
+      </View>
+      {result.orders.map((o) => {
+        const shop = quote.shops.find((s) => s.shopId === o.shopId);
+        const carrier = shop?.shippingOptions.find((c) => c.code === shop.carrierCode) ?? shop?.shippingOptions[0];
+        return (
+          <View key={o.id} style={ui.card}>
+            <View style={s.line}>
+              <Text style={{ fontWeight: '700', flex: 1 }}>{o.shopName}</Text>
+              <Text style={ui.price}>{formatPrice(o.grandTotal)}</Text>
+            </View>
+            <Text selectable>Mã đơn: {o.code}</Text>
+            {carrier && <Text style={s.ship}>Dự kiến giao trước {formatDate(carrier.expectedDate)}</Text>}
+            <Button title="Xem đơn hàng" variant="outline" onPress={() => router.replace(`/don-hang/${o.code}`)} style={{ marginTop: space.sm }}
+              testID={`success-order-${o.code}`} />
+          </View>
+        );
+      })}
+      <View style={{ padding: space.md, gap: space.sm }}>
+        {/* "Xem đơn mua" is the label the Maestro purchase flow taps */}
+        <Button title="Xem đơn mua" onPress={() => router.replace('/don-hang')} testID="success-orders" />
+        <Button title="Tiếp tục mua sắm" variant="outline" onPress={() => router.replace('/')} testID="success-continue" />
+      </View>
+    </ScrollView>
+  );
+}
+
+const AddressChoice = ({ on, title, text, onPress }: { on: boolean; title: string; text: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} style={[ui.card, s.rowCenter, { marginHorizontal: space.sm, borderRadius: 4 }, on && s.choiceOn]}
+    accessibilityRole="radio" accessibilityState={{ selected: on }}>
+    <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={colors.primary} />
+    <View style={{ flex: 1 }}>
+      <Text style={{ fontWeight: '600' }}>{title}</Text>
+      <Text style={s.small}>{text}</Text>
+    </View>
+  </Pressable>
+);
+
+const Party = ({ label, value }: { label: string; value: string }) => (
+  <Text style={{ marginTop: 4 }}><Text style={{ color: colors.muted }}>{label}: </Text>{value}</Text>
+);
 
 const Row = ({ label, value, strong }: { label: string; value: string; strong?: boolean }) => (
   <View style={s.line}>
@@ -167,9 +397,17 @@ const Row = ({ label, value, strong }: { label: string; value: string; strong?: 
 );
 
 const s = StyleSheet.create({
-  choice: { borderWidth: 1, borderColor: colors.border, borderRadius: 4, padding: space.md, marginTop: space.sm },
+  choice: { borderWidth: 1, borderColor: colors.border, borderRadius: 4, padding: space.md, marginTop: space.sm, minHeight: 48 },
   choiceOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  rowCenter: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm },
   ship: { marginTop: space.sm, color: colors.success },
+  small: { color: colors.muted, fontSize: 13 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border, marginTop: space.sm },
+  resend: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   bottom: { padding: space.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
+  modalHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.md, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
+  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  group: { paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs, color: colors.muted, fontWeight: '600' },
+  success: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
 });

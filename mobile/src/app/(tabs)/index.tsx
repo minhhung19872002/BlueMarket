@@ -1,29 +1,209 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Dimensions, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { catalog } from '@/lib/endpoints';
+import { account, catalog } from '@/lib/endpoints';
+import { useAuth } from '@/lib/auth';
+import { useAppConfig, useFeature, type HomeBlock } from '@/lib/appConfig';
 import { colors, space } from '@/lib/theme';
-import { formatPrice } from '@/lib/format';
+import { formatDate, formatPrice, routeFor } from '@/lib/format';
 import { ProductGrid } from '@/components/ProductGrid';
 import { ErrorView, Loading, styles as ui } from '@/components/ui';
+import { discovery, nextPage, type PublicBanner } from '@/features/discovery/api';
+import { OfflineStrip, ProductStrip, SectionHeader, VoucherTicket } from '@/features/discovery/components';
+import { countdown, useClaimVoucher, useNow, useRequireSignIn } from '@/features/discovery/hooks';
 
-// UC28–UC30: search bar (text, photo, QR), categories, featured products, suggestions
+const WIDTH = Dimensions.get('window').width;
+const DEFAULT_BLOCKS: HomeBlock[] = ['banners', 'gift', 'categories', 'flash-sale', 'vouchers', 'featured', 'posts', 'recommendations'];
+
+/** UC38: auto-advancing banner slider; a tap opens the article / product / landing page it links to */
+function BannerSlider({ banners }: { banners: PublicBanner[] }) {
+  const ref = useRef<FlatList<PublicBanner>>(null);
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const t = setInterval(() => {
+      setIndex((i) => {
+        const next = (i + 1) % banners.length;
+        ref.current?.scrollToIndex({ index: next, animated: true });
+        return next;
+      });
+    }, 4000);
+    return () => clearInterval(t);
+  }, [banners.length]);
+  return (
+    <View>
+      <FlatList
+        ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} data={banners} keyExtractor={(b) => b.id}
+        getItemLayout={(_, i) => ({ length: WIDTH, offset: WIDTH * i, index: i })}
+        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / WIDTH))}
+        renderItem={({ item }) => {
+          const to = routeFor(item.link);
+          return (
+            <Pressable disabled={!to} onPress={() => to && router.push(to as never)} accessibilityRole={to ? 'link' : 'image'} accessibilityLabel={item.title}
+              testID={`banner-${item.id}`}>
+              <Image source={item.imageUrl} style={s.banner} contentFit="cover" cachePolicy="disk" />
+            </Pressable>
+          );
+        }}
+      />
+      {banners.length > 1 && (
+        <View style={s.dots}>{banners.map((b, i) => <View key={b.id} style={[s.dot, i === index && s.dotOn]} />)}</View>
+      )}
+    </View>
+  );
+}
+
+// M20 / UC28, UC30, UC35, UC37, UC38, UC59: search bar, then the blocks in the order of the app config (GET /api/app/config → homeBlocks)
 export default function Home() {
   const [q, setQ] = useState('');
-  const featured = useQuery({ queryKey: ['home', 'featured'], queryFn: catalog.featured });
-  const top = useQuery({ queryKey: ['home', 'top-categories'], queryFn: catalog.topCategories });
+  const { status } = useAuth();
+  const signedIn = status === 'signedIn';
+  const requireSignIn = useRequireSignIn();
+  const config = useAppConfig();
+  const imageSearch = useFeature('image-search');
+  const qrScan = useFeature('qr-scan');
+  const flashOn = useFeature('flash-sale');
+  const blocks = (config.data?.homeBlocks?.length ? config.data.homeBlocks : DEFAULT_BLOCKS) as HomeBlock[];
+  const has = (b: HomeBlock) => blocks.includes(b);
+
+  // 'home…' keys are kept on the phone for weak networks (root layout persister)
+  const banners = useQuery({ queryKey: ['home', 'banners'], queryFn: discovery.banners, enabled: has('banners') });
+  const gift = useQuery({ queryKey: ['gift-vouchers'], queryFn: account.giftVouchers, enabled: signedIn && has('gift') });
+  const top = useQuery({ queryKey: ['home', 'top-categories'], queryFn: catalog.topCategories, enabled: has('categories') });
+  const flash = useQuery({ queryKey: ['home', 'flash-sale'], queryFn: () => discovery.flashSale(), enabled: flashOn && has('flash-sale'), refetchInterval: 60_000 });
+  const vouchers = useQuery({ queryKey: ['home', 'vouchers'], queryFn: discovery.platformVouchers, enabled: has('vouchers') });
+  const featured = useQuery({ queryKey: ['home', 'featured'], queryFn: catalog.featured, enabled: has('featured') });
+  const posts = useQuery({ queryKey: ['home', 'posts'], queryFn: discovery.featuredPosts, enabled: has('posts') });
   const hot = useQuery({ queryKey: ['hot-keywords'], queryFn: catalog.hotKeywords });
   const feed = useInfiniteQuery({
     queryKey: ['home', 'recommendations'],
     queryFn: ({ pageParam }) => catalog.recommendations(pageParam),
     initialPageParam: 1,
-    getNextPageParam: (last) => (last.page * last.pageSize < last.totalCount ? last.page + 1 : undefined),
+    getNextPageParam: nextPage,
+    enabled: has('recommendations'),
   });
+  const claim = useClaimVoucher(['home', 'vouchers']);
+  const offset = useMemo(() => (flash.data ? new Date(flash.data.serverTime).getTime() - Date.now() : 0), [flash.data]);
+  const now = useNow(1000, offset);
+
+  // Cached data on screen while the network fails → the "dữ liệu đã lưu" strip (spec 5)
+  const all = [banners, top, flash, vouchers, featured, posts, feed];
+  const offline = all.some((x) => x.isError && x.data !== undefined);
   const search = (keyword: string) => keyword.trim() && router.push({ pathname: '/tim-kiem', params: { q: keyword.trim() } });
+  const refresh = () => { all.forEach((x) => void x.refetch()); if (signedIn) void gift.refetch(); void hot.refetch(); };
+
+  const render: Record<HomeBlock, () => ReactNode> = {
+    banners: () => (banners.data?.main.length ? <BannerSlider key="banners" banners={banners.data.main} /> : null),
+
+    gift: () => {
+      const g = gift.data;
+      if (!signedIn || !g || g.usableCount === 0) return null;
+      const expiry = g.items.filter((x) => x.usable).map((x) => x.expiresAt).sort()[0];
+      return (
+        <Pressable key="gift" style={s.gift} onPress={() => router.push('/kho-voucher')} accessibilityRole="button" testID="home-gift-card">
+          <Ionicons name="gift" size={32} color="#fff" />
+          <View style={{ flex: 1 }}>
+            <Text style={s.giftTitle}>Phiếu quà tặng Công đoàn</Text>
+            <Text style={s.giftBalance}>{formatPrice(g.usableBalance)}</Text>
+            <Text style={s.giftMeta}>{g.usableCount} phiếu{expiry ? ` · Hạn dùng đến ${formatDate(expiry)}` : ''}</Text>
+          </View>
+          <View style={s.giftBtn}><Text style={{ color: colors.primary, fontWeight: '700' }}>Dùng ngay</Text></View>
+        </Pressable>
+      );
+    },
+
+    categories: () => (top.data?.length ? (
+      <View key="categories" style={s.section}>
+        <SectionHeader title="Danh mục" onMore={() => router.push('/danh-muc')} moreTestID="home-categories-more" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {/* Two rows of icons scrolled together */}
+          <View style={{ gap: space.md }}>
+            {[0, 1].map((row) => (
+              <View key={row} style={{ flexDirection: 'row', gap: space.md }}>
+                {top.data.filter((_, i) => i % 2 === row).map((t) => (
+                  <Pressable key={t.category.id} style={s.cat} onPress={() => router.push(`/danh-muc/${t.category.slug}`)} accessibilityRole="button"
+                    testID={`home-category-${t.category.slug}`}>
+                    <Image source={t.product.imageUrl} style={s.catImg} cachePolicy="disk" />
+                    <Text numberOfLines={2} style={s.catName}>{t.category.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+    ) : null),
+
+    'flash-sale': () => {
+      const f = flash.data;
+      if (!flashOn || !f?.slot || f.items.length === 0) return null;
+      const running = new Date(f.slot.startAt).getTime() <= now;
+      return (
+        <View key="flash-sale" style={s.section}>
+          <SectionHeader
+            title="⚡ Flash Sale" onMore={() => router.push('/flash-sale')} moreTestID="home-flash-more"
+            right={<Text style={s.clock}>{running ? '' : 'Bắt đầu sau '}{countdown(running ? f.slot.endAt : f.slot.startAt, now)}</Text>}
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+            {f.items.slice(0, 12).map((i) => (
+              <Pressable key={i.itemId} style={s.flashItem} onPress={() => router.push(`/product/${i.productId}`)} accessibilityLabel={i.name} testID={`home-flash-${i.itemId}`}>
+                <Image source={i.imageUrl} style={s.flashImg} cachePolicy="disk" />
+                {i.discountPercent > 0 && <Text style={s.off}>-{i.discountPercent}%</Text>}
+                <Text style={[ui.price, { textAlign: 'center' }]}>{formatPrice(i.flashPrice)}</Text>
+                <View style={s.barTrack}>
+                  <View style={[s.barFill, { width: `${Math.min(100, i.soldPercent)}%` }]} />
+                  <Text style={s.barText}>{running ? (i.soldPercent >= 100 ? 'Hết hàng' : `Đã bán ${i.soldPercent}%`) : 'Sắp mở bán'}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      );
+    },
+
+    vouchers: () => (vouchers.data?.length ? (
+      <View key="vouchers" style={s.section}>
+        <SectionHeader title="Mã giảm giá" onMore={() => router.push('/trung-tam-voucher' as never)} moreTestID="home-vouchers-more" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+          {vouchers.data.slice(0, 6).map((v) => (
+            <VoucherTicket key={v.voucher.id} v={v} width={280} claiming={claim.isPending && claim.variables === v.voucher.id}
+              onClaim={() => { if (requireSignIn()) claim.mutate(v.voucher.id); }} />
+          ))}
+        </ScrollView>
+      </View>
+    ) : null),
+
+    featured: () => (featured.data?.length ? (
+      <View key="featured" style={[s.section, { paddingHorizontal: 0 }]}>
+        <View style={{ paddingHorizontal: space.md }}><SectionHeader title="Sản phẩm nổi bật" /></View>
+        <ProductStrip products={featured.data} testID="home-featured" />
+      </View>
+    ) : null),
+
+    posts: () => (posts.data?.items.length ? (
+      <View key="posts" style={s.section}>
+        <SectionHeader title="Bài viết nổi bật" onMore={() => router.push('/tin-tuc' as never)} moreTestID="home-posts-more" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+          {posts.data.items.map((p) => (
+            <Pressable key={p.id} style={s.post} onPress={() => router.push(`/tin-tuc/${p.slug}` as never)} accessibilityRole="link" testID={`home-post-${p.slug}`}>
+              <Image source={p.coverUrl} style={s.postImg} contentFit="cover" cachePolicy="disk" />
+              <Text numberOfLines={2} style={s.postTitle}>{p.title}</Text>
+              {!!p.publishedAt && <Text style={s.postMeta}>{formatDate(p.publishedAt)}</Text>}
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+    ) : null),
+
+    recommendations: () => (feed.data?.pages[0]?.items.length ? <Text key="recommendations" style={[ui.title, { margin: space.md }]}>Gợi ý hôm nay</Text> : null),
+  };
+
+  // "Gợi ý hôm nay" is the grid itself: its title goes last in the header whatever its place in the list
+  const ordered = blocks.filter((b): b is HomeBlock => b in render && b !== 'recommendations');
 
   const header = (
     <View>
@@ -34,61 +214,42 @@ export default function Home() {
             style={s.input} placeholder="Tìm sản phẩm Tết" value={q} onChangeText={setQ} returnKeyType="search"
             onSubmitEditing={() => search(q)} accessibilityLabel="Tìm kiếm sản phẩm" testID="home-search"
           />
-          <Pressable onPress={() => router.push('/tim-kiem-anh')} accessibilityLabel="Tìm bằng hình ảnh" hitSlop={8}>
-            <Ionicons name="camera-outline" size={22} color={colors.muted} />
-          </Pressable>
+          {imageSearch && (
+            <Pressable onPress={() => router.push('/tim-kiem-anh')} style={s.iconBtn} accessibilityLabel="Tìm bằng hình ảnh" testID="home-image-search">
+              <Ionicons name="camera-outline" size={22} color={colors.muted} />
+            </Pressable>
+          )}
         </View>
-        <Pressable onPress={() => router.push('/quet-qr')} accessibilityLabel="Quét mã QR sản phẩm" hitSlop={8}>
-          <Ionicons name="qr-code-outline" size={24} color="#fff" />
-        </Pressable>
+        {qrScan && (
+          <Pressable onPress={() => router.push('/quet-qr')} style={s.iconBtn} accessibilityLabel="Quét mã QR sản phẩm" testID="home-qr">
+            <Ionicons name="qr-code-outline" size={24} color="#fff" />
+          </Pressable>
+        )}
       </View>
       {!!hot.data?.length && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
           {hot.data.slice(0, 10).map((k) => (
-            <Pressable key={k} style={s.chip} onPress={() => search(k)}><Text style={s.chipText}>{k}</Text></Pressable>
+            <Pressable key={k} style={s.chip} onPress={() => search(k)} accessibilityRole="button"><Text style={s.chipText}>{k}</Text></Pressable>
           ))}
         </ScrollView>
       )}
-      {!!top.data?.length && (
-        <View style={s.section}>
-          <Text style={ui.title}>Danh mục nổi bật</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingTop: space.sm }}>
-            {top.data.map((t) => (
-              <Pressable key={t.category.id} style={s.cat} onPress={() => router.push(`/danh-muc/${t.category.slug}`)}>
-                <Image source={t.product.imageUrl} style={s.catImg} cachePolicy="disk" />
-                <Text numberOfLines={2} style={s.catName}>{t.category.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-      {!!featured.data?.length && (
-        <View style={s.section}>
-          <Text style={ui.title}>Sản phẩm nổi bật</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingTop: space.sm }}>
-            {featured.data.map((p) => (
-              <Pressable key={p.id} style={s.feat} onPress={() => router.push(`/product/${p.id}`)}>
-                <Image source={p.imageUrl} style={s.featImg} cachePolicy="disk" />
-                <Text numberOfLines={1} style={s.catName}>{p.name}</Text>
-                <Text style={ui.price}>{formatPrice(p.minPrice)}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-      <Text style={[ui.title, { margin: space.md }]}>Gợi ý hôm nay</Text>
+      {ordered.map((b) => render[b]())}
+      {has('recommendations') && render.recommendations()}
     </View>
   );
 
+  const products = has('recommendations') ? feed.data?.pages.flatMap((p) => p.items) ?? [] : [];
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      {feed.isPending ? <Loading /> : feed.isError ? <ErrorView error={feed.error} onRetry={() => void feed.refetch()} /> : (
+      {offline && <OfflineStrip />}
+      {has('recommendations') && !feed.data && feed.isError ? <ErrorView error={feed.error} onRetry={() => void feed.refetch()} /> : (
         <ProductGrid
-          products={feed.data.pages.flatMap((p) => p.items)}
+          products={products}
           header={header}
-          onEndReached={() => feed.hasNextPage && !feed.isFetchingNextPage && void feed.fetchNextPage()}
-          refreshing={feed.isRefetching}
-          onRefresh={() => { void feed.refetch(); void featured.refetch(); void top.refetch(); }}
+          footer={has('recommendations') && (feed.isPending || feed.isFetchingNextPage) ? <Loading /> : null}
+          onEndReached={() => { if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage(); }}
+          refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+          onRefresh={refresh}
         />
       )}
     </SafeAreaView>
@@ -96,16 +257,35 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.primary, padding: space.md },
-  searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: '#fff', borderRadius: 4, paddingHorizontal: space.sm, minHeight: 40 },
-  input: { flex: 1, fontSize: 15, color: colors.text },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.primary, padding: space.sm },
+  searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: '#fff', borderRadius: 4, paddingLeft: space.sm, minHeight: 48 },
+  input: { flex: 1, fontSize: 16, color: colors.text, minHeight: 44 },
+  iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   chips: { gap: space.sm, padding: space.sm, backgroundColor: colors.primary },
-  chip: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
-  chipText: { color: '#fff', fontSize: 12 },
+  chip: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 16, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center' },
+  chipText: { color: '#fff', fontSize: 13 },
+  banner: { width: WIDTH, height: WIDTH * 0.42, backgroundColor: colors.border },
+  dots: { position: 'absolute', bottom: 6, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
+  dotOn: { backgroundColor: '#fff', width: 14 },
+  gift: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.primaryDark, margin: space.sm, padding: space.md, borderRadius: 8 },
+  giftTitle: { color: '#fff', fontSize: 14 },
+  giftBalance: { color: '#fff', fontSize: 22, fontWeight: '700' },
+  giftMeta: { color: '#FFE1D6', fontSize: 12 },
+  giftBtn: { backgroundColor: '#fff', borderRadius: 4, minHeight: 48, paddingHorizontal: space.md, justifyContent: 'center' },
   section: { backgroundColor: colors.surface, padding: space.md, marginTop: space.sm },
-  cat: { width: 76, alignItems: 'center' },
-  catImg: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.bg },
+  cat: { width: 76, alignItems: 'center', minHeight: 48 },
+  catImg: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.bg },
   catName: { fontSize: 12, color: colors.text, textAlign: 'center', marginTop: 4 },
-  feat: { width: 120 },
-  featImg: { width: 120, height: 120, borderRadius: 4, backgroundColor: colors.bg },
+  clock: { fontVariant: ['tabular-nums'], fontWeight: '700', color: '#fff', backgroundColor: colors.text, paddingHorizontal: 6, borderRadius: 3, overflow: 'hidden' },
+  flashItem: { width: 116, gap: 4 },
+  flashImg: { width: 116, height: 116, borderRadius: 4, backgroundColor: colors.bg },
+  off: { position: 'absolute', top: 0, right: 0, backgroundColor: '#F5A623', color: '#fff', fontSize: 11, fontWeight: '700', paddingHorizontal: 4 },
+  barTrack: { height: 16, borderRadius: 8, backgroundColor: '#F7C6B8', overflow: 'hidden', justifyContent: 'center' },
+  barFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.primary },
+  barText: { color: '#fff', fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  post: { width: 220 },
+  postImg: { width: 220, height: 124, borderRadius: 4, backgroundColor: colors.bg },
+  postTitle: { color: colors.text, fontSize: 14, marginTop: 4, minHeight: 36 },
+  postMeta: { color: colors.muted, fontSize: 12 },
 });

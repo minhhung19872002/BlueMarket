@@ -1,15 +1,11 @@
 {
   "expo": {
-    "name": "Chợ Tết Công đoàn",
-    "slug": "chotet-congdoan",
     "version": "1.0.0",
-    "scheme": "chotetcongdoan",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "vn.congdoan.chotet",
       "infoPlist": {
         "NSCameraUsageDescription": "Dùng camera để tìm sản phẩm bằng hình ảnh và quét mã QR sản phẩm.",
         "NSPhotoLibraryUsageDescription": "Chọn ảnh có sẵn để tìm sản phẩm tương tự.",
@@ -17,7 +13,6 @@
       }
     },
     "android": {
-      "package": "vn.congdoan.chotet",
       "permissions": [
         "CAMERA",
         "USE_BIOMETRIC",
@@ -29,21 +24,6 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": false,
-          "data": [
-            {
-              "scheme": "chotetcongdoan"
-            }
-          ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
-        }
-      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [

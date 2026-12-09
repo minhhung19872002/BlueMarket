@@ -1,85 +1,113 @@
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { biometricAvailable, DEVICE, useAuth } from '@/lib/auth';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { DEVICE, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { auth } from '@/lib/endpoints';
-import { session } from '@/lib/session';
 import { colors, space } from '@/lib/theme';
-import { Button, errorMessage, styles as ui } from '@/components/ui';
+import { Button, styles as ui } from '@/components/ui';
+import { OtpInput, isPhone, normalisePhone } from '@/features/account/OtpInput';
+import { PasswordInput, f, formError, offerBiometric } from '@/features/account/forms';
 import type { AuthResult } from '@/lib/types';
 
-// UC39: SĐT / email / mã đoàn viên + mật khẩu, or a one-time SMS code; then offer biometric sign-in on this phone
+// M04 / UC39: SĐT / email / mã đoàn viên + mật khẩu, or a one-time SMS code; then offer biometric sign-in on this phone.
+// A default / expired password is handled by the change-password gate after sign-in (M09).
 export default function SignIn() {
-  const { signIn } = useAuth();
+  const { signIn, expired } = useAuth();
   const [mode, setMode] = useState<'password' | 'otp'>('password');
   const [identifier, setIdentifier] = useState('');
   const [secret, setSecret] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [resendAfter, setResendAfter] = useState(60);
+  const [sentAt, setSentAt] = useState(0);
+  const [otpError, setOtpError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const done = async (result: AuthResult) => {
     await signIn(result);
-    if (await biometricAvailable() && !(await session.biometricEnabled())) {
-      Alert.alert('Đăng nhập nhanh', 'Dùng vân tay / khuôn mặt cho những lần đăng nhập sau trên điện thoại này?', [
-        { text: 'Để sau', style: 'cancel' },
-        { text: 'Bật', onPress: () => void session.setBiometric(true) },
-      ]);
-    }
-    if (result.user.mustChangePassword) Alert.alert('Đổi mật khẩu', 'Vui lòng đổi mật khẩu trên website trước khi tiếp tục mua sắm.');
+    void offerBiometric();
     router.back();
   };
 
   const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
+    setBusy(true); setOtpError('');
     try { await fn(); } catch (e) {
       // A non-API failure only shows a generic message: keep the cause in the device log for support
       if (!(e instanceof ApiError)) console.error('[dang-nhap]', e instanceof Error ? `${e.name}: ${e.message}
 ${e.stack}` : e);
-      Alert.alert('Đăng nhập', errorMessage(e));
+      if (mode === 'otp' && otpSent) setOtpError(formError(e));
+      else Alert.alert('Đăng nhập', formError(e));
     } finally { setBusy(false); }
+  };
+
+  const sendOtp = async (): Promise<boolean> => {
+    try {
+      const issued = await auth.sendOtp(normalisePhone(identifier), 'Login');
+      setResendAfter(issued.resendAfterSeconds || 60);
+      setSentAt(Date.now());
+      return true;
+    } catch (e) {
+      if (otpSent) setOtpError(formError(e)); else Alert.alert('Đăng nhập', formError(e));
+      return false;
+    }
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: space.lg }} keyboardShouldPersistTaps="handled">
+        {expired && (
+          <View style={[f.banner, { flexDirection: 'row', gap: space.sm, alignItems: 'center' }]} testID="login-expired" accessibilityLiveRegion="polite">
+            <Ionicons name="time-outline" size={22} color={colors.primary} />
+            <Text style={{ flex: 1, fontSize: 16, color: colors.text }}>Phiên làm việc đã hết hạn, vui lòng đăng nhập lại.</Text>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', gap: space.md, marginBottom: space.md }}>
           {(['password', 'otp'] as const).map((m) => (
-            <Pressable key={m} onPress={() => { setMode(m); setSecret(''); setOtpSent(false); }}>
+            <Pressable key={m} style={{ minHeight: 48, justifyContent: 'center' }} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} testID={`login-mode-${m}`}
+              onPress={() => { setMode(m); setSecret(''); setOtpSent(false); setOtpError(''); }}>
               <Text style={{ fontWeight: mode === m ? '700' : '400', color: mode === m ? colors.primary : colors.text, fontSize: 16 }}>
                 {m === 'password' ? 'Mật khẩu' : 'Mã OTP qua SMS'}
               </Text>
             </Pressable>
           ))}
         </View>
-        <Text style={ui.label}>{mode === 'password' ? 'Số điện thoại / email / mã đoàn viên' : 'Số điện thoại'}</Text>
-        <TextInput style={ui.input} value={identifier} onChangeText={setIdentifier} autoCapitalize="none" autoComplete="username"
-          keyboardType={mode === 'otp' ? 'phone-pad' : 'default'} testID="login-identifier" />
+        <Text style={[ui.label, f.label]}>{mode === 'password' ? 'Số điện thoại / email / mã đoàn viên' : 'Số điện thoại'}</Text>
+        <TextInput style={[ui.input, f.input]} value={identifier} onChangeText={setIdentifier} autoCapitalize="none" autoComplete="username"
+          keyboardType={mode === 'otp' ? 'phone-pad' : 'default'} editable={!(mode === 'otp' && otpSent)} testID="login-identifier" />
         {mode === 'password' ? (
           <>
-            <Text style={ui.label}>Mật khẩu</Text>
-            <TextInput style={ui.input} value={secret} onChangeText={setSecret} secureTextEntry autoComplete="password" testID="login-password" />
-            <Button title="Đăng nhập" loading={busy} disabled={!identifier || !secret} style={{ marginTop: space.lg }} testID="login-submit"
+            <Text style={[ui.label, f.label]}>Mật khẩu</Text>
+            <PasswordInput value={secret} onChangeText={setSecret} testID="login-password" />
+            <Pressable onPress={() => router.push('/tai-khoan/quen-mat-khau')} style={[f.link, { alignSelf: 'flex-end' }]} accessibilityRole="link" testID="login-forgot">
+              <Text style={f.linkText}>Quên mật khẩu?</Text>
+            </Pressable>
+            <Button title="Đăng nhập" loading={busy} disabled={!identifier || !secret} style={{ marginTop: space.sm, minHeight: 48 }} testID="login-submit"
               onPress={() => void run(async () => done(await auth.login(identifier.trim(), secret, DEVICE)))} />
           </>
-        ) : (
+        ) : otpSent ? (
           <>
-            {otpSent && (
-              <>
-                <Text style={ui.label}>Mã xác thực (6 số)</Text>
-                <TextInput style={ui.input} value={secret} onChangeText={setSecret} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp" textContentType="oneTimeCode" />
-              </>
-            )}
-            {otpSent
-              ? <Button title="Đăng nhập" loading={busy} disabled={secret.length !== 6} style={{ marginTop: space.lg }}
-                  onPress={() => void run(async () => done(await auth.loginOtp(identifier.trim(), secret, DEVICE)))} />
-              : <Button title="Gửi mã OTP" loading={busy} disabled={!identifier} style={{ marginTop: space.lg }}
-                  onPress={() => void run(async () => { await auth.sendOtp(identifier.trim(), 'Login'); setOtpSent(true); })} />}
+            <View style={{ marginTop: space.lg }}>
+              <OtpInput value={secret} onChange={setSecret} phone={normalisePhone(identifier)} onResend={sendOtp} resendAfter={resendAfter} sentAt={sentAt}
+                error={otpError || null} testID="login-otp" />
+            </View>
+            <Button title="Đăng nhập" loading={busy} disabled={secret.length !== 6} style={{ marginTop: space.lg, minHeight: 48 }} testID="login-otp-submit"
+              onPress={() => void run(async () => done(await auth.loginOtp(normalisePhone(identifier), secret, DEVICE)))} />
+            <Button title="Đổi số điện thoại" variant="outline" onPress={() => { setOtpSent(false); setSecret(''); setOtpError(''); }} style={{ marginTop: space.sm, minHeight: 48 }} />
           </>
+        ) : (
+          <Button title="Gửi mã OTP" loading={busy} disabled={!isPhone(identifier)} style={{ marginTop: space.lg, minHeight: 48 }} testID="login-send-otp"
+            onPress={() => void run(async () => { if (await sendOtp()) setOtpSent(true); })} />
         )}
-        <Text style={[ui.muted, { marginTop: space.xl }]}>
-          Tài khoản đoàn viên do công đoàn tạo sẵn: kích hoạt bằng số điện thoại trên website trước lần đăng nhập đầu tiên.
-        </Text>
+
+        <View style={{ marginTop: space.xl, gap: space.xs }}>
+          <Pressable onPress={() => router.push('/tai-khoan/dang-ky')} style={f.link} accessibilityRole="link" testID="login-register">
+            <Text style={{ fontSize: 16, color: colors.text }}>Chưa có tài khoản? <Text style={f.linkText}>Đăng ký</Text></Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/tai-khoan/kich-hoat')} style={f.link} accessibilityRole="link" testID="login-activate">
+            <Text style={f.linkText}>Kích hoạt tài khoản do công đoàn tạo sẵn</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

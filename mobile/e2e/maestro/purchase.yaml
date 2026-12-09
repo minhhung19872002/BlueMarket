@@ -1,10 +1,17 @@
 # Purchase flow on a device / simulator against a running stack (spec 9, Phase 8 "luồng mua hàng").
 # maestro test -e PHONE=0970000000 -e PASSWORD=… -e PRODUCT_ID=<uuid of a single-SKU product in stock> purchase.yaml
-appId: vn.congdoan.chotet
+appId: vn.com.bluestar.chotetcongdoan
 # iOS merges a row's texts into one accessibility label (", Đơn mua, "): texts are matched as substrings
 ---
 - launchApp:
     clearState: true
+# First launch: the 3-page introduction (M02)
+- runFlow:
+    when:
+      visible:
+        id: "onboarding"
+    commands:
+      - tapOn: "Bỏ qua"
 - extendedWaitUntil:
     visible: "Tìm sản phẩm Tết"
     timeout: 60000
@@ -28,6 +35,16 @@ appId: vn.congdoan.chotet
       visible: "Not Now"
     commands:
       - tapOn: "Not Now"
+# An account that has not accepted the current privacy policy version accepts it first (M03)
+- runFlow:
+    when:
+      visible:
+        id: "consent-gate"
+    commands:
+      - tapOn:
+          id: "consent-check"
+      - tapOn:
+          id: "consent-accept"
 - extendedWaitUntil:
     visible: ".*Đơn mua.*"
     timeout: 30000

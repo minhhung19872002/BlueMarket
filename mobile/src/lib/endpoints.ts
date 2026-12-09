@@ -37,6 +37,7 @@ export const auth = {
   loginOtp: (phone: string, code: string, device: string) => api<AuthResult>('/auth/login-otp', { body: { phone, code, device }, auth: false }),
   logout: (refreshToken: string | null) => command('/auth/logout', { body: { refreshToken }, auth: false }),
   registerDevice: (platform: 'android' | 'ios', token: string) => command('/notifications/devices', { body: { platform, token } }),
+  unregisterDevice: (token: string) => command('/notifications/devices/remove', { body: { token } }),
 };
 
 export const cart = {

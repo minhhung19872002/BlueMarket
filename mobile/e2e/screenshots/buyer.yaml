@@ -1,0 +1,120 @@
+# Ảnh minh hoạ app người mua cho hồ sơ dự thầu (SPEC_MOBILE 9): mỗi màn có mã UC → một ảnh UCxx_<ten-khong-dau>_<buoc>.png.
+# Chạy qua `npm run screenshots:android` / `npm run screenshots:ios` (scripts/screenshots.mjs) với dữ liệu seed:
+#   PHONE / PASSWORD   đoàn viên mẫu có phiếu quà tặng, địa chỉ, đơn hàng
+#   PRODUCT_ID         sản phẩm còn hàng có phân loại     SHOP_SLUG  shop của sản phẩm đó
+#   ORDER_CODE         một đơn của PHONE                   POST_SLUG  một bài tin tức
+appId: vn.com.bluestar.chotetcongdoan
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible:
+        id: "onboarding"
+    commands:
+      - takeScreenshot: M02_gioi-thieu-lan-dau_1
+      - tapOn: "Bỏ qua"
+- extendedWaitUntil:
+    visible: "Tìm sản phẩm Tết"
+    timeout: 60000
+- takeScreenshot: UC38_banner-trang-chu_1
+- scroll
+- takeScreenshot: UC30_san-pham-noi-bat_1
+- scroll
+- takeScreenshot: UC37_bai-viet-noi-bat_1
+
+# ---- Chưa đăng nhập: tài khoản (UC39, UC40)
+- runFlow: { file: _open.yaml, env: { LINK: "dang-nhap", SHOT: "UC39_dang-nhap_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tai-khoan/dang-ky", SHOT: "UC40_dang-ky_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tai-khoan/kich-hoat", SHOT: "UC40_kich-hoat-tai-khoan_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tai-khoan/quen-mat-khau", SHOT: "UC40_quen-mat-khau_3" } }
+
+# ---- Đăng nhập
+- runFlow: { file: _open.yaml, env: { LINK: "dang-nhap", SHOT: "UC39_dang-nhap_2" } }
+- tapOn:
+    id: "login-identifier"
+- inputText: ${PHONE}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- runFlow:
+    when:
+      visible:
+        id: "consent-gate"
+    commands:
+      - takeScreenshot: ATTT_dong-y-xu-ly-du-lieu-ca-nhan_1
+      - tapOn:
+          id: "consent-check"
+      - tapOn:
+          id: "consent-accept"
+- runFlow:
+    when:
+      visible: "Để sau"
+    commands:
+      - tapOn: "Để sau"
+- extendedWaitUntil:
+    visible: ".*Đơn mua.*"
+    timeout: 30000
+- takeScreenshot: UC41_trang-ca-nhan_1
+
+# ---- Sàn: danh mục, tìm kiếm, sản phẩm, shop (UC28–UC34, UC50, UC59)
+- tapOn: "Danh mục(, tab.*)?"
+- waitForAnimationToEnd
+- takeScreenshot: UC28_danh-muc-hang-hoa_1
+- runFlow: { file: _open.yaml, env: { LINK: "tim-kiem?q=b%C3%A1nh", SHOT: "UC29_tim-kiem-hang-hoa_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tim-kiem-anh", SHOT: "UC29_tim-kiem-theo-anh_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "product/${PRODUCT_ID}", SHOT: "UC31_chi-tiet-san-pham_1" } }
+- scroll
+- takeScreenshot: UC31_danh-gia-san-pham_2
+- scroll
+- takeScreenshot: UC32_san-pham-lien-quan_1
+- scroll
+- takeScreenshot: UC33_san-pham-khac_1
+- runFlow: { file: _open.yaml, env: { LINK: "danh-gia/${PRODUCT_ID}", SHOT: "UC31_tat-ca-danh-gia_3" } }
+- runFlow: { file: _open.yaml, env: { LINK: "shop/${SHOP_SLUG}", SHOT: "UC34_trang-shop_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "flash-sale", SHOT: "UC59_flash-sale_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "yeu-thich", SHOT: "UC50_san-pham-yeu-thich_1" } }
+
+# ---- Voucher, giỏ hàng, thanh toán (UC35, UC43, UC51, UC52)
+- runFlow: { file: _open.yaml, env: { LINK: "trung-tam-voucher", SHOT: "UC35_voucher_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "kho-voucher", SHOT: "UC43_kho-voucher_1" } }
+- tapOn: "Giỏ hàng(, tab.*)?"
+- waitForAnimationToEnd
+- takeScreenshot: UC51_gio-hang_1
+- runFlow: { file: _open.yaml, env: { LINK: "thanh-toan", SHOT: "UC52_mua-hang_1" } }
+
+# ---- Đơn hàng (UC44–UC49)
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Processing", SHOT: "UC44_don-cho-xac-nhan_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Processing", SHOT: "UC45_don-cho-lay-hang_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Shipping", SHOT: "UC46_don-dang-giao_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Completed", SHOT: "UC47_don-da-giao_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Cancelled", SHOT: "UC48_don-da-huy_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Returns", SHOT: "UC49_tra-hang_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang/${ORDER_CODE}", SHOT: "UC46_chi-tiet-don-hanh-trinh_2" } }
+
+# ---- Tài khoản (UC41, UC42) và mua hộ (UC53)
+- runFlow: { file: _open.yaml, env: { LINK: "tai-khoan/thong-tin", SHOT: "UC41_thong-tin-tai-khoan_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "so-dia-chi", SHOT: "UC42_quan-ly-dia-chi_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "so-dia-chi/sua", SHOT: "UC42_them-dia-chi_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "mua-ho", SHOT: "UC53_mua-ho-nhan-ho_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tai-khoan/cai-dat", SHOT: "ATTT_cai-dat-sinh-trac-hoc_1" } }
+
+# ---- Tin tức, landing page, tiện ích (UC36, UC54–UC56, UC64)
+- runFlow: { file: _open.yaml, env: { LINK: "tin-tuc", SHOT: "UC36_tin-tuc_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tin-tuc/${POST_SLUG}", SHOT: "UC36_chi-tiet-tin-tuc_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "lp/cho-tet-cong-doan-2027", SHOT: "UC64_landing-page_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "gioi-thieu", SHOT: "UC54_gioi-thieu_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "tro-giup", SHOT: "UC55_cham-soc-khach-hang_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "lien-he", SHOT: "UC56_lien-he_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "chat", SHOT: "UC31_nhan-tin-voi-shop_4" } }
+- tapOn: "Thông báo(, tab.*)?"
+- waitForAnimationToEnd
+- takeScreenshot: M65_thong-bao_1

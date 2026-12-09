@@ -1,0 +1,14 @@
+# Sub-flow: open one app screen by deep link, wait for it to settle, save a screenshot.
+# Params: LINK (path without the scheme, e.g. "tin-tuc"), SHOT (file name without extension)
+appId: vn.com.bluestar.chotetcongdoan
+---
+- openLink: chotetcongdoan://${LINK}
+# iOS asks before opening a custom-scheme link from Maestro
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${SHOT}
