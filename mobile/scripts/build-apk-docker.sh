@@ -9,6 +9,11 @@ mkdir -p /work/mobile /work/web/src
 cd /src/mobile && tar --exclude=node_modules --exclude=android --exclude=ios -cf - . | tar -xf - -C /work/mobile
 cp /src/web/src/types.ts /work/web/src/types.ts
 cd /work/mobile
+# app.config.ts imports './brand.config.ts': Node < 22.18 only loads .ts with type stripping switched on
+case "$(node -p 'process.versions.node')" in
+  22.1[89]*|22.[2-9]*|2[3-9].*|[3-9]?.*) ;;
+  *) export NODE_OPTIONS="${NODE_OPTIONS:-} --experimental-strip-types --no-warnings" ;;
+esac
 npm ci --no-audit --no-fund --loglevel=error
 CI=1 npx expo prebuild --platform android --no-install --clean > /dev/null
 cd android
