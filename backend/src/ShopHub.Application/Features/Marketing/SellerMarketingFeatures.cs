@@ -77,7 +77,8 @@ public sealed class ShopPromotionsHandler(IApplicationDbContext db, SellerAccess
     }
 }
 
-public record CreatePromotionCommand(Guid ShopId, PromotionInput Input) : IRequest<Guid>;
+// Database-only work: a deadlock victim (L147) is simply run again
+public record CreatePromotionCommand(Guid ShopId, PromotionInput Input) : IRequest<Guid>, IRetryOnConcurrentUpdate;
 
 public sealed class CreatePromotionValidator : AbstractValidator<CreatePromotionCommand>
 {
@@ -115,7 +116,7 @@ public sealed class CreatePromotionHandler(IApplicationDbContext db, SellerAcces
     }
 }
 
-public record UpdatePromotionCommand(Guid ShopId, Guid PromotionId, PromotionInput Input) : IRequest<Unit>;
+public record UpdatePromotionCommand(Guid ShopId, Guid PromotionId, PromotionInput Input) : IRequest<Unit>, IRetryOnConcurrentUpdate;
 
 public sealed class UpdatePromotionValidator : AbstractValidator<UpdatePromotionCommand>
 {

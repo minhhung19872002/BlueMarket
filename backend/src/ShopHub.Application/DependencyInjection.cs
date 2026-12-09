@@ -14,6 +14,8 @@ public static class DependencyInjection
         {
             cfg.RegisterServicesFromAssembly(assembly);
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            // Deadlock / serialization victims among database-only commands run again, a bounded number of times (L147)
+            cfg.AddOpenBehavior(typeof(ConcurrentUpdateRetryBehavior<,>));
         });
         // A rule stops at its first failure: NotNull() then guards the Must(...) after it (no 500 on a null list)
         ValidatorOptions.Global.DefaultRuleLevelCascadeMode = CascadeMode.Stop;

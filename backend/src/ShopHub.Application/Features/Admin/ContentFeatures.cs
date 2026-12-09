@@ -70,18 +70,39 @@ public sealed class SaveCmsPageHandler(IApplicationDbContext db, IHtmlSanitizer 
 
 public record CmsPageBySlugQuery(string Slug) : IRequest<CmsPageDto>;
 
-public sealed class CmsPageBySlugHandler(IApplicationDbContext db) : IRequestHandler<CmsPageBySlugQuery, CmsPageDto>
+public sealed class CmsPageBySlugHandler(IApplicationDbContext db, ISystemParameters parameters) : IRequestHandler<CmsPageBySlugQuery, CmsPageDto>
 {
-    public async Task<CmsPageDto> Handle(CmsPageBySlugQuery request, CancellationToken ct) =>
-        await db.CmsPages.AsNoTracking().Where(p => p.Slug == request.Slug && p.IsPublished)
-            .Select(p => new CmsPageDto(p.Id, p.Kind, p.Slug, p.Title, p.Content, p.Topic, p.SortOrder, p.IsPublished, p.UpdatedAt)).FirstOrDefaultAsync(ct)
-        ?? throw new NotFoundException("Không tìm thấy trang.");
+    public async Task<CmsPageDto> Handle(CmsPageBySlugQuery request, CancellationToken ct)
+    {
+        var page = await db.CmsPages.AsNoTracking().Where(p => p.Slug == request.Slug && p.IsPublished)
+                       .Select(p => new CmsPageDto(p.Id, p.Kind, p.Slug, p.Title, p.Content, p.Topic, p.SortOrder, p.IsPublished, p.UpdatedAt)).FirstOrDefaultAsync(ct)
+                   ?? throw new NotFoundException("Không tìm thấy trang.");
+        return await SiteMode.IsDemoAsync(parameters, ct) ? page : page with { Content = CmsDemoNote.Strip(page.Content) };
+    }
+}
+
+/// <summary>
+/// Internal note at the end of the seeded sample pages (Phase 15 A2): the organisers / legal team still have to approve the
+/// text. Readers see it only in demo mode (SITE.MODE = demo, the same switch as the UC badge); a live site drops the
+/// paragraph. Matched by its text, not by a class, because the admin editor's sanitiser keeps only plain tags.
+/// </summary>
+public static class CmsDemoNote
+{
+    public const string Text = "Nội dung mẫu — cần Ban tổ chức / pháp chế duyệt";
+
+    public const string Html = "<p><em>" + Text + ".</em></p>";
+
+    private static readonly System.Text.RegularExpressions.Regex Paragraph = new(
+        @"<p\b[^>]*>(?:(?!</p>).)*?" + System.Text.RegularExpressions.Regex.Escape(Text) + @"(?:(?!</p>).)*</p>\s*",
+        System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public static string Strip(string html) => html.Contains(Text, StringComparison.Ordinal) ? Paragraph.Replace(html, "").TrimEnd() : html;
 }
 
 public record HelpCenterQuery(string? Q) : IRequest<IReadOnlyList<CmsSummaryDto>>;
 
 /// <summary>Trung tâm trợ giúp: published articles by topic; the search matches title or content without tones.</summary>
-public sealed class HelpCenterHandler(IApplicationDbContext db) : IRequestHandler<HelpCenterQuery, IReadOnlyList<CmsSummaryDto>>
+public sealed class HelpCenterHandler(IApplicationDbContext db, ISystemParameters parameters) : IRequestHandler<HelpCenterQuery, IReadOnlyList<CmsSummaryDto>>
 {
     public async Task<IReadOnlyList<CmsSummaryDto>> Handle(HelpCenterQuery request, CancellationToken ct)
     {
@@ -89,9 +110,11 @@ public sealed class HelpCenterHandler(IApplicationDbContext db) : IRequestHandle
             .Select(p => new { p.Slug, p.Title, p.Topic, p.Kind, p.Content }).ToListAsync(ct);
         if (string.IsNullOrWhiteSpace(request.Q)) return all.Select(p => new CmsSummaryDto(p.Slug, p.Title, p.Topic, p.Kind)).ToList();
         var words = Slug.Fold(request.Q).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        // A live site does not show the sample-content note, so a search must not find a page by it either
+        var demo = await SiteMode.IsDemoAsync(parameters, ct);
         return all.Where(p =>
             {
-                var text = Slug.Fold(p.Title + " " + System.Text.RegularExpressions.Regex.Replace(p.Content, "<[^>]+>", " "));
+                var text = Slug.Fold(p.Title + " " + System.Text.RegularExpressions.Regex.Replace(demo ? p.Content : CmsDemoNote.Strip(p.Content), "<[^>]+>", " "));
                 return words.All(text.Contains);
             })
             .Select(p => new CmsSummaryDto(p.Slug, p.Title, p.Topic, p.Kind)).ToList();

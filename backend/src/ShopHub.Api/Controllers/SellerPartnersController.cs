@@ -85,11 +85,8 @@ public sealed class SellerPartnersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PartnerImportResult>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Import(Guid shopId, IFormFile? file, CancellationToken ct)
     {
-        if (file is null || file.Length == 0)
-            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp Excel.", [new ApiError("file", "Vui lòng chọn tệp Excel.")]));
-        using var buffer = new MemoryStream();
-        await file.CopyToAsync(buffer, ct);
-        var result = await Sender.Send(new ImportPartnersCommand(shopId, buffer.ToArray()), ct);
+        var bytes = await UploadedFile.ReadAsync(file, UploadKinds.Xlsx, "Vui lòng chọn tệp Excel.", ct, wrongKindMessage: "Chỉ nhận tệp Excel (.xlsx).");
+        var result = await Sender.Send(new ImportPartnersCommand(shopId, bytes), ct);
         return OkData(result, $"Đã thêm {result.Created}, cập nhật {result.Updated}; {result.Errors.Select(e => e.Row).Distinct().Count()} dòng lỗi.");
     }
 

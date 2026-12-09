@@ -18,7 +18,7 @@ namespace ShopHub.Infrastructure.Members;
 /// statement each, and the rest is merged into iam.users + iam.member_profiles with INSERT … SELECT. Progress is written
 /// after every batch so the admin page shows it live.
 /// </summary>
-public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reader, IOutbox outbox, ISystemParameters parameters, IClock clock,
+public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reader, IOutbox outbox, ISystemParameters parameters, IClock clock, IDataEncryptor encryptor,
     ILogger<MemberImporter> logger) : IMemberImporter
 {
     public const int Batch = 5_000;
@@ -72,7 +72,7 @@ public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reade
             await WriteErrorsAsync(connection, job.Id, errors, ct);
             await ExecAsync(connection, $"""
                 CREATE TEMP TABLE IF NOT EXISTS {Stage} (
-                  row_no int, user_id uuid, profile_id uuid, full_name text, phone text, email text, gender text, dob date, union_id uuid,
+                  row_no int, user_id uuid, profile_id uuid, full_name text, phone text, email text, gender text, dob_cipher text, union_id uuid,
                   province text, ward text, member_code text, ethnicity text, id_cipher text, id_hash text, error text)
                 """, ct);
             var platform = job.SendInvites ? await parameters.GetStringAsync(ParameterKeys.SitePlatformName, ct) : "";
@@ -87,7 +87,7 @@ public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reade
                 {
                     await ExecAsync(connection, $"TRUNCATE {Stage}", ct, tx);
                     await using (var copy = await connection.BeginBinaryImportAsync(
-                                     $"COPY {Stage} (row_no, user_id, profile_id, full_name, phone, email, gender, dob, union_id, province, ward, member_code, ethnicity, id_cipher, id_hash) FROM STDIN (FORMAT BINARY)", ct))
+                                     $"COPY {Stage} (row_no, user_id, profile_id, full_name, phone, email, gender, dob_cipher, union_id, province, ward, member_code, ethnicity, id_cipher, id_hash) FROM STDIN (FORMAT BINARY)", ct))
                     {
                         foreach (var r in chunk)
                         {
@@ -99,7 +99,8 @@ public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reade
                             await copy.WriteAsync(r.Phone, NpgsqlDbType.Text, ct);
                             await WriteNullable(copy, r.Email, ct);
                             await WriteNullable(copy, r.Gender?.ToString(), ct);
-                            if (r.DateOfBirth is { } dob) await copy.WriteAsync(dob, NpgsqlDbType.Date, ct); else await copy.WriteNullAsync(ct);
+                            // NĐ 13/2023: the birth date reaches the database encrypted only (BirthDateCipher)
+                            await WriteNullable(copy, r.DateOfBirth is { } dob ? BirthDateCipher.Protect(encryptor, dob) : null, ct);
                             await copy.WriteAsync(r.UnionId, NpgsqlDbType.Uuid, ct);
                             await WriteNullable(copy, r.ProvinceCode, ct);
                             await WriteNullable(copy, r.WardCode, ct);
@@ -126,9 +127,9 @@ public sealed class MemberImporter(ShopHubDbContext db, MemberImportReader reade
                     // Merge; a row taken meanwhile by a sign-up (unique index) is skipped, not fatal
                     await using (var merge = new NpgsqlCommand($"""
                         WITH ins AS (
-                          INSERT INTO iam.users (id, full_name, phone, email, gender, date_of_birth, status, password_hash, failed_login_count,
+                          INSERT INTO iam.users (id, full_name, phone, email, gender, date_of_birth_cipher, status, password_hash, failed_login_count,
                                                  must_change_password, totp_last_step, created_at, created_by)
-                          SELECT user_id, full_name, phone, email, gender, dob, 'PendingActivation', '', 0, false, 0, @now, @by
+                          SELECT user_id, full_name, phone, email, gender, dob_cipher, 'PendingActivation', '', 0, false, 0, @now, @by
                           FROM {Stage} WHERE error IS NULL
                           ON CONFLICT DO NOTHING
                           RETURNING id)

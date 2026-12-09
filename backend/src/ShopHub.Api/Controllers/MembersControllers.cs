@@ -103,16 +103,9 @@ public sealed class AdminMembersController : ApiControllerBase
     [ProducesResponseType<ApiResponse<Guid>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> StartImport(IFormFile? file, [FromForm] bool sendInvites, CancellationToken ct)
     {
-        if (file is null || file.Length == 0)
-            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp.", [new ApiError("file", "Vui lòng chọn tệp .csv hoặc .xlsx.")]));
-        using var buffer = new MemoryStream();
-        await file.CopyToAsync(buffer, ct);
-        var bytes = buffer.ToArray();
         // Magic bytes (spec 6, 4.1): .xlsx is a zip; .csv is text without NUL bytes
-        var isXlsx = file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
-        if (isXlsx ? bytes.Length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B : bytes.AsSpan(0, Math.Min(bytes.Length, 4096)).Contains((byte)0))
-            return BadRequest(ApiResponse.Fail("Nội dung tệp không đúng định dạng.", [new ApiError("file", "Nội dung tệp không đúng định dạng.")]));
-        var id = await Sender.Send(new StartMemberImportCommand(file.FileName, bytes, sendInvites), ct);
+        var bytes = await UploadedFile.ReadAsync(file, UploadKinds.Xlsx | UploadKinds.Csv, "Vui lòng chọn tệp .csv hoặc .xlsx.", ct);
+        var id = await Sender.Send(new StartMemberImportCommand(file!.FileName, bytes, sendInvites), ct);
         return OkData(id, "Đã nhận tệp, đang import nền.");
     }
 

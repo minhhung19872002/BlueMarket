@@ -16,6 +16,12 @@ export const UC_BY_PATH: Record<string, string> = {
   '/flash-sale': 'UC59',
   '/lp': 'UC64',
   '/trang': 'UC54',
+  // UC55 guides and policies (the help center's pages); the other /trang pages (giới thiệu, bảo mật…) stay UC54
+  '/trang/huong-dan-mua-hang': 'UC55',
+  '/trang/huong-dan-ban-hang': 'UC55',
+  '/trang/chinh-sach-tra-hang': 'UC55',
+  '/trang/chinh-sach-thanh-toan': 'UC55',
+  '/trang/chinh-sach-bao-hanh': 'UC55',
   '/tro-giup': 'UC55',
   '/dang-nhap': 'UC39',
   '/quen-mat-khau': 'UC40',

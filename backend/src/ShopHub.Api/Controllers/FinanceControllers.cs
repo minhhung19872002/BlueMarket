@@ -266,9 +266,9 @@ public sealed class FinanceAdminController : ApiControllerBase
     public async Task<IActionResult> Reconcile(string provider, [FromForm] DateTimeOffset from, [FromForm] DateTimeOffset to, [FromForm] string? source,
         IFormFile? file, CancellationToken ct)
     {
-        if (file is null || file.Length == 0) throw new BusinessRuleException("Vui lòng chọn tệp sao kê (CSV).");
-        if (file.Length > MaxStatementBytes) throw new BusinessRuleException("Tệp sao kê tối đa 5 MB.");
-        using var reader = new StreamReader(file.OpenReadStream());
+        var bytes = await UploadedFile.ReadAsync(file, UploadKinds.Csv, "Vui lòng chọn tệp sao kê (CSV).", ct,
+            maxBytes: MaxStatementBytes, tooLargeMessage: "Tệp sao kê tối đa 5 MB.", wrongKindMessage: "Tệp sao kê phải là văn bản CSV.");
+        using var reader = new StreamReader(new MemoryStream(bytes));
         var csv = await reader.ReadToEndAsync(ct);
         IRequest<ReconcileResult> command = provider switch
         {

@@ -233,8 +233,10 @@ public sealed class SeoRenderHandler(ISender sender, IApplicationDbContext db, I
     {
         var slug = path[(path.IndexOf('/', 1) + 1)..];
         var page = await db.CmsPages.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug && p.IsPublished, ct);
+        // Search engines never get the internal "sample content" note of the seeded pages (Phase 15 A2)
+        var content = page is null ? "" : Admin.CmsDemoNote.Strip(page.Content);
         return page is null ? null
-            : new Page(page.Title, Plain(page.Content, 160), path, null, "article", $"<h1>{E(page.Title)}</h1>{page.Content}", []);
+            : new Page(page.Title, Plain(content, 160), path, null, "article", $"<h1>{E(page.Title)}</h1>{content}", []);
     }
 
     private static string Document(string siteName, string site, Page p)

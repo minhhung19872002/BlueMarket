@@ -71,6 +71,9 @@ public static class Permissions
     // HSMT 3.1 break-glass: the operator's technical staff ask for temporary access to data, TLĐ approves
     public const string BreakGlassRequest = "SYS.BREAKGLASS.REQUEST";
     public const string BreakGlassApprove = "SYS.BREAKGLASS.APPROVE";
+    // NĐ 13/2023: see phone numbers in full on back-office lists (everyone else sees 0912***678)
+    // TODO-CONFIRM: Q47 — granted to SUPER_ADMIN (*) and TLD_ADMIN only; should operators / CSKH (TLD_OPERATOR) see full numbers?
+    public const string PiiViewFull = "IAM.PII.VIEW_FULL";
 
     public const string ClaimType = "perm";
 }
@@ -131,6 +134,7 @@ public static class PermissionCatalog
         new(Permissions.SmsStats, "Hệ thống", "Giám sát SMS mức số liệu tổng (không xem số điện thoại, nội dung tin)"),
         new(Permissions.BreakGlassRequest, "Hệ thống", "Yêu cầu truy cập khẩn cấp vào dữ liệu để xử lý sự cố (cần TLĐ duyệt, tối đa 4 giờ)"),
         new(Permissions.BreakGlassApprove, "Hệ thống", "Duyệt / từ chối / thu hồi yêu cầu truy cập khẩn cấp"),
+        new(Permissions.PiiViewFull, "Người dùng", "Xem đầy đủ số điện thoại trên các danh sách quản trị (không có quyền này: chỉ thấy dạng 0912***678)"),
     ];
 }
 
@@ -183,7 +187,7 @@ public static class RoleCatalog
             [Permissions.UserView, Permissions.RoleView, Permissions.AuditLogView, Permissions.SystemParameterView, Permissions.JobDashboardView,
              Permissions.ShopView, Permissions.OrderView, Permissions.FinanceLedgerView, Permissions.ReportView, Permissions.GiftView,
              Permissions.SmsMonitor, Permissions.CrmCustomerView, Permissions.DataHandover, Permissions.SystemLogView, Permissions.SmsStats,
-             Permissions.BreakGlassApprove]),
+             Permissions.BreakGlassApprove, Permissions.PiiViewFull]),
         new(TldOperator, "Vận hành / CSKH", "Tra cứu đơn hàng, tài khoản và hỗ trợ đoàn viên, cửa hàng.",
             [Permissions.UserView, Permissions.OrderView, Permissions.ShopView, Permissions.UserResetPassword, Permissions.DisputeResolve,
              Permissions.ReviewModerate, Permissions.ChatReview, Permissions.MemberManage, Permissions.SupportChat]),

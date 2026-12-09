@@ -85,4 +85,5 @@ SH_E2E_BASE_URL=http://localhost:18000 npx playwright test   # chạy trên stac
 ```
 
 Các kịch bản cần quyền quản trị (duyệt shop, cộng xu, rút ngắn hạn thanh toán) đọc tài khoản từ `SH_E2E_ADMIN_USER` /
-`SH_E2E_ADMIN_PASSWORD` (không lưu trong repo); thiếu hai biến này thì các kịch bản đó được bỏ qua.
+`SH_E2E_ADMIN_PASSWORD` (không lưu trong repo); thiếu hai biến này thì các kịch bản đó được bỏ qua. Trên CI, job `e2e` tự sinh
+mật khẩu quản trị cho stack vừa dựng (`SH_SEED_ADMIN_PASSWORD`) và đặt hai biến này — không cần secret của repo.

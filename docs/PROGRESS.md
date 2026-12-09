@@ -23,11 +23,11 @@
 | 1.4 Đếm sai theo khoảng thời gian, báo số lần còn lại, không lộ tài khoản, captcha sau N lần sai | ✅ | Turnstile / reCAPTCHA v2 |
 | 2.1 Tự hết phiên khi không thao tác (admin, seller, web) | ✅ | |
 | 2.2 Whitelist IP phân hệ quản trị | ✅ | Màn hình + middleware + chống tự khoá |
-| 3.1 Nhật ký đăng nhập / đăng xuất / đổi mật khẩu | ✅ | Giữ 12 tháng, Loki: chưa |
+| 3.1 Nhật ký đăng nhập / đăng xuất / đổi mật khẩu | ✅ | Giữ 12 tháng (mặc định 24); log ứng dụng đẩy Loki khi đặt `SH_LOKI_URL` (`Api/Program.cs`) |
 | UC02 Quyền riêng theo người dùng (cấp thêm / loại trừ) | ✅ | **Ma trận chức năng × hành động** trong form vai trò (`admin/src/components/PermissionMatrix.tsx`): dòng = phân hệ, cột = Xem / Thêm-Sửa-Xoá / Duyệt / Khoá / Khác, chọn cả dòng / cả cột / toàn bộ; 3 unit test. In / Xuất đi cùng quyền Xem (Q35) |
 | Vai trò SPEC 2.3 (TLD_ADMIN, TLD_OPERATOR, CRM_MANAGER) | ✅ | UNION_OFFICER ở Phase 5 |
 | Màn hình "Chính sách bảo mật" | ✅ | `/chinh-sach-bao-mat` |
-| 4.4 gitleaks trong CI | ✅ | Nhập khoá nhà cung cấp qua UI: chưa |
+| 4.4 gitleaks trong CI | ✅ | Khoá eSMS / SMTP nhập qua giao diện, lưu AES-256-GCM (`sys.secret_settings`) |
 | `deploy/db/check-compat.sql` (FEP) | ✅ | `btree_gist` chờ xác nhận (Q9) |
 | `docs/ATTT_CAP_DO_2.md` | ✅ | |
 | UC01 xác thực 2 lớp (TOTP) | ✅ | Bật/tắt ở admin; bước nhập mã ở admin, seller, web. App mobile: Phase 8 |

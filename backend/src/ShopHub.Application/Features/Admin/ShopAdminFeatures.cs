@@ -221,7 +221,7 @@ public record ShopBranchDto(Guid Id, string Name, string ContactName, string Pho
 
 public record ListShopBranchesQuery(Guid ShopId) : IRequest<IReadOnlyList<ShopBranchDto>>;
 
-public sealed class ListShopBranchesHandler(IApplicationDbContext db) : IRequestHandler<ListShopBranchesQuery, IReadOnlyList<ShopBranchDto>>
+public sealed class ListShopBranchesHandler(IApplicationDbContext db, ICurrentUser currentUser) : IRequestHandler<ListShopBranchesQuery, IReadOnlyList<ShopBranchDto>>
 {
     public async Task<IReadOnlyList<ShopBranchDto>> Handle(ListShopBranchesQuery request, CancellationToken ct)
     {
@@ -230,7 +230,7 @@ public sealed class ListShopBranchesHandler(IApplicationDbContext db) : IRequest
             .OrderByDescending(w => w.IsPickupDefault).ThenBy(w => w.CreatedAt).ThenBy(w => w.Id).ToListAsync(ct);
         var codes = rows.SelectMany(w => new[] { w.WardCode, w.ProvinceCode }).OfType<string>().Distinct().ToList();
         var names = await db.AdminDivisions.AsNoTracking().Where(d => codes.Contains(d.Code)).ToDictionaryAsync(d => d.Code, d => d.Name, ct);
-        return rows.Select(w => new ShopBranchDto(w.Id, w.Name, w.ContactName, w.Phone,
+        return rows.Select(w => new ShopBranchDto(w.Id, w.Name, w.ContactName, currentUser.PhoneFor(w.Phone)!,
                 string.Join(", ", new[] { w.Street }.Concat(new[] { w.WardCode, w.ProvinceCode }.OfType<string>().Select(c => names.GetValueOrDefault(c) ?? c))),
                 w.IsPickupDefault, w.CreatedAt))
             .ToList();

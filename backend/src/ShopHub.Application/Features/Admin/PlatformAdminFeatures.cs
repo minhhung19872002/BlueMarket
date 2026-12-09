@@ -34,7 +34,7 @@ public record AdminUserDetailDto(
 public record AdminUserDetailQuery(Guid UserId) : IRequest<AdminUserDetailDto>;
 
 /// <summary>Everything an operator needs about one account (spec VI.2): orders, reviews, violations, devices. The audit trail is <c>/api/admin/audit-logs?userId=</c>.</summary>
-public sealed class AdminUserDetailHandler(IApplicationDbContext db, IClock clock) : IRequestHandler<AdminUserDetailQuery, AdminUserDetailDto>
+public sealed class AdminUserDetailHandler(IApplicationDbContext db, IClock clock, ICurrentUser currentUser) : IRequestHandler<AdminUserDetailQuery, AdminUserDetailDto>
 {
     public async Task<AdminUserDetailDto> Handle(AdminUserDetailQuery request, CancellationToken ct)
     {
@@ -51,7 +51,7 @@ public sealed class AdminUserDetailHandler(IApplicationDbContext db, IClock cloc
             .OrderByDescending(t => t.CreatedAt).Take(10)
             .Select(t => new AdminUserDeviceDto(t.Device, t.Ip, t.CreatedAt, t.ExpiresAt, t.RevokedAt == null && t.ExpiresAt > now)).ToListAsync(ct);
         var reviewIds = db.Reviews.IgnoreQueryFilters().Where(r => r.BuyerId == u.Id).Select(r => r.Id);
-        return new AdminUserDetailDto(u.Id, u.FullName, u.Phone, u.Email, u.Status, u.LockReason, u.CreatedAt, u.LastLoginAt, roles,
+        return new AdminUserDetailDto(u.Id, u.FullName, currentUser.PhoneFor(u.Phone), u.Email, u.Status, u.LockReason, u.CreatedAt, u.LastLoginAt, roles,
             await orders.CountAsync(ct),
             await orders.Placed().Where(o => o.Status != OrderStatus.Cancelled).SumAsync(o => (long?)o.GrandTotal, ct) ?? 0,
             await reviewIds.CountAsync(ct),

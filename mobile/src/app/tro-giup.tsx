@@ -14,9 +14,9 @@ import { useTranslation } from '@/i18n';
 // label = i18n key, translated at render time
 const GUIDES: { slug: string; label: string }[] = [
   { slug: 'huong-dan-mua-hang', label: 'comms.help.guides.buying' },
-  { slug: 'tro-giup-dang-ky-ban-hang', label: 'comms.help.guides.selling' },
+  { slug: 'huong-dan-ban-hang', label: 'comms.help.guides.selling' },
   { slug: 'chinh-sach-tra-hang', label: 'comms.help.guides.returns' },
-  // TODO-CONFIRM: no seeded page for payment / warranty yet — the lines show once the platform publishes these slugs
+  // Seeded by ContentSeeder (Phase 15 A2); a line hides itself only if the platform unpublishes its page
   { slug: 'chinh-sach-thanh-toan', label: 'comms.help.guides.payment' },
   { slug: 'chinh-sach-bao-hanh', label: 'comms.help.guides.warranty' },
   { slug: 'chinh-sach-bao-mat', label: 'comms.help.guides.privacy' },

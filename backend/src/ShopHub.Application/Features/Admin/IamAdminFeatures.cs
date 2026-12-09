@@ -130,7 +130,7 @@ public sealed class ListUsersValidator : AbstractValidator<ListUsersQuery>
     public ListUsersValidator() => this.ApplyPagingRules();
 }
 
-public sealed class ListUsersHandler(IApplicationDbContext db) : IRequestHandler<ListUsersQuery, PagedResult<AdminUserDto>>
+public sealed class ListUsersHandler(IApplicationDbContext db, ICurrentUser currentUser) : IRequestHandler<ListUsersQuery, PagedResult<AdminUserDto>>
 {
     public async Task<PagedResult<AdminUserDto>> Handle(ListUsersQuery request, CancellationToken ct)
     {
@@ -156,7 +156,7 @@ public sealed class ListUsersHandler(IApplicationDbContext db) : IRequestHandler
         var profiles = await db.StaffProfiles.AsNoTracking().Where(p => ids.Contains(p.UserId)).ToDictionaryAsync(p => p.UserId, ct);
 
         return new PagedResult<AdminUserDto>(
-            page.Items.Select(u => new AdminUserDto(u.Id, u.FullName, u.Phone, u.Email, u.Username, u.Status, u.LockReason,
+            page.Items.Select(u => new AdminUserDto(u.Id, u.FullName, currentUser.PhoneFor(u.Phone), u.Email, u.Username, u.Status, u.LockReason,
                 roles.Where(r => r.UserId == u.Id).Select(r => r.Code).Order().ToList(), u.CreatedAt, u.LastLoginAt,
                 u.TotpEnabledAt != null, profiles.GetValueOrDefault(u.Id)?.Department, profiles.GetValueOrDefault(u.Id)?.Position)).ToList(),
             page.TotalCount, page.Page, page.PageSize);

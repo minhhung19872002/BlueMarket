@@ -13,16 +13,25 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
+        // A database error that was not mapped where it happened (ExecuteUpdate, a raw query…): constraint violation,
+        // deadlock or serialization failure is a 409 with its code, never a 500 (L147)
+        if (Infrastructure.Persistence.DbErrors.ToConflict(exception) is { } mapped)
+        {
+            logger.LogWarning(exception, "Database conflict {Code} on {Method} {Path}", mapped.Code, context.Request.Method, context.Request.Path);
+            exception = mapped;
+        }
+        var traceId = Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
         var (status, body) = exception switch
         {
             ValidationException ve => (StatusCodes.Status400BadRequest, ApiResponse.Fail(
                 "Dữ liệu gửi lên chưa hợp lệ.",
                 ve.Errors.Select(e => new ApiError(ToCamel(e.PropertyName), e.ErrorMessage)).ToList())),
+            UploadRejectedException ur => (StatusCodes.Status400BadRequest, ApiResponse.Fail(ur.Message, [new ApiError("file", ur.Message)])),
             NotFoundException nf => (StatusCodes.Status404NotFound, ApiResponse.Fail(nf.Message)),
             AuthenticationFailedException af => (StatusCodes.Status401Unauthorized, ApiResponse.Fail(af.Message, data: af.Details)),
             ForbiddenException fe => (StatusCodes.Status403Forbidden, ApiResponse.Fail(fe.Message)),
             ServiceUnavailableException su => (StatusCodes.Status503ServiceUnavailable, ApiResponse.Fail(su.Message)),
-            ConflictException ce => (StatusCodes.Status409Conflict, ApiResponse.Fail(ce.Message, data: ce.Payload)),
+            ConflictException ce => (StatusCodes.Status409Conflict, ApiResponse.Fail(ce.Message, data: ce.Payload) with { Code = ce.Code }),
             BusinessRuleException be => (StatusCodes.Status409Conflict, ApiResponse.Fail(be.Message)),
             // A row changed between read and write and the handler did not retry: never a 500
             Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException => (StatusCodes.Status409Conflict,
@@ -34,13 +43,13 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                     ? "Dữ liệu gửi lên quá lớn."
                     : "Yêu cầu không hợp lệ.")),
             _ => (StatusCodes.Status500InternalServerError, ApiResponse.Fail(
-                $"Đã có lỗi hệ thống. Vui lòng thử lại sau (mã tra cứu: {Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier}).")),
+                $"Đã có lỗi hệ thống. Vui lòng thử lại sau (mã tra cứu: {traceId}).")),
         };
 
         if (status >= 500) logger.LogError(exception, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
 
         context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(body, ct);
+        await context.Response.WriteAsJsonAsync(body with { TraceId = traceId }, ct);
         return true;
     }
 

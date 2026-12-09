@@ -133,6 +133,91 @@ public sealed class ContentSeeder(ShopHubDbContext db, IClock clock, ILogger<Con
         new(CmsKind.Page, "huong-dan-mua-hang", "Hướng dẫn mua hàng", null, 5, """
             <ol><li>Tìm sản phẩm bằng ô tìm kiếm (gõ không dấu vẫn ra) hoặc theo danh mục.</li><li>Chọn phân loại, số lượng rồi bấm "Thêm vào giỏ hàng" hoặc "Mua ngay".</li><li>Trong giỏ, tick các sản phẩm muốn mua; mỗi shop là một đơn riêng.</li><li>Ở trang thanh toán, chọn địa chỉ, đơn vị vận chuyển, voucher, Xu Chợ Tết và phương thức thanh toán.</li><li>Theo dõi đơn tại Tài khoản → Đơn mua; bấm "Đã nhận được hàng" khi nhận đủ hàng.</li></ol>
             """),
+        // UC55 (Phase 15 A2): the payment, warranty and seller guide pages — text follows the rules the code applies
+        // (CheckoutBuilder, GiftCore, OrderLifecycle, ReturnFeatures, Product.Warranty*, ShopFeatures, TetPriceFeatures,
+        // GiftSettlement). Parameter values are quoted as "theo cấu hình" because admins can change them.
+        new(CmsKind.Page, "chinh-sach-thanh-toan", "Chính sách thanh toán", null, 6, $"""
+            <h2>1. Phương thức thanh toán</h2>
+            <p>Ở bước thanh toán, mỗi đơn (mỗi shop một đơn) chọn một phương thức. Phương thức nào không dùng được cho đơn đó sẽ hiện kèm lý do.</p>
+            <ul>
+            <li><strong>Phiếu quà tặng Công đoàn</strong> — phiếu điện tử do Tổng Liên đoàn phát hành cho đoàn viên, lưu trong Tài khoản → Kho voucher.</li>
+            <li><strong>Thanh toán khi nhận hàng (COD)</strong> — áp dụng cho đơn có giá trị tới mức tối đa Ban tổ chức cấu hình (mặc định 20.000.000 ₫) và đơn vị vận chuyển có thu hộ.</li>
+            <li><strong>Ví Chợ Tết</strong> — cần kích hoạt ví, số dư đủ cho đơn và nhập mật khẩu ví 6 số.</li>
+            <li><strong>Cổng thanh toán trực tuyến</strong> (VNPay, MoMo, ZaloPay — thẻ nội địa, thẻ quốc tế, mã QR ngân hàng) — chỉ hiện khi Ban tổ chức đã bật cổng đó. Đơn thanh toán trực tuyến chưa trả tiền sẽ tự huỷ sau thời hạn cấu hình (mặc định 15 phút); hàng, voucher và xu được trả lại.</li>
+            </ul>
+            <h2>2. Thanh toán bằng phiếu quà tặng Công đoàn</h2>
+            <ol>
+            <li>Chọn phương thức "Phiếu quà tặng Công đoàn"; hệ thống tự chọn các phiếu dùng được cho shop của đơn, ưu tiên phiếu sắp hết hạn và phiếu chỉ dùng ở ít shop.</li>
+            <li>Bấm gửi mã: mã <strong>OTP 6 số</strong> được gửi qua SMS tới số điện thoại của <strong>chủ phiếu</strong>. Mã có hiệu lực 5 phút, nhập sai tối đa 5 lần; số lần gửi lại mã mỗi giờ / mỗi ngày bị giới hạn.</li>
+            <li>Nhập đúng mã OTP rồi bấm Đặt hàng — số dư phiếu chỉ bị trừ khi đơn được tạo thành công.</li>
+            </ol>
+            <ul>
+            <li>Phiếu chỉ dùng tại các cửa hàng nằm trong phạm vi của đợt phát hành, trong thời gian hiệu lực của đợt.</li>
+            <li>Tổng giá trị các phiếu đã chọn phải đủ trả <strong>toàn bộ</strong> đơn; phần thiếu không trả thêm bằng COD hay phương thức khác — hãy chọn thêm phiếu hoặc bớt sản phẩm.</li>
+            <li>Đơn dùng phiếu quà tặng không áp dụng cùng mã giảm giá của sàn; voucher của shop vẫn dùng được.</li>
+            <li>Tuỳ đợt phát hành, phiếu dùng nhiều lần tới khi hết số dư hoặc chỉ dùng một lần (phần dư không được giữ lại).</li>
+            <li><strong>Mua hộ / nhận hộ:</strong> cán bộ công đoàn cơ sở đặt hộ đoàn viên thuộc đơn vị mình quản lý; mã OTP gửi tới số điện thoại của <strong>chính đoàn viên</strong> để đồng ý, người đặt hộ được ghi trong đơn.</li>
+            <li>Không chia sẻ mã OTP cho bất kỳ ai, kể cả người tự xưng là nhân viên Chợ Tết Công đoàn.</li>
+            </ul>
+            <h2>3. Hoàn tiền khi huỷ đơn hoặc trả hàng</h2>
+            <ul>
+            <li><strong>Phiếu quà tặng:</strong> giá trị đã trả được hoàn ngay về đúng các phiếu đã dùng (không vượt mệnh giá phiếu). Phiếu đã hết hạn được gia hạn thêm một số ngày theo cấu hình (mặc định 7 ngày) để dùng phần được hoàn. Phiếu đã bị thu hồi thì không được hoàn.</li>
+            <li><strong>Ví Chợ Tết:</strong> hoàn về Ví Chợ Tết.</li>
+            <li><strong>Cổng thanh toán trực tuyến:</strong> hoàn qua cổng đã thanh toán.</li>
+            <li><strong>COD:</strong> đơn huỷ trước khi giao không phát sinh khoản thu; tiền của hàng trả lại sau khi đã nhận được hoàn vào Ví Chợ Tết.</li>
+            <li>Xu Chợ Tết đã dùng được trả lại dưới dạng xu.</li>
+            </ul>
+            <p>Điều kiện và thời hạn trả hàng xem tại Chính sách trả hàng &amp; hoàn tiền.</p>
+            {CmsDemoNote.Html}
+            """),
+        new(CmsKind.Page, "chinh-sach-bao-hanh", "Chính sách bảo hành", null, 7, $"""
+            <h2>1. Ai bảo hành</h2>
+            <p>Sản phẩm trên Chợ Tết Công đoàn được bảo hành theo chính sách của <strong>nhà bán hàng</strong> (hoặc của nhà sản xuất do nhà bán hàng công bố). Chợ Tết Công đoàn là nền tảng kết nối, không trực tiếp bảo hành sản phẩm, nhưng hỗ trợ người mua liên hệ nhà bán và giải quyết khiếu nại.</p>
+            <h2>2. Thời hạn bảo hành</h2>
+            <ul>
+            <li>Nhà bán hàng khai thời hạn bảo hành (số tháng, tối đa 120 tháng) và ghi chú chính sách bảo hành cho từng sản phẩm.</li>
+            <li>Thông tin này hiển thị ở dòng <strong>"Bảo hành"</strong> trong bảng thông số trên trang chi tiết sản phẩm. Sản phẩm không có dòng này là sản phẩm nhà bán không công bố bảo hành — hãy nhắn tin hỏi shop trước khi mua.</li>
+            <li>Thời hạn bảo hành tính từ ngày người mua nhận hàng; giữ lại hoá đơn, phiếu bảo hành (nếu có) và thông tin đơn hàng trên sàn.</li>
+            </ul>
+            <h2>3. Yêu cầu bảo hành</h2>
+            <ol>
+            <li>Vào Tài khoản → Đơn mua → chi tiết đơn, bấm <strong>Liên hệ shop</strong> và gửi mô tả lỗi kèm ảnh / video.</li>
+            <li>Nhà bán hướng dẫn gửi sản phẩm tới trung tâm bảo hành hoặc xử lý theo chính sách đã công bố.</li>
+            <li>Nếu nhà bán không phản hồi hoặc không thực hiện đúng chính sách đã công bố, liên hệ bộ phận chăm sóc khách hàng của Chợ Tết Công đoàn để được hỗ trợ.</li>
+            </ol>
+            <h2>4. Hàng lỗi khi vừa nhận</h2>
+            <p>Hàng thiếu, sai, hư hỏng, không đúng mô tả hoặc hàng giả: thay vì bảo hành, người mua gửi yêu cầu <strong>Trả hàng / Hoàn tiền</strong> trong thời hạn cấu hình (mặc định 15 ngày kể từ khi giao thành công), kèm 1–10 ảnh / video bằng chứng. Nhà bán phản hồi trong thời hạn quy định, quá hạn hệ thống tự chấp thuận. Chi tiết tại Chính sách trả hàng &amp; hoàn tiền.</p>
+            {CmsDemoNote.Html}
+            """),
+        new(CmsKind.Page, "huong-dan-ban-hang", "Hướng dẫn bán hàng", null, 8, $"""
+            <h2>1. Đăng ký cửa hàng</h2>
+            <ol>
+            <li>Đăng nhập, vào <strong>Kênh Người Bán → Đăng ký shop</strong>.</li>
+            <li>Khai tên shop, loại shop (cá nhân hoặc doanh nghiệp), mô tả, kho lấy hàng (người liên hệ, số điện thoại, địa chỉ), đơn vị vận chuyển và tài khoản ngân hàng nhận tiền.</li>
+            <li>Xác minh: cá nhân khai họ tên và số CCCD 12 số kèm ảnh hai mặt; doanh nghiệp khai tên doanh nghiệp, <strong>mã số thuế</strong> (không trùng với cửa hàng khác) và tệp giấy phép kinh doanh.</li>
+            <li>Hồ sơ ở trạng thái <strong>Chờ duyệt</strong>. Ban tổ chức duyệt hoặc từ chối kèm lý do; bị từ chối thì sửa và gửi lại.</li>
+            </ol>
+            <h2>2. Hồ sơ pháp lý</h2>
+            <p>Tại Kênh Người Bán → Hồ sơ pháp lý, tải lên giấy phép kinh doanh, giấy chứng nhận an toàn thực phẩm, giấy chứng nhận nhãn hiệu, giấy uỷ quyền phân phối, công bố chất lượng sản phẩm… Mỗi giấy tờ được duyệt riêng; tải bản mới thì giấy tờ đó chuyển lại <strong>Chờ duyệt</strong>. Giấy tờ đã duyệt không xoá được.</p>
+            <h2>3. Đăng sản phẩm</h2>
+            <ul>
+            <li>Vào Sản phẩm → Thêm sản phẩm: tên, ngành hàng, ảnh / video, mô tả, phân loại (màu, size…), giá bán, giá gốc (không thấp hơn giá bán), tồn kho, cân nặng, thời hạn và ghi chú bảo hành.</li>
+            <li>Cờ <strong>Hàng Việt Nam</strong> tự bật khi xuất xứ là Việt Nam (có thể bỏ chọn).</li>
+            <li>"Lưu" giữ sản phẩm ở trạng thái Nháp; <strong>"Lưu &amp; gửi duyệt"</strong> chuyển sang Chờ duyệt. Sản phẩm chỉ hiện trên sàn sau khi Ban tổ chức duyệt; sửa tên, ảnh hoặc ngành hàng của sản phẩm đã duyệt có thể phải duyệt lại.</li>
+            </ul>
+            <h2>4. Giá ưu đãi Chợ Tết</h2>
+            <p>Với từng phân loại, nhập <strong>Giá ưu đãi Chợ Tết</strong> — phải thấp hơn giá bán; để trống hoặc 0 là bỏ giá ưu đãi. Giá áp dụng trong thời gian diễn ra chương trình do Ban tổ chức cấu hình. Nếu cùng lúc shop có chương trình giảm giá hoặc Flash Sale rẻ hơn, người mua được giá thấp hơn.</p>
+            <h2>5. Xử lý đơn hàng</h2>
+            <ol>
+            <li>Đơn mới ở tab <strong>Chờ xác nhận</strong>. Bấm Chuẩn bị hàng, chọn khung giờ lấy hàng hoặc tự mang ra bưu cục; đơn chuyển sang Chờ lấy hàng và vận đơn được tạo. Phiếu xuất bán được tự sinh trong sổ kho của shop.</li>
+            <li>Chuẩn bị hàng đúng hạn (mặc định 2 ngày làm việc): quá hạn đơn tự huỷ và shop bị ghi điểm phạt.</li>
+            <li>Yêu cầu huỷ của người mua cần được phản hồi trong 24 giờ (mặc định), quá hạn hệ thống tự chấp thuận.</li>
+            <li>Sau khi giao thành công, đơn tự hoàn thành sau số ngày cấu hình nếu người mua không bấm "Đã nhận được hàng". Yêu cầu trả hàng phải được phản hồi trong thời hạn quy định.</li>
+            </ol>
+            <h2>6. Đối soát phiếu quà tặng Công đoàn</h2>
+            <p>Đơn trả bằng phiếu quà tặng được ghi nhận như đơn đã thanh toán. Tại Kênh Người Bán → Tài chính → tab <strong>Phiếu quà tặng Công đoàn</strong>, shop xem số tiền khách trả bằng phiếu, phần hoàn lại phiếu (huỷ / trả hàng), số thực nhận và số đơn. Ban tổ chức lập <strong>kỳ đối soát</strong> theo khoảng ngày; mỗi kỳ hiện số phải thanh toán cho shop và trạng thái Chờ thanh toán / Đã thanh toán kèm số chứng từ chuyển tiền.</p>
+            {CmsDemoNote.Html}
+            """),
         new(CmsKind.Help, "tro-giup-quen-mat-khau", "Tôi quên mật khẩu, phải làm sao?", "Tài khoản", 1,
             "<p>Tại trang đăng nhập bấm <strong>Quên mật khẩu</strong>, nhập số điện thoại hoặc email đã đăng ký, nhập mã OTP rồi đặt mật khẩu mới. Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác.</p>"),
         new(CmsKind.Help, "tro-giup-xoa-tai-khoan", "Làm sao để xoá tài khoản?", "Tài khoản", 2,

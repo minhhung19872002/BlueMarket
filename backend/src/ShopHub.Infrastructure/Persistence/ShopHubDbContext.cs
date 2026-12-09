@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
@@ -209,40 +210,19 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
         ["ux_notification_prefs"] = "Cài đặt thông báo đang được lưu, vui lòng thử lại.",
     };
 
+    internal static string? UniqueMessage(string? constraint) =>
+        constraint is not null && UniqueMessages.TryGetValue(constraint, out var message) ? message : null;
+
+    // Constraint violations, deadlocks and serialization failures become a 409 with an error code (DbErrors, L147)
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         try
         {
             return await base.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.CheckViolation } ck)
+        catch (DbUpdateException ex) when (DbErrors.ToConflict(ex) is { } conflict)
         {
-            throw new ConflictException(ck.ConstraintName switch
-            {
-                "ck_skus_stock" or "ck_skus_reserved" => "Tồn kho không đủ hoặc thấp hơn số đang giữ cho đơn.",
-                "ck_vouchers_quota" => "Voucher đã hết lượt sử dụng.",
-                "ck_ledger_accounts_balance" => "Số dư không đủ.",
-                "ck_flash_sale_items_sold" => "Suất Flash Sale đã hết.",
-                _ => "Dữ liệu vi phạm ràng buộc, vui lòng kiểm tra lại.",
-            }, "CHECK_VIOLATION");
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation } ex2)
-        {
-            throw new ConflictException(ex2.ConstraintName == "ex_price_programs_sku_period"
-                ? "Có phân loại đang nằm trong một chương trình giá khác (giảm giá / Flash Sale) trùng thời gian."
-                : "Dữ liệu trùng thời gian với bản ghi khác.", "EXCLUSION_VIOLATION") { Constraint = ex2.ConstraintName };
-        }
-        // Concurrent writers on the same rows / exclusion ranges: Postgres may pick one as a deadlock victim (L147) — the
-        // caller retries, it is not a server error
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure })
-        {
-            throw new ConflictException("Có thao tác khác đang xử lý cùng dữ liệu, vui lòng thử lại.", "CONCURRENT_UPDATE");
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg)
-        {
-            throw new ConflictException(
-                pg.ConstraintName is { } name && UniqueMessages.TryGetValue(name, out var message) ? message : "Dữ liệu bị trùng, vui lòng kiểm tra lại.",
-                "UNIQUE_VIOLATION") { Constraint = pg.ConstraintName };
+            throw conflict;
         }
     }
 
@@ -251,7 +231,7 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
         await using var tx = await Database.BeginTransactionAsync(ct);
         await LockAsync(lockKey, ct);
         var result = await work();
-        await tx.CommitAsync(ct);
+        await DbErrors.MapAsync(() => tx.CommitAsync(ct));
         return result;
     }
 
@@ -260,9 +240,9 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
     public bool InTransaction => Database.CurrentTransaction is not null;
 
     public Task LockAsync(string lockKey, CancellationToken ct) =>
-        Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        DbErrors.MapAsync(() => Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct));
 
-    public Task<int> ExecuteSqlAsync(FormattableString sql, CancellationToken ct) => Database.ExecuteSqlInterpolatedAsync(sql, ct);
+    public Task<int> ExecuteSqlAsync(FormattableString sql, CancellationToken ct) => DbErrors.MapAsync(() => Database.ExecuteSqlInterpolatedAsync(sql, ct));
 
     public void ClearTracking() => ChangeTracker.Clear();
 
@@ -290,7 +270,8 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
 
     private sealed class AppTransaction(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction inner) : IAppTransaction
     {
-        public Task CommitAsync(CancellationToken ct) => inner.CommitAsync(ct);
+        // A serialization failure can surface at COMMIT: same 409 as on SaveChanges
+        public Task CommitAsync(CancellationToken ct) => DbErrors.MapAsync(() => inner.CommitAsync(ct));
         public Task RollbackAsync(CancellationToken ct) => inner.RollbackAsync(ct);
         public ValueTask DisposeAsync() => inner.DisposeAsync();
     }
@@ -305,6 +286,19 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
         modelBuilder.HasDbFunction(typeof(DbText).GetMethod(nameof(DbText.Unaccent))!).HasName("unaccent").IsBuiltIn();
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShopHubDbContext).Assembly);
+
+        // NĐ 13/2023: the birth date is stored encrypted (BirthDateCipher); the encryptor comes from the app's services
+        IDataEncryptor? encryptor;
+        try
+        {
+            encryptor = this.GetService<IDataEncryptor>();
+        }
+        catch (InvalidOperationException)
+        {
+            encryptor = null; // design-time tools: no application services
+        }
+        modelBuilder.Entity<User>().Property(u => u.DateOfBirth).HasColumnName("date_of_birth_cipher").HasColumnType("text")
+            .HasConversion(BirthDateCipher.Converter(encryptor));
 
         modelBuilder.HasDbFunction(typeof(Search.SearchFunctions).GetMethod(nameof(Search.SearchFunctions.Unaccent))!)
             .HasName("immutable_unaccent").HasSchema("public");

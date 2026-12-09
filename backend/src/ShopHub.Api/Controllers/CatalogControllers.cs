@@ -28,11 +28,10 @@ public sealed class MediaController : ApiControllerBase
     [ProducesResponseType<ApiResponse<MediaAssetDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Upload(MediaPurpose purpose, IFormFile? file, CancellationToken ct)
     {
-        if (file is null || file.Length == 0)
-            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp.", [new ApiError("file", "Vui lòng chọn tệp.")]));
-        using var ms = new MemoryStream();
-        await file.CopyToAsync(ms, ct);
-        return OkData(await Sender.Send(new UploadMediaCommand(ms.ToArray(), purpose), ct));
+        // Bytes first (4.1); the handler then narrows by purpose (video only for products / reviews, PDF only for KYC) and size
+        var bytes = await UploadedFile.ReadAsync(file, UploadKinds.Image | UploadKinds.Mp4 | UploadKinds.Pdf, "Vui lòng chọn tệp.", ct,
+            wrongKindMessage: FileSignature.AcceptedMedia(purpose));
+        return OkData(await Sender.Send(new UploadMediaCommand(bytes, purpose), ct));
     }
 }
 
