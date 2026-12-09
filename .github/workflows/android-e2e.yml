@@ -1,0 +1,162 @@
+# Android: release APK + the 8 Maestro flows (SPEC_MOBILE 9, Phase 15 B3) + the bid screenshots (B5) on an emulator.
+# The runner is Linux with KVM; the backend runs from docker-compose.yml (API with its sample seed, Development, simulated
+# SMS: OTPs are read from the stack's SMS inbox, nothing is texted). Every secret is generated per run.
+name: android-e2e
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [chotet-congdoan-2027]
+    paths: ['mobile/**', '.github/workflows/android-e2e.yml']
+
+concurrency:
+  group: android-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Release APK for the emulator (x86_64, test stack over http)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space (the React Native Android image is large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android
+          df -h /
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/gradle
+          key: apk-gradle-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: apk-gradle-
+      - name: Build (mobile/scripts/build-apk-docker.sh)
+        run: |
+          mkdir -p artifacts "$RUNNER_TEMP/gradle"
+          # The emulator reaches the runner's 127.0.0.1 as 10.0.2.2: the API container answers on 18080
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts:/out" -v "$RUNNER_TEMP/gradle:/root/.gradle" \
+            -e EXPO_PUBLIC_API_URL=http://10.0.2.2:18080 -e ALLOW_CLEARTEXT=1 -e ARCHS=x86_64 \
+            -e APK_NAME=chotet-congdoan-e2e.apk -e GRADLE_XMX=4g \
+            reactnativecommunity/react-native-android:latest bash /src/mobile/scripts/build-apk-docker.sh
+          sudo chown -R "$(id -u)" "$RUNNER_TEMP/gradle" artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: artifacts/chotet-congdoan-e2e.apk
+
+  e2e:
+    name: Maestro flows + screenshots on the Android emulator
+    runs-on: ubuntu-latest
+    needs: apk
+    timeout-minutes: 90
+    env:
+      API_URL: http://127.0.0.1:18080
+      E2E_PLATFORM: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space (emulator image + the stack's images)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Environment file with fresh secrets
+        run: |
+          cp .env.example .env
+          sed -i "s|^SH_DB_PASSWORD=.*|SH_DB_PASSWORD=$(openssl rand -hex 16)|" .env
+          sed -i "s|^SH_MINIO_SECRET_KEY=.*|SH_MINIO_SECRET_KEY=$(openssl rand -hex 16)|" .env
+          sed -i "s|^SH_MEILI_MASTER_KEY=.*|SH_MEILI_MASTER_KEY=$(openssl rand -hex 24)|" .env
+          sed -i "s|^SH_JWT_SECRET=.*|SH_JWT_SECRET=$(openssl rand -hex 32)|" .env
+          sed -i "s|^SH_DATA_KEY=.*|SH_DATA_KEY=$(openssl rand -base64 32)|" .env
+          admin="Ci$(openssl rand -hex 12)Aa1"; load="Ci$(openssl rand -hex 12)"
+          echo "::add-mask::$admin"; echo "::add-mask::$load"
+          sed -i -E '/^(SH_SEED_ADMIN_PASSWORD|SH_SEED_LOAD_USERS|SH_LOAD_USER_PASSWORD|SH_DEMO_SALES_BOOST|SH_MEDIA_PUBLIC_URL)=/d' .env
+          {
+            echo "SH_SEED_ADMIN_PASSWORD=$admin"
+            echo "SH_SEED_LOAD_USERS=5"
+            echo "SH_LOAD_USER_PASSWORD=$load"
+            echo "SH_DEMO_SALES_BOOST=false"
+            # Pictures as the emulator sees them (MinIO straight, no gateway in this stack)
+            echo "SH_MEDIA_PUBLIC_URL=http://10.0.2.2:18900"
+          } >> .env
+          echo "E2E_ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
+          echo "E2E_LOAD_PASSWORD=$load" >> "$GITHUB_ENV"
+
+      - name: Backend stack (API + PostgreSQL, Redis, MinIO, Meilisearch)
+        run: |
+          # The app talks to the API only: no web front ends, gateway or image search needed (less RAM next to the emulator)
+          docker compose up -d --build api minio-init mailpit
+          for i in $(seq 1 120); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/health/ready")" = "200" ] && break
+            [ "$i" = 120 ] && { echo "API không sẵn sàng sau 10 phút"; docker compose logs api --tail 200; exit 1; }
+            sleep 5
+          done
+          curl -fsS "$API_URL/api/home/featured" > /dev/null
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test data through the API (mobile/e2e/prepare.mjs)
+        run: node mobile/e2e/prepare.mjs >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: ${{ runner.temp }}/apk
+
+      - name: Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 8 flows + screenshots on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APP: ${{ runner.temp }}/apk/chotet-congdoan-e2e.apk
+          OUT: ${{ runner.temp }}/e2e
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # One command per line runs in its own shell here: everything is in the script
+          script: bash mobile/e2e/run.sh
+
+      - name: Screenshot index
+        if: always()
+        working-directory: mobile
+        run: node scripts/screenshots.mjs index
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs api --tail 400 | grep -v '\[SEED\]' > "$RUNNER_TEMP/api.log" || true
+
+      - name: Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-e2e
+          path: |
+            ${{ runner.temp }}/e2e
+            ${{ runner.temp }}/api.log
+            ~/.maestro/tests
+          if-no-files-found: ignore
+
+      - name: Screenshots (bid documents)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-mobile-android
+          path: screenshots/mobile
+          if-no-files-found: ignore

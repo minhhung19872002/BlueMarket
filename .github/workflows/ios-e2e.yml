@@ -1,8 +1,9 @@
-# iOS build + purchase flow on the iOS Simulator (spec 9, Phase 8 "Build APK + iOS chạy được luồng mua hàng").
+# iOS build + the 8 Maestro flows (SPEC_MOBILE 9, Phase 15 B4) + the bid screenshots (B5) on the iOS Simulator.
 # A Release build for the simulator needs no Apple Developer account; a device/App Store build still goes through
 # `eas build -p ios` with the investor's account (docs/QUESTIONS.md Q13, Q34).
 # The stack runs natively on the macOS runner (no Docker there): PostgreSQL 16, Redis, MinIO, Meilisearch and the API
-# with its sample seed; every secret is generated per run.
+# with its sample seed; every secret is generated per run. Test data comes from mobile/e2e/prepare.mjs (through the API),
+# OTPs from the stack's simulated SMS inbox: nothing is texted. The same runner script serves android-e2e.yml.
 name: ios-e2e
 
 on:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       SH_DB_HOST: 127.0.0.1
       SH_DB_PORT: '5432'
@@ -36,12 +37,18 @@ jobs:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://0.0.0.0:8080
       EXPO_PUBLIC_API_URL: http://localhost:8080
+      # Every flow asks its codes / signs in from this one runner IP
+      SH_RATE_LIMIT_AUTH: '300'
+      SH_RATE_LIMIT_OTP: '300'
+      SH_RATE_LIMIT_IDENTIFIER: '60'
+      API_URL: http://127.0.0.1:8080
+      E2E_PLATFORM: ios
     steps:
       - uses: actions/checkout@v4
 
       - name: Per-run secrets
         run: |
-          for v in SH_DB_PASSWORD SH_MINIO_SECRET_KEY SH_MEILI_MASTER_KEY SH_LOAD_USER_PASSWORD; do
+          for v in SH_DB_PASSWORD SH_MINIO_SECRET_KEY SH_MEILI_MASTER_KEY SH_LOAD_USER_PASSWORD SH_SEED_ADMIN_PASSWORD; do
             s="Ci$(openssl rand -hex 12)"; echo "::add-mask::$s"; echo "$v=$s" >> "$GITHUB_ENV"
           done
           for v in SH_JWT_SECRET SH_DATA_KEY; do
@@ -131,24 +138,26 @@ jobs:
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
           (cd "$(dirname "$APP")" && zip -qry "$RUNNER_TEMP/chotet-congdoan-ios-simulator.zip" "$(basename "$APP")")
 
-      - name: Purchase flow on the iOS Simulator (Maestro)
+      - name: Test data through the API (mobile/e2e/prepare.mjs)
+        run: E2E_ADMIN_PASSWORD="$SH_SEED_ADMIN_PASSWORD" E2E_LOAD_PASSWORD="$SH_LOAD_USER_PASSWORD" node mobile/e2e/prepare.mjs >> "$GITHUB_ENV"
+
+      - name: 8 flows + screenshots on the iOS Simulator (Maestro)
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
           d = json.load(sys.stdin)['devices']
           print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
           curl -fsSL https://get.maestro.mobile.dev | bash
           export PATH="$PATH:$HOME/.maestro/bin"
-          mkdir -p "$RUNNER_TEMP/shots"; cd "$RUNNER_TEMP/shots"
-          maestro --device "$UDID" test -e PHONE=0970000000 -e PASSWORD="$SH_LOAD_USER_PASSWORD" -e PRODUCT_ID="$PRODUCT_ID" \
-            "$GITHUB_WORKSPACE/mobile/e2e/maestro/purchase.yaml"
-          # The order placed in the app is in the database
+          status=0
+          E2E_ADMIN_PASSWORD="$SH_SEED_ADMIN_PASSWORD" E2E_LOAD_PASSWORD="$SH_LOAD_USER_PASSWORD"             DEVICE="$UDID" APP="$APP" OUT="$RUNNER_TEMP/shots" bash mobile/e2e/run.sh || status=1
+          # The order placed in the app by purchase.yaml is in the database
           psql -U postgres -h 127.0.0.1 -d shophub -tAc "
             select o.code, o.status from sales.orders o join iam.users u on u.id = o.buyer_id
             where u.phone = '0970000000' order by o.created_at desc limit 1" | tee "$RUNNER_TEMP/shots/order.txt"
-          grep -q PendingConfirmation "$RUNNER_TEMP/shots/order.txt"
+          grep -q PendingConfirmation "$RUNNER_TEMP/shots/order.txt" || status=1
+          exit $status
 
       - name: App log on failure
         if: failure()
@@ -165,4 +174,12 @@ jobs:
             ${{ runner.temp }}/shots
             ${{ runner.temp }}/api.log
             ~/.maestro/tests
+          if-no-files-found: ignore
+
+      - name: Screenshots (bid documents)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-mobile-ios
+          path: screenshots/mobile
           if-no-files-found: ignore
