@@ -141,6 +141,7 @@ public static class DependencyInjection
         services.AddScoped<Commerce.CarrierSimulator>();
         services.AddScoped<Seed.OrderSampleSeeder>();
         services.AddScoped<Seed.SampleActivitySeeder>();
+        services.AddScoped<Seed.UnionDemoSeeder>();
         services.AddScoped<IOutboxHandler, OrderEventHandler>();
         services.AddScoped<IOutboxHandler, NotificationDeliveryHandler>();
         // Push: FCM HTTP v1 when the service-account key is set, else the simulated sender (logs only)
