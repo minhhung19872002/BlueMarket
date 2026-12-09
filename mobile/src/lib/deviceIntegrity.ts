@@ -3,6 +3,7 @@
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
+import { t } from '@/i18n';
 
 const KEY = 'rooted-warning-shown';
 
@@ -11,8 +12,5 @@ export async function warnIfRooted(): Promise<void> {
   const rooted = await Device.isRootedExperimentalAsync().catch(() => false);
   if (!rooted || (await AsyncStorage.getItem(KEY))) return;
   await AsyncStorage.setItem(KEY, '1');
-  Alert.alert(
-    'Thiết bị có thể không an toàn',
-    'Điện thoại này đã được root / jailbreak. Ứng dụng khác có thể đọc được mã OTP và phiếu quà tặng của bạn. Hãy cân nhắc dùng thiết bị khác khi thanh toán.',
-  );
+  Alert.alert(t('common.device.rootedTitle'), t('common.device.rootedText'));
 }

@@ -11,12 +11,14 @@ import { FilterSheet, countFilters, type SearchFilters } from '@/components/Filt
 import { discovery, nextPage } from '@/features/discovery/api';
 import { OfflineStrip, ProductRow, SortBar, Tile } from '@/features/discovery/components';
 import type { ProductCard, ProductSort } from '@web/types';
+import { useTranslation } from '@/i18n';
 
 type Layout = 'grid' | 'list';
 
 function Skeleton() {
+  const { t } = useTranslation();
   return (
-    <View style={s.skeletonWrap} accessibilityLabel="Đang tải">
+    <View style={s.skeletonWrap} accessibilityLabel={t('discovery.results.loading')}>
       {[0, 1, 2, 3].map((i) => <View key={i} style={s.skeleton} />)}
     </View>
   );
@@ -26,9 +28,10 @@ function Skeleton() {
  * M23: products of a search or a category — sort bar (Liên quan · Mới nhất · Bán chạy · Giá ↑ · Giá ↓), filter sheet,
  * grid / list switch and infinite scroll on FlashList.
  */
-export function ProductResults({ q, categoryId, header, emptyText = 'Không tìm thấy sản phẩm phù hợp.', testID = 'product-results' }: {
+export function ProductResults({ q, categoryId, header, emptyText, testID = 'product-results' }: {
   q?: string; categoryId?: string; header?: ReactElement | null; emptyText?: string; testID?: string;
 }) {
+  const { t } = useTranslation();
   const [sort, setSort] = useState<ProductSort>('Relevance');
   const [filters, setFilters] = useState<SearchFilters>({});
   const [layout, setLayout] = useState<Layout>('grid');
@@ -49,12 +52,12 @@ export function ProductResults({ q, categoryId, header, emptyText = 'Không tìm
     <View style={s.bar}>
       <View style={{ flex: 1 }}><SortBar value={sort} onChange={setSort} /></View>
       <Pressable onPress={() => setSheet(true)} style={s.iconBtn} accessibilityRole="button"
-        accessibilityLabel={active ? `Bộ lọc, đang dùng ${active}` : 'Bộ lọc'} testID="open-filter">
+        accessibilityLabel={active ? t('discovery.results.filterActiveA11y', { count: active }) : t('discovery.results.filterA11y')} testID="open-filter">
         <Ionicons name="filter" size={22} color={active ? colors.primary : colors.text} />
-        <Text style={[s.iconText, active > 0 && { color: colors.primary }]}>Lọc{active ? ` (${active})` : ''}</Text>
+        <Text style={[s.iconText, active > 0 && { color: colors.primary }]}>{active ? t('discovery.results.filterActive', { count: active }) : t('discovery.results.filter')}</Text>
       </Pressable>
       <Pressable onPress={() => setLayout((l) => (l === 'grid' ? 'list' : 'grid'))} style={s.iconBtn} accessibilityRole="button"
-        accessibilityLabel={layout === 'grid' ? 'Xem dạng danh sách' : 'Xem dạng lưới'} testID="toggle-layout">
+        accessibilityLabel={layout === 'grid' ? t('discovery.results.listView') : t('discovery.results.gridView')} testID="toggle-layout">
         <Ionicons name={layout === 'grid' ? 'list' : 'grid'} size={22} color={colors.text} />
       </Pressable>
     </View>
@@ -63,7 +66,7 @@ export function ProductResults({ q, categoryId, header, emptyText = 'Không tìm
   const listHeader = (
     <View>
       {header}
-      {total !== undefined && <Text style={s.total}>{formatNumber(total)} sản phẩm</Text>}
+      {total !== undefined && <Text style={s.total}>{t('discovery.common.productCount', { count: total, n: formatNumber(total) })}</Text>}
     </View>
   );
 
@@ -83,7 +86,7 @@ export function ProductResults({ q, categoryId, header, emptyText = 'Không tìm
               ? <View style={s.cell}><Tile p={item} /></View>
               : <View style={{ paddingBottom: space.sm }}><ProductRow p={item} /></View>}
             ListHeaderComponent={listHeader}
-            ListEmptyComponent={<Empty text={emptyText} />}
+            ListEmptyComponent={<Empty text={emptyText ?? t('discovery.results.empty')} />}
             ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: space.lg }} /> : null}
             onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
             onEndReachedThreshold={0.6}

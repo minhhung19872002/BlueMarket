@@ -11,17 +11,15 @@ import { Button, styles as ui } from '@/components/ui';
 import { deleteAccountApi, profileApi } from '@/features/account/api';
 import { OtpInput } from '@/features/account/OtpInput';
 import { Checkbox, PasswordInput, f, formError } from '@/features/account/forms';
+import { useTranslation } from '@/i18n';
 
-const CONSEQUENCES = [
-  'Bạn không đăng nhập được bằng tài khoản này nữa. Việc xoá không thể hoàn tác.',
-  'Phiếu quà tặng Công đoàn, voucher và xu còn lại trong tài khoản sẽ bị huỷ.',
-  'Đơn hàng đã đặt vẫn được lưu để đối soát, nhưng thông tin cá nhân được ẩn danh.',
-  'Không xoá được khi còn đơn hàng đang xử lý hoặc còn số dư cần hoàn trả.',
-];
+// Keys under common.deleteAccount.consequences
+const CONSEQUENCES = ['noSignIn', 'vouchers', 'orders', 'blocked'] as const;
 
 // M12 (App Store / Google Play rule): explain, then confirm with an SMS code or the password; the server anonymises the account.
 export default function DeleteAccount() {
   const { signOut } = useAuth();
+  const { t } = useTranslation();
   const me = useQuery({ queryKey: ['me'], queryFn: profileApi.me });
   const [understood, setUnderstood] = useState(false);
   const [method, setMethod] = useState<'otp' | 'password'>('otp');
@@ -52,53 +50,53 @@ export default function DeleteAccount() {
       await deleteAccountApi.remove(method === 'otp' ? { code } : { password });
       await signOut();
       router.dismissTo('/');
-      Alert.alert('Đã xoá tài khoản', 'Tài khoản của bạn đã được xoá. Cảm ơn bạn đã tham gia Chợ Tết Công đoàn.');
+      Alert.alert(t('common.deleteAccount.doneTitle'), t('common.deleteAccount.doneText'));
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setBlocked(e.message);
       else setError(formError(e));
     } finally { setBusy(false); }
   };
 
-  const confirm = () => Alert.alert('Xoá tài khoản vĩnh viễn?', 'Sau khi xoá, bạn không thể khôi phục tài khoản này.', [
-    { text: 'Không xoá', style: 'cancel' },
-    { text: 'Xoá tài khoản', style: 'destructive', onPress: () => void remove() },
+  const confirm = () => Alert.alert(t('common.deleteAccount.confirmTitle'), t('common.deleteAccount.confirmText'), [
+    { text: t('common.deleteAccount.dontDelete'), style: 'cancel' },
+    { text: t('common.deleteAccount.submit'), style: 'destructive', onPress: () => void remove() },
   ]);
 
   const ready = understood && (method === 'otp' ? code.length === 6 : password.length > 0);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'Xoá tài khoản' }} />
+      <Stack.Screen options={{ title: t('common.deleteAccount.title') }} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }}>
         <Ionicons name="warning-outline" size={48} color={colors.primary} style={{ alignSelf: 'center' }} />
-        <Text style={[ui.title, { fontSize: 18, textAlign: 'center', marginVertical: space.md }]}>Bạn sắp xoá tài khoản</Text>
+        <Text style={[ui.title, { fontSize: 18, textAlign: 'center', marginVertical: space.md }]}>{t('common.deleteAccount.heading')}</Text>
         {CONSEQUENCES.map((c) => (
           <View key={c} style={s.bullet}>
             <Text style={s.dot}>•</Text>
-            <Text style={s.text}>{c}</Text>
+            <Text style={s.text}>{t(`common.deleteAccount.consequences.${c}`)}</Text>
           </View>
         ))}
-        <Checkbox checked={understood} onChange={setUnderstood} label="Tôi đã hiểu và vẫn muốn xoá tài khoản." testID="delete-understood" />
+        <Checkbox checked={understood} onChange={setUnderstood} label={t('common.deleteAccount.understood')} testID="delete-understood" />
 
         {blocked && (
           <View style={s.blocked} testID="delete-blocked" accessibilityLiveRegion="polite">
-            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.primaryDark }}>Chưa xoá được tài khoản</Text>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.primaryDark }}>{t('common.deleteAccount.blockedTitle')}</Text>
             <Text style={{ fontSize: 16, color: colors.text, marginTop: space.xs }}>{blocked}</Text>
             <Pressable onPress={() => router.push('/don-hang')} style={f.link} accessibilityRole="link">
-              <Text style={f.linkText}>Xem đơn mua</Text>
+              <Text style={f.linkText}>{t('common.deleteAccount.viewOrders')}</Text>
             </Pressable>
           </View>
         )}
 
         {understood && (
           <>
-            <Text style={[ui.label, f.label, { marginTop: space.lg }]}>Xác nhận bằng</Text>
+            <Text style={[ui.label, f.label, { marginTop: space.lg }]}>{t('common.deleteAccount.confirmWith')}</Text>
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               {(['otp', 'password'] as const).map((m) => (
                 <Pressable key={m} onPress={() => { setMethod(m); setError(''); }} style={[s.tab, method === m && s.tabOn]} accessibilityRole="radio"
                   accessibilityState={{ selected: method === m }} testID={`delete-method-${m}`}>
                   <Text style={{ fontSize: 16, color: method === m ? colors.primary : colors.text, fontWeight: method === m ? '700' : '400' }}>
-                    {m === 'otp' ? 'Mã OTP qua SMS' : 'Mật khẩu'}
+                    {m === 'otp' ? t('common.deleteAccount.methodOtp') : t('common.deleteAccount.methodPassword')}
                   </Text>
                 </Pressable>
               ))}
@@ -109,20 +107,20 @@ export default function DeleteAccount() {
                   <OtpInput value={code} onChange={setCode} phone={me.data?.phone} onResend={sendOtp} resendAfter={resendAfter} sentAt={sentAt} error={error || null} testID="delete-otp" />
                 </View>
               ) : (
-                <Button title="Gửi mã OTP tới số điện thoại của tôi" variant="outline" loading={busy} style={{ marginTop: space.md, minHeight: 48 }} testID="delete-send-otp"
+                <Button title={t('common.deleteAccount.sendOtp')} variant="outline" loading={busy} style={{ marginTop: space.md, minHeight: 48 }} testID="delete-send-otp"
                   onPress={() => { setBusy(true); void sendOtp().finally(() => setBusy(false)); }} />
               )
             ) : (
               <View style={{ marginTop: space.md }}>
-                <PasswordInput value={password} onChangeText={setPassword} placeholder="Mật khẩu hiện tại" testID="delete-password" />
+                <PasswordInput value={password} onChangeText={setPassword} placeholder={t('common.deleteAccount.currentPassword')} testID="delete-password" />
               </View>
             )}
             {!!error && !(method === 'otp' && sent) && <Text style={f.error}>{error}</Text>}
-            <Button title="Xoá tài khoản" disabled={!ready} loading={busy && (method === 'password' || sent)} onPress={confirm}
+            <Button title={t('common.deleteAccount.submit')} disabled={!ready} loading={busy && (method === 'password' || sent)} onPress={confirm}
               style={{ marginTop: space.lg, minHeight: 48, backgroundColor: colors.primaryDark }} testID="delete-submit" />
           </>
         )}
-        <Button title="Giữ lại tài khoản" variant="outline" onPress={() => router.back()} style={{ marginTop: space.sm, minHeight: 48 }} />
+        <Button title={t('common.deleteAccount.keep')} variant="outline" onPress={() => router.back()} style={{ marginTop: space.sm, minHeight: 48 }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

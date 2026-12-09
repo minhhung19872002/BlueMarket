@@ -1,4 +1,5 @@
 // vi-VN money and dates (spec: VND, dd/MM/yyyy, Asia/Ho_Chi_Minh)
+import { t } from '@/i18n';
 
 const money = new Intl.NumberFormat('vi-VN');
 
@@ -22,7 +23,7 @@ export function timeLeft(iso: string, now = Date.now()): string | null {
   const days = Math.floor(ms / 86_400_000);
   const hours = Math.floor((ms % 86_400_000) / 3_600_000);
   const minutes = Math.floor((ms % 3_600_000) / 60_000);
-  return days > 0 ? `còn ${days} ngày ${hours} giờ` : hours > 0 ? `còn ${hours} giờ ${minutes} phút` : `còn ${minutes} phút`;
+  return days > 0 ? t('common.time.daysHours', { days, hours }) : hours > 0 ? t('common.time.hoursMinutes', { hours, minutes }) : t('common.time.minutes', { minutes });
 }
 
 /** The product id in a scanned QR: chotetcongdoan://product/{id} or https://…/san-pham/{id} */

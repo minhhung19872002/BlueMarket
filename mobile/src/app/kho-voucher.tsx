@@ -9,17 +9,20 @@ import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui
 import { Countdown } from '@/features/orders/Countdown';
 import { giftApi, vouchersApi, voucherValue, type FullWalletVoucher, type GiftVoucherFull } from '@/features/orders/api';
 import { openVoucherTarget } from '@/features/orders/voucherLinks';
+import { useTranslation } from '@/i18n';
 
 type Tab = 'gift' | 'platform' | 'shop' | 'past';
+// Labels are translation keys, resolved at render time so a language switch applies
 const TABS: { key: Tab; label: string }[] = [
-  { key: 'gift', label: 'Phiếu quà tặng Công đoàn' },
-  { key: 'platform', label: 'Voucher sàn' },
-  { key: 'shop', label: 'Voucher shop' },
-  { key: 'past', label: 'Đã dùng / Hết hạn' },
+  { key: 'gift', label: 'orders.wallet.tabs.gift' },
+  { key: 'platform', label: 'orders.voucher.platform' },
+  { key: 'shop', label: 'orders.voucher.shop' },
+  { key: 'past', label: 'orders.wallet.tabs.past' },
 ];
 
 // M61 – Kho voucher (UC43): e-gift vouchers Công đoàn (số dư, hạn dùng), saved platform / shop codes, used and expired ones
 export default function VoucherWallet() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('gift');
   const gifts = useQuery({ queryKey: ['gift-vouchers-full'], queryFn: giftApi.mine });
   const valid = useQuery({ queryKey: ['my-vouchers', 'Valid'], queryFn: () => vouchersApi.mine('Valid'), enabled: tab === 'platform' || tab === 'shop' });
@@ -34,11 +37,11 @@ export default function VoucherWallet() {
       return (
         <>
           <View style={[ui.card, { backgroundColor: colors.primary }]}>
-            <Text style={{ color: '#fff' }}>Số dư phiếu quà tặng dùng được</Text>
+            <Text style={{ color: '#fff' }}>{t('orders.wallet.usableBalance')}</Text>
             <Text style={{ color: '#fff', fontSize: 24, fontWeight: '700' }} testID="gift-balance">{formatPrice(gifts.data.usableBalance)}</Text>
-            <Text style={{ color: '#fff' }}>{gifts.data.usableCount} phiếu quà tặng</Text>
+            <Text style={{ color: '#fff' }}>{t('orders.wallet.giftCount', { count: gifts.data.usableCount })}</Text>
           </View>
-          {usable.length === 0 && <Empty text="Bạn chưa có phiếu quà tặng Công đoàn còn dùng được." />}
+          {usable.length === 0 && <Empty text={t('orders.wallet.noGift')} />}
           {usable.map((g) => <GiftRow key={g.id} g={g} />)}
         </>
       );
@@ -49,7 +52,7 @@ export default function VoucherWallet() {
       if (err) return <ErrorView error={err} onRetry={() => { void used.refetch(); void expired.refetch(); void gifts.refetch(); }} />;
       const pastGifts = (gifts.data?.items ?? []).filter((g) => !g.usable);
       const codes = [...(used.data ?? []), ...(expired.data ?? [])];
-      if (pastGifts.length === 0 && codes.length === 0) return <Empty text="Chưa có voucher đã dùng hoặc hết hạn." />;
+      if (pastGifts.length === 0 && codes.length === 0) return <Empty text={t('orders.wallet.noPast')} />;
       return (
         <>
           {pastGifts.map((g) => <GiftRow key={g.id} g={g} />)}
@@ -62,8 +65,8 @@ export default function VoucherWallet() {
     const rows = valid.data.filter((w) => (tab === 'platform' ? w.voucher.owner === 'Platform' : w.voucher.owner === 'Shop'));
     if (rows.length === 0) {
       return (
-        <Empty text="Chưa lưu voucher nào.">
-          <Button title="Lấy thêm ở Trung tâm voucher" variant="outline" onPress={() => router.push('/trung-tam-voucher')} style={{ marginTop: space.md }} />
+        <Empty text={t('orders.wallet.noSaved')}>
+          <Button title={t('orders.wallet.getMore')} variant="outline" onPress={() => router.push('/trung-tam-voucher')} style={{ marginTop: space.md }} />
         </Empty>
       );
     }
@@ -72,18 +75,18 @@ export default function VoucherWallet() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Kho voucher' }} />
+      <Stack.Screen options={{ title: t('orders.wallet.title') }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs}>
-        {TABS.map((t) => (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]}
-            accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }} testID={`wallet-tab-${t.key}`}>
-            <Text style={{ color: tab === t.key ? colors.primary : colors.text }}>{t.label}</Text>
+        {TABS.map((x) => (
+          <Pressable key={x.key} onPress={() => setTab(x.key)} style={[s.tab, tab === x.key && s.tabOn]}
+            accessibilityRole="tab" accessibilityState={{ selected: tab === x.key }} testID={`wallet-tab-${x.key}`}>
+            <Text style={{ color: tab === x.key ? colors.primary : colors.text }}>{t(x.label)}</Text>
           </Pressable>
         ))}
       </ScrollView>
       <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
         <Pressable style={s.hub} onPress={() => router.push('/trung-tam-voucher')} accessibilityRole="link" testID="wallet-hub">
-          <Text style={{ color: colors.primary, fontWeight: '600' }}>Trung tâm voucher — lấy thêm mã giảm giá ›</Text>
+          <Text style={{ color: colors.primary, fontWeight: '600' }}>{t('orders.wallet.hubLink')}</Text>
         </Pressable>
         {body()}
       </ScrollView>
@@ -92,17 +95,18 @@ export default function VoucherWallet() {
 }
 
 function GiftRow({ g }: { g: GiftVoucherFull }) {
+  const { t } = useTranslation();
   return (
     <Pressable style={[ui.card, s.ticket, !g.usable && s.dim]} onPress={() => router.push(`/phieu-qua-tang/${g.id}`)}
-      accessibilityRole="button" accessibilityLabel={`Phiếu quà tặng ${g.batchName}, còn ${formatPrice(g.balance)}`} testID={`gift-${g.id}`}>
+      accessibilityRole="button" accessibilityLabel={t('orders.wallet.giftA11y', { name: g.batchName, balance: formatPrice(g.balance) })} testID={`gift-${g.id}`}>
       <Text style={ui.title}>{g.batchName}</Text>
-      <Text>Mệnh giá {formatPrice(g.faceValue)} · {g.shopCount > 0 ? `${g.shopCount} shop áp dụng` : 'Mọi shop tham gia'}</Text>
-      <Text style={ui.price}>Còn {formatPrice(g.balance)}</Text>
-      {g.status === 'Used' ? <Text style={s.cond}>Đã dùng hết</Text> : g.status === 'Revoked' ? <Text style={s.cond}>Đã bị thu hồi</Text> : <Countdown endAt={g.expiresAt} style={{ fontSize: 13 }} />}
+      <Text>{t('orders.wallet.faceValue', { value: formatPrice(g.faceValue) })} · {g.shopCount > 0 ? t('orders.wallet.shopCount', { count: g.shopCount }) : t('orders.wallet.allShops')}</Text>
+      <Text style={ui.price}>{t('orders.wallet.left', { amount: formatPrice(g.balance) })}</Text>
+      {g.status === 'Used' ? <Text style={s.cond}>{t('orders.wallet.usedUp')}</Text> : g.status === 'Revoked' ? <Text style={s.cond}>{t('orders.wallet.revoked')}</Text> : <Countdown endAt={g.expiresAt} style={{ fontSize: 13 }} />}
       {g.usable && (
         <View style={s.actions}>
-          <Button title="Xem chi tiết" variant="outline" onPress={() => router.push(`/phieu-qua-tang/${g.id}`)} style={s.btn} />
-          <Button title="Dùng ngay" onPress={() => router.push('/')} style={s.btn} />
+          <Button title={t('orders.wallet.details')} variant="outline" onPress={() => router.push(`/phieu-qua-tang/${g.id}`)} style={s.btn} />
+          <Button title={t('orders.voucher.useNow')} onPress={() => router.push('/')} style={s.btn} />
         </View>
       )}
     </Pressable>
@@ -110,16 +114,17 @@ function GiftRow({ g }: { g: GiftVoucherFull }) {
 }
 
 function CodeRow({ w, past }: { w: FullWalletVoucher; past?: boolean }) {
+  const { t } = useTranslation();
   const v = w.voucher;
   return (
     <View style={[ui.card, s.ticket, past && s.dim]}>
-      <Text style={s.owner}>{v.owner === 'Platform' ? 'Voucher toàn sàn' : v.shopName ?? 'Voucher shop'}</Text>
+      <Text style={s.owner}>{v.owner === 'Platform' ? t('orders.voucher.platformWide') : v.shopName ?? t('orders.voucher.shop')}</Text>
       <Text style={ui.title}>{voucherValue(v, formatPrice)}</Text>
       <Text>{v.name}</Text>
-      <Text style={s.cond}>Đơn tối thiểu {formatPrice(v.minOrder)}</Text>
-      {past ? <Text style={s.cond}>{w.usedByMe > 0 ? 'Đã dùng' : 'Đã hết hạn'}</Text> : <Countdown endAt={v.endAt} style={{ fontSize: 13 }} />}
+      <Text style={s.cond}>{t('orders.voucher.minOrder', { amount: formatPrice(v.minOrder) })}</Text>
+      {past ? <Text style={s.cond}>{w.usedByMe > 0 ? t('orders.wallet.used') : t('orders.wallet.expired')}</Text> : <Countdown endAt={v.endAt} style={{ fontSize: 13 }} />}
       {!past && !!w.problem && <Text style={{ color: colors.warning, fontSize: 13 }}>{w.problem}</Text>}
-      {!past && <Button title="Dùng ngay" onPress={() => openVoucherTarget(v)} style={{ ...s.btn, marginTop: space.sm }} testID={`wallet-use-${v.code}`} />}
+      {!past && <Button title={t('orders.voucher.useNow')} onPress={() => openVoucherTarget(v)} style={{ ...s.btn, marginTop: space.sm }} testID={`wallet-use-${v.code}`} />}
     </View>
   );
 }

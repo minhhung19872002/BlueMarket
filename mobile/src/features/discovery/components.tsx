@@ -7,20 +7,25 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, space } from '@/lib/theme';
 import { formatDate, formatNumber, formatPrice } from '@/lib/format';
 import { styles as ui } from '@/components/ui';
+import { useTranslation } from '@/i18n';
 import type { ProductCard, ProductSort } from '@web/types';
 import { voucherValue, type PublicVoucher } from './api';
 
 /** Thin strip over a screen showing cached data while offline (spec 5) */
-export const OfflineStrip = () => (
-  <View style={s.offline} accessibilityLiveRegion="polite" testID="offline-strip">
-    <Ionicons name="cloud-offline-outline" size={14} color="#fff" />
-    <Text style={s.offlineText}>Đang hiển thị dữ liệu đã lưu</Text>
-  </View>
-);
+export function OfflineStrip() {
+  const { t } = useTranslation();
+  return (
+    <View style={s.offline} accessibilityLiveRegion="polite" testID="offline-strip">
+      <Ionicons name="cloud-offline-outline" size={14} color="#fff" />
+      <Text style={s.offlineText}>{t('discovery.common.offline')}</Text>
+    </View>
+  );
+}
 
 export function Stars({ value, size = 14 }: { value: number; size?: number }) {
+  const { t } = useTranslation();
   return (
-    <View style={{ flexDirection: 'row' }} accessibilityLabel={`${value} sao`}>
+    <View style={{ flexDirection: 'row' }} accessibilityLabel={t('discovery.common.stars', { count: value })}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Ionicons key={n} name={value >= n ? 'star' : value >= n - 0.5 ? 'star-half' : 'star-outline'} size={size} color="#F5A623" />
       ))}
@@ -28,15 +33,17 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
   );
 }
 
+/** Sort options; labels are i18n keys, translated at render time */
 export const SORTS: { key: ProductSort; label: string }[] = [
-  { key: 'Relevance', label: 'Liên quan' },
-  { key: 'Newest', label: 'Mới nhất' },
-  { key: 'BestSelling', label: 'Bán chạy' },
-  { key: 'PriceAsc', label: 'Giá ↑' },
-  { key: 'PriceDesc', label: 'Giá ↓' },
+  { key: 'Relevance', label: 'discovery.sort.relevance' },
+  { key: 'Newest', label: 'discovery.sort.newest' },
+  { key: 'BestSelling', label: 'discovery.sort.bestSelling' },
+  { key: 'PriceAsc', label: 'discovery.sort.priceAsc' },
+  { key: 'PriceDesc', label: 'discovery.sort.priceDesc' },
 ];
 
 export function SortBar({ value, onChange, keys }: { value: ProductSort; onChange: (v: ProductSort) => void; keys?: ProductSort[] }) {
+  const { t } = useTranslation();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.sorts}>
       {SORTS.filter((o) => !keys || keys.includes(o.key)).map((o) => {
@@ -44,7 +51,7 @@ export function SortBar({ value, onChange, keys }: { value: ProductSort; onChang
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} style={[s.sort, on && s.sortOn]} accessibilityRole="button"
             accessibilityState={{ selected: on }} testID={`sort-${o.key.toLowerCase()}`}>
-            <Text style={{ color: on ? colors.primary : colors.text, fontWeight: on ? '600' : '400' }}>{o.label}</Text>
+            <Text style={{ color: on ? colors.primary : colors.text, fontWeight: on ? '600' : '400' }}>{t(o.label)}</Text>
           </Pressable>
         );
       })}
@@ -54,6 +61,7 @@ export function SortBar({ value, onChange, keys }: { value: ProductSort; onChang
 
 /** One product as a wide row (list layout of M23) */
 export const ProductRow = memo(function ProductRow({ p }: { p: ProductCard }) {
+  const { t } = useTranslation();
   return (
     <Pressable style={s.row} onPress={() => router.push(`/product/${p.id}`)} accessibilityLabel={p.name} testID={`product-row-${p.id}`}>
       <Image source={p.imageUrl} style={s.rowImg} contentFit="cover" cachePolicy="disk" recyclingKey={p.id} />
@@ -65,7 +73,7 @@ export const ProductRow = memo(function ProductRow({ p }: { p: ProductCard }) {
           {p.discountPercent > 0 && <Text style={s.badge}>-{p.discountPercent}%</Text>}
         </View>
         <Text style={s.meta} numberOfLines={1}>
-          {p.ratingCount > 0 ? `★ ${p.ratingAvg.toFixed(1)} · ` : ''}Đã bán {formatNumber(p.soldCount)}{p.provinceName ? ` · ${p.provinceName}` : ''}
+          {p.ratingCount > 0 ? `★ ${p.ratingAvg.toFixed(1)} · ` : ''}{t('discovery.common.sold', { n: formatNumber(p.soldCount) })}{p.provinceName ? ` · ${p.provinceName}` : ''}
         </Text>
         <Text style={s.meta} numberOfLines={1}>{p.shopName}</Text>
       </View>
@@ -75,6 +83,7 @@ export const ProductRow = memo(function ProductRow({ p }: { p: ProductCard }) {
 
 /** Grid tile filling its cell (ProductTile caps itself at 50% width, which halves it again inside FlashList cells / fixed-width wrappers) */
 export const Tile = memo(function Tile({ p, width, onLongPress }: { p: ProductCard; width?: number; onLongPress?: () => void }) {
+  const { t } = useTranslation();
   return (
     <Pressable style={[s.tile, width ? { width } : { flex: 1 }]} onPress={() => router.push(`/product/${p.id}`)} onLongPress={onLongPress}
       accessibilityLabel={p.name} testID={`product-${p.id}`}>
@@ -85,7 +94,7 @@ export const Tile = memo(function Tile({ p, width, onLongPress }: { p: ProductCa
           <Text style={[ui.price, { fontSize: 15 }]}>{formatPrice(p.minPrice)}</Text>
           {p.discountPercent > 0 && <Text style={s.badge}>-{p.discountPercent}%</Text>}
         </View>
-        <Text style={s.meta} numberOfLines={1}>Đã bán {formatNumber(p.soldCount)}{p.provinceName ? ` · ${p.provinceName}` : ''}</Text>
+        <Text style={s.meta} numberOfLines={1}>{t('discovery.common.sold', { n: formatNumber(p.soldCount) })}{p.provinceName ? ` · ${p.provinceName}` : ''}</Text>
       </View>
     </Pressable>
   );
@@ -102,6 +111,7 @@ export function ProductStrip({ products, testID }: { products: ProductCard[]; te
 
 /** A voucher ticket with "Lấy mã" (UC35) */
 export function VoucherTicket({ v, onClaim, claiming, width }: { v: PublicVoucher; onClaim: () => void; claiming?: boolean; width?: number }) {
+  const { t } = useTranslation();
   const info = v.voucher;
   return (
     <View style={[s.ticket, width ? { width } : null]} testID={`voucher-${info.id}`}>
@@ -110,20 +120,21 @@ export function VoucherTicket({ v, onClaim, claiming, width }: { v: PublicVouche
       </View>
       <View style={{ flex: 1, padding: space.sm, gap: 2 }}>
         <Text style={{ fontWeight: '700', color: colors.text }} numberOfLines={1}>{voucherValue(info, formatPrice)}</Text>
-        <Text style={s.meta} numberOfLines={1}>{info.minOrder > 0 ? `Đơn từ ${formatPrice(info.minOrder)}` : 'Mọi đơn hàng'}</Text>
-        <Text style={s.meta} numberOfLines={1}>HSD {formatDate(info.endAt)}{info.shopName ? ` · ${info.shopName}` : ''}</Text>
+        <Text style={s.meta} numberOfLines={1}>{info.minOrder > 0 ? t('discovery.voucher.minOrder', { amount: formatPrice(info.minOrder) }) : t('discovery.voucher.anyOrder')}</Text>
+        <Text style={s.meta} numberOfLines={1}>{t('discovery.voucher.expiry', { date: formatDate(info.endAt) })}{info.shopName ? ` · ${info.shopName}` : ''}</Text>
       </View>
       <Pressable
         onPress={onClaim} disabled={v.claimed || claiming} style={[s.claim, v.claimed && { backgroundColor: colors.border }]}
-        accessibilityRole="button" accessibilityLabel={v.claimed ? 'Đã lấy mã' : `Lấy mã ${info.code}`} testID={`claim-${info.id}`}
+        accessibilityRole="button" accessibilityLabel={v.claimed ? t('discovery.voucher.claimedA11y') : t('discovery.voucher.claimA11y', { code: info.code })} testID={`claim-${info.id}`}
       >
-        <Text style={{ color: v.claimed ? colors.muted : '#fff', fontWeight: '600' }}>{v.claimed ? 'Đã lấy' : 'Lấy mã'}</Text>
+        <Text style={{ color: v.claimed ? colors.muted : '#fff', fontWeight: '600' }}>{v.claimed ? t('discovery.voucher.claimed') : t('discovery.voucher.claim')}</Text>
       </Pressable>
     </View>
   );
 }
 
 export function SectionHeader({ title, onMore, moreTestID, right }: { title: string; onMore?: () => void; moreTestID?: string; right?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <View style={s.sectionHead}>
       <Text style={ui.title}>{title}</Text>
@@ -131,7 +142,7 @@ export function SectionHeader({ title, onMore, moreTestID, right }: { title: str
       <View style={{ flex: 1 }} />
       {onMore && (
         <Pressable onPress={onMore} style={s.more} accessibilityRole="button" testID={moreTestID}>
-          <Text style={{ color: colors.primary }}>Xem tất cả</Text>
+          <Text style={{ color: colors.primary }}>{t('discovery.common.seeAll')}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.primary} />
         </Pressable>
       )}

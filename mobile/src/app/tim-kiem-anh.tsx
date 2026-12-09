@@ -9,37 +9,34 @@ import { catalog } from '@/lib/endpoints';
 import { colors, space } from '@/lib/theme';
 import { ProductGrid } from '@/components/ProductGrid';
 import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
+import { t as translate, useTranslation } from '@/i18n';
 
 const LONG_SIDE = 1024;
 
 type Source = 'camera' | 'library';
 
-const WHY: Record<Source, { title: string; body: string }> = {
-  camera: {
-    title: 'Cho phép dùng máy ảnh',
-    body: 'Ứng dụng cần dùng máy ảnh để bạn chụp sản phẩm muốn tìm. Ảnh chỉ dùng để tìm sản phẩm giống, không lưu lại.',
-  },
-  library: {
-    title: 'Cho phép chọn ảnh',
-    body: 'Ứng dụng cần xem thư viện ảnh để bạn chọn ảnh sản phẩm muốn tìm. Chỉ ảnh bạn chọn được gửi đi.',
-  },
-};
+/** Why the permission is needed, in the current language */
+const why = (source: Source) => ({
+  title: translate(`discovery.imageSearch.${source}.title`),
+  body: translate(`discovery.imageSearch.${source}.body`),
+});
 
 /** Asks only when needed, after saying in plain words why; a refused permission points to the phone's settings */
 async function askPermission(source: Source): Promise<boolean> {
   const current = source === 'camera' ? await ImagePicker.getCameraPermissionsAsync() : await ImagePicker.getMediaLibraryPermissionsAsync();
   if (current.granted) return true;
+  const { title, body } = why(source);
   if (!current.canAskAgain) {
-    Alert.alert(WHY[source].title, `${WHY[source].body}\n\nBạn đã tắt quyền này. Vui lòng bật lại trong Cài đặt của điện thoại.`, [
-      { text: 'Để sau', style: 'cancel' },
-      { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() },
+    Alert.alert(title, `${body}\n\n${translate('discovery.imageSearch.permissionOff')}`, [
+      { text: translate('discovery.imageSearch.later'), style: 'cancel' },
+      { text: translate('discovery.imageSearch.openSettings'), onPress: () => void Linking.openSettings() },
     ]);
     return false;
   }
   const agreed = await new Promise<boolean>((resolve) =>
-    Alert.alert(WHY[source].title, WHY[source].body, [
-      { text: 'Để sau', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Đồng ý', onPress: () => resolve(true) },
+    Alert.alert(title, body, [
+      { text: translate('discovery.imageSearch.later'), style: 'cancel', onPress: () => resolve(false) },
+      { text: translate('discovery.imageSearch.agree'), onPress: () => resolve(true) },
     ], { cancelable: true, onDismiss: () => resolve(false) }));
   if (!agreed) return false;
   const r = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -59,6 +56,7 @@ async function compress(asset: ImagePicker.ImagePickerAsset): Promise<string> {
 
 // M25 / UC29 tìm kiếm theo ảnh: take or pick a photo → crop the object (system editor) → compress → similar products
 export default function ImageSearch() {
+  const { t } = useTranslation();
   const [photo, setPhoto] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const search = useMutation({ mutationFn: (uri: string) => catalog.searchByImage(uri, 'image/jpeg') });
@@ -75,7 +73,7 @@ export default function ImageSearch() {
       setPhoto(uri);
       search.mutate(uri);
     } catch {
-      Alert.alert('Không xử lý được ảnh', 'Vui lòng thử lại với ảnh khác.');
+      Alert.alert(t('discovery.imageSearch.processFailed'), t('discovery.imageSearch.tryOther'));
     } finally {
       setPreparing(false);
     }
@@ -85,21 +83,21 @@ export default function ImageSearch() {
     <View style={s.head}>
       {photo ? (
         <View style={{ alignItems: 'center', marginBottom: space.md }}>
-          <Text style={[ui.muted, { marginBottom: space.sm }]}>Ảnh bạn đã gửi</Text>
-          <Image source={photo} style={s.preview} contentFit="contain" accessibilityLabel="Ảnh đã gửi để tìm" testID="image-search-photo" />
+          <Text style={[ui.muted, { marginBottom: space.sm }]}>{t('discovery.imageSearch.yourPhoto')}</Text>
+          <Image source={photo} style={s.preview} contentFit="contain" accessibilityLabel={t('discovery.imageSearch.photoA11y')} testID="image-search-photo" />
         </View>
       ) : (
         <Text style={[s.intro, { marginBottom: space.md }]}>
-          Chụp hoặc chọn ảnh sản phẩm, khoanh vùng đúng sản phẩm, ứng dụng sẽ tìm các sản phẩm có hình ảnh giống trên sàn.
+          {t('discovery.imageSearch.intro')}
         </Text>
       )}
       <View style={s.actions}>
-        <Button title={photo ? 'Chụp ảnh khác' : 'Chụp ảnh'} onPress={() => void pick('camera')} style={s.btn} disabled={preparing || search.isPending}
+        <Button title={photo ? t('discovery.imageSearch.takeAnother') : t('discovery.imageSearch.take')} onPress={() => void pick('camera')} style={s.btn} disabled={preparing || search.isPending}
           testID="image-search-camera" />
-        <Button title="Chọn từ thư viện" variant="outline" onPress={() => void pick('library')} style={s.btn} disabled={preparing || search.isPending}
+        <Button title={t('discovery.imageSearch.pickLibrary')} variant="outline" onPress={() => void pick('library')} style={s.btn} disabled={preparing || search.isPending}
           testID="image-search-library" />
       </View>
-      {search.isSuccess && <Text style={[ui.title, { marginTop: space.lg }]}>Sản phẩm tương tự</Text>}
+      {search.isSuccess && <Text style={[ui.title, { marginTop: space.lg }]}>{t('discovery.imageSearch.similar')}</Text>}
     </View>
   );
 
@@ -111,7 +109,7 @@ export default function ImageSearch() {
     <ProductGrid
       products={search.data ?? []}
       header={header}
-      empty={search.isSuccess ? <Empty text="Chưa thấy sản phẩm giống ảnh này. Hãy thử ảnh rõ hơn, chụp chính diện sản phẩm." /> : null}
+      empty={search.isSuccess ? <Empty text={t('discovery.imageSearch.empty')} /> : null}
     />
   );
 }

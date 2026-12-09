@@ -17,13 +17,14 @@ import { checkoutApi, newIdempotencyKey, type FullCheckoutRequest, type FullQuot
 import { loadReceiver, receiverBody, typedReceiver, type TypedReceiver } from '@/features/orders/proxyReceiver';
 import { ReceiverForm } from '@/features/orders/ReceiverForm';
 import type { AuthUser, PaymentMethod } from '@/lib/types';
+import i18n, { useTranslation } from '@/i18n';
 
 type Picker = { kind: 'platform' } | { kind: 'freeship' } | { kind: 'shop'; shopId: string } | null;
 
 /** Resolves with the buyer's answer to an Alert */
 const ask = (title: string, message: string, ok: string) =>
   new Promise<boolean>((resolve) => Alert.alert(title, message, [
-    { text: 'Xem lại', style: 'cancel', onPress: () => resolve(false) },
+    { text: i18n.t('orders.checkout.review'), style: 'cancel', onPress: () => resolve(false) },
     { text: ok, onPress: () => resolve(true) },
   ], { cancelable: false }));
 
@@ -31,6 +32,7 @@ const ask = (title: string, message: string, ok: string) =>
 // e-gift vouchers Công đoàn with the OTP sent to their owner (spec 7.1, 7.2), payment, totals; re-quoted right before placing.
 // M43 – success: one order per shop. Every place request carries the Idempotency-Key.
 export default function CheckoutScreen() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [addressId, setAddressId] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
@@ -92,7 +94,7 @@ export default function CheckoutScreen() {
   const sendOtp = useMutation({
     mutationFn: () => checkout.giftOtp(forMemberId),
     onSuccess: (r) => setOtpPhone(r.data.maskedPhone),
-    onError: (e) => Alert.alert('Mã OTP', errorMessage(e)),
+    onError: (e) => Alert.alert(t('orders.checkout.otpTitle'), errorMessage(e)),
   });
 
   const place = useMutation({
@@ -109,12 +111,12 @@ export default function CheckoutScreen() {
       const fresh = await checkoutApi.quote(body);
       if (!fresh.canPlace) {
         queryClient.setQueryData(['checkout-quote', request], fresh);
-        throw new Error(fresh.problems[0] ?? 'Đơn hàng đã thay đổi, vui lòng xem lại.');
+        throw new Error(fresh.problems[0] ?? t('orders.checkout.changedReview'));
       }
       if (fresh.grandTotal !== q.grandTotal) {
-        const ok = await ask('Đơn hàng đã thay đổi',
-          `Tổng thanh toán trước: ${formatPrice(q.grandTotal)}\nTổng thanh toán bây giờ: ${formatPrice(fresh.grandTotal)}\n${fresh.problems.join('\n')}`.trim(),
-          'Đặt với giá mới');
+        const ok = await ask(t('orders.checkout.changedTitle'),
+          `${t('orders.checkout.changedTotals', { before: formatPrice(q.grandTotal), now: formatPrice(fresh.grandTotal) })}\n${fresh.problems.join('\n')}`.trim(),
+          t('orders.checkout.placeAtNewPrice'));
         queryClient.setQueryData(['checkout-quote', request], fresh);
         if (!ok) return null;
       }
@@ -135,7 +137,7 @@ export default function CheckoutScreen() {
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 409) { key.current = newIdempotencyKey(); resetOtp(); }
-      Alert.alert('Chưa đặt được hàng', e instanceof ApiError ? errorMessage(e) : e instanceof Error ? e.message : errorMessage(e));
+      Alert.alert(t('orders.checkout.placeFailed'), e instanceof ApiError ? errorMessage(e) : e instanceof Error ? e.message : errorMessage(e));
       void quote.refetch();
     },
   });
@@ -157,32 +159,32 @@ export default function CheckoutScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: q.proxyFor ? 'Thanh toán mua hộ' : 'Thanh toán' }} />
+      <Stack.Screen options={{ title: q.proxyFor ? t('orders.checkout.titleProxy') : t('orders.checkout.title') }} />
       <ScrollView keyboardShouldPersistTaps="handled">
         {q.proxyFor && (
           <View style={[ui.card, { backgroundColor: colors.primarySoft }]} testID="checkout-proxy">
-            <Text style={ui.title}>Mua hộ, nhận hộ cho đoàn viên</Text>
-            <Party label="Người đặt" value={me.data?.fullName ?? 'Tôi'} />
-            <Party label="Đoàn viên được mua hộ" value={[q.proxyFor.fullName, q.proxyFor.maskedPhone, q.proxyFor.memberCode && `Mã ĐV ${q.proxyFor.memberCode}`].filter(Boolean).join(' · ')} />
-            {!!q.proxyFor.unionName && <Party label="Đơn vị" value={q.proxyFor.unionName} />}
-            <Party label="Người nhận" value={q.address ? `${q.address.receiverName}` : 'Chưa chọn'} />
-            <Button title="Mua cho chính tôi" variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); setTyped(null); resetOtp(); setGiftIds(null); }}
+            <Text style={ui.title}>{t('orders.checkout.proxyHeading')}</Text>
+            <Party label={t('orders.checkout.orderedBy')} value={me.data?.fullName ?? t('orders.checkout.me')} />
+            <Party label={t('orders.checkout.proxyMember')} value={[q.proxyFor.fullName, q.proxyFor.maskedPhone, q.proxyFor.memberCode && t('orders.checkout.memberCode', { code: q.proxyFor.memberCode })].filter(Boolean).join(' · ')} />
+            {!!q.proxyFor.unionName && <Party label={t('orders.checkout.unionUnit')} value={q.proxyFor.unionName} />}
+            <Party label={t('orders.checkout.receiver')} value={q.address ? `${q.address.receiverName}` : t('orders.checkout.notChosen')} />
+            <Button title={t('orders.checkout.buyForMyself')} variant="outline" onPress={() => { proxyMember.set(null); setAddressId(null); setTyped(null); resetOtp(); setGiftIds(null); }}
               style={{ marginTop: space.md }} testID="proxy-clear" />
           </View>
         )}
 
-        <Pressable style={ui.card} onPress={() => setAddressOpen(true)} accessibilityRole="button" accessibilityLabel="Thay đổi địa chỉ nhận hàng" testID="checkout-address">
+        <Pressable style={ui.card} onPress={() => setAddressOpen(true)} accessibilityRole="button" accessibilityLabel={t('orders.checkout.changeAddressA11y')} testID="checkout-address">
           <View style={s.rowCenter}>
             <Ionicons name="location-outline" size={22} color={colors.primary} />
-            <Text style={[ui.title, { flex: 1 }]}>Địa chỉ nhận hàng</Text>
-            <Text style={{ color: colors.primary }}>Thay đổi ›</Text>
+            <Text style={[ui.title, { flex: 1 }]}>{t('orders.checkout.address')}</Text>
+            <Text style={{ color: colors.primary }}>{t('orders.checkout.change')}</Text>
           </View>
           {q.address ? (
             <>
               <Text style={{ marginTop: 4, fontWeight: '600' }}>{q.address.receiverName} · {q.address.phone}</Text>
               <Text style={s.small}>{q.address.fullAddress}</Text>
             </>
-          ) : <Text style={{ color: colors.warning, marginTop: 4 }}>Chưa có địa chỉ — bấm để thêm.</Text>}
+          ) : <Text style={{ color: colors.warning, marginTop: 4 }}>{t('orders.checkout.noAddress')}</Text>}
         </Pressable>
 
         {q.shops.map((shop) => {
@@ -196,18 +198,18 @@ export default function CheckoutScreen() {
                   <Text>{formatPrice(l.unitPrice * l.quantity)}</Text>
                 </View>
               ))}
-              {carrier && <Text style={s.ship}>{carrier.name}: {formatPrice(shop.shippingFee)} · dự kiến giao trước {formatDate(carrier.expectedDate)}</Text>}
-              {!!shop.expectedShipDate && <Text style={s.small}>Shop gửi hàng trước {formatDate(shop.expectedShipDate)}</Text>}
+              {carrier && <Text style={s.ship}>{t('orders.checkout.carrierLine', { carrier: carrier.name, fee: formatPrice(shop.shippingFee), date: formatDate(carrier.expectedDate) })}</Text>}
+              {!!shop.expectedShipDate && <Text style={s.small}>{t('orders.checkout.shopShipsBy', { date: formatDate(shop.expectedShipDate) })}</Text>}
               <Pressable style={s.pick} onPress={() => setPicker({ kind: 'shop', shopId: shop.shopId })} accessibilityRole="button" testID={`shop-voucher-${shop.shopId}`}>
                 <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
-                <Text style={{ flex: 1 }}>Voucher của shop</Text>
+                <Text style={{ flex: 1 }}>{t('orders.checkout.shopVoucher')}</Text>
                 <Text style={{ color: shop.shopVoucher ? colors.success : colors.muted }}>
-                  {shop.shopVoucher ? `-${formatPrice(shop.shopDiscount)}` : shop.shopVoucherOptions.some((o) => o.usable) ? 'Chọn mã ›' : 'Không có ›'}
+                  {shop.shopVoucher ? `-${formatPrice(shop.shopDiscount)}` : shop.shopVoucherOptions.some((o) => o.usable) ? t('orders.checkout.chooseCode') : t('orders.checkout.noneAvailable')}
                 </Text>
               </Pressable>
               <TextInput style={[ui.input, { marginTop: space.sm }]} value={notes[shop.shopId] ?? ''} maxLength={200}
-                onChangeText={(t) => setNotes((n) => ({ ...n, [shop.shopId]: t }))} placeholder="Lời nhắn cho shop (không bắt buộc)"
-                accessibilityLabel={`Lời nhắn cho ${shop.shopName}`} testID={`shop-note-${shop.shopId}`} />
+                onChangeText={(v) => setNotes((n) => ({ ...n, [shop.shopId]: v }))} placeholder={t('orders.checkout.notePlaceholder')}
+                accessibilityLabel={t('orders.checkout.noteA11y', { shop: shop.shopName })} testID={`shop-note-${shop.shopId}`} />
             </View>
           );
         })}
@@ -215,20 +217,20 @@ export default function CheckoutScreen() {
         <View style={ui.card}>
           <Pressable style={s.pick} onPress={() => setPicker({ kind: 'platform' })} accessibilityRole="button" testID="platform-voucher">
             <Ionicons name="ticket-outline" size={18} color={colors.primary} />
-            <Text style={{ flex: 1, fontWeight: '600' }}>Voucher Chợ Tết</Text>
-            <Text style={{ color: platformCode ? colors.success : colors.muted }}>{platformCode ? `${platformCode} · -${formatPrice(q.platformDiscount)}` : 'Chọn hoặc nhập mã ›'}</Text>
+            <Text style={{ flex: 1, fontWeight: '600' }}>{t('orders.checkout.platformVoucher')}</Text>
+            <Text style={{ color: platformCode ? colors.success : colors.muted }}>{platformCode ? `${platformCode} · -${formatPrice(q.platformDiscount)}` : t('orders.checkout.chooseOrEnterCode')}</Text>
           </Pressable>
           {q.freeshipVouchers.length > 0 && (
             <Pressable style={s.pick} onPress={() => setPicker({ kind: 'freeship' })} accessibilityRole="button" testID="freeship-voucher">
               <Ionicons name="car-outline" size={18} color={colors.primary} />
-              <Text style={{ flex: 1, fontWeight: '600' }}>Mã miễn phí vận chuyển</Text>
-              <Text style={{ color: freeshipCode ? colors.success : colors.muted }}>{freeshipCode ? `-${formatPrice(q.shippingDiscount)}` : 'Chọn ›'}</Text>
+              <Text style={{ flex: 1, fontWeight: '600' }}>{t('orders.checkout.freeshipVoucher')}</Text>
+              <Text style={{ color: freeshipCode ? colors.success : colors.muted }}>{freeshipCode ? `-${formatPrice(q.shippingDiscount)}` : t('orders.checkout.choose')}</Text>
             </Pressable>
           )}
         </View>
 
         <View style={ui.card}>
-          <Text style={ui.title}>Phương thức thanh toán</Text>
+          <Text style={ui.title}>{t('orders.checkout.paymentMethod')}</Text>
           {q.paymentMethods.filter((m) => m.code === 'Cod' || m.code === 'GiftVoucher' || m.available).map((m) => {
             const on = q.paymentMethod === m.code;
             return (
@@ -242,7 +244,7 @@ export default function CheckoutScreen() {
           })}
           {gift && q.gift && (
             <View style={{ marginTop: space.md }} testID="gift-section">
-              <Text style={{ fontWeight: '600' }}>Phiếu quà tặng Công đoàn của {q.gift.ownerName}</Text>
+              <Text style={{ fontWeight: '600' }}>{t('orders.checkout.giftOf', { name: q.gift.ownerName })}</Text>
               {q.gift.vouchers.map((v) => (
                 <Pressable key={v.id} disabled={!v.applies} onPress={() => { toggleGift(v.id); resetOtp(); }}
                   style={[s.choice, s.rowCenter, v.selected && s.choiceOn, !v.applies && { opacity: 0.5 }]}
@@ -250,27 +252,27 @@ export default function CheckoutScreen() {
                   <Ionicons name={v.selected ? 'checkbox' : 'square-outline'} size={22} color={v.applies ? colors.primary : colors.border} />
                   <View style={{ flex: 1 }}>
                     <Text>{v.batchName} · {v.code}</Text>
-                    <Text style={s.small}>Số dư {formatPrice(v.balance)} · HSD {formatDate(v.expiresAt)}</Text>
+                    <Text style={s.small}>{t('orders.checkout.giftBalance', { balance: formatPrice(v.balance), date: formatDate(v.expiresAt) })}</Text>
                     {!v.applies && !!v.reason && <Text style={{ color: colors.warning, fontSize: 13 }}>{v.reason}</Text>}
                   </View>
                 </Pressable>
               ))}
-              <Text style={{ marginTop: space.sm }}>Trừ vào phiếu: <Text style={ui.price}>{formatPrice(q.gift.covered)}</Text></Text>
-              <Text style={s.small}>Số dư còn lại sau thanh toán: {formatPrice(Math.max(0, giftLeft))}</Text>
-              {q.gift.missing > 0 && <Text style={{ color: colors.warning }}>Còn thiếu {formatPrice(q.gift.missing)}</Text>}
+              <Text style={{ marginTop: space.sm }}>{t('orders.checkout.giftCovered')}<Text style={ui.price}>{formatPrice(q.gift.covered)}</Text></Text>
+              <Text style={s.small}>{t('orders.checkout.giftLeft', { amount: formatPrice(Math.max(0, giftLeft)) })}</Text>
+              {q.gift.missing > 0 && <Text style={{ color: colors.warning }}>{t('orders.checkout.giftMissing', { amount: formatPrice(q.gift.missing) })}</Text>}
               {otpPhone ? (
                 <>
                   <Text style={ui.label}>
-                    {q.proxyFor ? `Mã OTP đã gửi đến số của ${ownerName} (${otpPhone}), vui lòng nhờ họ đọc mã` : `Nhập mã OTP đã gửi tới ${otpPhone}`}
+                    {q.proxyFor ? t('orders.checkout.otpSentProxy', { name: ownerName, phone: otpPhone }) : t('orders.checkout.otpSent', { phone: otpPhone })}
                   </Text>
                   <TextInput style={ui.input} value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp"
-                    textContentType="oneTimeCode" accessibilityLabel="Mã OTP" testID="gift-otp" />
+                    textContentType="oneTimeCode" accessibilityLabel={t('orders.checkout.otpTitle')} testID="gift-otp" />
                   <Pressable onPress={() => sendOtp.mutate()} disabled={sendOtp.isPending} style={s.resend} accessibilityRole="button">
-                    <Text style={{ color: colors.primary }}>Gửi lại mã</Text>
+                    <Text style={{ color: colors.primary }}>{t('orders.checkout.resend')}</Text>
                   </Pressable>
                 </>
               ) : (
-                <Button title={`Gửi mã OTP tới ${q.proxyFor ? ownerName : q.gift.maskedPhone ?? 'chủ phiếu'}`} variant="outline" loading={sendOtp.isPending}
+                <Button title={t('orders.checkout.sendOtpTo', { to: q.proxyFor ? ownerName : q.gift.maskedPhone ?? t('orders.checkout.voucherOwner') })} variant="outline" loading={sendOtp.isPending}
                   onPress={() => sendOtp.mutate()} style={{ marginTop: space.md }} testID="gift-otp-send" />
               )}
             </View>
@@ -278,25 +280,25 @@ export default function CheckoutScreen() {
         </View>
 
         <View style={ui.card}>
-          <Row label="Tiền hàng" value={formatPrice(q.subtotal)} />
-          <Row label="Phí vận chuyển" value={formatPrice(q.shippingFee)} />
-          {q.shopDiscount > 0 && <Row label="Giảm giá của shop" value={`-${formatPrice(q.shopDiscount)}`} />}
-          {q.platformDiscount > 0 && <Row label="Giảm giá của sàn" value={`-${formatPrice(q.platformDiscount)}`} />}
-          {q.shippingDiscount > 0 && <Row label="Giảm phí vận chuyển" value={`-${formatPrice(q.shippingDiscount)}`} />}
-          <Row label="Tổng thanh toán" value={formatPrice(q.grandTotal)} strong />
+          <Row label={t('orders.checkout.subtotal')} value={formatPrice(q.subtotal)} />
+          <Row label={t('orders.checkout.shippingFee')} value={formatPrice(q.shippingFee)} />
+          {q.shopDiscount > 0 && <Row label={t('orders.checkout.shopDiscount')} value={`-${formatPrice(q.shopDiscount)}`} />}
+          {q.platformDiscount > 0 && <Row label={t('orders.checkout.platformDiscount')} value={`-${formatPrice(q.platformDiscount)}`} />}
+          {q.shippingDiscount > 0 && <Row label={t('orders.checkout.shippingDiscount')} value={`-${formatPrice(q.shippingDiscount)}`} />}
+          <Row label={t('orders.checkout.grandTotal')} value={formatPrice(q.grandTotal)} strong />
           {gift && q.gift && (
             <>
-              <Row label="Trừ phiếu quà tặng" value={`-${formatPrice(q.gift.covered)}`} />
-              <Row label="Còn phải trả" value={formatPrice(Math.max(0, q.grandTotal - q.gift.covered))} />
+              <Row label={t('orders.checkout.giftDeduction')} value={`-${formatPrice(q.gift.covered)}`} />
+              <Row label={t('orders.checkout.remaining')} value={formatPrice(Math.max(0, q.grandTotal - q.gift.covered))} />
             </>
           )}
-          {discount > 0 && <Text style={{ color: colors.success, marginTop: 4 }}>Bạn tiết kiệm {formatPrice(discount)}</Text>}
+          {discount > 0 && <Text style={{ color: colors.success, marginTop: 4 }}>{t('orders.checkout.youSave', { amount: formatPrice(discount) })}</Text>}
           {q.problems.map((p) => <Text key={p} style={{ color: colors.warning, marginTop: 4 }}>{p}</Text>)}
         </View>
       </ScrollView>
       <View style={s.bottom}>
         <Button
-          title={`Đặt hàng · ${formatPrice(q.grandTotal)}`}
+          title={t('orders.checkout.placeOrder', { total: formatPrice(q.grandTotal) })}
           onPress={() => place.mutate()}
           loading={place.isPending}
           disabled={!q.canPlace || quote.isFetching || (gift && otp.length !== 6)}
@@ -307,7 +309,7 @@ export default function CheckoutScreen() {
 
       <VoucherPicker
         visible={picker !== null}
-        title={picker?.kind === 'shop' ? `Voucher của ${pickerShop?.shopName ?? 'shop'}` : picker?.kind === 'freeship' ? 'Mã miễn phí vận chuyển' : 'Voucher Chợ Tết'}
+        title={picker?.kind === 'shop' ? t('orders.checkout.voucherOf', { shop: pickerShop?.shopName ?? 'shop' }) : picker?.kind === 'freeship' ? t('orders.checkout.freeshipVoucher') : t('orders.checkout.platformVoucher')}
         options={picker?.kind === 'shop' ? pickerShop?.shopVoucherOptions ?? [] : picker?.kind === 'freeship' ? q.freeshipVouchers : q.platformVouchers}
         selectedCode={picker?.kind === 'shop' ? shopVouchers[picker.shopId] ?? null : picker?.kind === 'freeship' ? freeshipCode : platformCode}
         onApply={(code) => {
@@ -322,37 +324,37 @@ export default function CheckoutScreen() {
       <Modal visible={addressOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAddressOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
           <View style={s.modalHead}>
-            <Text style={[ui.title, { flex: 1 }]}>Chọn địa chỉ nhận hàng</Text>
-            <Pressable onPress={() => setAddressOpen(false)} style={s.close} accessibilityRole="button" accessibilityLabel="Đóng">
+            <Text style={[ui.title, { flex: 1 }]}>{t('orders.checkout.chooseAddress')}</Text>
+            <Pressable onPress={() => setAddressOpen(false)} style={s.close} accessibilityRole="button" accessibilityLabel={t('orders.checkout.close')}>
               <Ionicons name="close" size={26} color={colors.text} />
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
-            {forMemberId && (memberAddresses.data ?? []).length > 0 && <Text style={s.group}>Địa chỉ của đoàn viên</Text>}
+            {forMemberId && (memberAddresses.data ?? []).length > 0 && <Text style={s.group}>{t('orders.checkout.memberAddresses')}</Text>}
             {forMemberId && (memberAddresses.data ?? []).map((a) => (
               <AddressChoice key={a.id} on={!request.receiver && q.address?.id === a.id} title={`${a.receiverName}${a.maskedPhone ? ` · ${a.maskedPhone}` : ''}`}
                 text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setTyped(null); setAddressId(a.id); setAddressOpen(false); }} />
             ))}
-            <Text style={s.group}>{forMemberId ? 'Địa chỉ của tôi (nhận hộ, nhận tại công đoàn cơ sở)' : 'Địa chỉ của tôi'}</Text>
+            <Text style={s.group}>{forMemberId ? t('orders.checkout.myAddressesProxy') : t('orders.checkout.myAddresses')}</Text>
             {addresses.isPending ? <Loading /> : (addresses.data ?? []).map((a) => (
-              <AddressChoice key={a.id} on={!request.receiver && q.address?.id === a.id} title={`${a.receiverName} · ${a.phone}${a.isDefault ? '  (mặc định)' : ''}`}
+              <AddressChoice key={a.id} on={!request.receiver && q.address?.id === a.id} title={`${a.receiverName} · ${a.phone}${a.isDefault ? t('orders.checkout.defaultSuffix') : ''}`}
                 text={[a.street, a.wardName, a.provinceName].filter(Boolean).join(', ')} onPress={() => { setTyped(null); setAddressId(a.id); setAddressOpen(false); }} />
             ))}
             {forMemberId && (
               <>
-                <Text style={s.group}>Người nhận khác (không lưu vào sổ địa chỉ)</Text>
+                <Text style={s.group}>{t('orders.checkout.otherReceiver')}</Text>
                 {typed && (
                   <AddressChoice on={!!request.receiver} title={`${typed.receiverName} · ${typed.phone}`}
                     text={[typed.street, typed.wardName, typed.provinceName].filter(Boolean).join(', ')} onPress={() => setAddressOpen(false)} />
                 )}
                 <View style={{ paddingHorizontal: space.md, paddingTop: space.sm }}>
-                  <Button title={typed ? 'Sửa người nhận khác' : 'Nhập người nhận khác'} variant="outline" testID="checkout-receiver-other"
+                  <Button title={typed ? t('orders.checkout.editOtherReceiver') : t('orders.checkout.enterOtherReceiver')} variant="outline" testID="checkout-receiver-other"
                     onPress={() => { setAddressOpen(false); setReceiverOpen(true); }} />
                 </View>
               </>
             )}
             <View style={{ padding: space.md }}>
-              <Button title="Thêm địa chỉ" variant="outline" testID="checkout-address-add"
+              <Button title={t('orders.checkout.addAddress')} variant="outline" testID="checkout-address-add"
                 onPress={() => { setAddressOpen(false); router.push('/so-dia-chi/sua' as never); }} />
             </View>
           </ScrollView>
@@ -368,14 +370,15 @@ export default function CheckoutScreen() {
 
 /** M43 – Đặt hàng thành công: one order per shop, amounts, expected delivery */
 function Success({ result, quote, forName }: { result: PlacedResult; quote: FullQuote; forName: string | null }) {
+  const { t } = useTranslation();
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
-      <Stack.Screen options={{ title: 'Đặt hàng thành công', headerBackVisible: false }} />
+      <Stack.Screen options={{ title: t('orders.checkout.success'), headerBackVisible: false }} />
       <View style={[ui.card, s.success]}>
         <Ionicons name="checkmark-circle" size={56} color={colors.success} />
-        <Text style={[ui.title, { fontSize: 20 }]} testID="order-success">Đặt hàng thành công</Text>
-        {!!forName && <Text>Đơn mua hộ cho {forName}</Text>}
-        <Text style={s.small}>Tổng thanh toán {formatPrice(result.grandTotal)}</Text>
+        <Text style={[ui.title, { fontSize: 20 }]} testID="order-success">{t('orders.checkout.success')}</Text>
+        {!!forName && <Text>{t('orders.checkout.proxyOrderFor', { name: forName })}</Text>}
+        <Text style={s.small}>{t('orders.checkout.successTotal', { total: formatPrice(result.grandTotal) })}</Text>
       </View>
       {result.orders.map((o) => {
         const shop = quote.shops.find((s) => s.shopId === o.shopId);
@@ -386,17 +389,17 @@ function Success({ result, quote, forName }: { result: PlacedResult; quote: Full
               <Text style={{ fontWeight: '700', flex: 1 }}>{o.shopName}</Text>
               <Text style={ui.price}>{formatPrice(o.grandTotal)}</Text>
             </View>
-            <Text selectable>Mã đơn: {o.code}</Text>
-            {carrier && <Text style={s.ship}>Dự kiến giao trước {formatDate(carrier.expectedDate)}</Text>}
-            <Button title="Xem đơn hàng" variant="outline" onPress={() => router.replace(`/don-hang/${o.code}`)} style={{ marginTop: space.sm }}
+            <Text selectable>{t('orders.checkout.orderCode', { code: o.code })}</Text>
+            {carrier && <Text style={s.ship}>{t('orders.checkout.expectedBy', { date: formatDate(carrier.expectedDate) })}</Text>}
+            <Button title={t('orders.checkout.viewOrder')} variant="outline" onPress={() => router.replace(`/don-hang/${o.code}`)} style={{ marginTop: space.sm }}
               testID={`success-order-${o.code}`} />
           </View>
         );
       })}
       <View style={{ padding: space.md, gap: space.sm }}>
         {/* "Xem đơn mua" is the label the Maestro purchase flow taps */}
-        <Button title="Xem đơn mua" onPress={() => router.replace('/don-hang')} testID="success-orders" />
-        <Button title="Tiếp tục mua sắm" variant="outline" onPress={() => router.replace('/')} testID="success-continue" />
+        <Button title={t('orders.checkout.viewOrders')} onPress={() => router.replace('/don-hang')} testID="success-orders" />
+        <Button title={t('orders.checkout.continueShopping')} variant="outline" onPress={() => router.replace('/')} testID="success-continue" />
       </View>
     </ScrollView>
   );

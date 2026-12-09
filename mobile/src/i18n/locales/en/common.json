@@ -1,0 +1,361 @@
+{
+  "app": {
+    "footer": "Union Tet Fair 2027 · Vietnam General Confederation of Labour",
+    "welcome": "Welcome to the Union Tet Fair 2027."
+  },
+  "actions": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "delete": "Delete",
+    "edit": "Edit",
+    "enable": "Turn on",
+    "later": "Later",
+    "loading": "Loading…",
+    "no": "No",
+    "retry": "Try again",
+    "save": "Save",
+    "search": "Search",
+    "sending": "Sending…",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "register": "Sign up"
+  },
+  "errors": {
+    "generic": "Something went wrong, please try again.",
+    "network": "Cannot reach the server. Please check your connection and try again.",
+    "tooManyRequests": "You are going too fast, please try again later.",
+    "captchaRequired": "Your network has requested many verification codes. Please sign in with your password, try again in a few minutes or use the website.",
+    "noResults": "No matching results."
+  },
+  "nav": {
+    "productDetail": "Product details",
+    "category": "Category",
+    "search": "Search",
+    "imageSearch": "Search by image",
+    "scanQr": "Scan product QR code",
+    "signIn": "Sign in",
+    "checkout": "Checkout",
+    "orders": "My orders",
+    "orderDetail": "Order details",
+    "voucherWallet": "Voucher wallet",
+    "proxyOrder": "Buy for members"
+  },
+  "tabs": {
+    "home": "Home",
+    "categories": "Categories",
+    "notifications": "Notifications",
+    "cart": "Cart",
+    "me": "Me"
+  },
+  "lock": {
+    "title": "Unlock with fingerprint / face",
+    "unlock": "Unlock",
+    "otherAccount": "Sign in with another account",
+    "biometricPrompt": "Sign in to Union Tet Fair",
+    "usePassword": "Use password"
+  },
+  "session": {
+    "expiredTitle": "Session expired",
+    "expiredText": "Please sign in again to continue.",
+    "expiredBanner": "Your session has expired, please sign in again."
+  },
+  "me": {
+    "avatar": "Profile picture",
+    "tier": "{{tier}} tier",
+    "orders": "My orders",
+    "seeAll": "See all ›",
+    "shortcuts": {
+      "processing": "Processing",
+      "shipping": "Shipping",
+      "completed": "Delivered",
+      "cancelled": "Cancelled",
+      "returns": "Returns"
+    },
+    "items": {
+      "vouchers": "Gift vouchers & voucher wallet",
+      "voucherCenter": "Voucher center",
+      "wishlist": "Favourite products",
+      "addressBook": "Address book",
+      "chat": "Messages with shops",
+      "proxy": "Buy and receive for members",
+      "news": "News",
+      "help": "Help center",
+      "contact": "Contact",
+      "about": "About the programme",
+      "settings": "Settings"
+    }
+  },
+  "account": {
+    "fullName": "Full name",
+    "phone": "Phone number",
+    "phonePlaceholder": "E.g. 0912 345 678",
+    "phoneInvalid": "A phone number has 10 digits and starts with 0.",
+    "changePhone": "Change phone number",
+    "acceptTerms": "I agree to the terms of use and the personal data processing policy.",
+    "readPrivacy": "Read the privacy policy",
+    "sendCode": "Send verification code"
+  },
+  "signIn": {
+    "modePassword": "Password",
+    "modeOtp": "SMS one-time code",
+    "identifier": "Phone number / email / member code",
+    "password": "Password",
+    "forgot": "Forgot password?",
+    "sendOtp": "Send OTP code",
+    "noAccount": "No account yet? ",
+    "activate": "Activate an account created by your union"
+  },
+  "register": {
+    "title": "Create an account",
+    "memberCode": "Member code (if any)",
+    "goActivate": "My union already created an account for me — activate",
+    "submit": "Confirm and create account",
+    "editInfo": "Edit details",
+    "existingTitle": "You already have a member account",
+    "existingText": "Your union has already registered this phone number. You only need to activate the account with an OTP code.",
+    "activateNow": "Activate now",
+    "successTitle": "Sign-up complete"
+  },
+  "activate": {
+    "title": "Activate account",
+    "intro": "Has your union already created an account for you? Enter the phone number registered with your union to receive an activation code.",
+    "sendCode": "Send activation code",
+    "isThisYou": "Is this you?",
+    "itsMe": "Yes, it's me",
+    "notMe": "That's not me",
+    "setPassword": "Set a password for future sign-ins.",
+    "submit": "Activate account",
+    "successTitle": "Account activated",
+    "notMeTitle": "Details not correct?",
+    "notMeText": "Please do not activate this account. Contact your grassroots union officer or the customer care hotline to have your phone number checked.",
+    "notMeTextHotline": "Please do not activate this account. Contact your grassroots union officer or the customer care hotline {{hotline}} to have your phone number checked.",
+    "callHotline": "Call hotline"
+  },
+  "forgot": {
+    "title": "Forgot password",
+    "intro": "Enter the phone number of your account. We will send a verification code by SMS.",
+    "submit": "Reset password",
+    "doneTitle": "Password reset",
+    "doneText": "Please sign in with your new password."
+  },
+  "profile": {
+    "title": "Account information",
+    "contact": "Contact details",
+    "email": "Email",
+    "union": "Grassroots union",
+    "none": "Not set",
+    "notChosen": "Not selected",
+    "contactHint": "To change your phone number, email or union, please contact customer care.",
+    "cameraDeniedTitle": "No camera permission",
+    "cameraDeniedText": "Please allow the app to use the camera in your phone's Settings.",
+    "avatarFailed": "Could not change profile picture",
+    "avatar": "Profile picture",
+    "takePhoto": "Take photo",
+    "fromLibrary": "Choose from photo library",
+    "changeAvatar": "Change profile picture",
+    "uploading": "Uploading photo…",
+    "saved": "Profile saved.",
+    "section": "Profile",
+    "dob": "Date of birth",
+    "dobPlaceholder": "day/month/year, e.g. 25/01/1985",
+    "dobInvalid": "Invalid date of birth, use day/month/year (e.g. 25/01/1985).",
+    "gender": "Gender",
+    "genders": {
+      "male": "Male",
+      "female": "Female",
+      "other": "Other"
+    },
+    "saveChanges": "Save changes",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed.",
+    "currentPassword": "Current password"
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "consequences": {
+      "noSignIn": "You will no longer be able to sign in with this account. Deletion cannot be undone.",
+      "vouchers": "Union gift vouchers, vouchers and coins left in the account will be cancelled.",
+      "orders": "Placed orders are kept for reconciliation, but your personal data is anonymised.",
+      "blocked": "The account cannot be deleted while orders are in progress or a balance is still due for refund."
+    },
+    "heading": "You are about to delete your account",
+    "understood": "I understand and still want to delete my account.",
+    "blockedTitle": "Account not deleted yet",
+    "viewOrders": "View my orders",
+    "confirmWith": "Confirm with",
+    "methodOtp": "SMS one-time code",
+    "methodPassword": "Password",
+    "sendOtp": "Send an OTP code to my phone number",
+    "currentPassword": "Current password",
+    "submit": "Delete account",
+    "keep": "Keep my account",
+    "confirmTitle": "Delete account permanently?",
+    "confirmText": "Once deleted, this account cannot be restored.",
+    "dontDelete": "Don't delete",
+    "doneTitle": "Account deleted",
+    "doneText": "Your account has been deleted. Thank you for taking part in the Union Tet Fair."
+  },
+  "settings": {
+    "title": "Settings",
+    "categories": {
+      "order": "Orders",
+      "orderSub": "Confirmation, delivery, returns",
+      "wallet": "Gift vouchers & wallet",
+      "walletSub": "New Union gift vouchers, refunds",
+      "promotion": "Promotions",
+      "promotionSub": "Vouchers, upcoming flash sales",
+      "activity": "System & account",
+      "activitySub": "Shop messages, account security"
+    },
+    "saveFailed": "Could not save settings",
+    "clearCache": "Clear cache",
+    "clearCacheText": "Temporary data (home, categories, images) will be downloaded again. Your account and cart are not affected.",
+    "cacheCleared": "Cache cleared.",
+    "signOutText": "Do you want to sign out on this phone?",
+    "signInSection": "Sign-in",
+    "biometric": "Sign in with fingerprint / face",
+    "biometricSub": "Open the app quickly without typing your password",
+    "pushSection": "Push notifications",
+    "prefsFailed": "Could not load notification settings",
+    "tapToRetry": "Tap to try again",
+    "pushLabel": "{{category}} notifications",
+    "displaySection": "Display & data",
+    "language": "Language",
+    "languages": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "dataSaver": "Data saver",
+    "dataSaverSub": "Smaller images, no video autoplay",
+    "largeText": "Large text",
+    "largeTextSub": "Bigger, easier-to-read text",
+    "infoSection": "Information",
+    "privacy": "Privacy policy",
+    "version": "App version",
+    "accountSection": "Account",
+    "deleteAccount": "Delete account"
+  },
+  "address": {
+    "title": "Address book",
+    "types": {
+      "home": "Home",
+      "office": "Office",
+      "union": "Grassroots union"
+    },
+    "deleteFailed": "Could not delete the address",
+    "deleteConfirm": "Delete address?",
+    "addNew": "Add new address",
+    "empty": "You have no delivery addresses yet.",
+    "default": "Default",
+    "needsUpdate": "Address uses the old administrative units — please update the province and ward.",
+    "setDefault": "Set as default",
+    "editTitle": "Edit address",
+    "notFound": "Address not found.",
+    "changedBanner": "The province and ward of this address changed after the merger. Please choose them again.",
+    "receiverName": "Recipient's full name",
+    "street": "Street address",
+    "streetPlaceholder": "House number, street, hamlet / village",
+    "type": "Address type",
+    "makeDefault": "Set as default address",
+    "save": "Save address",
+    "add": "Add address"
+  },
+  "gates": {
+    "updateTitle": "App update required",
+    "updateText": "Version {{current}} is out of date. Please update to version {{min}} or later to keep shopping safely.",
+    "openAppStore": "Open App Store",
+    "openPlayStore": "Open Google Play",
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Start shopping",
+    "slides": {
+      "what": {
+        "title": "What is the Union Tet Fair?",
+        "text": "An online fair by the Vietnam General Confederation of Labour: quality Vietnamese goods at special prices for union members and workers for Tet."
+      },
+      "gift": {
+        "title": "Use your Union gift voucher",
+        "text": "Gift vouchers are already in your Voucher wallet. At checkout, choose a voucher and enter the OTP code sent to your phone."
+      },
+      "proxy": {
+        "title": "Buy for family and colleagues",
+        "text": "Grassroots union officers can order and receive goods on behalf of members in remote areas."
+      }
+    },
+    "consentTitle": "Personal data processing policy",
+    "consentCheck": "I have read and agree to the processing of my personal data under the policy above.",
+    "consentAccept": "Agree and continue",
+    "consentDecline": "Disagree, sign out",
+    "mustChangeTitle": "You need to change your password",
+    "mustChangeText": "Your current password is a default or expired password. Please set a new password to continue.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordAgain": "Re-enter new password",
+    "changePassword": "Change password"
+  },
+  "otp": {
+    "sentTo": "A 6-digit code was sent to ",
+    "boxesLabel": "6-digit verification code boxes",
+    "inputLabel": "Verification code",
+    "resendIn_one": "Resend code in {{count}} second",
+    "resendIn_other": "Resend code in {{count}} seconds",
+    "resend": "Resend code"
+  },
+  "forms": {
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "newPassword": "New password",
+    "passwordAgain": "Re-enter password",
+    "passwordMismatch": "The passwords do not match.",
+    "province": "Province / city",
+    "chooseProvince": "Choose province / city",
+    "ward": "Ward / commune",
+    "chooseWard": "Choose ward / commune",
+    "provinceFirst": "Choose a province first",
+    "unionLevels": {
+      "confederation": "General Confederation",
+      "provincial": "Provincial / sector Federation of Labour",
+      "grassroots": "Grassroots union"
+    },
+    "unionField": "Grassroots union (optional)",
+    "unionPlaceholder": "Choose or search for a grassroots union",
+    "unionClear": "Clear union",
+    "unionTitle": "Choose a grassroots union",
+    "unionSearch": "Type a union name or code (at least 2 characters)",
+    "backTo": "‹ Back to {{name}}",
+    "topList": "the top list",
+    "pick": "Choose “{{name}}”",
+    "biometricTitle": "Quick sign-in",
+    "biometricText": "Use fingerprint / face for future sign-ins on this phone?"
+  },
+  "passwordRules": {
+    "minLength_one": "At least {{count}} character",
+    "minLength_other": "At least {{count}} characters",
+    "upper": "One uppercase letter",
+    "lower": "One lowercase letter",
+    "digit": "One digit",
+    "special": "One special character"
+  },
+  "captcha": {
+    "title": "Verify you are not a robot",
+    "text": "Please complete the verification to continue."
+  },
+  "device": {
+    "rootedTitle": "This device may not be secure",
+    "rootedText": "This phone is rooted / jailbroken. Other apps may be able to read your OTP codes and gift vouchers. Consider using another device when paying."
+  },
+  "time": {
+    "daysHours": "{{days}}d {{hours}}h left",
+    "hoursMinutes": "{{hours}}h {{minutes}}m left",
+    "minutes": "{{minutes}} min left"
+  },
+  "push": {
+    "default": "System",
+    "orders": "Orders",
+    "chat": "Messages",
+    "promotions": "Promotions"
+  }
+}

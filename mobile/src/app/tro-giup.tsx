@@ -8,22 +8,25 @@ import { colors, space } from '@/lib/theme';
 import { Button, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { contentApi, type HelpItem } from '@/features/comms/api';
 import { MenuRow, SectionTitle } from '@/features/comms/MenuRow';
+import { useTranslation } from '@/i18n';
 
 // M94 (UC55): help center (FAQ search without tones), the guides and policies, hotline, chat with customer service, Zalo OA
+// label = i18n key, translated at render time
 const GUIDES: { slug: string; label: string }[] = [
-  { slug: 'huong-dan-mua-hang', label: 'Hướng dẫn mua hàng' },
-  { slug: 'tro-giup-dang-ky-ban-hang', label: 'Hướng dẫn bán hàng' },
-  { slug: 'chinh-sach-tra-hang', label: 'Chính sách đổi trả' },
+  { slug: 'huong-dan-mua-hang', label: 'comms.help.guides.buying' },
+  { slug: 'tro-giup-dang-ky-ban-hang', label: 'comms.help.guides.selling' },
+  { slug: 'chinh-sach-tra-hang', label: 'comms.help.guides.returns' },
   // TODO-CONFIRM: no seeded page for payment / warranty yet — the lines show once the platform publishes these slugs
-  { slug: 'chinh-sach-thanh-toan', label: 'Thanh toán' },
-  { slug: 'chinh-sach-bao-hanh', label: 'Bảo hành' },
-  { slug: 'chinh-sach-bao-mat', label: 'Quyền riêng tư' },
-  { slug: 'dieu-khoan-su-dung', label: 'Điều khoản dịch vụ' },
+  { slug: 'chinh-sach-thanh-toan', label: 'comms.help.guides.payment' },
+  { slug: 'chinh-sach-bao-hanh', label: 'comms.help.guides.warranty' },
+  { slug: 'chinh-sach-bao-mat', label: 'comms.help.guides.privacy' },
+  { slug: 'dieu-khoan-su-dung', label: 'comms.help.guides.terms' },
 ];
 
 const open = (slug: string) => router.push(`/trang/${slug}` as never);
 
 export default function HelpScreen() {
+  const { t } = useTranslation();
   const config = useAppConfig();
   const chatOn = useFeature('chat');
   const [draft, setDraft] = useState('');
@@ -36,15 +39,15 @@ export default function HelpScreen() {
   const items = all.data ?? [];
   const published = new Set(items.map((i) => i.slug));
   const topics = items.filter((i) => i.kind === 'Help').reduce<Record<string, HelpItem[]>>((acc, i) => {
-    (acc[i.topic ?? 'Khác'] ??= []).push(i);
+    (acc[i.topic ?? t('comms.help.otherTopic')] ??= []).push(i);
     return acc;
   }, {});
 
   return (
     <ScrollView testID="help-screen" keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'Trung tâm trợ giúp' }} />
+      <Stack.Screen options={{ title: t('comms.help.title') }} />
       <View style={s.searchBox}>
-        <Text style={ui.title}>Xin chào, chúng tôi có thể giúp gì cho bạn?</Text>
+        <Text style={ui.title}>{t('comms.help.greeting')}</Text>
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
           <TextInput
             value={draft}
@@ -54,28 +57,28 @@ export default function HelpScreen() {
             }}
             onSubmitEditing={() => setQ(draft.trim())}
             returnKeyType="search"
-            placeholder="Nhập câu hỏi, ví dụ: huỷ đơn"
+            placeholder={t('comms.help.searchPlaceholder')}
             placeholderTextColor={colors.muted}
             style={[ui.input, { flex: 1, minHeight: 48 }]}
-            accessibilityLabel="Tìm câu hỏi"
+            accessibilityLabel={t('comms.help.searchLabel')}
             testID="help-search"
           />
-          <Button title="Tìm" onPress={() => setQ(draft.trim())} style={{ minHeight: 48 }} testID="help-search-submit" />
+          <Button title={t('comms.help.search')} onPress={() => setQ(draft.trim())} style={{ minHeight: 48 }} testID="help-search-submit" />
         </View>
       </View>
 
       {q ? (
         <>
-          <SectionTitle text={`Kết quả cho “${q}”`} />
+          <SectionTitle text={t('comms.help.results', { q })} />
           {found.isPending ? <Loading /> : found.isError ? <ErrorView error={found.error} onRetry={() => void found.refetch()} />
-            : found.data.length === 0 ? <Text style={[ui.muted, { padding: space.md }]}>Không tìm thấy câu trả lời. Hãy gọi hotline hoặc chat với chúng tôi.</Text>
+            : found.data.length === 0 ? <Text style={[ui.muted, { padding: space.md }]}>{t('comms.help.noResults')}</Text>
               : found.data.map((i) => <MenuRow key={i.slug} icon="help-circle-outline" label={i.title} onPress={() => open(i.slug)} testID="help-result" />)}
         </>
       ) : all.isPending ? <Loading /> : all.isError ? <ErrorView error={all.error} onRetry={() => void all.refetch()} /> : (
         <>
-          <SectionTitle text="Hướng dẫn & chính sách" />
+          <SectionTitle text={t('comms.help.guidesSection')} />
           {GUIDES.filter((g) => published.has(g.slug)).map((g) => (
-            <MenuRow key={g.slug} icon="book-outline" label={g.label} onPress={() => open(g.slug)} testID={`help-guide-${g.slug}`} />
+            <MenuRow key={g.slug} icon="book-outline" label={t(g.label)} onPress={() => open(g.slug)} testID={`help-guide-${g.slug}`} />
           ))}
           {Object.entries(topics).map(([topic, list]) => (
             <View key={topic}>
@@ -86,16 +89,16 @@ export default function HelpScreen() {
         </>
       )}
 
-      <SectionTitle text="Liên hệ hỗ trợ" />
+      <SectionTitle text={t('comms.help.contactSection')} />
       <View style={s.actions}>
         {hotline ? (
-          <Button title={`Gọi hotline ${hotline}`} onPress={() => void Linking.openURL(`tel:${hotline.replace(/[^\d+]/g, '')}`)} style={s.action} testID="help-hotline" />
+          <Button title={t('comms.help.hotline', { hotline })} onPress={() => void Linking.openURL(`tel:${hotline.replace(/[^\d+]/g, '')}`)} style={s.action} testID="help-hotline" />
         ) : null}
-        {chatOn && <Button title="Chat với CSKH" variant="outline" onPress={() => router.push('/cskh' as never)} style={s.action} testID="help-cskh" />}
+        {chatOn && <Button title={t('comms.help.chatSupport')} variant="outline" onPress={() => router.push('/cskh' as never)} style={s.action} testID="help-cskh" />}
         {zalo ? (
-          <Button title="Nhắn Zalo OA" variant="outline" onPress={() => void Linking.openURL(`https://zalo.me/${encodeURIComponent(zalo)}`)} style={s.action} testID="help-zalo" />
+          <Button title={t('comms.help.zalo')} variant="outline" onPress={() => void Linking.openURL(`https://zalo.me/${encodeURIComponent(zalo)}`)} style={s.action} testID="help-zalo" />
         ) : null}
-        <Button title="Thông tin liên hệ" variant="outline" onPress={() => router.push('/lien-he' as never)} style={s.action} testID="help-contact" />
+        <Button title={t('comms.help.contactInfo')} variant="outline" onPress={() => router.push('/lien-he' as never)} style={s.action} testID="help-contact" />
       </View>
     </ScrollView>
   );

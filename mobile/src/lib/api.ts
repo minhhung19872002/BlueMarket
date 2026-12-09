@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { API_BASE } from './config';
 import { session } from './session';
 import type { AuthResult } from './types';
+import { t } from '@/i18n';
 
 // Same envelope as the web: { success, data, message, errors }
 
@@ -42,12 +43,12 @@ async function send<T>(path: string, o: Options, retried: boolean): Promise<Enve
       body: o.form ?? (o.body !== undefined ? JSON.stringify(o.body) : undefined),
     });
   } catch {
-    throw new ApiError(0, 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.');
+    throw new ApiError(0, t('common.errors.network'));
   }
   if (res.status === 401 && o.auth !== false && !retried && (await refreshSession())) return send<T>(path, o, true);
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !body?.success) {
-    throw new ApiError(res.status, body?.message || (res.status === 429 ? 'Bạn thao tác quá nhanh, vui lòng thử lại sau.' : 'Đã có lỗi, vui lòng thử lại.'),
+    throw new ApiError(res.status, body?.message || (res.status === 429 ? t('common.errors.tooManyRequests') : t('common.errors.generic')),
       body?.errors ?? [], body?.data ?? null);
   }
   return body;

@@ -9,12 +9,14 @@ import { Button, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { Countdown } from '@/features/orders/Countdown';
 import { giftApi } from '@/features/orders/api';
 import { useSecureScreen } from '@/lib/secureScreen';
+import { useTranslation } from '@/i18n';
 
 /** Only the last 4 characters stay visible until the owner holds the code */
 const mask = (code: string) => (code.length <= 4 ? code : `${'•'.repeat(Math.min(code.length - 4, 8))}${code.slice(-4)}`);
 
 // M62 – Chi tiết phiếu quà tặng Công đoàn (UC43, spec 7.1): value, balance, expiry, scope, usage history, masked code
 export default function GiftVoucherDetail() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [reveal, setReveal] = useState(false);
   // The voucher code is shown here: no screenshots / app switcher preview
@@ -25,61 +27,61 @@ export default function GiftVoucherDetail() {
   if (detail.isError) return <ErrorView error={detail.error} onRetry={() => void detail.refetch()} />;
   const g = detail.data.voucher;
   const history = detail.data.transactions;
-  const statusText = g.status === 'Used' ? 'Đã dùng hết' : g.status === 'Revoked' ? 'Đã bị thu hồi' : g.usable ? 'Đang dùng được' : 'Chưa đến ngày dùng / đã hết hạn';
+  const statusText = g.status === 'Used' ? t('orders.wallet.usedUp') : g.status === 'Revoked' ? t('orders.wallet.revoked') : g.usable ? t('orders.gift.usable') : t('orders.gift.notUsable');
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
-      <Stack.Screen options={{ title: 'Phiếu quà tặng' }} />
+      <Stack.Screen options={{ title: t('orders.gift.title') }} />
       <View style={[ui.card, s.hero]}>
         <Text style={s.heroText}>{g.batchName}</Text>
-        <Text style={s.heroSmall}>Số dư còn lại</Text>
+        <Text style={s.heroSmall}>{t('orders.gift.balance')}</Text>
         <Text style={s.balance} testID="gift-detail-balance">{formatPrice(g.balance)}</Text>
-        <Text style={s.heroSmall}>Mệnh giá {formatPrice(g.faceValue)} · {statusText}</Text>
+        <Text style={s.heroSmall}>{t('orders.wallet.faceValue', { value: formatPrice(g.faceValue) })} · {statusText}</Text>
       </View>
 
       <View style={ui.card}>
-        <Text style={ui.title}>Mã phiếu</Text>
+        <Text style={ui.title}>{t('orders.gift.code')}</Text>
         <Pressable onPressIn={() => setReveal(true)} onPressOut={() => setReveal(false)} style={s.code}
-          accessibilityRole="button" accessibilityLabel="Giữ để xem đầy đủ mã phiếu" testID="gift-code">
+          accessibilityRole="button" accessibilityLabel={t('orders.gift.holdA11y')} testID="gift-code">
           <Text style={s.codeText} selectable={false}>{reveal ? g.code : mask(g.code)}</Text>
-          <Text style={ui.muted}>{reveal ? 'Thả tay để ẩn mã' : 'Giữ ngón tay vào đây để xem đầy đủ mã'}</Text>
+          <Text style={ui.muted}>{reveal ? t('orders.gift.releaseToHide') : t('orders.gift.holdToReveal')}</Text>
         </Pressable>
-        <Text style={[ui.muted, { textAlign: 'left', marginTop: space.sm }]}>Không đọc mã phiếu hoặc mã OTP cho người lạ.</Text>
+        <Text style={[ui.muted, { textAlign: 'left', marginTop: space.sm }]}>{t('orders.gift.warning')}</Text>
       </View>
 
       <View style={ui.card}>
-        <Row label="Hiệu lực từ" value={formatDate(g.validFrom)} />
-        <Row label="Hạn dùng" value={formatDate(g.expiresAt)} />
+        <Row label={t('orders.gift.validFrom')} value={formatDate(g.validFrom)} />
+        <Row label={t('orders.gift.expires')} value={formatDate(g.expiresAt)} />
         {g.usable && <Countdown endAt={g.expiresAt} style={{ marginTop: space.sm }} />}
-        <Row label="Cách dùng" value={g.multiUse ? 'Dùng nhiều lần đến hết số dư' : 'Dùng một lần'} />
-        <Text style={[ui.label, { marginTop: space.md }]}>Phạm vi áp dụng</Text>
-        <Text>{g.shopCount === 0 ? 'Mọi cửa hàng tham gia Chợ Tết Công đoàn' : g.shopNames.length > 0 ? g.shopNames.join(', ') : `${g.shopCount} cửa hàng`}</Text>
+        <Row label={t('orders.gift.usage')} value={g.multiUse ? t('orders.gift.multiUse') : t('orders.gift.singleUse')} />
+        <Text style={[ui.label, { marginTop: space.md }]}>{t('orders.gift.scope')}</Text>
+        <Text>{g.shopCount === 0 ? t('orders.gift.allShops') : g.shopNames.length > 0 ? g.shopNames.join(', ') : t('orders.gift.shopCount', { count: g.shopCount })}</Text>
         {!!g.description && <Text style={{ marginTop: space.sm }}>{g.description}</Text>}
       </View>
 
       <View style={ui.card}>
-        <Text style={ui.title}>Hướng dẫn sử dụng</Text>
-        <Text style={s.step}>1. Chọn sản phẩm của các cửa hàng áp dụng, thêm vào giỏ hàng.</Text>
-        <Text style={s.step}>2. Ở bước thanh toán, chọn "Phiếu quà tặng Công đoàn".</Text>
-        <Text style={s.step}>3. Nhập mã OTP gửi về số điện thoại của bạn để xác nhận trừ tiền.</Text>
-        <Text style={s.step}>4. Nếu huỷ đơn hoặc trả hàng, số tiền đã trừ được hoàn lại vào phiếu.</Text>
-        {g.usable && <Button title="Dùng ngay" onPress={() => router.push('/')} style={{ marginTop: space.md }} testID="gift-use-now" />}
+        <Text style={ui.title}>{t('orders.gift.howTo')}</Text>
+        <Text style={s.step}>{t('orders.gift.step1')}</Text>
+        <Text style={s.step}>{t('orders.gift.step2')}</Text>
+        <Text style={s.step}>{t('orders.gift.step3')}</Text>
+        <Text style={s.step}>{t('orders.gift.step4')}</Text>
+        {g.usable && <Button title={t('orders.voucher.useNow')} onPress={() => router.push('/')} style={{ marginTop: space.md }} testID="gift-use-now" />}
       </View>
 
       <View style={ui.card}>
-        <Text style={ui.title}>Lịch sử sử dụng</Text>
-        {history.length === 0 ? <Text style={[ui.muted, { textAlign: 'left', marginTop: space.sm }]}>Chưa dùng lần nào.</Text> :
-          history.map((t) => (
-            <Pressable key={t.id} style={s.tx} disabled={!t.orderCode} onPress={() => t.orderCode && router.push(`/don-hang/${t.orderCode}`)}
-              accessibilityRole={t.orderCode ? 'link' : undefined}>
+        <Text style={ui.title}>{t('orders.gift.history')}</Text>
+        {history.length === 0 ? <Text style={[ui.muted, { textAlign: 'left', marginTop: space.sm }]}>{t('orders.gift.neverUsed')}</Text> :
+          history.map((tx) => (
+            <Pressable key={tx.id} style={s.tx} disabled={!tx.orderCode} onPress={() => tx.orderCode && router.push(`/don-hang/${tx.orderCode}`)}
+              accessibilityRole={tx.orderCode ? 'link' : undefined}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '600' }}>{t.kind === 'Spend' ? 'Thanh toán đơn' : 'Hoàn lại'}{t.orderCode ? ` ${t.orderCode}` : ''}</Text>
-                <Text style={s.small}>{[t.shopName, formatDateTime(t.createdAt)].filter(Boolean).join(' · ')}</Text>
-                {t.placedByOfficer && <Text style={s.small}>Cán bộ công đoàn đặt hộ</Text>}
-                {!!t.note && <Text style={s.small}>{t.note}</Text>}
+                <Text style={{ fontWeight: '600' }}>{tx.kind === 'Spend' ? t('orders.gift.spend') : t('orders.gift.refund')}{tx.orderCode ? ` ${tx.orderCode}` : ''}</Text>
+                <Text style={s.small}>{[tx.shopName, formatDateTime(tx.createdAt)].filter(Boolean).join(' · ')}</Text>
+                {tx.placedByOfficer && <Text style={s.small}>{t('orders.gift.placedByOfficer')}</Text>}
+                {!!tx.note && <Text style={s.small}>{tx.note}</Text>}
               </View>
-              <Text style={{ fontWeight: '700', color: t.kind === 'Spend' ? colors.primary : colors.success }}>
-                {t.kind === 'Spend' ? '-' : '+'}{formatPrice(t.amount)}
+              <Text style={{ fontWeight: '700', color: tx.kind === 'Spend' ? colors.primary : colors.success }}>
+                {tx.kind === 'Spend' ? '-' : '+'}{formatPrice(tx.amount)}
               </Text>
             </Pressable>
           ))}

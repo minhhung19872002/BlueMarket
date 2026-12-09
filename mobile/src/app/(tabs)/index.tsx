@@ -16,6 +16,7 @@ import { ErrorView, Loading, styles as ui } from '@/components/ui';
 import { discovery, nextPage, type PublicBanner } from '@/features/discovery/api';
 import { OfflineStrip, ProductStrip, SectionHeader, VoucherTicket } from '@/features/discovery/components';
 import { countdown, useClaimVoucher, useNow, useRequireSignIn } from '@/features/discovery/hooks';
+import { useTranslation } from '@/i18n';
 
 const WIDTH = Dimensions.get('window').width;
 const DEFAULT_BLOCKS: HomeBlock[] = ['banners', 'gift', 'categories', 'flash-sale', 'vouchers', 'featured', 'posts', 'recommendations'];
@@ -60,6 +61,7 @@ function BannerSlider({ banners }: { banners: PublicBanner[] }) {
 
 // M20 / UC28, UC30, UC35, UC37, UC38, UC59: search bar, then the blocks in the order of the app config (GET /api/app/config → homeBlocks)
 export default function Home() {
+  const { t } = useTranslation();
   const [q, setQ] = useState('');
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
@@ -108,28 +110,28 @@ export default function Home() {
         <Pressable key="gift" style={s.gift} onPress={() => router.push('/kho-voucher')} accessibilityRole="button" testID="home-gift-card">
           <Ionicons name="gift" size={32} color="#fff" />
           <View style={{ flex: 1 }}>
-            <Text style={s.giftTitle}>Phiếu quà tặng Công đoàn</Text>
+            <Text style={s.giftTitle}>{t('discovery.home.giftTitle')}</Text>
             <Text style={s.giftBalance}>{formatPrice(g.usableBalance)}</Text>
-            <Text style={s.giftMeta}>{g.usableCount} phiếu{expiry ? ` · Hạn dùng đến ${formatDate(expiry)}` : ''}</Text>
+            <Text style={s.giftMeta}>{t('discovery.home.giftCount', { count: g.usableCount })}{expiry ? ` · ${t('discovery.home.giftExpiry', { date: formatDate(expiry) })}` : ''}</Text>
           </View>
-          <View style={s.giftBtn}><Text style={{ color: colors.primary, fontWeight: '700' }}>Dùng ngay</Text></View>
+          <View style={s.giftBtn}><Text style={{ color: colors.primary, fontWeight: '700' }}>{t('discovery.home.useNow')}</Text></View>
         </Pressable>
       );
     },
 
     categories: () => (top.data?.length ? (
       <View key="categories" style={s.section}>
-        <SectionHeader title="Danh mục" onMore={() => router.push('/danh-muc')} moreTestID="home-categories-more" />
+        <SectionHeader title={t('discovery.home.categories')} onMore={() => router.push('/danh-muc')} moreTestID="home-categories-more" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {/* Two rows of icons scrolled together */}
           <View style={{ gap: space.md }}>
             {[0, 1].map((row) => (
               <View key={row} style={{ flexDirection: 'row', gap: space.md }}>
-                {top.data.filter((_, i) => i % 2 === row).map((t) => (
-                  <Pressable key={t.category.id} style={s.cat} onPress={() => router.push(`/danh-muc/${t.category.slug}`)} accessibilityRole="button"
-                    testID={`home-category-${t.category.slug}`}>
-                    <Image source={t.product.imageUrl} style={s.catImg} cachePolicy="disk" />
-                    <Text numberOfLines={2} style={s.catName}>{t.category.name}</Text>
+                {top.data.filter((_, i) => i % 2 === row).map((tc) => (
+                  <Pressable key={tc.category.id} style={s.cat} onPress={() => router.push(`/danh-muc/${tc.category.slug}`)} accessibilityRole="button"
+                    testID={`home-category-${tc.category.slug}`}>
+                    <Image source={tc.product.imageUrl} style={s.catImg} cachePolicy="disk" />
+                    <Text numberOfLines={2} style={s.catName}>{tc.category.name}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -146,8 +148,8 @@ export default function Home() {
       return (
         <View key="flash-sale" style={s.section}>
           <SectionHeader
-            title="⚡ Flash Sale" onMore={() => router.push('/flash-sale')} moreTestID="home-flash-more"
-            right={<Text style={s.clock}>{running ? '' : 'Bắt đầu sau '}{countdown(running ? f.slot.endAt : f.slot.startAt, now)}</Text>}
+            title={t('discovery.home.flashSale')} onMore={() => router.push('/flash-sale')} moreTestID="home-flash-more"
+            right={<Text style={s.clock}>{running ? countdown(f.slot.endAt, now) : t('discovery.home.startsIn', { time: countdown(f.slot.startAt, now) })}</Text>}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {f.items.slice(0, 12).map((i) => (
@@ -157,7 +159,7 @@ export default function Home() {
                 <Text style={[ui.price, { textAlign: 'center' }]}>{formatPrice(i.flashPrice)}</Text>
                 <View style={s.barTrack}>
                   <View style={[s.barFill, { width: `${Math.min(100, i.soldPercent)}%` }]} />
-                  <Text style={s.barText}>{running ? (i.soldPercent >= 100 ? 'Hết hàng' : `Đã bán ${i.soldPercent}%`) : 'Sắp mở bán'}</Text>
+                  <Text style={s.barText}>{running ? (i.soldPercent >= 100 ? t('discovery.home.soldOut') : t('discovery.common.soldPercent', { percent: i.soldPercent })) : t('discovery.home.comingSoon')}</Text>
                 </View>
               </Pressable>
             ))}
@@ -168,7 +170,7 @@ export default function Home() {
 
     vouchers: () => (vouchers.data?.length ? (
       <View key="vouchers" style={s.section}>
-        <SectionHeader title="Mã giảm giá" onMore={() => router.push('/trung-tam-voucher' as never)} moreTestID="home-vouchers-more" />
+        <SectionHeader title={t('discovery.home.vouchers')} onMore={() => router.push('/trung-tam-voucher' as never)} moreTestID="home-vouchers-more" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {vouchers.data.slice(0, 6).map((v) => (
             <VoucherTicket key={v.voucher.id} v={v} width={280} claiming={claim.isPending && claim.variables === v.voucher.id}
@@ -180,14 +182,14 @@ export default function Home() {
 
     featured: () => (featured.data?.length ? (
       <View key="featured" style={[s.section, { paddingHorizontal: 0 }]}>
-        <View style={{ paddingHorizontal: space.md }}><SectionHeader title="Sản phẩm nổi bật" /></View>
+        <View style={{ paddingHorizontal: space.md }}><SectionHeader title={t('discovery.home.featured')} /></View>
         <ProductStrip products={featured.data} testID="home-featured" />
       </View>
     ) : null),
 
     posts: () => (posts.data?.items.length ? (
       <View key="posts" style={s.section}>
-        <SectionHeader title="Bài viết nổi bật" onMore={() => router.push('/tin-tuc' as never)} moreTestID="home-posts-more" />
+        <SectionHeader title={t('discovery.home.posts')} onMore={() => router.push('/tin-tuc' as never)} moreTestID="home-posts-more" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {posts.data.items.map((p) => (
             <Pressable key={p.id} style={s.post} onPress={() => router.push(`/tin-tuc/${p.slug}` as never)} accessibilityRole="link" testID={`home-post-${p.slug}`}>
@@ -200,7 +202,7 @@ export default function Home() {
       </View>
     ) : null),
 
-    recommendations: () => (feed.data?.pages[0]?.items.length ? <Text key="recommendations" style={[ui.title, { margin: space.md }]}>Gợi ý hôm nay</Text> : null),
+    recommendations: () => (feed.data?.pages[0]?.items.length ? <Text key="recommendations" style={[ui.title, { margin: space.md }]}>{t('discovery.home.recommendations')}</Text> : null),
   };
 
   // "Gợi ý hôm nay" is the grid itself: its title goes last in the header whatever its place in the list
@@ -212,17 +214,17 @@ export default function Home() {
         <View style={s.searchBox}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
-            style={s.input} placeholder="Tìm sản phẩm Tết" value={q} onChangeText={setQ} returnKeyType="search"
-            onSubmitEditing={() => search(q)} accessibilityLabel="Tìm kiếm sản phẩm" testID="home-search"
+            style={s.input} placeholder={t('discovery.home.searchPlaceholder')} value={q} onChangeText={setQ} returnKeyType="search"
+            onSubmitEditing={() => search(q)} accessibilityLabel={t('discovery.home.searchA11y')} testID="home-search"
           />
           {imageSearch && (
-            <Pressable onPress={() => router.push('/tim-kiem-anh')} style={s.iconBtn} accessibilityLabel="Tìm bằng hình ảnh" testID="home-image-search">
+            <Pressable onPress={() => router.push('/tim-kiem-anh')} style={s.iconBtn} accessibilityLabel={t('discovery.home.imageSearchA11y')} testID="home-image-search">
               <Ionicons name="camera-outline" size={22} color={colors.muted} />
             </Pressable>
           )}
         </View>
         {qrScan && (
-          <Pressable onPress={() => router.push('/quet-qr')} style={s.iconBtn} accessibilityLabel="Quét mã QR sản phẩm" testID="home-qr">
+          <Pressable onPress={() => router.push('/quet-qr')} style={s.iconBtn} accessibilityLabel={t('discovery.home.qrA11y')} testID="home-qr">
             <Ionicons name="qr-code-outline" size={24} color="#fff" />
           </Pressable>
         )}

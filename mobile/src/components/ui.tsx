@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, ty
 import { Text } from '@/components/AppText';
 import { colors, space } from '@/lib/theme';
 import { ApiError } from '@/lib/api';
+import { t, useTranslation } from '@/i18n';
 
 export function Button({ title, onPress, variant = 'primary', loading, disabled, style, testID }: {
   title: string; onPress: PressableProps['onPress']; variant?: 'primary' | 'outline'; loading?: boolean; disabled?: boolean; style?: ViewStyle; testID?: string;
@@ -32,15 +33,17 @@ const needsCaptcha = (e: ApiError) => (e.data as { captchaRequired?: boolean } |
 export const errorMessage = (e: unknown) =>
   e instanceof ApiError
     ? needsCaptcha(e)
-      ? 'Mạng của bạn đã yêu cầu nhiều mã xác thực. Vui lòng đăng nhập bằng mật khẩu, thử lại sau ít phút hoặc dùng trang web.'
+      ? t('common.errors.captchaRequired')
       : e.message
-    : 'Đã có lỗi, vui lòng thử lại.';
+    : t('common.errors.generic');
 
 export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  // Subscribes to language changes so the message and button follow the chosen language
+  const { t: tr } = useTranslation();
   return (
     <View style={styles.center}>
       <Text style={styles.muted}>{errorMessage(error)}</Text>
-      {onRetry && <Button title="Thử lại" variant="outline" onPress={onRetry} style={{ marginTop: space.md }} />}
+      {onRetry && <Button title={tr('common.actions.retry')} variant="outline" onPress={onRetry} style={{ marginTop: space.md }} />}
     </View>
   );
 }

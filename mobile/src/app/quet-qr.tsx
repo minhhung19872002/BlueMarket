@@ -6,9 +6,11 @@ import { router } from 'expo-router';
 import { productIdFromQr } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Loading, styles as ui } from '@/components/ui';
+import { useTranslation } from '@/i18n';
 
 // Spec 9: scan the QR printed on a product (UC09) → open it in the app
 export default function ScanQr() {
+  const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [message, setMessage] = useState<string | null>(null);
   const handled = useRef(false);
@@ -17,8 +19,8 @@ export default function ScanQr() {
   if (!permission.granted) {
     return (
       <View style={ui.center}>
-        <Text style={[ui.muted, { marginBottom: space.md }]}>Ứng dụng cần quyền dùng camera để quét mã QR.</Text>
-        <Button title="Cho phép dùng camera" onPress={() => void requestPermission()} />
+        <Text style={[ui.muted, { marginBottom: space.md }]}>{t('discovery.qr.needPermission')}</Text>
+        <Button title={t('discovery.qr.allow')} onPress={() => void requestPermission()} />
       </View>
     );
   }
@@ -31,13 +33,13 @@ export default function ScanQr() {
         onBarcodeScanned={({ data }) => {
           if (handled.current) return;
           const id = productIdFromQr(data);
-          if (!id) return setMessage('Mã QR này không phải mã sản phẩm của Chợ Tết Công đoàn.');
+          if (!id) return setMessage(t('discovery.qr.notOurs'));
           handled.current = true;
           router.replace(`/product/${id}`);
         }}
       />
       <View style={s.frame} pointerEvents="none" />
-      <Text style={s.hint}>{message ?? 'Đưa mã QR sản phẩm vào khung hình'}</Text>
+      <Text style={s.hint}>{message ?? t('discovery.qr.hint')}</Text>
     </View>
   );
 }

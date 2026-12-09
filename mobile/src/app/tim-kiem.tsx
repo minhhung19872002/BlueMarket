@@ -12,10 +12,12 @@ import { ProductResults } from '@/components/ProductResults';
 import { styles as ui } from '@/components/ui';
 import { discovery } from '@/features/discovery/api';
 import { useDebounced, useSearchHistory } from '@/features/discovery/hooks';
+import { useTranslation } from '@/i18n';
 
 // M24 / UC29: suggestions while typing (debounced 300 ms), history (server when signed in, phone otherwise), hot keywords;
 // M23: results with sort, filters, grid / list, infinite scroll. Accents and typos are handled by the API.
 export default function SearchScreen() {
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ q?: string }>();
   const [text, setText] = useState(params.q ?? '');
   const [q, setQ] = useState(params.q ?? '');
@@ -56,7 +58,7 @@ export default function SearchScreen() {
           {suggest.data.shops.map((sh) => (
             <Pressable key={sh.id} style={s.line} onPress={() => router.push(`/shop/${sh.slug}`)} accessibilityRole="button">
               <Image source={sh.logoUrl} style={s.thumb} cachePolicy="disk" />
-              <Text style={s.lineText} numberOfLines={1}>Shop {sh.name}</Text>
+              <Text style={s.lineText} numberOfLines={1}>{t('discovery.search.shop', { name: sh.name })}</Text>
             </Pressable>
           ))}
           {suggest.data.products.map((p) => (
@@ -68,7 +70,7 @@ export default function SearchScreen() {
           {suggest.data.keywords.length + suggest.data.shops.length + suggest.data.products.length === 0 && (
             <Pressable style={s.line} onPress={() => run(text)}>
               <Ionicons name="search" size={18} color={colors.muted} />
-              <Text style={s.lineText}>Tìm "{text.trim()}"</Text>
+              <Text style={s.lineText}>{t('discovery.search.searchFor', { text: text.trim() })}</Text>
             </Pressable>
           )}
         </View>
@@ -77,9 +79,9 @@ export default function SearchScreen() {
           {history.items.length > 0 && (
             <View style={s.box}>
               <View style={s.head}>
-                <Text style={ui.title}>Lịch sử tìm kiếm</Text>
+                <Text style={ui.title}>{t('discovery.search.history')}</Text>
                 <Pressable onPress={() => void history.remove()} style={s.headBtn} accessibilityRole="button" testID="clear-history">
-                  <Text style={{ color: colors.primary }}>Xoá tất cả</Text>
+                  <Text style={{ color: colors.primary }}>{t('discovery.search.clearAll')}</Text>
                 </Pressable>
               </View>
               {history.items.map((k) => (
@@ -88,7 +90,7 @@ export default function SearchScreen() {
                   <Pressable style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} onPress={() => run(k)} accessibilityRole="button" testID={`history-${k}`}>
                     <Text style={s.lineText} numberOfLines={1}>{k}</Text>
                   </Pressable>
-                  <Pressable onPress={() => void history.remove(k)} style={s.iconBtn} accessibilityLabel={`Xoá "${k}" khỏi lịch sử`}>
+                  <Pressable onPress={() => void history.remove(k)} style={s.iconBtn} accessibilityLabel={t('discovery.search.removeHistory', { keyword: k })}>
                     <Ionicons name="close" size={18} color={colors.muted} />
                   </Pressable>
                 </View>
@@ -97,7 +99,7 @@ export default function SearchScreen() {
           )}
           {!!hot.data?.length && (
             <View style={s.box}>
-              <Text style={[ui.title, { marginBottom: space.sm }]}>Từ khoá phổ biến</Text>
+              <Text style={[ui.title, { marginBottom: space.sm }]}>{t('discovery.search.hot')}</Text>
               <View style={s.chips}>
                 {hot.data.slice(0, 12).map((k) => (
                   <Pressable key={k} style={s.chip} onPress={() => run(k)} accessibilityRole="button" testID={`hot-${k}`}>
@@ -114,29 +116,29 @@ export default function SearchScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: q && !editing ? `"${q}"` : 'Tìm kiếm' }} />
+      <Stack.Screen options={{ title: q && !editing ? `"${q}"` : t('discovery.search.title') }} />
       <View style={s.top}>
         <View style={s.inputBox}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
-            style={s.input} value={text} onChangeText={setText} placeholder="Nhập tên sản phẩm" returnKeyType="search"
+            style={s.input} value={text} onChangeText={setText} placeholder={t('discovery.search.placeholder')} returnKeyType="search"
             onFocus={() => setEditing(true)} onSubmitEditing={() => run(text)} autoFocus={!params.q} testID="search-input"
-            accessibilityLabel="Ô tìm kiếm sản phẩm"
+            accessibilityLabel={t('discovery.search.inputA11y')}
           />
           {text.length > 0 && (
-            <Pressable onPress={() => { setText(''); setEditing(true); }} style={s.iconBtn} accessibilityLabel="Xoá chữ đã nhập" testID="search-clear">
+            <Pressable onPress={() => { setText(''); setEditing(true); }} style={s.iconBtn} accessibilityLabel={t('discovery.search.clearText')} testID="search-clear">
               <Ionicons name="close-circle" size={20} color={colors.muted} />
             </Pressable>
           )}
           {imageSearch && (
-            <Pressable onPress={() => router.push('/tim-kiem-anh')} style={s.iconBtn} accessibilityLabel="Tìm bằng hình ảnh" testID="search-by-image">
+            <Pressable onPress={() => router.push('/tim-kiem-anh')} style={s.iconBtn} accessibilityLabel={t('discovery.search.byImage')} testID="search-by-image">
               <Ionicons name="camera-outline" size={22} color={colors.muted} />
             </Pressable>
           )}
         </View>
         {editing && q.length > 0 && (
           <Pressable onPress={() => { setText(q); setEditing(false); Keyboard.dismiss(); }} style={s.cancel} accessibilityRole="button">
-            <Text style={{ color: colors.primary }}>Huỷ</Text>
+            <Text style={{ color: colors.primary }}>{t('discovery.search.cancel')}</Text>
           </Pressable>
         )}
       </View>

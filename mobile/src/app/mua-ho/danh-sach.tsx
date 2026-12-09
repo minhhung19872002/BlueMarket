@@ -11,7 +11,8 @@ import { formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
 import { checkoutApi, newIdempotencyKey } from '@/features/orders/api';
-import { loadReceiver, receiverAddressFor, RECEIVER_LABEL, type ProxyReceiver } from '@/features/orders/proxyReceiver';
+import { loadReceiver, receiverAddressFor, receiverLabel, type ProxyReceiver } from '@/features/orders/proxyReceiver';
+import { useTranslation } from '@/i18n';
 import type { Cart, CheckoutRequest, UnionMember } from '@/lib/types';
 
 // M73 – Mua hộ theo danh sách (UC53 "đặt hộ gộp nhiều đoàn viên – mỗi đoàn viên một đơn"), same logic as web/src/lib/proxyBatch.ts:
@@ -52,6 +53,7 @@ async function restoreLines(lines: BatchLine[]) {
 }
 
 export default function ProxyBatchScreen() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(null);
   const draftRef = useRef<Draft | null>(null);
@@ -109,8 +111,8 @@ export default function ProxyBatchScreen() {
             paymentMethod: d.useGift ? 'GiftVoucher' : 'Cod', giftVoucherIds: null, proxyForUserId: m.userId,
           };
           const quote = await checkoutApi.quote(base);
-          if (!quote.canPlace) throw new Error(quote.problems[0] ?? 'Không đặt được đơn.');
-          if (d.useGift && quote.paymentMethod !== 'GiftVoucher') throw new Error('Đoàn viên không có phiếu quà tặng dùng được cho các sản phẩm này.');
+          if (!quote.canPlace) throw new Error(quote.problems[0] ?? t('orders.proxyBatch.cannotPlace'));
+          if (d.useGift && quote.paymentMethod !== 'GiftVoucher') throw new Error(t('orders.proxyBatch.noUsableGift'));
           const request: CheckoutRequest = {
             ...base,
             addressId: base.addressId ?? quote.address?.id ?? null,
@@ -147,7 +149,7 @@ export default function ProxyBatchScreen() {
       ticket = (await checkout.giftVerify(otp, p.userId)).ticket;
     } catch (e) {
       // A wrong or expired code: stay on this member so the officer can ask again (or skip)
-      Alert.alert('Mã OTP', errorMessage(e));
+      Alert.alert(t('orders.checkout.otpTitle'), errorMessage(e));
       setRunning(false);
       return;
     }
@@ -165,7 +167,7 @@ export default function ProxyBatchScreen() {
     const p = pendingRef.current;
     if (!p) return;
     pendingRef.current = null;
-    setResult(p.userId, { state: 'error', error: 'Đã bỏ qua (chưa có mã OTP).', network: false });
+    setResult(p.userId, { state: 'error', error: t('orders.proxyBatch.skipped'), network: false });
     void runNext();
   };
 
@@ -178,14 +180,14 @@ export default function ProxyBatchScreen() {
     void runNext();
   };
 
-  const discard = () => Alert.alert('Xoá danh sách', 'Xoá danh sách đoàn viên và tiến trình đã lưu?', [
-    { text: 'Không', style: 'cancel' },
-    { text: 'Xoá', style: 'destructive', onPress: () => { pendingRef.current = null; commit(emptyDraft()); } },
+  const discard = () => Alert.alert(t('orders.proxyBatch.discardTitle'), t('orders.proxyBatch.discardConfirm'), [
+    { text: t('orders.cart.no'), style: 'cancel' },
+    { text: t('orders.cart.remove'), style: 'destructive', onPress: () => { pendingRef.current = null; commit(emptyDraft()); } },
   ]);
 
   if (me.isPending || !draft) return <Loading />;
   if (me.isError) return <ErrorView error={me.error} onRetry={() => void me.refetch()} />;
-  if (!me.data.isOfficer) return <Empty text="Chức năng dành cho cán bộ công đoàn cơ sở." />;
+  if (!me.data.isOfficer) return <Empty text={t('orders.proxyBatch.officerOnly')} />;
 
   const toggle = (m: UnionMember) => {
     const has = draft.members.some((x) => x.userId === m.userId);
@@ -199,31 +201,31 @@ export default function ProxyBatchScreen() {
     const ticked = cartQuery.data?.shops.flatMap((s) => s.lines.filter((l) => l.isSelected)) ?? [];
     return (
       <View style={{ flex: 1 }}>
-        <Stack.Screen options={{ title: 'Mua hộ theo danh sách' }} />
+        <Stack.Screen options={{ title: t('orders.proxyBatch.title') }} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xl }}>
           <View style={ui.card}>
-            <Text style={ui.title}>1. Sản phẩm (đang chọn trong giỏ hàng)</Text>
+            <Text style={ui.title}>{t('orders.proxyBatch.step1')}</Text>
             {cartQuery.isPending ? <Loading /> : ticked.length === 0
-              ? <Text style={s.small}>Chưa chọn sản phẩm nào. Vào giỏ hàng, tích chọn sản phẩm muốn mua cho mọi người rồi quay lại.</Text>
+              ? <Text style={s.small}>{t('orders.proxyBatch.noLines')}</Text>
               : ticked.map((l) => <Text key={l.skuId} style={{ marginTop: 4 }}>• {l.name}{l.variant ? ` (${l.variant})` : ''} × {l.quantity}</Text>)}
-            <Button title="Mở giỏ hàng" variant="outline" onPress={() => router.push('/gio-hang')} style={{ marginTop: space.sm, minHeight: 48 }} />
+            <Button title={t('orders.proxyBatch.openCart')} variant="outline" onPress={() => router.push('/gio-hang')} style={{ marginTop: space.sm, minHeight: 48 }} />
           </View>
 
           <View style={ui.card}>
-            <Text style={ui.title}>2. Đoàn viên đã chọn ({draft.members.length})</Text>
+            <Text style={ui.title}>{t('orders.proxyBatch.step2', { count: draft.members.length })}</Text>
             {draft.members.map((m) => (
               <View key={m.userId} style={s.member}>
                 <Text style={{ flex: 1 }}>{m.fullName}{m.maskedPhone ? ` · ${m.maskedPhone}` : ''}</Text>
                 <Pressable onPress={() => commit({ ...draft, members: draft.members.filter((x) => x.userId !== m.userId) })} style={s.icon}
-                  accessibilityRole="button" accessibilityLabel={`Bỏ ${m.fullName}`}>
+                  accessibilityRole="button" accessibilityLabel={t('orders.proxyBatch.removeA11y', { name: m.fullName })}>
                   <Ionicons name="close-circle-outline" size={24} color={colors.primary} />
                 </Pressable>
               </View>
             ))}
             <View style={s.search}>
-              <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder="Tên, số điện thoại hoặc mã đoàn viên"
-                returnKeyType="search" onSubmitEditing={() => setSearch(keyword.trim())} accessibilityLabel="Tìm đoàn viên" testID="batch-member-search" />
-              <Button title="Tìm" onPress={() => setSearch(keyword.trim())} style={{ minHeight: 48 }} />
+              <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder={t('orders.proxyBuy.searchPlaceholder')}
+                returnKeyType="search" onSubmitEditing={() => setSearch(keyword.trim())} accessibilityLabel={t('orders.proxyBuy.searchA11y')} testID="batch-member-search" />
+              <Button title={t('orders.hub.search')} onPress={() => setSearch(keyword.trim())} style={{ minHeight: 48 }} />
             </View>
             {members.isPending ? <Loading /> : members.isError ? <ErrorView error={members.error} onRetry={() => void members.refetch()} /> :
               members.data.items.map((m) => {
@@ -234,7 +236,7 @@ export default function ProxyBatchScreen() {
                     <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={colors.primary} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '600' }}>{m.fullName}</Text>
-                      <Text style={s.small}>{[m.maskedPhone, m.memberCode, m.giftCount > 0 ? `Phiếu quà tặng ${formatPrice(m.giftBalance)}` : null].filter(Boolean).join(' · ')}</Text>
+                      <Text style={s.small}>{[m.maskedPhone, m.memberCode, m.giftCount > 0 ? t('orders.proxyBatch.giftBalance', { amount: formatPrice(m.giftBalance) }) : null].filter(Boolean).join(' · ')}</Text>
                     </View>
                   </Pressable>
                 );
@@ -242,20 +244,20 @@ export default function ProxyBatchScreen() {
           </View>
 
           <View style={ui.card}>
-            <Text style={ui.title}>3. Thanh toán và người nhận</Text>
-            {([[false, 'Thanh toán khi nhận hàng'], [true, 'Phiếu quà tặng của từng đoàn viên (mỗi người một mã OTP)']] as const).map(([gift, label]) => (
-              <Pressable key={label} onPress={() => commit({ ...draft, useGift: gift })} style={[s.choice, draft.useGift === gift && s.choiceOn]}
+            <Text style={ui.title}>{t('orders.proxyBatch.step3')}</Text>
+            {([[false, t('orders.payment.Cod')], [true, t('orders.proxyBatch.payGift')]] as const).map(([gift, label]) => (
+              <Pressable key={String(gift)} onPress={() => commit({ ...draft, useGift: gift })} style={[s.choice, draft.useGift === gift && s.choiceOn]}
                 accessibilityRole="radio" accessibilityState={{ selected: draft.useGift === gift }} testID={`batch-pay-${gift ? 'gift' : 'cod'}`}>
                 <Text>{label}</Text>
               </Pressable>
             ))}
             <Text style={[s.small, { marginTop: space.sm }]}>
-              Người nhận: {receiver ? `${RECEIVER_LABEL[receiver.mode]}${receiver.label ? ` (${receiver.label})` : ''}` : '…'} — đổi ở màn "Mua hộ đoàn viên".
+              {t('orders.proxyBatch.receiver', { receiver: receiver ? `${receiverLabel(receiver.mode)}${receiver.label ? ` (${receiver.label})` : ''}` : '…' })}
             </Text>
           </View>
         </ScrollView>
         <View style={s.bottom}>
-          <Button title={`Bắt đầu đặt hộ ${draft.members.length} đoàn viên`} disabled={lines.length === 0 || draft.members.length === 0}
+          <Button title={t('orders.proxyBatch.start', { count: draft.members.length })} disabled={lines.length === 0 || draft.members.length === 0}
             onPress={() => commit({ ...draft, lines })} testID="batch-start" />
         </View>
       </View>
@@ -270,24 +272,24 @@ export default function ProxyBatchScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Tiến trình mua hộ' }} />
+      <Stack.Screen options={{ title: t('orders.proxyBatch.progressTitle') }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xl }}>
         <View style={ui.card}>
-          <Text style={ui.title}>Đã xong {doneCount}/{draft.members.length} đoàn viên</Text>
-          <Text style={s.small}>{draft.useGift ? 'Thanh toán bằng phiếu quà tặng của từng đoàn viên' : 'Thanh toán khi nhận hàng'} · mỗi đoàn viên một đơn</Text>
-          <Text style={s.small}>Danh sách được lưu trên máy, có thể đóng và quay lại sau.</Text>
+          <Text style={ui.title}>{t('orders.proxyBatch.doneOf', { done: doneCount, total: draft.members.length })}</Text>
+          <Text style={s.small}>{draft.useGift ? t('orders.proxyBatch.paidByGift') : t('orders.payment.Cod')}{t('orders.proxyBatch.oneOrderEach')}</Text>
+          <Text style={s.small}>{t('orders.proxyBatch.savedOnDevice')}</Text>
         </View>
 
         {waiting && waitingState?.state === 'otp' && (
           <View style={[ui.card, { backgroundColor: colors.primarySoft }]} testID="batch-otp">
-            <Text style={ui.title}>Chờ OTP: {waiting.fullName}</Text>
-            <Text style={{ marginTop: 4 }}>Mã OTP đã gửi đến số của {waiting.fullName} ({waitingState.maskedPhone}), vui lòng nhờ họ đọc mã.</Text>
-            <Text style={s.small}>Số tiền: {formatPrice(waitingState.total)}</Text>
+            <Text style={ui.title}>{t('orders.proxyBatch.waitingOtpFor', { name: waiting.fullName })}</Text>
+            <Text style={{ marginTop: 4 }}>{t('orders.proxyBatch.otpSent', { name: waiting.fullName, phone: waitingState.maskedPhone })}</Text>
+            <Text style={s.small}>{t('orders.proxyBatch.amount', { amount: formatPrice(waitingState.total) })}</Text>
             <TextInput style={[ui.input, { marginTop: space.sm }]} value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6}
-              placeholder="Nhập 6 số" accessibilityLabel={`Mã OTP của ${waiting.fullName}`} testID="batch-otp-input" />
+              placeholder={t('orders.proxyBatch.otpPlaceholder')} accessibilityLabel={t('orders.proxyBatch.otpA11y', { name: waiting.fullName })} testID="batch-otp-input" />
             <View style={s.row}>
-              <Button title="Bỏ qua người này" variant="outline" onPress={skipOtp} disabled={running} style={{ flex: 1, minHeight: 48 }} />
-              <Button title="Xác nhận và đặt" onPress={() => void confirmOtp()} loading={running} disabled={otp.length !== 6} style={{ flex: 1, minHeight: 48 }} testID="batch-otp-confirm" />
+              <Button title={t('orders.proxyBatch.skip')} variant="outline" onPress={skipOtp} disabled={running} style={{ flex: 1, minHeight: 48 }} />
+              <Button title={t('orders.proxyBatch.confirm')} onPress={() => void confirmOtp()} loading={running} disabled={otp.length !== 6} style={{ flex: 1, minHeight: 48 }} testID="batch-otp-confirm" />
             </View>
           </View>
         )}
@@ -298,24 +300,24 @@ export default function ProxyBatchScreen() {
             <View key={m.userId} style={[ui.card, s.progress]} testID={`batch-row-${m.userId}`}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600' }}>{m.fullName}</Text>
-                {r.state === 'done' && <Text style={{ color: colors.success }}>Đã xong · {r.codes.join(', ')} · {formatPrice(r.total)}</Text>}
-                {r.state === 'otp' && <Text style={{ color: colors.warning }}>Chờ OTP</Text>}
-                {r.state === 'pending' && <Text style={s.small}>{running ? 'Đang chờ…' : 'Chưa đặt'}</Text>}
-                {r.state === 'error' && <Text style={{ color: colors.primary }}>Lỗi: {r.error}</Text>}
+                {r.state === 'done' && <Text style={{ color: colors.success }}>{t('orders.proxyBatch.done', { codes: r.codes.join(', '), total: formatPrice(r.total) })}</Text>}
+                {r.state === 'otp' && <Text style={{ color: colors.warning }}>{t('orders.proxyBatch.waitingOtp')}</Text>}
+                {r.state === 'pending' && <Text style={s.small}>{running ? t('orders.proxyBatch.waiting') : t('orders.proxyBatch.notPlaced')}</Text>}
+                {r.state === 'error' && <Text style={{ color: colors.primary }}>{t('orders.proxyBatch.error', { error: r.error })}</Text>}
               </View>
-              {r.state === 'done' && r.codes[0] && <Button title="Xem đơn" variant="outline" onPress={() => router.push(`/don-hang/${r.codes[0]}`)} style={{ minHeight: 48 }} />}
-              {r.state === 'error' && <Button title="Thử lại" variant="outline" onPress={() => retry(m.userId)} disabled={running || !!waiting} style={{ minHeight: 48 }} />}
+              {r.state === 'done' && r.codes[0] && <Button title={t('orders.proxyBatch.viewOrder')} variant="outline" onPress={() => router.push(`/don-hang/${r.codes[0]}`)} style={{ minHeight: 48 }} />}
+              {r.state === 'error' && <Button title={t('orders.proxyBatch.retry')} variant="outline" onPress={() => retry(m.userId)} disabled={running || !!waiting} style={{ minHeight: 48 }} />}
             </View>
           );
         })}
       </ScrollView>
       <View style={s.bottom}>
         {pendingCount > 0 && !waiting && (
-          <Button title={doneCount === 0 ? 'Đặt hàng lần lượt' : 'Tiếp tục'} onPress={() => void runNext()} loading={running} testID="batch-run" />
+          <Button title={doneCount === 0 ? t('orders.proxyBatch.run') : t('orders.proxyBatch.continue')} onPress={() => void runNext()} loading={running} testID="batch-run" />
         )}
         <View style={[s.row, { marginTop: pendingCount > 0 && !waiting ? space.sm : 0 }]}>
-          <Button title="Đơn đã đặt hộ" variant="outline" onPress={() => router.push('/mua-ho/don-da-dat')} style={{ flex: 1, minHeight: 48 }} />
-          <Button title="Danh sách mới" variant="outline" onPress={discard} disabled={running} style={{ flex: 1, minHeight: 48 }} testID="batch-discard" />
+          <Button title={t('orders.proxyOrders.title')} variant="outline" onPress={() => router.push('/mua-ho/don-da-dat')} style={{ flex: 1, minHeight: 48 }} />
+          <Button title={t('orders.proxyBatch.newList')} variant="outline" onPress={discard} disabled={running} style={{ flex: 1, minHeight: 48 }} testID="batch-discard" />
         </View>
       </View>
     </View>

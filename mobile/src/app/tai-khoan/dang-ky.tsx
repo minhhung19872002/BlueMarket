@@ -9,11 +9,13 @@ import { Button, styles as ui } from '@/components/ui';
 import { authFlowApi } from '@/features/account/api';
 import { OtpInput, isPhone, normalisePhone } from '@/features/account/OtpInput';
 import { Checkbox, DivisionFields, FieldError, UnionPicker, f, offerBiometric, useNewPassword, type DivisionValue, formError } from '@/features/account/forms';
+import { useTranslation } from '@/i18n';
 
 // M05 / UC40: họ tên, SĐT, mật khẩu, công đoàn cơ sở, tỉnh / xã → OTP Register → verify → register → signed in.
 // A number already in the imported member list is sent to the activation screen (M06) instead.
 export default function Register() {
   const { signIn } = useAuth();
+  const { t } = useTranslation();
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -45,9 +47,9 @@ export default function Register() {
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.message.toLowerCase().includes('kích hoạt')) {
-        Alert.alert('Bạn đã có tài khoản đoàn viên', 'Số điện thoại này đã được công đoàn đăng ký sẵn. Bạn chỉ cần kích hoạt tài khoản bằng mã OTP.', [
-          { text: 'Để sau', style: 'cancel' },
-          { text: 'Kích hoạt ngay', onPress: goActivate },
+        Alert.alert(t('common.register.existingTitle'), t('common.register.existingText'), [
+          { text: t('common.actions.later'), style: 'cancel' },
+          { text: t('common.register.activateNow'), onPress: goActivate },
         ]);
       } else setError(formError(e));
       return false;
@@ -62,15 +64,15 @@ export default function Register() {
   const finish = async () => {
     setBusy(true); setError('');
     try {
-      const t = ticket ?? (await authFlowApi.verifyOtp(target, 'Register', code)).ticket;
-      setTicket(t);
+      const tk = ticket ?? (await authFlowApi.verifyOtp(target, 'Register', code)).ticket;
+      setTicket(tk);
       const result = await authFlowApi.register({
-        target, ticket: t, password: pw.password, fullName: fullName.trim(), acceptTerms: accept, device: DEVICE,
+        target, ticket: tk, password: pw.password, fullName: fullName.trim(), acceptTerms: accept, device: DEVICE,
         member: { unionOrganizationId: unionOrg?.id ?? null, provinceCode: division.provinceCode, wardCode: division.wardCode, memberCode: memberCode.trim() || null },
       });
       await signIn(result);
       router.dismissTo('/');
-      Alert.alert('Đăng ký thành công', 'Chào mừng bạn đến với Chợ Tết Công đoàn 2027.');
+      Alert.alert(t('common.register.successTitle'), t('common.app.welcome'));
       void offerBiometric();
     } catch (e) {
       // A field error from the form means going back to fix it
@@ -83,38 +85,38 @@ export default function Register() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'Đăng ký tài khoản' }} />
+      <Stack.Screen options={{ title: t('common.register.title') }} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }}>
         {step === 'form' ? (
           <>
-            <Text style={[ui.label, f.label]}>Họ và tên</Text>
+            <Text style={[ui.label, f.label]}>{t('common.account.fullName')}</Text>
             <TextInput style={[ui.input, f.input]} value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" testID="register-name" />
-            <Text style={[ui.label, f.label]}>Số điện thoại</Text>
+            <Text style={[ui.label, f.label]}>{t('common.account.phone')}</Text>
             <TextInput style={[ui.input, f.input]} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber"
-              placeholder="VD: 0912 345 678" testID="register-phone" />
-            {phone.length > 0 && !isPhone(phone) && <FieldError text="Số điện thoại gồm 10 số, bắt đầu bằng 0." />}
+              placeholder={t('common.account.phonePlaceholder')} testID="register-phone" />
+            {phone.length > 0 && !isPhone(phone) && <FieldError text={t('common.account.phoneInvalid')} />}
             {pw.fields('register')}
             <DivisionFields value={division} onChange={setDivision} testID="register-division" />
             <UnionPicker value={unionOrg} provinceCode={division.provinceCode} onChange={setUnionOrg} testID="register-union" />
-            <Text style={[ui.label, f.label]}>Mã đoàn viên (nếu có)</Text>
+            <Text style={[ui.label, f.label]}>{t('common.register.memberCode')}</Text>
             <TextInput style={[ui.input, f.input]} value={memberCode} onChangeText={setMemberCode} autoCapitalize="characters" maxLength={30} testID="register-member-code" />
             <Checkbox checked={accept} onChange={setAccept} testID="register-accept"
-              label="Tôi đồng ý với điều khoản sử dụng và chính sách xử lý dữ liệu cá nhân." />
+              label={t('common.account.acceptTerms')} />
             <Pressable onPress={() => router.push('/trang/chinh-sach-bao-mat')} style={f.link} accessibilityRole="link">
-              <Text style={f.linkText}>Đọc chính sách bảo mật</Text>
+              <Text style={f.linkText}>{t('common.account.readPrivacy')}</Text>
             </Pressable>
             <FieldError text={error} />
-            <Button title="Gửi mã xác thực" disabled={!formOk} loading={busy} onPress={() => void start()} style={{ marginTop: space.lg, minHeight: 48 }} testID="register-send-otp" />
+            <Button title={t('common.account.sendCode')} disabled={!formOk} loading={busy} onPress={() => void start()} style={{ marginTop: space.lg, minHeight: 48 }} testID="register-send-otp" />
             <Pressable onPress={goActivate} style={[f.link, { marginTop: space.md }]} accessibilityRole="link" testID="register-go-activate">
-              <Text style={f.linkText}>Công đoàn đã tạo sẵn tài khoản cho tôi — kích hoạt</Text>
+              <Text style={f.linkText}>{t('common.register.goActivate')}</Text>
             </Pressable>
           </>
         ) : (
           <>
             <OtpInput value={code} onChange={(c) => { setCode(c); setTicket(null); }} phone={target} onResend={sendOtp} resendAfter={resendAfter} sentAt={sentAt} error={error || null} testID="register-otp" />
-            <Button title="Xác nhận và tạo tài khoản" disabled={code.length !== 6} loading={busy} onPress={() => void finish()}
+            <Button title={t('common.register.submit')} disabled={code.length !== 6} loading={busy} onPress={() => void finish()}
               style={{ marginTop: space.lg, minHeight: 48 }} testID="register-submit" />
-            <Button title="Sửa thông tin" variant="outline" onPress={() => { setError(''); setStep('form'); }} style={{ marginTop: space.sm, minHeight: 48 }} />
+            <Button title={t('common.register.editInfo')} variant="outline" onPress={() => { setError(''); setStep('form'); }} style={{ marginTop: space.sm, minHeight: 48 }} />
           </>
         )}
       </ScrollView>

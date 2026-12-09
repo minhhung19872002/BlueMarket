@@ -1,0 +1,361 @@
+{
+  "app": {
+    "footer": "Chợ Tết Công đoàn 2027 · Tổng Liên đoàn Lao động Việt Nam",
+    "welcome": "Chào mừng bạn đến với Chợ Tết Công đoàn 2027."
+  },
+  "actions": {
+    "back": "Quay lại",
+    "cancel": "Huỷ",
+    "close": "Đóng",
+    "confirm": "Xác nhận",
+    "continue": "Tiếp tục",
+    "delete": "Xoá",
+    "edit": "Sửa",
+    "enable": "Bật",
+    "later": "Để sau",
+    "loading": "Đang tải…",
+    "no": "Không",
+    "retry": "Thử lại",
+    "save": "Lưu",
+    "search": "Tìm kiếm",
+    "sending": "Đang gửi…",
+    "signIn": "Đăng nhập",
+    "signOut": "Đăng xuất",
+    "register": "Đăng ký"
+  },
+  "errors": {
+    "generic": "Đã có lỗi, vui lòng thử lại.",
+    "network": "Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.",
+    "tooManyRequests": "Bạn thao tác quá nhanh, vui lòng thử lại sau.",
+    "captchaRequired": "Mạng của bạn đã yêu cầu nhiều mã xác thực. Vui lòng đăng nhập bằng mật khẩu, thử lại sau ít phút hoặc dùng trang web.",
+    "noResults": "Không có kết quả phù hợp."
+  },
+  "nav": {
+    "productDetail": "Chi tiết sản phẩm",
+    "category": "Danh mục",
+    "search": "Tìm kiếm",
+    "imageSearch": "Tìm bằng hình ảnh",
+    "scanQr": "Quét mã QR sản phẩm",
+    "signIn": "Đăng nhập",
+    "checkout": "Thanh toán",
+    "orders": "Đơn mua",
+    "orderDetail": "Chi tiết đơn hàng",
+    "voucherWallet": "Kho voucher",
+    "proxyOrder": "Mua hộ đoàn viên"
+  },
+  "tabs": {
+    "home": "Trang chủ",
+    "categories": "Danh mục",
+    "notifications": "Thông báo",
+    "cart": "Giỏ hàng",
+    "me": "Tôi"
+  },
+  "lock": {
+    "title": "Mở khoá bằng vân tay / khuôn mặt",
+    "unlock": "Mở khoá",
+    "otherAccount": "Đăng nhập bằng tài khoản khác",
+    "biometricPrompt": "Đăng nhập Chợ Tết Công đoàn",
+    "usePassword": "Dùng mật khẩu"
+  },
+  "session": {
+    "expiredTitle": "Phiên làm việc đã hết hạn",
+    "expiredText": "Vui lòng đăng nhập lại để tiếp tục.",
+    "expiredBanner": "Phiên làm việc đã hết hạn, vui lòng đăng nhập lại."
+  },
+  "me": {
+    "avatar": "Ảnh đại diện",
+    "tier": "Hạng {{tier}}",
+    "orders": "Đơn mua",
+    "seeAll": "Xem tất cả ›",
+    "shortcuts": {
+      "processing": "Chờ xử lý",
+      "shipping": "Đang giao",
+      "completed": "Đã giao",
+      "cancelled": "Đã huỷ",
+      "returns": "Trả hàng"
+    },
+    "items": {
+      "vouchers": "Phiếu quà tặng & kho voucher",
+      "voucherCenter": "Trung tâm voucher",
+      "wishlist": "Sản phẩm yêu thích",
+      "addressBook": "Sổ địa chỉ",
+      "chat": "Tin nhắn với shop",
+      "proxy": "Mua hộ, nhận hộ đoàn viên",
+      "news": "Tin tức",
+      "help": "Trung tâm trợ giúp",
+      "contact": "Liên hệ",
+      "about": "Giới thiệu chương trình",
+      "settings": "Cài đặt"
+    }
+  },
+  "account": {
+    "fullName": "Họ và tên",
+    "phone": "Số điện thoại",
+    "phonePlaceholder": "VD: 0912 345 678",
+    "phoneInvalid": "Số điện thoại gồm 10 số, bắt đầu bằng 0.",
+    "changePhone": "Đổi số điện thoại",
+    "acceptTerms": "Tôi đồng ý với điều khoản sử dụng và chính sách xử lý dữ liệu cá nhân.",
+    "readPrivacy": "Đọc chính sách bảo mật",
+    "sendCode": "Gửi mã xác thực"
+  },
+  "signIn": {
+    "modePassword": "Mật khẩu",
+    "modeOtp": "Mã OTP qua SMS",
+    "identifier": "Số điện thoại / email / mã đoàn viên",
+    "password": "Mật khẩu",
+    "forgot": "Quên mật khẩu?",
+    "sendOtp": "Gửi mã OTP",
+    "noAccount": "Chưa có tài khoản? ",
+    "activate": "Kích hoạt tài khoản do công đoàn tạo sẵn"
+  },
+  "register": {
+    "title": "Đăng ký tài khoản",
+    "memberCode": "Mã đoàn viên (nếu có)",
+    "goActivate": "Công đoàn đã tạo sẵn tài khoản cho tôi — kích hoạt",
+    "submit": "Xác nhận và tạo tài khoản",
+    "editInfo": "Sửa thông tin",
+    "existingTitle": "Bạn đã có tài khoản đoàn viên",
+    "existingText": "Số điện thoại này đã được công đoàn đăng ký sẵn. Bạn chỉ cần kích hoạt tài khoản bằng mã OTP.",
+    "activateNow": "Kích hoạt ngay",
+    "successTitle": "Đăng ký thành công"
+  },
+  "activate": {
+    "title": "Kích hoạt tài khoản",
+    "intro": "Công đoàn đã tạo sẵn tài khoản cho bạn? Nhập số điện thoại đã đăng ký với công đoàn để nhận mã kích hoạt.",
+    "sendCode": "Gửi mã kích hoạt",
+    "isThisYou": "Đây có phải là bạn?",
+    "itsMe": "Đúng là tôi",
+    "notMe": "Không phải tôi",
+    "setPassword": "Đặt mật khẩu để đăng nhập những lần sau.",
+    "submit": "Kích hoạt tài khoản",
+    "successTitle": "Đã kích hoạt tài khoản",
+    "notMeTitle": "Thông tin không đúng?",
+    "notMeText": "Vui lòng không kích hoạt tài khoản này. Hãy liên hệ cán bộ công đoàn cơ sở hoặc tổng đài chăm sóc khách hàng để được kiểm tra lại số điện thoại.",
+    "notMeTextHotline": "Vui lòng không kích hoạt tài khoản này. Hãy liên hệ cán bộ công đoàn cơ sở hoặc tổng đài chăm sóc khách hàng {{hotline}} để được kiểm tra lại số điện thoại.",
+    "callHotline": "Gọi tổng đài"
+  },
+  "forgot": {
+    "title": "Quên mật khẩu",
+    "intro": "Nhập số điện thoại của tài khoản. Chúng tôi sẽ gửi mã xác thực qua tin nhắn SMS.",
+    "submit": "Đặt lại mật khẩu",
+    "doneTitle": "Đã đặt lại mật khẩu",
+    "doneText": "Vui lòng đăng nhập bằng mật khẩu mới."
+  },
+  "profile": {
+    "title": "Thông tin tài khoản",
+    "contact": "Thông tin liên hệ",
+    "email": "Email",
+    "union": "Công đoàn cơ sở",
+    "none": "Chưa có",
+    "notChosen": "Chưa chọn",
+    "contactHint": "Muốn đổi số điện thoại, email hoặc đơn vị công đoàn, vui lòng liên hệ CSKH.",
+    "cameraDeniedTitle": "Chưa có quyền dùng máy ảnh",
+    "cameraDeniedText": "Vui lòng cho phép ứng dụng dùng máy ảnh trong phần Cài đặt của điện thoại.",
+    "avatarFailed": "Chưa đổi được ảnh đại diện",
+    "avatar": "Ảnh đại diện",
+    "takePhoto": "Chụp ảnh",
+    "fromLibrary": "Chọn từ thư viện ảnh",
+    "changeAvatar": "Đổi ảnh đại diện",
+    "uploading": "Đang tải ảnh lên…",
+    "saved": "Đã lưu hồ sơ.",
+    "section": "Hồ sơ",
+    "dob": "Ngày sinh",
+    "dobPlaceholder": "ngày/tháng/năm, VD 25/01/1985",
+    "dobInvalid": "Ngày sinh chưa đúng, viết theo dạng ngày/tháng/năm (VD 25/01/1985).",
+    "gender": "Giới tính",
+    "genders": {
+      "male": "Nam",
+      "female": "Nữ",
+      "other": "Khác"
+    },
+    "saveChanges": "Lưu thay đổi",
+    "changePassword": "Đổi mật khẩu",
+    "passwordChanged": "Đã đổi mật khẩu.",
+    "currentPassword": "Mật khẩu hiện tại"
+  },
+  "deleteAccount": {
+    "title": "Xoá tài khoản",
+    "consequences": {
+      "noSignIn": "Bạn không đăng nhập được bằng tài khoản này nữa. Việc xoá không thể hoàn tác.",
+      "vouchers": "Phiếu quà tặng Công đoàn, voucher và xu còn lại trong tài khoản sẽ bị huỷ.",
+      "orders": "Đơn hàng đã đặt vẫn được lưu để đối soát, nhưng thông tin cá nhân được ẩn danh.",
+      "blocked": "Không xoá được khi còn đơn hàng đang xử lý hoặc còn số dư cần hoàn trả."
+    },
+    "heading": "Bạn sắp xoá tài khoản",
+    "understood": "Tôi đã hiểu và vẫn muốn xoá tài khoản.",
+    "blockedTitle": "Chưa xoá được tài khoản",
+    "viewOrders": "Xem đơn mua",
+    "confirmWith": "Xác nhận bằng",
+    "methodOtp": "Mã OTP qua SMS",
+    "methodPassword": "Mật khẩu",
+    "sendOtp": "Gửi mã OTP tới số điện thoại của tôi",
+    "currentPassword": "Mật khẩu hiện tại",
+    "submit": "Xoá tài khoản",
+    "keep": "Giữ lại tài khoản",
+    "confirmTitle": "Xoá tài khoản vĩnh viễn?",
+    "confirmText": "Sau khi xoá, bạn không thể khôi phục tài khoản này.",
+    "dontDelete": "Không xoá",
+    "doneTitle": "Đã xoá tài khoản",
+    "doneText": "Tài khoản của bạn đã được xoá. Cảm ơn bạn đã tham gia Chợ Tết Công đoàn."
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "categories": {
+      "order": "Đơn hàng",
+      "orderSub": "Xác nhận, giao hàng, trả hàng",
+      "wallet": "Phiếu quà tặng & ví",
+      "walletSub": "Phiếu quà tặng Công đoàn mới, hoàn tiền",
+      "promotion": "Khuyến mãi",
+      "promotionSub": "Voucher, flash sale sắp bắt đầu",
+      "activity": "Hệ thống & tài khoản",
+      "activitySub": "Tin nhắn shop, bảo mật tài khoản"
+    },
+    "saveFailed": "Chưa lưu được cài đặt",
+    "clearCache": "Xoá bộ nhớ đệm",
+    "clearCacheText": "Dữ liệu tạm (trang chủ, danh mục, ảnh) sẽ được tải lại từ mạng. Tài khoản và giỏ hàng không bị ảnh hưởng.",
+    "cacheCleared": "Đã xoá bộ nhớ đệm.",
+    "signOutText": "Bạn muốn đăng xuất khỏi điện thoại này?",
+    "signInSection": "Đăng nhập",
+    "biometric": "Đăng nhập bằng vân tay / khuôn mặt",
+    "biometricSub": "Mở ứng dụng nhanh, không cần gõ mật khẩu",
+    "pushSection": "Thông báo đẩy",
+    "prefsFailed": "Chưa tải được cài đặt thông báo",
+    "tapToRetry": "Bấm để thử lại",
+    "pushLabel": "Thông báo {{category}}",
+    "displaySection": "Hiển thị & dữ liệu",
+    "language": "Ngôn ngữ",
+    "languages": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "dataSaver": "Chế độ tiết kiệm dữ liệu",
+    "dataSaverSub": "Ảnh nhỏ hơn, không tự phát video",
+    "largeText": "Cỡ chữ lớn",
+    "largeTextSub": "Chữ to hơn, dễ đọc hơn",
+    "infoSection": "Thông tin",
+    "privacy": "Chính sách bảo mật",
+    "version": "Phiên bản ứng dụng",
+    "accountSection": "Tài khoản",
+    "deleteAccount": "Xoá tài khoản"
+  },
+  "address": {
+    "title": "Sổ địa chỉ",
+    "types": {
+      "home": "Nhà riêng",
+      "office": "Cơ quan",
+      "union": "Công đoàn cơ sở"
+    },
+    "deleteFailed": "Chưa xoá được địa chỉ",
+    "deleteConfirm": "Xoá địa chỉ?",
+    "addNew": "Thêm địa chỉ mới",
+    "empty": "Bạn chưa có địa chỉ nhận hàng nào.",
+    "default": "Mặc định",
+    "needsUpdate": "Địa chỉ theo đơn vị hành chính cũ — vui lòng sửa lại tỉnh, xã.",
+    "setDefault": "Đặt làm mặc định",
+    "editTitle": "Sửa địa chỉ",
+    "notFound": "Không tìm thấy địa chỉ này.",
+    "changedBanner": "Tỉnh, xã của địa chỉ này đã thay đổi sau sáp nhập. Vui lòng chọn lại.",
+    "receiverName": "Họ tên người nhận",
+    "street": "Địa chỉ chi tiết",
+    "streetPlaceholder": "Số nhà, tên đường, thôn / xóm",
+    "type": "Loại địa chỉ",
+    "makeDefault": "Đặt làm địa chỉ mặc định",
+    "save": "Lưu địa chỉ",
+    "add": "Thêm địa chỉ"
+  },
+  "gates": {
+    "updateTitle": "Cần cập nhật ứng dụng",
+    "updateText": "Phiên bản {{current}} đã cũ. Vui lòng cập nhật lên phiên bản {{min}} trở lên để tiếp tục mua sắm an toàn.",
+    "openAppStore": "Mở App Store",
+    "openPlayStore": "Mở CH Play",
+    "skip": "Bỏ qua",
+    "next": "Tiếp theo",
+    "start": "Bắt đầu mua sắm",
+    "slides": {
+      "what": {
+        "title": "Chợ Tết Công đoàn là gì?",
+        "text": "Phiên chợ trực tuyến của Tổng Liên đoàn Lao động Việt Nam: hàng Việt chất lượng, giá ưu đãi cho đoàn viên, người lao động dịp Tết."
+      },
+      "gift": {
+        "title": "Dùng phiếu quà tặng Công đoàn",
+        "text": "Phiếu quà tặng có sẵn trong Kho voucher. Khi thanh toán, chọn phiếu và nhập mã OTP gửi về số điện thoại của bạn."
+      },
+      "proxy": {
+        "title": "Mua hộ cho người thân, đồng nghiệp",
+        "text": "Cán bộ công đoàn cơ sở có thể đặt hàng hộ và nhận hàng hộ cho đoàn viên ở vùng sâu, vùng xa."
+      }
+    },
+    "consentTitle": "Chính sách xử lý dữ liệu cá nhân",
+    "consentCheck": "Tôi đã đọc và đồng ý cho xử lý dữ liệu cá nhân theo chính sách trên.",
+    "consentAccept": "Đồng ý và tiếp tục",
+    "consentDecline": "Không đồng ý, đăng xuất",
+    "mustChangeTitle": "Bạn cần đổi mật khẩu",
+    "mustChangeText": "Mật khẩu hiện tại là mật khẩu mặc định hoặc đã hết hạn. Vui lòng đặt mật khẩu mới để tiếp tục.",
+    "currentPassword": "Mật khẩu hiện tại",
+    "newPassword": "Mật khẩu mới",
+    "newPasswordAgain": "Nhập lại mật khẩu mới",
+    "changePassword": "Đổi mật khẩu"
+  },
+  "otp": {
+    "sentTo": "Mã xác thực 6 số đã gửi tới số ",
+    "boxesLabel": "Ô nhập mã xác thực 6 số",
+    "inputLabel": "Mã xác thực",
+    "resendIn_one": "Gửi lại mã sau {{count}} giây",
+    "resendIn_other": "Gửi lại mã sau {{count}} giây",
+    "resend": "Gửi lại mã"
+  },
+  "forms": {
+    "hidePassword": "Ẩn mật khẩu",
+    "showPassword": "Hiện mật khẩu",
+    "newPassword": "Mật khẩu mới",
+    "passwordAgain": "Nhập lại mật khẩu",
+    "passwordMismatch": "Mật khẩu nhập lại chưa khớp.",
+    "province": "Tỉnh / thành phố",
+    "chooseProvince": "Chọn tỉnh / thành phố",
+    "ward": "Xã / phường",
+    "chooseWard": "Chọn xã / phường",
+    "provinceFirst": "Chọn tỉnh trước",
+    "unionLevels": {
+      "confederation": "Tổng Liên đoàn",
+      "provincial": "Liên đoàn Lao động tỉnh / ngành",
+      "grassroots": "Công đoàn cơ sở"
+    },
+    "unionField": "Công đoàn cơ sở (không bắt buộc)",
+    "unionPlaceholder": "Chọn hoặc tìm công đoàn cơ sở",
+    "unionClear": "Bỏ chọn công đoàn",
+    "unionTitle": "Chọn công đoàn cơ sở",
+    "unionSearch": "Gõ tên hoặc mã công đoàn (ít nhất 2 chữ)",
+    "backTo": "‹ Quay lại {{name}}",
+    "topList": "danh sách đầu",
+    "pick": "Chọn “{{name}}”",
+    "biometricTitle": "Đăng nhập nhanh",
+    "biometricText": "Dùng vân tay / khuôn mặt cho những lần đăng nhập sau trên điện thoại này?"
+  },
+  "passwordRules": {
+    "minLength_one": "Ít nhất {{count}} ký tự",
+    "minLength_other": "Ít nhất {{count}} ký tự",
+    "upper": "Một chữ in hoa",
+    "lower": "Một chữ thường",
+    "digit": "Một chữ số",
+    "special": "Một ký tự đặc biệt"
+  },
+  "captcha": {
+    "title": "Xác minh bạn không phải máy",
+    "text": "Vui lòng hoàn tất bước xác minh để tiếp tục."
+  },
+  "device": {
+    "rootedTitle": "Thiết bị có thể không an toàn",
+    "rootedText": "Điện thoại này đã được root / jailbreak. Ứng dụng khác có thể đọc được mã OTP và phiếu quà tặng của bạn. Hãy cân nhắc dùng thiết bị khác khi thanh toán."
+  },
+  "time": {
+    "daysHours": "còn {{days}} ngày {{hours}} giờ",
+    "hoursMinutes": "còn {{hours}} giờ {{minutes}} phút",
+    "minutes": "còn {{minutes}} phút"
+  },
+  "push": {
+    "default": "Hệ thống",
+    "orders": "Đơn hàng",
+    "chat": "Tin nhắn",
+    "promotions": "Khuyến mãi"
+  }
+}

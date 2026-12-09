@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { auth } from './endpoints';
+import { t } from '@/i18n';
 
 // The token this phone registered, so sign-out can remove it from the server (SPEC_MOBILE 7)
 let registeredToken: string | null = null;
@@ -18,10 +19,10 @@ export async function registerForPush(): Promise<void> {
     if (!Device.isDevice) return;
     if (Platform.OS === 'android') {
       // SPEC_MOBILE 7: one channel per kind, each can be switched off in the phone's settings
-      await Notifications.setNotificationChannelAsync('default', { name: 'Hệ thống', importance: Notifications.AndroidImportance.DEFAULT });
-      await Notifications.setNotificationChannelAsync('orders', { name: 'Đơn hàng', importance: Notifications.AndroidImportance.HIGH });
-      await Notifications.setNotificationChannelAsync('chat', { name: 'Tin nhắn', importance: Notifications.AndroidImportance.HIGH });
-      await Notifications.setNotificationChannelAsync('promotions', { name: 'Khuyến mãi', importance: Notifications.AndroidImportance.LOW });
+      await Notifications.setNotificationChannelAsync('default', { name: t('common.push.default'), importance: Notifications.AndroidImportance.DEFAULT });
+      await Notifications.setNotificationChannelAsync('orders', { name: t('common.push.orders'), importance: Notifications.AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync('chat', { name: t('common.push.chat'), importance: Notifications.AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync('promotions', { name: t('common.push.promotions'), importance: Notifications.AndroidImportance.LOW });
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;

@@ -13,12 +13,14 @@ import { Button, styles as ui } from '@/components/ui';
 import { notificationPrefsApi, type NotificationCategory, type NotificationPref } from '@/features/account/api';
 import { useAppSettings } from '@/features/account/settings';
 import { formError } from '@/features/account/forms';
+import { LANGUAGES, useTranslation } from '@/i18n';
 
-const CATEGORIES: { value: NotificationCategory; label: string; sub: string }[] = [
-  { value: 'Order', label: 'Đơn hàng', sub: 'Xác nhận, giao hàng, trả hàng' },
-  { value: 'Wallet', label: 'Phiếu quà tặng & ví', sub: 'Phiếu quà tặng Công đoàn mới, hoàn tiền' },
-  { value: 'Promotion', label: 'Khuyến mãi', sub: 'Voucher, flash sale sắp bắt đầu' },
-  { value: 'Activity', label: 'Hệ thống & tài khoản', sub: 'Tin nhắn shop, bảo mật tài khoản' },
+// key = common.settings.categories.<key> (label) and <key>Sub (description), translated at render time
+const CATEGORIES: { value: NotificationCategory; key: string }[] = [
+  { value: 'Order', key: 'order' },
+  { value: 'Wallet', key: 'wallet' },
+  { value: 'Promotion', key: 'promotion' },
+  { value: 'Activity', key: 'activity' },
 ];
 
 function Row({ icon, label, sub, children, onPress, testID }: {
@@ -47,6 +49,7 @@ export default function Settings() {
   const signedIn = status === 'signedIn';
   const queryClient = useQueryClient();
   const settings = useAppSettings();
+  const { t } = useTranslation();
   const [canBio, setCanBio] = useState(false);
   const [bio, setBio] = useState(false);
   useEffect(() => {
@@ -61,50 +64,51 @@ export default function Settings() {
         ...old, prefs: old.prefs.map((x) => (x.category === p.category && x.channel === 'Push' ? { ...x, enabled: p.enabled } : x)),
       }));
     },
-    onError: (e) => { Alert.alert('Chưa lưu được cài đặt', formError(e)); void prefs.refetch(); },
+    onError: (e) => { Alert.alert(t('common.settings.saveFailed'), formError(e)); void prefs.refetch(); },
   });
   const pushOn = (c: NotificationCategory) => prefs.data?.prefs.find((p) => p.category === c && p.channel === 'Push');
 
-  const clearCache = () => Alert.alert('Xoá bộ nhớ đệm', 'Dữ liệu tạm (trang chủ, danh mục, ảnh) sẽ được tải lại từ mạng. Tài khoản và giỏ hàng không bị ảnh hưởng.', [
-    { text: 'Huỷ', style: 'cancel' },
+  const clearCache = () => Alert.alert(t('common.settings.clearCache'), t('common.settings.clearCacheText'), [
+    { text: t('common.actions.cancel'), style: 'cancel' },
     {
-      text: 'Xoá', onPress: () => void (async () => {
+      text: t('common.actions.delete'), onPress: () => void (async () => {
         queryClient.clear();
         await AsyncStorage.removeItem('chotet-cache').catch(() => undefined);
-        Alert.alert('Xoá bộ nhớ đệm', 'Đã xoá bộ nhớ đệm.');
+        Alert.alert(t('common.settings.clearCache'), t('common.settings.cacheCleared'));
       })(),
     },
   ]);
 
-  const logout = () => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi điện thoại này?', [
-    { text: 'Huỷ', style: 'cancel' },
-    { text: 'Đăng xuất', style: 'destructive', onPress: () => void signOut().then(() => router.dismissTo('/')) },
+  const logout = () => Alert.alert(t('common.actions.signOut'), t('common.settings.signOutText'), [
+    { text: t('common.actions.cancel'), style: 'cancel' },
+    { text: t('common.actions.signOut'), style: 'destructive', onPress: () => void signOut().then(() => router.dismissTo('/')) },
   ]);
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
-      <Stack.Screen options={{ title: 'Cài đặt' }} />
+      <Stack.Screen options={{ title: t('common.settings.title') }} />
 
       {signedIn && canBio && (
         <>
-          <Section title="Đăng nhập" />
-          <Row icon="finger-print" label="Đăng nhập bằng vân tay / khuôn mặt" sub="Mở ứng dụng nhanh, không cần gõ mật khẩu">
+          <Section title={t('common.settings.signInSection')} />
+          <Row icon="finger-print" label={t('common.settings.biometric')} sub={t('common.settings.biometricSub')}>
             <Switch value={bio} onValueChange={(v) => { setBio(v); void session.setBiometric(v); }} trackColor={{ true: colors.primary }}
-              accessibilityLabel="Đăng nhập bằng vân tay / khuôn mặt" testID="settings-biometric" />
+              accessibilityLabel={t('common.settings.biometric')} testID="settings-biometric" />
           </Row>
         </>
       )}
 
       {signedIn && (
         <>
-          <Section title="Thông báo đẩy" />
+          <Section title={t('common.settings.pushSection')} />
           {prefs.isError ? (
-            <Row icon="alert-circle-outline" label="Chưa tải được cài đặt thông báo" sub="Bấm để thử lại" onPress={() => void prefs.refetch()} />
+            <Row icon="alert-circle-outline" label={t('common.settings.prefsFailed')} sub={t('common.settings.tapToRetry')} onPress={() => void prefs.refetch()} />
           ) : CATEGORIES.map((c) => {
             const p = pushOn(c.value);
+            const label = t(`common.settings.categories.${c.key}`);
             return (
-              <Row key={c.value} icon="notifications-outline" label={c.label} sub={c.sub}>
-                <Switch value={p?.enabled ?? false} disabled={!p || p.locked} trackColor={{ true: colors.primary }} accessibilityLabel={`Thông báo ${c.label}`}
+              <Row key={c.value} icon="notifications-outline" label={label} sub={t(`common.settings.categories.${c.key}Sub`)}>
+                <Switch value={p?.enabled ?? false} disabled={!p || p.locked} trackColor={{ true: colors.primary }} accessibilityLabel={t('common.settings.pushLabel', { category: label })}
                   onValueChange={(v) => savePref.mutate({ category: c.value, enabled: v })} testID={`settings-push-${c.value.toLowerCase()}`} />
               </Row>
             );
@@ -112,31 +116,44 @@ export default function Settings() {
         </>
       )}
 
-      <Section title="Hiển thị & dữ liệu" />
-      <Row icon="cellular-outline" label="Chế độ tiết kiệm dữ liệu" sub="Ảnh nhỏ hơn, không tự phát video">
+      <Section title={t('common.settings.displaySection')} />
+      <Row icon="language-outline" label={t('common.settings.language')} testID="settings-language">
+        <View style={{ flexDirection: 'row', gap: space.xs }}>
+          {LANGUAGES.map((lng) => {
+            const on = settings.language === lng;
+            return (
+              <Pressable key={lng} onPress={() => void settings.set({ language: lng })} style={[s.chip, on && s.chipOn]} accessibilityRole="radio"
+                accessibilityState={{ selected: on }} testID={`settings-language-${lng}`}>
+                <Text style={{ fontSize: 14, color: on ? colors.primary : colors.text, fontWeight: on ? '700' : '400' }}>{t(`common.settings.languages.${lng}`)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Row>
+      <Row icon="cellular-outline" label={t('common.settings.dataSaver')} sub={t('common.settings.dataSaverSub')}>
         <Switch value={settings.dataSaver} onValueChange={(v) => void settings.set({ dataSaver: v })} trackColor={{ true: colors.primary }}
-          accessibilityLabel="Chế độ tiết kiệm dữ liệu" testID="settings-data-saver" />
+          accessibilityLabel={t('common.settings.dataSaver')} testID="settings-data-saver" />
       </Row>
-      <Row icon="text-outline" label="Cỡ chữ lớn" sub="Chữ to hơn, dễ đọc hơn">
+      <Row icon="text-outline" label={t('common.settings.largeText')} sub={t('common.settings.largeTextSub')}>
         <Switch value={settings.largeText} onValueChange={(v) => void settings.set({ largeText: v })} trackColor={{ true: colors.primary }}
-          accessibilityLabel="Cỡ chữ lớn" testID="settings-large-text" />
+          accessibilityLabel={t('common.settings.largeText')} testID="settings-large-text" />
       </Row>
-      <Row icon="trash-bin-outline" label="Xoá bộ nhớ đệm" onPress={clearCache} testID="settings-clear-cache" />
+      <Row icon="trash-bin-outline" label={t('common.settings.clearCache')} onPress={clearCache} testID="settings-clear-cache" />
 
-      <Section title="Thông tin" />
-      <Row icon="shield-checkmark-outline" label="Chính sách bảo mật" onPress={() => router.push('/trang/chinh-sach-bao-mat')} testID="settings-privacy" />
-      <Row icon="information-circle-outline" label="Phiên bản ứng dụng" sub={APP_VERSION} testID="settings-version" />
+      <Section title={t('common.settings.infoSection')} />
+      <Row icon="shield-checkmark-outline" label={t('common.settings.privacy')} onPress={() => router.push('/trang/chinh-sach-bao-mat')} testID="settings-privacy" />
+      <Row icon="information-circle-outline" label={t('common.settings.version')} sub={APP_VERSION} testID="settings-version" />
 
       {signedIn && (
         <>
-          <Section title="Tài khoản" />
-          <Row icon="person-remove-outline" label="Xoá tài khoản" onPress={() => router.push('/tai-khoan/xoa-tai-khoan')} testID="settings-delete-account" />
+          <Section title={t('common.settings.accountSection')} />
+          <Row icon="person-remove-outline" label={t('common.settings.deleteAccount')} onPress={() => router.push('/tai-khoan/xoa-tai-khoan')} testID="settings-delete-account" />
           <View style={{ padding: space.lg }}>
-            <Button title="Đăng xuất" variant="outline" onPress={logout} style={{ minHeight: 48 }} testID="settings-logout" />
+            <Button title={t('common.actions.signOut')} variant="outline" onPress={logout} style={{ minHeight: 48 }} testID="settings-logout" />
           </View>
         </>
       )}
-      <Text style={[ui.muted, { margin: space.lg }]}>Chợ Tết Công đoàn 2027 · Tổng Liên đoàn Lao động Việt Nam</Text>
+      <Text style={[ui.muted, { margin: space.lg }]}>{t('common.app.footer')}</Text>
     </ScrollView>
   );
 }
@@ -146,4 +163,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   label: { fontSize: 16, color: colors.text },
   sub: { fontSize: 14, color: colors.muted },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderWidth: 1, borderColor: colors.border, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
 });

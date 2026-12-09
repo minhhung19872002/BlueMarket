@@ -10,21 +10,24 @@ import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@
 import { notificationApi, type AppNotificationItem, type NotificationCategory } from '@/features/comms/api';
 import { appRoute } from '@/features/comms/links';
 import { useRealtimeEvent } from '@/features/comms/realtime';
+import { useTranslation } from '@/i18n';
 
 // M65 / spec 7.5 in-app notifications by group (Đơn hàng · Khuyến mãi · Phiếu quà tặng · Hệ thống), "Đọc tất cả",
 // tapping opens the screen it is about; new ones arrive live over SignalR.
 type Group = 'all' | 'order' | 'promo' | 'gift' | 'system';
 
 // Filtered on the server (Q43: gift vouchers Công đoàn have their own category; one tab may ask for several)
-const GROUPS: { key: Group; label: string; categories?: NotificationCategory[] }[] = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'order', label: 'Đơn hàng', categories: ['Order'] },
-  { key: 'promo', label: 'Khuyến mãi', categories: ['Promotion'] },
-  { key: 'gift', label: 'Phiếu quà tặng', categories: ['Gift'] },
-  { key: 'system', label: 'Hệ thống', categories: ['Activity', 'Wallet'] },
+// Labels are i18n keys (comms.notifications.groups.<key>), translated at render time
+const GROUPS: { key: Group; categories?: NotificationCategory[] }[] = [
+  { key: 'all' },
+  { key: 'order', categories: ['Order'] },
+  { key: 'promo', categories: ['Promotion'] },
+  { key: 'gift', categories: ['Gift'] },
+  { key: 'system', categories: ['Activity', 'Wallet'] },
 ];
 
 export default function NotificationsScreen() {
+  const { t } = useTranslation();
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
   const queryClient = useQueryClient();
@@ -44,7 +47,7 @@ export default function NotificationsScreen() {
     void queryClient.invalidateQueries({ queryKey: ['unread'] });
   }, signedIn);
 
-  if (!signedIn) return <Empty text="Đăng nhập để xem thông báo."><Button title="Đăng nhập" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} /></Empty>;
+  if (!signedIn) return <Empty text={t('comms.notifications.loginPrompt')}><Button title={t('comms.notifications.login')} onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} /></Empty>;
 
   const readAll = async () => {
     setMarking(true);
@@ -78,14 +81,14 @@ export default function NotificationsScreen() {
         {GROUPS.map((g) => (
           <Pressable key={g.key} onPress={() => setGroup(g.key)} style={[s.chip, group === g.key && s.chipOn]}
             accessibilityRole="tab" accessibilityState={{ selected: group === g.key }} testID={`notif-group-${g.key}`}>
-            <Text style={[s.chipText, group === g.key && { color: '#fff' }]}>{g.label}</Text>
+            <Text style={[s.chipText, group === g.key && { color: '#fff' }]}>{t(`comms.notifications.groups.${g.key}`)}</Text>
           </Pressable>
         ))}
       </ScrollView>
       <View style={s.actions}>
         <Text style={[ui.muted, { flex: 1, textAlign: 'left' }]} accessibilityLiveRegion="polite">{notice}</Text>
         <Pressable onPress={() => void readAll()} disabled={marking} style={s.readAll} accessibilityRole="button" testID="notif-read-all">
-          <Text style={{ color: colors.primary, fontWeight: '600', opacity: marking ? 0.5 : 1 }}>Đọc tất cả</Text>
+          <Text style={{ color: colors.primary, fontWeight: '600', opacity: marking ? 0.5 : 1 }}>{t('comms.notifications.readAll')}</Text>
         </Pressable>
       </View>
     </View>
@@ -102,13 +105,13 @@ export default function NotificationsScreen() {
       onRefresh={() => void list.refetch()}
       onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
       ListEmptyComponent={list.isPending ? <Loading /> : list.isError ? <ErrorView error={list.error} onRetry={() => void list.refetch()} />
-        : <Empty text="Chưa có thông báo nào." />}
+        : <Empty text={t('comms.notifications.empty')} />}
       renderItem={({ item }) => (
         <Pressable
           style={[s.item, !item.isRead && { backgroundColor: colors.primarySoft }]}
           onPress={() => open(item)}
           accessibilityRole="button"
-          accessibilityLabel={`${item.isRead ? '' : 'Chưa đọc. '}${item.title}`}
+          accessibilityLabel={item.isRead ? item.title : t('comms.notifications.unreadLabel', { title: item.title })}
           testID="notification-item"
         >
           <Text style={ui.title}>{item.title}</Text>

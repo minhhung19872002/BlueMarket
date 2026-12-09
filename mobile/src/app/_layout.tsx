@@ -1,4 +1,4 @@
-import '@/i18n';
+import { useTranslation } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -35,18 +35,20 @@ const PERSISTED = new Set(['home', 'categories', 'hot-keywords', 'app-config']);
 
 function LockScreen() {
   const { unlock, signOut } = useAuth();
+  const { t } = useTranslation();
   useEffect(() => { void unlock(); }, [unlock]);
   return (
     <View style={[styles.center, { backgroundColor: colors.surface }]}>
-      <Text style={[styles.title, { marginBottom: space.lg }]}>Mở khoá bằng vân tay / khuôn mặt</Text>
-      <Button title="Mở khoá" onPress={() => void unlock()} testID="unlock" />
-      <Button title="Đăng nhập bằng tài khoản khác" variant="outline" onPress={() => void signOut()} style={{ marginTop: space.md }} />
+      <Text style={[styles.title, { marginBottom: space.lg }]}>{t('common.lock.title')}</Text>
+      <Button title={t('common.lock.unlock')} onPress={() => void unlock()} testID="unlock" />
+      <Button title={t('common.lock.otherAccount')} variant="outline" onPress={() => void signOut()} style={{ marginTop: space.md }} />
     </View>
   );
 }
 
 function Shell() {
   const { status, expire } = useAuth();
+  const { t } = useTranslation();
   const signedIn = status === 'signedIn';
   const config = useAppConfig();
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
@@ -59,7 +61,7 @@ function Shell() {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<AuthUser>('/account/me'), enabled: signedIn });
   // ATTT 2.1: the server's idle timeout, counted from the last touch (and time in the background)
   const touch = useIdleTimeout(config.data?.idleTimeoutMinutes, signedIn, () => {
-    void expire().then(() => Alert.alert('Phiên làm việc đã hết hạn', 'Vui lòng đăng nhập lại để tiếp tục.'));
+    void expire().then(() => Alert.alert(t('common.session.expiredTitle'), t('common.session.expiredText')));
   });
 
   // A tapped push notification opens the screen it is about
@@ -84,19 +86,19 @@ function Shell() {
   );
   return (
     <View style={{ flex: 1 }} onTouchStart={touch}>
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackTitle: 'Quay lại', contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackTitle: t('common.actions.back'), contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="product/[id]" options={{ title: 'Chi tiết sản phẩm' }} />
-      <Stack.Screen name="danh-muc/[slug]" options={{ title: 'Danh mục' }} />
-      <Stack.Screen name="tim-kiem" options={{ title: 'Tìm kiếm' }} />
-      <Stack.Screen name="tim-kiem-anh" options={{ title: 'Tìm bằng hình ảnh' }} />
-      <Stack.Screen name="quet-qr" options={{ title: 'Quét mã QR sản phẩm' }} />
-      <Stack.Screen name="dang-nhap" options={{ title: 'Đăng nhập', presentation: 'modal' }} />
-      <Stack.Screen name="thanh-toan" options={{ title: 'Thanh toán' }} />
-      <Stack.Screen name="don-hang/index" options={{ title: 'Đơn mua' }} />
-      <Stack.Screen name="don-hang/[code]" options={{ title: 'Chi tiết đơn hàng' }} />
-      <Stack.Screen name="kho-voucher" options={{ title: 'Kho voucher' }} />
-      <Stack.Screen name="mua-ho" options={{ title: 'Mua hộ đoàn viên' }} />
+      <Stack.Screen name="product/[id]" options={{ title: t('common.nav.productDetail') }} />
+      <Stack.Screen name="danh-muc/[slug]" options={{ title: t('common.nav.category') }} />
+      <Stack.Screen name="tim-kiem" options={{ title: t('common.nav.search') }} />
+      <Stack.Screen name="tim-kiem-anh" options={{ title: t('common.nav.imageSearch') }} />
+      <Stack.Screen name="quet-qr" options={{ title: t('common.nav.scanQr') }} />
+      <Stack.Screen name="dang-nhap" options={{ title: t('common.nav.signIn'), presentation: 'modal' }} />
+      <Stack.Screen name="thanh-toan" options={{ title: t('common.nav.checkout') }} />
+      <Stack.Screen name="don-hang/index" options={{ title: t('common.nav.orders') }} />
+      <Stack.Screen name="don-hang/[code]" options={{ title: t('common.nav.orderDetail') }} />
+      <Stack.Screen name="kho-voucher" options={{ title: t('common.nav.voucherWallet') }} />
+      <Stack.Screen name="mua-ho" options={{ title: t('common.nav.proxyOrder') }} />
     </Stack>
     </View>
   );

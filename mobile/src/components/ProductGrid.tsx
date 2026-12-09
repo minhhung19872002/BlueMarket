@@ -6,8 +6,10 @@ import { router } from 'expo-router';
 import { colors, space } from '@/lib/theme';
 import { formatNumber, formatPrice } from '@/lib/format';
 import type { ProductCard } from '@/lib/types';
+import { useTranslation } from '@/i18n';
 
 export const ProductTile = memo(function ProductTile({ p }: { p: ProductCard }) {
+  const { t } = useTranslation();
   return (
     <Pressable style={s.tile} onPress={() => router.push(`/product/${p.id}`)} accessibilityLabel={p.name} testID={`product-${p.id}`}>
       {/* Small pictures and a disk cache: light on 3G (spec 9) */}
@@ -18,7 +20,7 @@ export const ProductTile = memo(function ProductTile({ p }: { p: ProductCard }) 
           <Text style={s.price}>{formatPrice(p.minPrice)}</Text>
           {p.discountPercent > 0 && <Text style={s.badge}>-{p.discountPercent}%</Text>}
         </View>
-        <Text style={s.meta} numberOfLines={1}>Đã bán {formatNumber(p.soldCount)}{p.provinceName ? ` · ${p.provinceName}` : ''}</Text>
+        <Text style={s.meta} numberOfLines={1}>{t('discovery.common.sold', { n: formatNumber(p.soldCount) })}{p.provinceName ? ` · ${p.provinceName}` : ''}</Text>
       </View>
     </Pressable>
   );

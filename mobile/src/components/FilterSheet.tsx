@@ -8,6 +8,7 @@ import { colors, space } from '@/lib/theme';
 import { Button, styles as ui } from '@/components/ui';
 import { discovery } from '@/features/discovery/api';
 import type { FacetValue, SearchFacets } from '@web/types';
+import { useTranslation } from '@/i18n';
 
 // M23 bộ lọc: only what GET /api/search/products supports (SearchProductsQuery): minPrice / maxPrice, brands, vietnam,
 // minRating, provinces (shop's province), voucher, hasFlashSale (on a running flash sale).
@@ -27,8 +28,8 @@ export const countFilters = (f: SearchFilters) =>
   [f.minPrice !== undefined || f.maxPrice !== undefined, !!f.brands?.length, !!f.vietnam, !!f.minRating, !!f.provinces?.length, !!f.voucher, !!f.hasFlashSale]
     .filter(Boolean).length;
 
-const toNumber = (t: string) => {
-  const n = Number.parseInt(t.replace(/\D/g, ''), 10);
+const toNumber = (text: string) => {
+  const n = Number.parseInt(text.replace(/\D/g, ''), 10);
   return Number.isFinite(n) ? n : undefined;
 };
 
@@ -57,6 +58,7 @@ function Chips({ items, selected, onToggle, testID }: { items: FacetValue[]; sel
 export function FilterSheet({ visible, value, facets, onApply, onClose }: {
   visible: boolean; value: SearchFilters; facets?: SearchFacets | null; onApply: (f: SearchFilters) => void; onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<SearchFilters>(value);
   const [minText, setMinText] = useState('');
   const [maxText, setMaxText] = useState('');
@@ -85,49 +87,49 @@ export function FilterSheet({ visible, value, facets, onApply, onClose }: {
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Đóng bộ lọc" />
+      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel={t('discovery.filter.close')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.head}>
-          <Text style={ui.title}>Bộ lọc</Text>
-          <Pressable onPress={onClose} style={s.close} accessibilityLabel="Đóng bộ lọc" testID="filter-close">
+          <Text style={ui.title}>{t('discovery.filter.title')}</Text>
+          <Pressable onPress={onClose} style={s.close} accessibilityLabel={t('discovery.filter.close')} testID="filter-close">
             <Ionicons name="close" size={24} color={colors.text} />
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0 }} keyboardShouldPersistTaps="handled">
-          <Text style={ui.label}>Khoảng giá (₫)</Text>
+          <Text style={ui.label}>{t('discovery.filter.priceRange')}</Text>
           <View style={s.priceRow}>
-            <TextInput style={[ui.input, { flex: 1 }]} keyboardType="number-pad" placeholder="Từ" value={minText} onChangeText={setMinText}
-              accessibilityLabel="Giá từ" testID="filter-min-price" />
+            <TextInput style={[ui.input, { flex: 1 }]} keyboardType="number-pad" placeholder={t('discovery.filter.from')} value={minText} onChangeText={setMinText}
+              accessibilityLabel={t('discovery.filter.priceFromA11y')} testID="filter-min-price" />
             <Text>—</Text>
-            <TextInput style={[ui.input, { flex: 1 }]} keyboardType="number-pad" placeholder="Đến" value={maxText} onChangeText={setMaxText}
-              accessibilityLabel="Giá đến" testID="filter-max-price" />
+            <TextInput style={[ui.input, { flex: 1 }]} keyboardType="number-pad" placeholder={t('discovery.filter.to')} value={maxText} onChangeText={setMaxText}
+              accessibilityLabel={t('discovery.filter.priceToA11y')} testID="filter-max-price" />
           </View>
-          {priceError && <Text style={{ color: colors.primary, marginTop: 4 }}>Giá từ phải nhỏ hơn hoặc bằng giá đến.</Text>}
+          {priceError && <Text style={{ color: colors.primary, marginTop: 4 }}>{t('discovery.filter.priceError')}</Text>}
 
           <View style={s.switchRow}>
-            <Text style={s.switchLabel}>Hàng Việt Nam</Text>
+            <Text style={s.switchLabel}>{t('discovery.filter.vietnam')}</Text>
             <Switch value={!!draft.vietnam} onValueChange={(v) => setDraft((d) => ({ ...d, vietnam: v }))} testID="filter-vietnam"
-              trackColor={{ true: colors.primary }} accessibilityLabel="Chỉ hàng Việt Nam" />
+              trackColor={{ true: colors.primary }} accessibilityLabel={t('discovery.filter.vietnamA11y')} />
           </View>
           <View style={s.switchRow}>
-            <Text style={s.switchLabel}>Có voucher của shop</Text>
+            <Text style={s.switchLabel}>{t('discovery.filter.voucher')}</Text>
             <Switch value={!!draft.voucher} onValueChange={(v) => setDraft((d) => ({ ...d, voucher: v }))} testID="filter-voucher"
-              trackColor={{ true: colors.primary }} accessibilityLabel="Có voucher của shop" />
+              trackColor={{ true: colors.primary }} accessibilityLabel={t('discovery.filter.voucher')} />
           </View>
           <View style={s.switchRow}>
-            <Text style={s.switchLabel}>Đang flash sale</Text>
+            <Text style={s.switchLabel}>{t('discovery.filter.flashSale')}</Text>
             <Switch value={!!draft.hasFlashSale} onValueChange={(v) => setDraft((d) => ({ ...d, hasFlashSale: v }))} testID="filter-flash-sale"
-              trackColor={{ true: colors.primary }} accessibilityLabel="Đang flash sale" />
+              trackColor={{ true: colors.primary }} accessibilityLabel={t('discovery.filter.flashSale')} />
           </View>
 
-          <Text style={ui.label}>Đánh giá</Text>
+          <Text style={ui.label}>{t('discovery.filter.rating')}</Text>
           <View style={s.chips}>
             {[5, 4, 3].map((n) => {
               const on = draft.minRating === n;
               return (
                 <Pressable key={n} onPress={() => setDraft((d) => ({ ...d, minRating: on ? undefined : n }))} style={[s.chip, on && s.chipOn]}
                   accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`filter-rating-${n}`}>
-                  <Text style={{ color: on ? colors.primary : colors.text }}>{n === 5 ? '5 sao' : `Từ ${n} sao`}</Text>
+                  <Text style={{ color: on ? colors.primary : colors.text }}>{n === 5 ? t('discovery.filter.fiveStars') : t('discovery.filter.fromStars', { n })}</Text>
                 </Pressable>
               );
             })}
@@ -135,21 +137,21 @@ export function FilterSheet({ visible, value, facets, onApply, onClose }: {
 
           {provinces.length > 0 && (
             <>
-              <Text style={ui.label}>Nơi bán (tỉnh/thành của shop)</Text>
+              <Text style={ui.label}>{t('discovery.filter.provinces')}</Text>
               <Chips items={provinces} selected={draft.provinces} onToggle={(v) => setDraft((d) => ({ ...d, provinces: toggle(d.provinces, v) }))} testID="filter-province" />
             </>
           )}
           {brands.length > 0 && (
             <>
-              <Text style={ui.label}>Thương hiệu</Text>
+              <Text style={ui.label}>{t('discovery.filter.brands')}</Text>
               <Chips items={brands} selected={draft.brands} onToggle={(v) => setDraft((d) => ({ ...d, brands: toggle(d.brands, v) }))} testID="filter-brand" />
             </>
           )}
         </ScrollView>
         <View style={s.actions}>
-          <Button title="Xoá bộ lọc" variant="outline" style={{ flex: 1, minHeight: 48 }} testID="filter-reset"
+          <Button title={t('discovery.filter.reset')} variant="outline" style={{ flex: 1, minHeight: 48 }} testID="filter-reset"
             onPress={() => { setDraft({}); setMinText(''); setMaxText(''); }} />
-          <Button title="Áp dụng" style={{ flex: 1, minHeight: 48 }} onPress={apply} disabled={priceError} testID="filter-apply" />
+          <Button title={t('discovery.filter.apply')} style={{ flex: 1, minHeight: 48 }} onPress={apply} disabled={priceError} testID="filter-apply" />
         </View>
       </SafeAreaView>
     </Modal>

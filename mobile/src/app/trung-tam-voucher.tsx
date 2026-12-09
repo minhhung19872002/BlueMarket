@@ -10,16 +10,19 @@ import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@
 import { Countdown } from '@/features/orders/Countdown';
 import { vouchersApi, voucherValue, type FullWalletVoucher } from '@/features/orders/api';
 import { openVoucherTarget } from '@/features/orders/voucherLinks';
+import { useTranslation } from '@/i18n';
 
 type Filter = 'all' | 'platform' | 'shop';
+// Labels are translation keys, resolved at render time
 const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'platform', label: 'Voucher sàn' },
-  { key: 'shop', label: 'Voucher shop' },
+  { key: 'all', label: 'orders.hub.all' },
+  { key: 'platform', label: 'orders.voucher.platform' },
+  { key: 'shop', label: 'orders.voucher.shop' },
 ];
 
 // M63 – Trung tâm voucher (UC35): running public vouchers of the platform and of shops, search, filter, "Lấy mã", countdown
 export default function VoucherHub() {
+  const { t } = useTranslation();
   const { status } = useAuth();
   const queryClient = useQueryClient();
   const [keyword, setKeyword] = useState('');
@@ -32,25 +35,25 @@ export default function VoucherHub() {
       queryClient.setQueryData<FullWalletVoucher[]>(['voucher-hub', q], (old) => old?.map((w) => (w.voucher.id === id ? { ...w, claimed: true } : w)));
       void queryClient.invalidateQueries({ queryKey: ['my-vouchers'] });
     },
-    onError: (e) => Alert.alert('Lấy mã', errorMessage(e)),
+    onError: (e) => Alert.alert(t('orders.voucher.claim'), errorMessage(e)),
   });
 
   const items = (list.data ?? []).filter((w) => filter === 'all' || (filter === 'platform' ? w.voucher.owner === 'Platform' : w.voucher.owner === 'Shop'));
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Trung tâm voucher' }} />
+      <Stack.Screen options={{ title: t('orders.hub.title') }} />
       <View style={[ui.card, { marginBottom: 0 }]}>
         <View style={s.search}>
-          <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder="Tìm voucher, mã hoặc tên shop"
-            returnKeyType="search" onSubmitEditing={() => setQ(keyword.trim())} accessibilityLabel="Tìm voucher" testID="voucher-hub-search" />
-          <Button title="Tìm" onPress={() => setQ(keyword.trim())} style={{ minHeight: 48 }} />
+          <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder={t('orders.hub.searchPlaceholder')}
+            returnKeyType="search" onSubmitEditing={() => setQ(keyword.trim())} accessibilityLabel={t('orders.hub.searchA11y')} testID="voucher-hub-search" />
+          <Button title={t('orders.hub.search')} onPress={() => setQ(keyword.trim())} style={{ minHeight: 48 }} />
         </View>
         <View style={s.filters}>
           {FILTERS.map((f) => (
             <Pressable key={f.key} onPress={() => setFilter(f.key)} style={[s.chip, filter === f.key && s.chipOn]}
               accessibilityRole="radio" accessibilityState={{ selected: filter === f.key }} testID={`voucher-hub-filter-${f.key}`}>
-              <Text style={{ color: filter === f.key ? colors.primary : colors.text }}>{f.label}</Text>
+              <Text style={{ color: filter === f.key ? colors.primary : colors.text }}>{t(f.label)}</Text>
             </Pressable>
           ))}
         </View>
@@ -61,7 +64,7 @@ export default function VoucherHub() {
           keyExtractor={(w) => w.voucher.id}
           refreshing={list.isRefetching}
           onRefresh={() => void list.refetch()}
-          ListEmptyComponent={<Empty text={q ? 'Không tìm thấy voucher phù hợp.' : 'Hiện chưa có voucher nào.'} />}
+          ListEmptyComponent={<Empty text={q ? t('orders.hub.noMatch') : t('orders.hub.none')} />}
           renderItem={({ item }) => (
             <VoucherRow w={item} signedIn={status === 'signedIn'} claiming={claim.isPending && claim.variables === item.voucher.id}
               onClaim={() => (status === 'signedIn' ? claim.mutate(item.voucher.id) : router.push('/dang-nhap'))} />
@@ -73,21 +76,22 @@ export default function VoucherHub() {
 }
 
 function VoucherRow({ w, signedIn, claiming, onClaim }: { w: FullWalletVoucher; signedIn: boolean; claiming: boolean; onClaim: () => void }) {
+  const { t } = useTranslation();
   const v = w.voucher;
   const left = v.totalQuota ? Math.max(0, v.totalQuota - v.usedCount) : null;
   return (
     <View style={[ui.card, s.ticket]} testID={`voucher-${v.code}`}>
-      <Text style={s.owner}>{v.owner === 'Platform' ? 'Voucher toàn sàn' : v.shopName ?? 'Voucher shop'}</Text>
+      <Text style={s.owner}>{v.owner === 'Platform' ? t('orders.voucher.platformWide') : v.shopName ?? t('orders.voucher.shop')}</Text>
       <Text style={ui.title}>{voucherValue(v, formatPrice)}</Text>
       <Text>{v.name}</Text>
-      <Text style={s.cond}>Đơn tối thiểu {formatPrice(v.minOrder)}{left !== null ? ` · còn ${left} lượt` : ''}</Text>
+      <Text style={s.cond}>{t('orders.voucher.minOrder', { amount: formatPrice(v.minOrder) })}{left !== null ? t('orders.hub.usesLeft', { count: left }) : ''}</Text>
       <Countdown endAt={v.endAt} style={{ fontSize: 13 }} />
       {!!w.problem && signedIn && <Text style={{ color: colors.warning, fontSize: 13 }}>{w.problem}</Text>}
       <View style={s.actions}>
         {w.claimed
-          ? <Text style={s.saved} testID={`voucher-saved-${v.code}`}>Đã lưu</Text>
-          : <Button title="Lấy mã" onPress={onClaim} loading={claiming} style={s.btn} testID={`voucher-claim-${v.code}`} />}
-        <Button title="Mua ngay" variant="outline" onPress={() => openVoucherTarget(v)} style={s.btn} testID={`voucher-buy-${v.code}`} />
+          ? <Text style={s.saved} testID={`voucher-saved-${v.code}`}>{t('orders.hub.saved')}</Text>
+          : <Button title={t('orders.voucher.claim')} onPress={onClaim} loading={claiming} style={s.btn} testID={`voucher-claim-${v.code}`} />}
+        <Button title={t('orders.voucher.buyNow')} variant="outline" onPress={() => openVoucherTarget(v)} style={s.btn} testID={`voucher-buy-${v.code}`} />
       </View>
     </View>
   );

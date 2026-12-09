@@ -6,19 +6,22 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
-import { ORDER_STATUS_LABEL, PAYMENT_LABEL, unionOrdersApi, type OrderStatus } from '@/features/orders/api';
+import { orderStatusLabel, paymentLabel, unionOrdersApi, type OrderStatus } from '@/features/orders/api';
+import { useTranslation } from '@/i18n';
 
 type StatusFilter = 'all' | 'open' | 'shipping' | 'done' | 'cancelled';
+// Labels are translation keys, resolved at render time
 const FILTERS: { key: StatusFilter; label: string; statuses: OrderStatus[] | null }[] = [
-  { key: 'all', label: 'Tất cả', statuses: null },
-  { key: 'open', label: 'Chờ xác nhận / lấy hàng', statuses: ['PendingPayment', 'PendingConfirmation', 'ReadyToShip'] },
-  { key: 'shipping', label: 'Đang giao', statuses: ['Shipping'] },
-  { key: 'done', label: 'Đã giao', statuses: ['Delivered', 'Completed'] },
-  { key: 'cancelled', label: 'Đã huỷ / hoàn', statuses: ['Cancelled', 'DeliveryFailed', 'Returning', 'Returned'] },
+  { key: 'all', label: 'orders.list.tabs.all', statuses: null },
+  { key: 'open', label: 'orders.list.tabs.processing', statuses: ['PendingPayment', 'PendingConfirmation', 'ReadyToShip'] },
+  { key: 'shipping', label: 'orders.list.tabs.shipping', statuses: ['Shipping'] },
+  { key: 'done', label: 'orders.list.tabs.completed', statuses: ['Delivered', 'Completed'] },
+  { key: 'cancelled', label: 'orders.proxyOrders.cancelledReturned', statuses: ['Cancelled', 'DeliveryFailed', 'Returning', 'Returned'] },
 ];
 
 // M74 – Đơn đã đặt hộ (UC53): orders this union officer placed for members; search by member name or order code, filter by status
 export default function ProxyOrders() {
+  const { t } = useTranslation();
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -32,19 +35,19 @@ export default function ProxyOrders() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Đơn đã đặt hộ' }} />
+      <Stack.Screen options={{ title: t('orders.proxyOrders.title') }} />
       <View style={[ui.card, { marginBottom: 0 }]}>
         <View style={s.search}>
-          <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder="Tên đoàn viên hoặc mã đơn"
-            returnKeyType="search" onSubmitEditing={() => setSearch(keyword.trim())} accessibilityLabel="Tìm đơn đặt hộ" testID="proxy-orders-search" />
-          <Button title="Tìm" onPress={() => setSearch(keyword.trim())} style={{ minHeight: 48 }} />
+          <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder={t('orders.proxyOrders.searchPlaceholder')}
+            returnKeyType="search" onSubmitEditing={() => setSearch(keyword.trim())} accessibilityLabel={t('orders.proxyOrders.searchA11y')} testID="proxy-orders-search" />
+          <Button title={t('orders.hub.search')} onPress={() => setSearch(keyword.trim())} style={{ minHeight: 48 }} />
         </View>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs}>
         {FILTERS.map((f) => (
           <Pressable key={f.key} onPress={() => setFilter(f.key)} style={[s.tab, filter === f.key && s.tabOn]}
             accessibilityRole="tab" accessibilityState={{ selected: filter === f.key }} testID={`proxy-orders-filter-${f.key}`}>
-            <Text style={{ color: filter === f.key ? colors.primary : colors.text }}>{f.label}</Text>
+            <Text style={{ color: filter === f.key ? colors.primary : colors.text }}>{t(f.label)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -55,17 +58,17 @@ export default function ProxyOrders() {
           refreshing={list.isRefetching}
           onRefresh={() => void list.refetch()}
           onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
-          ListEmptyComponent={<Empty text="Chưa có đơn đặt hộ nào." />}
+          ListEmptyComponent={<Empty text={t('orders.proxyOrders.empty')} />}
           renderItem={({ item: o }) => (
             <Pressable style={[ui.card, { marginTop: space.sm }]} onPress={() => router.push(`/don-hang/${o.code}`)}
               accessibilityRole="button" testID={`proxy-order-${o.code}`}>
               <View style={s.row}>
-                <Text style={{ fontWeight: '700', flex: 1 }}>Đặt hộ cho {o.memberName}</Text>
-                <Text style={{ color: colors.primary }}>{ORDER_STATUS_LABEL[o.status] ?? o.status}</Text>
+                <Text style={{ fontWeight: '700', flex: 1 }}>{t('orders.proxy.placedFor', { name: o.memberName })}</Text>
+                <Text style={{ color: colors.primary }}>{orderStatusLabel(o.status)}</Text>
               </View>
               {!!o.memberPhoneMasked && <Text style={s.small}>{o.memberPhoneMasked}</Text>}
               <Text>{o.shopName}</Text>
-              <Text style={s.small}>{PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod}</Text>
+              <Text style={s.small}>{paymentLabel(o.paymentMethod)}</Text>
               <View style={s.row}>
                 <Text style={s.small}>{o.code} · {formatDateTime(o.createdAt)}</Text>
                 <Text style={ui.price}>{formatPrice(o.grandTotal)}</Text>

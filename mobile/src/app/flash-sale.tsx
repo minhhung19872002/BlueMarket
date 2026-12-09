@@ -12,6 +12,7 @@ import { Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { discovery, type FlashBoard, type FlashBoardItem, type FlashBoardSlot } from '@/features/discovery/api';
 import { clock, countdown, useNow } from '@/features/discovery/hooks';
 import { OfflineStrip } from '@/features/discovery/components';
+import { t as translate, useTranslation } from '@/i18n';
 
 const reminderId = (slot: FlashBoardSlot, item: FlashBoardItem) => `flash-${slot.id}-${item.itemId}`;
 
@@ -20,17 +21,17 @@ async function scheduleReminder(slot: FlashBoardSlot, item: FlashBoardItem): Pro
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') {
-    Alert.alert('Chưa bật thông báo', 'Vui lòng cho phép ứng dụng gửi thông báo để nhận lời nhắc Flash Sale.');
+    Alert.alert(translate('discovery.flash.notifOff'), translate('discovery.flash.notifOffBody'));
     return false;
   }
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('promotions', { name: 'Khuyến mãi', importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync('promotions', { name: translate('discovery.flash.channel'), importance: Notifications.AndroidImportance.DEFAULT });
   }
   await Notifications.scheduleNotificationAsync({
     identifier: reminderId(slot, item),
     content: {
-      title: 'Flash Sale bắt đầu!',
-      body: `${item.name} chỉ còn ${formatPrice(item.flashPrice)}. Số lượng có hạn, mua ngay kẻo hết.`,
+      title: translate('discovery.flash.reminderTitle'),
+      body: translate('discovery.flash.reminderBody', { name: item.name, price: formatPrice(item.flashPrice) }),
       data: { link: `/product/${item.productId}` },
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(slot.startAt), channelId: 'promotions' },
@@ -39,17 +40,19 @@ async function scheduleReminder(slot: FlashBoardSlot, item: FlashBoardItem): Pro
 }
 
 function SoldBar({ percent, sold }: { percent: number; sold: number }) {
+  const { t } = useTranslation();
   const p = Math.max(0, Math.min(100, percent));
   return (
-    <View style={s.barTrack} accessibilityLabel={`Đã bán ${p}%`}>
+    <View style={s.barTrack} accessibilityLabel={t('discovery.common.soldPercent', { percent: p })}>
       <View style={[s.barFill, { width: `${p}%` }]} />
-      <Text style={s.barText}>{p >= 100 ? 'Đã bán hết' : sold > 0 ? `Đã bán ${p}%` : 'Vừa mở bán'}</Text>
+      <Text style={s.barText}>{p >= 100 ? t('discovery.flash.soldAll') : sold > 0 ? t('discovery.common.soldPercent', { percent: p }) : t('discovery.flash.justOpened')}</Text>
     </View>
   );
 }
 
 // M21 / UC59: Flash Sale slots (running / upcoming), flash price, % off, "Đã bán x%", countdown; "Nhắc tôi" for upcoming items
 export default function FlashSaleScreen() {
+  const { t } = useTranslation();
   const [slotId, setSlotId] = useState<string | undefined>(undefined);
   const first = useQuery({ queryKey: ['home', 'flash-sale'], queryFn: () => discovery.flashSale(), refetchInterval: 60_000 });
   const chosen = useQuery({ queryKey: ['flash-sale', slotId], queryFn: () => discovery.flashSale(slotId), enabled: !!slotId });
@@ -89,11 +92,11 @@ export default function FlashSaleScreen() {
     }
     try {
       if (await scheduleReminder(slot, item)) {
-        Alert.alert('Đã đặt nhắc', `Ứng dụng sẽ nhắc bạn lúc ${clock(slot.startAt)} ngày ${formatDate(slot.startAt)}.`);
+        Alert.alert(t('discovery.flash.reminderSet'), t('discovery.flash.reminderSetBody', { time: clock(slot.startAt), date: formatDate(slot.startAt) }));
         loadReminders();
       }
     } catch {
-      Alert.alert('Không đặt được nhắc', 'Vui lòng thử lại.');
+      Alert.alert(t('discovery.flash.reminderFailed'), t('discovery.flash.tryAgain'));
     }
   };
 
@@ -111,17 +114,17 @@ export default function FlashSaleScreen() {
             <Text style={[ui.price, { fontSize: 18 }]}>{formatPrice(item.flashPrice)}</Text>
             {item.basePrice > item.flashPrice && <Text style={s.strike}>{formatPrice(item.basePrice)}</Text>}
           </View>
-          <Text style={s.meta}>Còn {formatNumber(Math.max(0, item.quota - item.sold))} suất{item.perUserLimit > 0 ? ` · tối đa ${item.perUserLimit}/người` : ''}</Text>
+          <Text style={s.meta}>{t('discovery.flash.left', { count: formatNumber(Math.max(0, item.quota - item.sold)) })}{item.perUserLimit > 0 ? ` · ${t('discovery.flash.perUser', { count: item.perUserLimit })}` : ''}</Text>
           <View style={s.rowEnd}>
             {running ? <View style={{ flex: 1 }}><SoldBar percent={item.soldPercent} sold={item.sold} /></View> : <View style={{ flex: 1 }} />}
             {running ? (
               <Pressable style={s.buy} onPress={() => router.push(`/product/${item.productId}`)} accessibilityRole="button" testID={`flash-buy-${item.itemId}`}>
-                <Text style={s.buyText}>{item.soldPercent >= 100 ? 'Xem' : 'Mua ngay'}</Text>
+                <Text style={s.buyText}>{item.soldPercent >= 100 ? t('discovery.flash.view') : t('discovery.flash.buyNow')}</Text>
               </Pressable>
             ) : (
               <Pressable style={[s.remind, reminded && s.remindOn]} onPress={() => void toggleReminder(item)} accessibilityRole="button"
-                accessibilityLabel={reminded ? `Huỷ nhắc ${item.name}` : `Nhắc tôi khi mở bán ${item.name}`} testID={`flash-remind-${item.itemId}`}>
-                <Text style={{ color: reminded ? colors.muted : colors.primary, fontWeight: '600' }}>{reminded ? 'Huỷ nhắc' : 'Nhắc tôi'}</Text>
+                accessibilityLabel={reminded ? t('discovery.flash.cancelReminderA11y', { name: item.name }) : t('discovery.flash.remindA11y', { name: item.name })} testID={`flash-remind-${item.itemId}`}>
+                <Text style={{ color: reminded ? colors.muted : colors.primary, fontWeight: '600' }}>{reminded ? t('discovery.flash.cancelReminder') : t('discovery.flash.remind')}</Text>
               </Pressable>
             )}
           </View>
@@ -132,7 +135,7 @@ export default function FlashSaleScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Flash Sale' }} />
+      <Stack.Screen options={{ title: t('discovery.flash.title') }} />
       {first.isError && <OfflineStrip />}
       {slots.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={{ flexGrow: 1 }}>
@@ -143,7 +146,7 @@ export default function FlashSaleScreen() {
               <Pressable key={x.id} onPress={() => setSlotId(x.id === first.data.slot?.id ? undefined : x.id)} style={[s.tab, on && s.tabOn]}
                 accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`flash-slot-${x.id}`}>
                 <Text style={[s.tabTime, on && { color: '#fff' }]}>{clock(x.startAt)}</Text>
-                <Text style={[s.tabLabel, on && { color: '#fff' }]}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</Text>
+                <Text style={[s.tabLabel, on && { color: '#fff' }]}>{live ? t('discovery.flash.live') : t('discovery.flash.upcoming')}</Text>
               </Pressable>
             );
           })}
@@ -151,7 +154,7 @@ export default function FlashSaleScreen() {
       )}
       {slot && (
         <View style={s.timer}>
-          <Text style={{ color: colors.text }}>{running ? 'Kết thúc sau' : `Bắt đầu ${formatDate(slot.startAt)} lúc ${clock(slot.startAt)}, còn`}</Text>
+          <Text style={{ color: colors.text }}>{running ? t('discovery.flash.endsIn') : t('discovery.flash.startsAt', { date: formatDate(slot.startAt), time: clock(slot.startAt) })}</Text>
           <Text style={s.clock} testID="flash-countdown">{countdown(running ? slot.endAt : slot.startAt, now)}</Text>
         </View>
       )}
@@ -160,7 +163,7 @@ export default function FlashSaleScreen() {
           data={board.items}
           keyExtractor={(i) => i.itemId}
           renderItem={renderItem}
-          ListEmptyComponent={<Empty text={slots.length ? 'Khung giờ này chưa có sản phẩm.' : 'Hiện chưa có chương trình Flash Sale. Hãy quay lại sau nhé!'} />}
+          ListEmptyComponent={<Empty text={slots.length ? t('discovery.flash.emptySlot') : t('discovery.flash.none')} />}
           refreshing={first.isRefetching || chosen.isRefetching}
           onRefresh={() => { void first.refetch(); if (slotId) void chosen.refetch(); }}
           contentContainerStyle={{ paddingVertical: space.sm }}

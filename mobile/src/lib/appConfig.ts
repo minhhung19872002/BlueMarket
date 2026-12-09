@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
+import { t } from '@/i18n';
 
 // SPEC_MOBILE 3: GET /api/app/config, read at start-up (kept in the offline cache so a weak network still opens the app)
 
@@ -56,10 +57,10 @@ export function useFeature(feature: Feature): boolean {
 /** Each rule with whether the typed password meets it (the sign-up form ticks them green). */
 export function passwordChecks(rules: PasswordRules | undefined, password: string): { label: string; ok: boolean }[] {
   const r = rules ?? { minLength: 8, requireUpper: true, requireLower: true, requireDigit: true, requireSpecial: false };
-  const list = [{ label: `Ít nhất ${r.minLength} ký tự`, ok: password.length >= r.minLength }];
-  if (r.requireUpper) list.push({ label: 'Một chữ in hoa', ok: /\p{Lu}/u.test(password) });
-  if (r.requireLower) list.push({ label: 'Một chữ thường', ok: /\p{Ll}/u.test(password) });
-  if (r.requireDigit) list.push({ label: 'Một chữ số', ok: /\d/.test(password) });
-  if (r.requireSpecial) list.push({ label: 'Một ký tự đặc biệt', ok: /[^\p{L}\p{N}]/u.test(password) });
+  const list = [{ label: t('common.passwordRules.minLength', { count: r.minLength }), ok: password.length >= r.minLength }];
+  if (r.requireUpper) list.push({ label: t('common.passwordRules.upper'), ok: /\p{Lu}/u.test(password) });
+  if (r.requireLower) list.push({ label: t('common.passwordRules.lower'), ok: /\p{Ll}/u.test(password) });
+  if (r.requireDigit) list.push({ label: t('common.passwordRules.digit'), ok: /\d/.test(password) });
+  if (r.requireSpecial) list.push({ label: t('common.passwordRules.special'), ok: /[^\p{L}\p{N}]/u.test(password) });
   return list;
 }

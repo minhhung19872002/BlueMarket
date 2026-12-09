@@ -8,9 +8,11 @@ import { catalog } from '@/lib/endpoints';
 import { colors, space } from '@/lib/theme';
 import { ErrorView, Loading } from '@/components/ui';
 import type { CategoryNode } from '@/lib/types';
+import { useTranslation } from '@/i18n';
 
 // UC28: industries on the left, their categories as a grid on the right (cached for offline use)
 export default function Categories() {
+  const { t } = useTranslation();
   const tree = useQuery({ queryKey: ['categories'], queryFn: catalog.categories, staleTime: 3600_000 });
   const [active, setActive] = useState<string | null>(null);
   if (tree.isPending) return <Loading />;
@@ -36,7 +38,7 @@ export default function Categories() {
         numColumns={3}
         keyExtractor={(c) => c.id}
         ListHeaderComponent={current ? (
-          <Pressable onPress={() => router.push(`/danh-muc/${current.slug}`)} style={s.all}><Text style={{ color: colors.primary }}>Xem tất cả {current.name} ›</Text></Pressable>
+          <Pressable onPress={() => router.push(`/danh-muc/${current.slug}`)} style={s.all}><Text style={{ color: colors.primary }}>{t('discovery.categories.seeAllOf', { name: current.name })}</Text></Pressable>
         ) : undefined}
         renderItem={({ item }) => (
           <Pressable style={s.child} onPress={() => router.push(`/danh-muc/${item.slug}`)}>

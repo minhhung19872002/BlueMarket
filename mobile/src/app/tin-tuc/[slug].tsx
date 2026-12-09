@@ -12,9 +12,11 @@ import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@
 import { HtmlView } from '@/components/HtmlView';
 import { ProductTile } from '@/components/ProductGrid';
 import { postsApi } from '@/features/comms/api';
+import { useTranslation } from '@/i18n';
 
 // M86 (UC36): the article (HTML), author, time, views, comments + write a comment (signed in), attached products
 export default function PostScreen() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { status } = useAuth();
   const queryClient = useQueryClient();
@@ -39,13 +41,13 @@ export default function PostScreen() {
     void postsApi.view(postId).catch(() => undefined);
   }, [postId]);
 
-  const header = <Stack.Screen options={{ title: detail.data?.post.title ?? 'Bài viết' }} />;
+  const header = <Stack.Screen options={{ title: detail.data?.post.title ?? t('comms.post.defaultTitle') }} />;
   if (detail.isPending) return <>{header}<Loading /></>;
   if (detail.isError) {
     return (
       <>{header}
         {detail.error instanceof ApiError && detail.error.status === 404
-          ? <Empty text="Bài viết không tồn tại hoặc đã bị gỡ." />
+          ? <Empty text={t('comms.post.notFound')} />
           : <ErrorView error={detail.error} onRetry={() => void detail.refetch()} />}
       </>
     );
@@ -79,16 +81,16 @@ export default function PostScreen() {
           {post.coverUrl && <Image source={post.coverUrl} style={s.cover} contentFit="cover" cachePolicy="disk" />}
           <Text style={s.title}>{post.title}</Text>
           <Text style={s.meta}>
-            {[post.authorName ? `Tác giả: ${post.authorName}` : null, post.publishedAt ? formatDateTime(post.publishedAt) : null].filter(Boolean).join(' · ')}
+            {[post.authorName ? t('comms.post.author', { name: post.authorName }) : null, post.publishedAt ? formatDateTime(post.publishedAt) : null].filter(Boolean).join(' · ')}
           </Text>
-          <Text style={s.meta}>{formatNumber(post.viewCount)} lượt xem · {formatNumber(total)} bình luận{post.shopName ? ` · ${post.shopName}` : ''}</Text>
+          <Text style={s.meta}>{t('comms.post.stats', { views: formatNumber(post.viewCount), comments: formatNumber(total) })}{post.shopName ? ` · ${post.shopName}` : ''}</Text>
           <View style={{ marginTop: space.md }}><HtmlView html={contentHtml} fontSize={16} testID="post-content" /></View>
-          {tags.length > 0 && <Text style={[s.meta, { marginTop: space.md }]}>Thẻ: {tags.join(', ')}</Text>}
+          {tags.length > 0 && <Text style={[s.meta, { marginTop: space.md }]}>{t('comms.post.tags', { tags: tags.join(', ') })}</Text>}
         </View>
 
         {products.length > 0 && (
           <View style={s.box}>
-            <Text style={ui.title}>Sản phẩm trong bài</Text>
+            <Text style={ui.title}>{t('comms.post.products')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, marginTop: space.sm }}>
               {products.map((p) => <View key={p.id} style={{ width: 160 }}><ProductTile p={p} /></View>)}
             </ScrollView>
@@ -96,28 +98,28 @@ export default function PostScreen() {
         )}
 
         <View style={s.box}>
-          <Text style={ui.title}>Bình luận ({formatNumber(total)})</Text>
+          <Text style={ui.title}>{t('comms.post.comments', { count: formatNumber(total) })}</Text>
           {commentsEnabled ? (
             status === 'signedIn' ? (
               <View style={{ marginTop: space.sm, gap: space.sm }}>
                 <TextInput
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder="Viết bình luận của bạn…"
+                  placeholder={t('comms.post.commentPlaceholder')}
                   placeholderTextColor={colors.muted}
                   multiline
                   maxLength={1000}
                   style={[ui.input, { minHeight: 80, paddingTop: space.sm, textAlignVertical: 'top' }]}
-                  accessibilityLabel="Nội dung bình luận"
+                  accessibilityLabel={t('comms.post.commentLabel')}
                   testID="post-comment-input"
                 />
-                <Button title="Gửi bình luận" onPress={() => void send()} loading={sending} disabled={!draft.trim()} testID="post-comment-send" />
+                <Button title={t('comms.post.sendComment')} onPress={() => void send()} loading={sending} disabled={!draft.trim()} testID="post-comment-send" />
                 {notice ? <Text style={s.meta} accessibilityLiveRegion="polite">{notice}</Text> : null}
               </View>
             ) : (
-              <Button title="Đăng nhập để bình luận" variant="outline" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.sm }} testID="post-comment-login" />
+              <Button title={t('comms.post.loginToComment')} variant="outline" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.sm }} testID="post-comment-login" />
             )
-          ) : <Text style={[s.meta, { marginTop: space.sm }]}>Bài viết này đã tắt bình luận.</Text>}
+          ) : <Text style={[s.meta, { marginTop: space.sm }]}>{t('comms.post.commentsDisabled')}</Text>}
 
           {list.map((c) => (
             <View key={c.id} style={s.comment} testID="post-comment">
@@ -131,7 +133,7 @@ export default function PostScreen() {
           ))}
           {comments.isPending && postId ? <Loading /> : null}
           {comments.hasNextPage && (
-            <Button title="Xem thêm bình luận" variant="outline" loading={comments.isFetchingNextPage}
+            <Button title={t('comms.post.moreComments')} variant="outline" loading={comments.isFetchingNextPage}
               onPress={() => void comments.fetchNextPage()} style={{ marginTop: space.sm }} testID="post-comments-more" />
           )}
         </View>

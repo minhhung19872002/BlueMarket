@@ -6,10 +6,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, ErrorView, Loading, errorMessage, styles as ui } from '@/components/ui';
-import { RETURN_REASONS, returnsApi } from '@/features/orders/api';
+import { returnReasonLabel, returnsApi } from '@/features/orders/api';
+import { useTranslation } from '@/i18n';
 
 // UC49 – tiến trình trả hàng / hoàn tiền: status, amounts, items, evidence, history; cancel or accept the shop's offer
 export default function ReturnProgress() {
+  const { t } = useTranslation();
   const { code } = useLocalSearchParams<{ code: string }>();
   const queryClient = useQueryClient();
   const ret = useQuery({ queryKey: ['return', code], queryFn: () => returnsApi.get(code) });
@@ -18,9 +20,9 @@ export default function ReturnProgress() {
     onSuccess: (r) => {
       queryClient.setQueryData(['return', code], r.data);
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
-      if (r.message) Alert.alert('Trả hàng', r.message);
+      if (r.message) Alert.alert(t('orders.actions.return'), r.message);
     },
-    onError: (e) => Alert.alert('Trả hàng', errorMessage(e)),
+    onError: (e) => Alert.alert(t('orders.actions.return'), errorMessage(e)),
   });
 
   if (ret.isPending) return <Loading />;
@@ -32,21 +34,21 @@ export default function ReturnProgress() {
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: space.xl }}>
-      <Stack.Screen options={{ title: 'Tiến trình trả hàng' }} />
+      <Stack.Screen options={{ title: t('orders.returnDetail.title') }} />
       <View style={[ui.card, { backgroundColor: colors.primary }]}>
         <Text style={s.white} testID="return-status">{r.statusLabel}</Text>
-        <Text style={{ color: '#fff' }}>Mã yêu cầu {r.code} · Đơn {r.orderCode}</Text>
-        {!!r.respondBy && open && <Text style={{ color: '#fff' }}>Shop phản hồi trước {formatDateTime(r.respondBy)}</Text>}
+        <Text style={{ color: '#fff' }}>{t('orders.returnDetail.codes', { code: r.code, order: r.orderCode })}</Text>
+        {!!r.respondBy && open && <Text style={{ color: '#fff' }}>{t('orders.returnDetail.respondBy', { date: formatDateTime(r.respondBy) })}</Text>}
       </View>
       <View style={ui.card}>
-        <Row label="Hình thức" value={r.type === 'RefundOnly' ? 'Chỉ hoàn tiền' : 'Trả hàng và hoàn tiền'} />
-        <Row label="Lý do" value={RETURN_REASONS.find((x) => x.value === r.reason)?.label ?? r.reason} />
-        <Row label="Số tiền yêu cầu" value={formatPrice(r.requestedAmount)} />
-        {r.offeredAmount !== null && <Row label="Shop đề nghị hoàn" value={formatPrice(r.offeredAmount)} />}
-        {r.refundAmount !== null && <Row label="Đã hoàn" value={formatPrice(r.refundAmount)} />}
-        <Row label="Hoàn về" value={r.refundDestination} />
-        {!!r.returnTrackingNo && <Row label="Mã vận đơn trả hàng" value={r.returnTrackingNo} selectable />}
-        {!!r.shopNote && <Text style={{ marginTop: space.sm }}>Shop ghi chú: {r.shopNote}</Text>}
+        <Row label={t('orders.returnDetail.type')} value={t(`orders.returnType.${r.type === 'RefundOnly' ? 'RefundOnly' : 'ReturnAndRefund'}`)} />
+        <Row label={t('orders.returnForm.reason')} value={returnReasonLabel(r.reason)} />
+        <Row label={t('orders.returnDetail.requested')} value={formatPrice(r.requestedAmount)} />
+        {r.offeredAmount !== null && <Row label={t('orders.returnDetail.offered')} value={formatPrice(r.offeredAmount)} />}
+        {r.refundAmount !== null && <Row label={t('orders.returnDetail.refunded')} value={formatPrice(r.refundAmount)} />}
+        <Row label={t('orders.returnDetail.destination')} value={r.refundDestination} />
+        {!!r.returnTrackingNo && <Row label={t('orders.returnDetail.tracking')} value={r.returnTrackingNo} selectable />}
+        {!!r.shopNote && <Text style={{ marginTop: space.sm }}>{t('orders.returnDetail.shopNote', { note: r.shopNote })}</Text>}
         <Text style={{ marginTop: space.sm, color: colors.muted }}>{r.description}</Text>
       </View>
       <View style={ui.card}>
@@ -64,13 +66,13 @@ export default function ReturnProgress() {
         {r.evidence.length > 0 && (
           <View style={s.media}>
             {r.evidence.map((e, i) => e.type === 'Image'
-              ? <Image key={`${e.url}-${i}`} source={e.url} style={s.thumb} cachePolicy="disk" accessibilityLabel={`Ảnh minh chứng ${i + 1}`} />
-              : <View key={`${e.url}-${i}`} style={[s.thumb, s.video]}><Text style={{ color: '#fff' }}>Video</Text></View>)}
+              ? <Image key={`${e.url}-${i}`} source={e.url} style={s.thumb} cachePolicy="disk" accessibilityLabel={t('orders.returnDetail.evidenceA11y', { n: i + 1 })} />
+              : <View key={`${e.url}-${i}`} style={[s.thumb, s.video]}><Text style={{ color: '#fff' }}>{t('orders.returnDetail.video')}</Text></View>)}
           </View>
         )}
       </View>
       <View style={ui.card}>
-        <Text style={ui.title}>Quá trình xử lý</Text>
+        <Text style={ui.title}>{t('orders.returnDetail.history')}</Text>
         {r.history.slice().reverse().map((h, i) => (
           <View key={`${h.occurredAt}-${i}`} style={s.step}>
             <View style={[s.dot, i === 0 && { backgroundColor: colors.primary }]} />
@@ -83,16 +85,16 @@ export default function ReturnProgress() {
       </View>
       <View style={{ padding: space.md, gap: space.sm }}>
         {r.status === 'PartialOffered' && r.offeredAmount !== null && (
-          <Button title={`Đồng ý mức hoàn ${formatPrice(r.offeredAmount)}`} loading={act.isPending} onPress={() => act.mutate('accept-offer')} testID="return-accept" />
+          <Button title={t('orders.returnDetail.acceptOffer', { amount: formatPrice(r.offeredAmount) })} loading={act.isPending} onPress={() => act.mutate('accept-offer')} testID="return-accept" />
         )}
         {canCancel && (
-          <Button title="Huỷ yêu cầu trả hàng" variant="outline" loading={act.isPending} testID="return-cancel"
-            onPress={() => Alert.alert('Huỷ yêu cầu', 'Bạn chắc chắn muốn huỷ yêu cầu trả hàng này?', [
-              { text: 'Không', style: 'cancel' },
-              { text: 'Huỷ yêu cầu', style: 'destructive', onPress: () => act.mutate('cancel') },
+          <Button title={t('orders.returnDetail.cancel')} variant="outline" loading={act.isPending} testID="return-cancel"
+            onPress={() => Alert.alert(t('orders.returnDetail.cancelTitle'), t('orders.returnDetail.cancelConfirm'), [
+              { text: t('orders.cart.no'), style: 'cancel' },
+              { text: t('orders.returnDetail.cancelTitle'), style: 'destructive', onPress: () => act.mutate('cancel') },
             ])} />
         )}
-        <Button title="Xem đơn hàng" variant="outline" onPress={() => router.push(`/don-hang/${r.orderCode}`)} />
+        <Button title={t('orders.checkout.viewOrder')} variant="outline" onPress={() => router.push(`/don-hang/${r.orderCode}`)} />
       </View>
     </ScrollView>
   );

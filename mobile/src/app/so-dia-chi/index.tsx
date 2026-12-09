@@ -8,38 +8,41 @@ import { Button, Empty, ErrorView, Loading } from '@/components/ui';
 import { addressApi, type AddressDetail } from '@/features/account/api';
 import { formatPhone } from '@/features/account/OtpInput';
 import { formError } from '@/features/account/forms';
+import { useTranslation } from '@/i18n';
 
-const ADDRESS_TYPE_LABEL: Record<AddressDetail['type'], string> = { Home: 'Nhà riêng', Office: 'Cơ quan', Union: 'Công đoàn cơ sở' };
+// Keys under common.address.types
+const ADDRESS_TYPE_KEY: Record<AddressDetail['type'], string> = { Home: 'home', Office: 'office', Union: 'union' };
 
 // M60 / UC42: sổ địa chỉ — xem, thêm, sửa, xoá, đặt mặc định
 export default function AddressBook() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const list = useQuery({ queryKey: ['address-book'], queryFn: addressApi.list });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['address-book'] });
     // Checkout keeps its own copy of the addresses
     void queryClient.invalidateQueries({ queryKey: ['addresses'] });
   };
-  const setDefault = useMutation({ mutationFn: addressApi.setDefault, onSuccess: refresh, onError: (e) => Alert.alert('Sổ địa chỉ', formError(e)) });
-  const remove = useMutation({ mutationFn: addressApi.remove, onSuccess: refresh, onError: (e) => Alert.alert('Chưa xoá được địa chỉ', formError(e)) });
+  const setDefault = useMutation({ mutationFn: addressApi.setDefault, onSuccess: refresh, onError: (e) => Alert.alert(t('common.address.title'), formError(e)) });
+  const remove = useMutation({ mutationFn: addressApi.remove, onSuccess: refresh, onError: (e) => Alert.alert(t('common.address.deleteFailed'), formError(e)) });
 
-  const confirmRemove = (a: AddressDetail) => Alert.alert('Xoá địa chỉ?', `${a.receiverName} — ${a.street}, ${a.wardName}, ${a.provinceName}`, [
-    { text: 'Không', style: 'cancel' },
-    { text: 'Xoá', style: 'destructive', onPress: () => remove.mutate(a.id) },
+  const confirmRemove = (a: AddressDetail) => Alert.alert(t('common.address.deleteConfirm'), `${a.receiverName} — ${a.street}, ${a.wardName}, ${a.provinceName}`, [
+    { text: t('common.actions.no'), style: 'cancel' },
+    { text: t('common.actions.delete'), style: 'destructive', onPress: () => remove.mutate(a.id) },
   ]);
 
-  const add = <Button title="Thêm địa chỉ mới" onPress={() => router.push('/so-dia-chi/sua')} style={{ margin: space.lg, minHeight: 48 }} testID="address-add" />;
+  const add = <Button title={t('common.address.addNew')} onPress={() => router.push('/so-dia-chi/sua')} style={{ margin: space.lg, minHeight: 48 }} testID="address-add" />;
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Sổ địa chỉ' }} />
+      <Stack.Screen options={{ title: t('common.address.title') }} />
       {list.isPending ? <Loading /> : list.isError ? <ErrorView error={list.error} onRetry={() => void list.refetch()} /> : (
         <FlatList
           data={list.data}
           keyExtractor={(a) => a.id}
           onRefresh={() => void list.refetch()}
           refreshing={list.isRefetching}
-          ListEmptyComponent={<Empty text="Bạn chưa có địa chỉ nhận hàng nào." />}
+          ListEmptyComponent={<Empty text={t('common.address.empty')} />}
           ListFooterComponent={add}
           renderItem={({ item: a }) => (
             <View style={s.card} testID={`address-${a.id}`}>
@@ -50,25 +53,25 @@ export default function AddressBook() {
               <Text style={s.text}>{a.street}</Text>
               <Text style={s.text}>{[a.wardName, a.provinceName].filter(Boolean).join(', ')}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs, flexWrap: 'wrap' }}>
-                {a.isDefault && <Text style={[s.badge, s.badgeMain]}>Mặc định</Text>}
-                <Text style={s.badge}>{ADDRESS_TYPE_LABEL[a.type] ?? a.type}</Text>
+                {a.isDefault && <Text style={[s.badge, s.badgeMain]}>{t('common.address.default')}</Text>}
+                <Text style={s.badge}>{ADDRESS_TYPE_KEY[a.type] ? t(`common.address.types.${ADDRESS_TYPE_KEY[a.type]}`) : a.type}</Text>
               </View>
               {a.needsUpdate && (
                 <Text style={s.warn}>
-                  <Ionicons name="alert-circle-outline" size={16} color={colors.warning} /> Địa chỉ theo đơn vị hành chính cũ — vui lòng sửa lại tỉnh, xã.
+                  <Ionicons name="alert-circle-outline" size={16} color={colors.warning} /> {t('common.address.needsUpdate')}
                 </Text>
               )}
               <View style={s.actions}>
                 <Pressable style={s.action} onPress={() => router.push({ pathname: '/so-dia-chi/sua', params: { id: a.id } })} accessibilityRole="button" testID={`address-edit-${a.id}`}>
-                  <Text style={s.actionText}>Sửa</Text>
+                  <Text style={s.actionText}>{t('common.actions.edit')}</Text>
                 </Pressable>
                 {!a.isDefault && (
                   <Pressable style={s.action} onPress={() => setDefault.mutate(a.id)} disabled={setDefault.isPending} accessibilityRole="button" testID={`address-default-${a.id}`}>
-                    <Text style={s.actionText}>Đặt làm mặc định</Text>
+                    <Text style={s.actionText}>{t('common.address.setDefault')}</Text>
                   </Pressable>
                 )}
                 <Pressable style={s.action} onPress={() => confirmRemove(a)} disabled={remove.isPending} accessibilityRole="button" testID={`address-delete-${a.id}`}>
-                  <Text style={[s.actionText, { color: colors.muted }]}>Xoá</Text>
+                  <Text style={[s.actionText, { color: colors.muted }]}>{t('common.actions.delete')}</Text>
                 </Pressable>
               </View>
             </View>

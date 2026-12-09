@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { api, command } from '@/lib/api';
 import type { Cart, CheckoutRequest, OrderTab, PagedResult, PaymentMethod } from '@/lib/types';
+import { t } from '@/i18n';
 
 // Cart, checkout, orders, returns, reviews, vouchers and UC53 shapes the screens of M40–M74 need beyond lib/types.
 // They mirror web/src/api/commerce.ts, aftercare.ts, gift.ts (backend DTOs serialise enums as strings).
@@ -46,10 +47,13 @@ export type WalletTab = 'Valid' | 'ExpiringSoon' | 'Used' | 'Expired';
 
 /** "Giảm 20.000₫" / "Giảm 10% tối đa 50.000₫" / "Miễn phí vận chuyển" */
 export function voucherValue(v: Pick<VoucherInfo, 'type' | 'discountValue' | 'discountPercentBp' | 'maxDiscount'>, price: (n: number) => string): string {
-  if (v.type === 'FreeShipping') return v.discountValue > 0 ? `Miễn phí vận chuyển tới ${price(v.discountValue)}` : 'Miễn phí vận chuyển';
-  if (v.type === 'Percent') return `Giảm ${v.discountPercentBp / 100}%${v.maxDiscount ? ` tối đa ${price(v.maxDiscount)}` : ''}`;
-  if (v.type === 'CoinCashback') return `Hoàn ${v.discountPercentBp / 100}% xu`;
-  return `Giảm ${price(v.discountValue)}`;
+  if (v.type === 'FreeShipping') return v.discountValue > 0 ? t('orders.voucherValue.freeShipUpTo', { amount: price(v.discountValue) }) : t('orders.voucherValue.freeShip');
+  if (v.type === 'Percent') {
+    const pct = v.discountPercentBp / 100;
+    return v.maxDiscount ? t('orders.voucherValue.percentMax', { pct, max: price(v.maxDiscount) }) : t('orders.voucherValue.percent', { pct });
+  }
+  if (v.type === 'CoinCashback') return t('orders.voucherValue.coinCashback', { pct: v.discountPercentBp / 100 });
+  return t('orders.voucherValue.amount', { amount: price(v.discountValue) });
 }
 
 export const vouchersApi = {
@@ -196,19 +200,8 @@ export type OrderStatus =
   | 'PendingPayment' | 'PendingConfirmation' | 'ReadyToShip' | 'Shipping' | 'Delivered' | 'Completed' | 'Cancelled' | 'DeliveryFailed'
   | 'Returning' | 'Returned';
 
-/** Same labels as the server (OrderStateMachine.Label), for DTOs that carry only the status */
-export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  PendingPayment: 'Chờ thanh toán',
-  PendingConfirmation: 'Chờ xác nhận',
-  ReadyToShip: 'Chờ lấy hàng',
-  Shipping: 'Đang giao',
-  Delivered: 'Đã giao',
-  Completed: 'Hoàn thành',
-  Cancelled: 'Đã huỷ',
-  DeliveryFailed: 'Giao thất bại',
-  Returning: 'Đang hoàn về',
-  Returned: 'Đã hoàn về',
-};
+/** Same labels as the server (OrderStateMachine.Label), for DTOs that carry only the status; translated at call time */
+export const orderStatusLabel = (status: OrderStatus | string): string => t(`orders.status.${status}`, { defaultValue: status });
 
 export interface FullOrderItem {
   id: string;
@@ -241,9 +234,9 @@ export interface FullOrderSummary {
 
 export interface OrderProxy { placedByName: string; forName: string; placedForMe: boolean }
 
-/** "Đặt hộ cho …" for the officer, "Đặt hộ bởi …" for the member */
+/** "Placed for …" for the officer, "Placed by …" for the member */
 export const proxyLabel = (p: OrderProxy | null | undefined) =>
-  !p ? '' : p.placedForMe ? `Đặt hộ bởi ${p.placedByName}` : `Đặt hộ cho ${p.forName}`;
+  !p ? '' : p.placedForMe ? t('orders.proxy.placedBy', { name: p.placedByName }) : t('orders.proxy.placedFor', { name: p.forName });
 
 export interface ShipmentInfo {
   trackingNo: string;
@@ -279,7 +272,7 @@ export interface FullOrderDetail extends FullOrderSummary {
 
 export interface OrderCounts { all: number; awaitingPayment: number; processing: number; shipping: number; completed: number; cancelled: number; returns: number }
 
-/** Fallback when GET /orders/cancel-reasons cannot be reached (same list as the server) */
+/** Fallback when GET /orders/cancel-reasons cannot be reached (same list as the server; sent back verbatim as data, so not translated) */
 export const CANCEL_REASONS = [
   'Muốn thay đổi địa chỉ giao hàng',
   'Muốn thay đổi sản phẩm (kích cỡ, màu sắc, số lượng…)',
@@ -289,15 +282,8 @@ export const CANCEL_REASONS = [
   'Lý do khác',
 ];
 
-export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
-  Cod: 'Thanh toán khi nhận hàng',
-  Simulated: 'Cổng thanh toán (thử nghiệm)',
-  Wallet: 'Ví',
-  VnPay: 'VNPay',
-  MoMo: 'MoMo',
-  ZaloPay: 'ZaloPay',
-  GiftVoucher: 'Phiếu quà tặng Công đoàn',
-};
+/** Payment method label, translated at call time */
+export const paymentLabel = (m: PaymentMethod | string): string => t(`orders.payment.${m}`, { defaultValue: m });
 
 export const ordersApi = {
   list: (tab: OrderTab, page: number, pageSize = 10) => api<PagedResult<FullOrderSummary>>(`/orders?tab=${tab}&page=${page}&pageSize=${pageSize}`),
@@ -315,14 +301,8 @@ export const ordersApi = {
 export type ReturnType = 'RefundOnly' | 'ReturnAndRefund';
 export type ReturnReason = 'MissingItem' | 'WrongItem' | 'Damaged' | 'NotAsDescribed' | 'Counterfeit' | 'Other';
 
-export const RETURN_REASONS: { value: ReturnReason; label: string }[] = [
-  { value: 'MissingItem', label: 'Thiếu hàng' },
-  { value: 'WrongItem', label: 'Người bán gửi sai hàng' },
-  { value: 'Damaged', label: 'Hàng bể vỡ / hư hỏng' },
-  { value: 'NotAsDescribed', label: 'Hàng khác với mô tả' },
-  { value: 'Counterfeit', label: 'Hàng giả, hàng nhái' },
-  { value: 'Other', label: 'Lý do khác' },
-];
+export const RETURN_REASONS: ReturnReason[] = ['MissingItem', 'WrongItem', 'Damaged', 'NotAsDescribed', 'Counterfeit', 'Other'];
+export const returnReasonLabel = (r: ReturnReason | string): string => t(`orders.returnReason.${r}`, { defaultValue: r });
 
 export interface Returnable {
   canReturn: boolean;
@@ -367,7 +347,13 @@ export const returnsApi = {
 
 // ---------- reviews (UC47) ----------
 
-export const REVIEW_CHIPS = ['Chất lượng tốt', 'Giao nhanh', 'Đóng gói đẹp', 'Đúng mô tả'];
+/** Quick review tags: `tag` is stored on the review as data (Vietnamese, as the server expects), `label` is the translation key */
+export const REVIEW_CHIPS = [
+  { tag: 'Chất lượng tốt', label: 'orders.review.chips.quality' },
+  { tag: 'Giao nhanh', label: 'orders.review.chips.fastDelivery' },
+  { tag: 'Đóng gói đẹp', label: 'orders.review.chips.packaging' },
+  { tag: 'Đúng mô tả', label: 'orders.review.chips.asDescribed' },
+];
 
 export interface ReviewableItem {
   orderItemId: string;

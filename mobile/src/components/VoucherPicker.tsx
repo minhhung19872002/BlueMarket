@@ -7,6 +7,7 @@ import { formatDate, formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, styles as ui } from '@/components/ui';
 import { voucherValue, type VoucherOption } from '@/features/orders/api';
+import { useTranslation } from '@/i18n';
 
 // M42 – Chọn mã giảm giá (UC52): type a code + "Áp dụng", or pick from the vouchers the checkout quote lists;
 // unusable ones are dimmed with the server's reason ("Đơn tối thiểu 200.000₫"…). The quote decides, never the phone.
@@ -19,6 +20,7 @@ export function VoucherPicker({ visible, title, options, selectedCode, onApply, 
   onClose: () => void;
   testID?: string;
 }) {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [query, setQuery] = useState('');
   const k = query.trim().toLowerCase();
@@ -33,28 +35,28 @@ export function VoucherPicker({ visible, title, options, selectedCode, onApply, 
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} testID={testID}>
         <View style={s.header}>
           <Text style={[ui.title, { flex: 1 }]}>{title}</Text>
-          <Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel="Đóng">
+          <Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel={t('orders.cart.close')}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>
         <View style={[ui.card, { marginBottom: 0 }]}>
-          <Text style={{ fontWeight: '600' }}>Nhập mã giảm giá</Text>
+          <Text style={{ fontWeight: '600' }}>{t('orders.voucherPicker.enterCode')}</Text>
           <View style={s.row}>
-            <TextInput style={[ui.input, { flex: 1 }]} value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters"
-              placeholder="Mã voucher" accessibilityLabel="Mã voucher" testID={testID ? `${testID}-code` : undefined} />
-            <Button title="Áp dụng" onPress={() => apply(code.trim())} disabled={!code.trim()} style={{ minHeight: 48 }}
+            <TextInput style={[ui.input, { flex: 1 }]} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters"
+              placeholder={t('orders.voucherPicker.code')} accessibilityLabel={t('orders.voucherPicker.code')} testID={testID ? `${testID}-code` : undefined} />
+            <Button title={t('orders.voucherPicker.apply')} onPress={() => apply(code.trim())} disabled={!code.trim()} style={{ minHeight: 48 }}
               testID={testID ? `${testID}-apply` : undefined} />
           </View>
           {options.length > 5 && (
-            <TextInput style={[ui.input, { marginTop: space.sm }]} value={query} onChangeText={setQuery} placeholder="Tìm trong danh sách"
-              accessibilityLabel="Tìm mã giảm giá" />
+            <TextInput style={[ui.input, { marginTop: space.sm }]} value={query} onChangeText={setQuery} placeholder={t('orders.voucherPicker.searchPlaceholder')}
+              accessibilityLabel={t('orders.voucherPicker.searchA11y')} />
           )}
         </View>
         <FlatList
           data={shown}
           keyExtractor={(o) => o.id}
           contentContainerStyle={{ paddingBottom: space.xl }}
-          ListEmptyComponent={<Text style={[ui.muted, { padding: space.xl }]}>Chưa có voucher dùng được cho đơn này.</Text>}
+          ListEmptyComponent={<Text style={[ui.muted, { padding: space.xl }]}>{t('orders.voucherPicker.empty')}</Text>}
           renderItem={({ item: o }) => {
             const on = o.code === selectedCode;
             return (
@@ -63,8 +65,8 @@ export function VoucherPicker({ visible, title, options, selectedCode, onApply, 
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={ui.title}>{voucherValue(o, formatPrice)}</Text>
                   <Text>{o.name}</Text>
-                  <Text style={s.small}>Đơn tối thiểu {formatPrice(o.minOrder)} · HSD {formatDate(o.endAt)}</Text>
-                  {o.usable && o.discount > 0 && <Text style={{ color: colors.success }}>Giảm {formatPrice(o.discount)} cho đơn này</Text>}
+                  <Text style={s.small}>{t('orders.voucherPicker.conditions', { min: formatPrice(o.minOrder), date: formatDate(o.endAt) })}</Text>
+                  {o.usable && o.discount > 0 && <Text style={{ color: colors.success }}>{t('orders.voucherPicker.saves', { amount: formatPrice(o.discount) })}</Text>}
                   {!o.usable && !!o.problem && <Text style={{ color: colors.warning }}>{o.problem}</Text>}
                 </View>
                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={o.usable ? colors.primary : colors.border} />
@@ -74,7 +76,7 @@ export function VoucherPicker({ visible, title, options, selectedCode, onApply, 
         />
         {!!selectedCode && (
           <View style={s.bottom}>
-            <Button title="Bỏ chọn mã" variant="outline" onPress={() => apply(null)} testID={testID ? `${testID}-clear` : undefined} />
+            <Button title={t('orders.voucherPicker.clear')} variant="outline" onPress={() => apply(null)} testID={testID ? `${testID}-clear` : undefined} />
           </View>
         )}
       </SafeAreaView>

@@ -3,6 +3,7 @@ import { useSecureScreen } from '@/lib/secureScreen';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { colors, space } from '@/lib/theme';
+import { useTranslation } from '@/i18n';
 
 /** Digits only, "+84…" / "84…" written as "0…" */
 export function normalisePhone(raw: string): string {
@@ -52,6 +53,7 @@ const LENGTH = 6;
 export function OtpInput({ value, onChange, phone, onResend, resendAfter = 60, error, sentAt, autoFocus = true, testID = 'otp-input' }: Props) {
   // D11: no screenshots while a one-time code is on screen
   useSecureScreen();
+  const { t } = useTranslation();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [left, setLeft] = useState(resendAfter);
   const [sending, setSending] = useState(false);
@@ -75,8 +77,8 @@ export function OtpInput({ value, onChange, phone, onResend, resendAfter = 60, e
 
   return (
     <View>
-      {shownPhone && <Text style={s.hint}>Mã xác thực 6 số đã gửi tới số <Text style={{ fontWeight: '700' }}>{shownPhone}</Text></Text>}
-      <Pressable onPress={() => input.current?.focus()} accessibilityLabel="Ô nhập mã xác thực 6 số" style={s.row}>
+      {shownPhone && <Text style={s.hint}>{t('common.otp.sentTo')}<Text style={{ fontWeight: '700' }}>{shownPhone}</Text></Text>}
+      <Pressable onPress={() => input.current?.focus()} accessibilityLabel={t('common.otp.boxesLabel')} style={s.row}>
         {Array.from({ length: LENGTH }, (_, i) => {
           const active = i === Math.min(value.length, LENGTH - 1);
           return (
@@ -97,14 +99,14 @@ export function OtpInput({ value, onChange, phone, onResend, resendAfter = 60, e
           caretHidden
           style={s.hidden}
           testID={testID}
-          accessibilityLabel="Mã xác thực"
+          accessibilityLabel={t('common.otp.inputLabel')}
         />
       </Pressable>
       {!!error && <Text style={s.error} accessibilityLiveRegion="polite">{error}</Text>}
       {onResend && (
         <Pressable onPress={() => void resend()} disabled={left > 0 || sending} style={s.resend} accessibilityRole="button" testID={`${testID}-resend`}>
           <Text style={{ fontSize: 16, color: left > 0 || sending ? colors.muted : colors.primary }}>
-            {left > 0 ? `Gửi lại mã sau ${left} giây` : sending ? 'Đang gửi…' : 'Gửi lại mã'}
+            {left > 0 ? t('common.otp.resendIn', { count: left }) : sending ? t('common.actions.sending') : t('common.otp.resend')}
           </Text>
         </Pressable>
       )}

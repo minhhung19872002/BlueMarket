@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, space } from '@/lib/theme';
+import { useTranslation } from '@/i18n';
 
 // Message box of the shop chat (M81) and the customer service chat (UC55): photo button (optional), text, send
-export function Composer({ onSend, onPhoto, onType, disabled, placeholder = 'Nhập tin nhắn…' }: {
+export function Composer({ onSend, onPhoto, onType, disabled, placeholder }: {
   onSend: (text: string) => Promise<boolean> | boolean;
   onPhoto?: () => void;
   onType?: () => void;
   disabled?: boolean;
   placeholder?: string;
 }) {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -29,7 +31,7 @@ export function Composer({ onSend, onPhoto, onType, disabled, placeholder = 'Nh�
   return (
     <View style={s.bar}>
       {onPhoto && (
-        <Pressable onPress={onPhoto} disabled={disabled} style={s.icon} accessibilityRole="button" accessibilityLabel="Gửi ảnh" testID="chat-photo">
+        <Pressable onPress={onPhoto} disabled={disabled} style={s.icon} accessibilityRole="button" accessibilityLabel={t('comms.composer.sendPhoto')} testID="chat-photo">
           <Ionicons name="image-outline" size={26} color={disabled ? colors.muted : colors.primary} />
         </Pressable>
       )}
@@ -40,12 +42,12 @@ export function Composer({ onSend, onPhoto, onType, disabled, placeholder = 'Nh�
           onType?.();
         }}
         editable={!disabled}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('comms.composer.placeholder')}
         placeholderTextColor={colors.muted}
         maxLength={2000}
         multiline
         style={s.input}
-        accessibilityLabel="Tin nhắn"
+        accessibilityLabel={t('comms.composer.inputLabel')}
         testID="chat-input"
       />
       <Pressable
@@ -53,7 +55,7 @@ export function Composer({ onSend, onPhoto, onType, disabled, placeholder = 'Nh�
         disabled={disabled || busy || !text.trim()}
         style={[s.icon, s.send, (disabled || !text.trim()) && { opacity: 0.5 }]}
         accessibilityRole="button"
-        accessibilityLabel="Gửi tin nhắn"
+        accessibilityLabel={t('comms.composer.send')}
         testID="chat-send"
       >
         {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="send" size={22} color="#fff" />}

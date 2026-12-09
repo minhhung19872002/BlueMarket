@@ -3,11 +3,13 @@ import { Text } from '@/components/AppText';
 import { Image } from '@/components/AppImage';
 import { colors, space } from '@/lib/theme';
 import { formatDate } from '@/lib/format';
+import { useTranslation } from '@/i18n';
 import type { Review } from './api';
 import { Stars } from './components';
 
 /** One review: stars, variant, tags, text, photos (tap to zoom), the shop's reply. Product reviews (M32) and the shop's "Đánh giá" tab. */
 export function ReviewItem({ r, onPhoto }: { r: Review; onPhoto: (urls: string[], index: number) => void }) {
+  const { t } = useTranslation();
   const photos = r.media.filter((m) => m.type === 'Image').map((m) => m.url);
   return (
     <View style={s.review} testID={`review-${r.id}`}>
@@ -18,13 +20,13 @@ export function ReviewItem({ r, onPhoto }: { r: Review; onPhoto: (urls: string[]
           <Stars value={r.rating} />
         </View>
       </View>
-      <Text style={s.meta}>{formatDate(r.createdAt)}{r.variant ? ` · Phân loại: ${r.variant}` : ''}{r.edited ? ' · Đã sửa' : ''}</Text>
+      <Text style={s.meta}>{formatDate(r.createdAt)}{r.variant ? ` · ${t('discovery.review.variant', { variant: r.variant })}` : ''}{r.edited ? ` · ${t('discovery.review.edited')}` : ''}</Text>
       {r.tags.length > 0 && <Text style={s.tags}>{r.tags.join(' · ')}</Text>}
       {!!r.content && <Text style={s.content}>{r.content}</Text>}
       {photos.length > 0 && (
         <View style={s.photos}>
           {photos.map((u, i) => (
-            <Pressable key={`${i}-${u}`} onPress={() => onPhoto(photos, i)} accessibilityRole="imagebutton" accessibilityLabel={`Xem ảnh ${i + 1} phóng to`}>
+            <Pressable key={`${i}-${u}`} onPress={() => onPhoto(photos, i)} accessibilityRole="imagebutton" accessibilityLabel={t('discovery.review.zoomPhoto', { n: i + 1 })}>
               <Image source={u} style={s.photo} contentFit="cover" cachePolicy="disk" />
             </Pressable>
           ))}
@@ -32,7 +34,7 @@ export function ReviewItem({ r, onPhoto }: { r: Review; onPhoto: (urls: string[]
       )}
       {!!r.sellerReply && (
         <View style={s.reply}>
-          <Text style={{ fontWeight: '600', color: colors.text }}>Phản hồi của shop</Text>
+          <Text style={{ fontWeight: '600', color: colors.text }}>{t('discovery.review.shopReply')}</Text>
           <Text style={{ color: colors.text, marginTop: 2 }}>{r.sellerReply}</Text>
         </View>
       )}

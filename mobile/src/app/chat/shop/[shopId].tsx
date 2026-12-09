@@ -5,10 +5,12 @@ import { useAuth } from '@/lib/auth';
 import { useFeature } from '@/lib/appConfig';
 import { Empty, ErrorView, Loading } from '@/components/ui';
 import { CONVERSATIONS_KEY, chatApi } from '@/features/comms/api';
+import { useTranslation } from '@/i18n';
 
 // "Chat ngay" (product / shop page): opens — or creates — the conversation with the shop, then shows it.
 // Linked as /chat/shop/{shopId} or /chat/shop/{shopId}?productId={id} (the product is then offered as a card).
 export default function OpenShopChat() {
+  const { t } = useTranslation();
   const { shopId, productId } = useLocalSearchParams<{ shopId: string; productId?: string }>();
   const { status } = useAuth();
   const chatOn = useFeature('chat');
@@ -36,8 +38,8 @@ export default function OpenShopChat() {
     };
   }, [status, chatOn, shopId, productId, attempt, queryClient]);
 
-  const header = <Stack.Screen options={{ title: 'Chat với shop' }} />;
-  if (!chatOn) return <>{header}<Empty text="Tính năng chat đang tạm dừng." /></>;
+  const header = <Stack.Screen options={{ title: t('comms.thread.defaultTitle') }} />;
+  if (!chatOn) return <>{header}<Empty text={t('comms.chat.disabled')} /></>;
   if (error) return <>{header}<ErrorView error={error} onRetry={() => setAttempt((n) => n + 1)} /></>;
   return <>{header}<Loading /></>;
 }

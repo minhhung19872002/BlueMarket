@@ -7,6 +7,7 @@ import { session } from './session';
 import { pushToken, registerForPush } from './push';
 import { stopRealtime } from '@/features/comms/realtime';
 import type { AuthResult } from './types';
+import { t } from '@/i18n';
 
 type Status = 'checking' | 'locked' | 'signedIn' | 'anonymous';
 
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const unlock = useCallback(async () => {
-    const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Đăng nhập Chợ Tết Công đoàn', cancelLabel: 'Dùng mật khẩu' });
+    const r = await LocalAuthentication.authenticateAsync({ promptMessage: t('common.lock.biometricPrompt'), cancelLabel: t('common.lock.usePassword') });
     if (!r.success) return false;
     const ok = await refreshSession();
     setStatus(ok ? 'signedIn' : 'anonymous');

@@ -17,14 +17,11 @@ import { PhotoViewer } from '@/features/discovery/PhotoViewer';
 import { ReviewItem } from '@/features/discovery/ReviewItem';
 import { useClaimVoucher, useRequireSignIn } from '@/features/discovery/hooks';
 import type { PagedResult, ProductCard, ProductSort, ShopHomeBlock, ShopPage } from '@web/types';
+import { useTranslation } from '@/i18n';
 
 type Tab = 'home' | 'products' | 'reviews' | 'intro';
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'home', label: 'Shop' },
-  { key: 'products', label: 'Sản phẩm' },
-  { key: 'reviews', label: 'Đánh giá' },
-  { key: 'intro', label: 'Giới thiệu' },
-];
+// Labels: discovery.shop.tabs.<key>, translated at render time
+const TABS: Tab[] = ['home', 'products', 'reviews', 'intro'];
 
 function HomeBlock({ b }: { b: ShopHomeBlock }) {
   if (b.type === 'Products' || b.type === 'Category') {
@@ -64,6 +61,7 @@ function HomeBlock({ b }: { b: ShopHomeBlock }) {
 // M33 / UC34: shop header, follow, chat, tabs Shop · Sản phẩm · Đánh giá · Giới thiệu.
 // The route param is the shop's slug (same as the web's /shop/:slug) or its id: GET /api/shops/{slugOrId} takes both.
 export default function ShopScreen() {
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string; slug?: string }>();
   const slug = params.slug ?? params.id;
   const queryClient = useQueryClient();
@@ -109,14 +107,14 @@ export default function ShopScreen() {
       queryClient.setQueryData<ShopPage>(['shop', slug], (old) => old && { ...old, isFollowing: on, shop: { ...old.shop, followerCount: count } });
       void queryClient.invalidateQueries({ queryKey: ['followed-shops'] });
     },
-    onError: (e) => Alert.alert('Không thực hiện được', errorMessage(e)),
+    onError: (e) => Alert.alert(t('discovery.shop.actionFailed'), errorMessage(e)),
   });
 
   if (!page.data) {
     if (page.isError) {
       return (
         <>
-          <Stack.Screen options={{ title: 'Shop' }} />
+          <Stack.Screen options={{ title: t('discovery.shop.title') }} />
           <ErrorView error={page.error} onRetry={() => void page.refetch()} />
         </>
       );
@@ -132,44 +130,44 @@ export default function ShopScreen() {
         {p.coverUrl ? <Image source={p.coverUrl} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" /> : null}
         <View style={s.coverShade} />
         <View style={s.headRow}>
-          <Image source={sh.logoUrl} style={s.avatar} cachePolicy="disk" accessibilityLabel={`Ảnh đại diện ${sh.name}`} />
+          <Image source={sh.logoUrl} style={s.avatar} cachePolicy="disk" accessibilityLabel={t('discovery.shop.avatar', { name: sh.name })} />
           <View style={{ flex: 1 }}>
             <Text style={s.name} numberOfLines={2}>{sh.name}</Text>
             {!!sh.provinceName && <Text style={s.light}>{sh.provinceName}</Text>}
-            {sh.onVacation && <Text style={s.light}>Shop đang tạm nghỉ{sh.vacationUntil ? ` đến ${formatDate(sh.vacationUntil)}` : ''}</Text>}
+            {sh.onVacation && <Text style={s.light}>{sh.vacationUntil ? t('discovery.shop.vacationUntil', { date: formatDate(sh.vacationUntil) }) : t('discovery.shop.vacation')}</Text>}
           </View>
         </View>
         <View style={s.actions}>
           <Button
-            title={p.isFollowing ? 'Đang theo dõi' : '+ Theo dõi'} variant={p.isFollowing ? 'outline' : 'primary'} style={s.actionBtn}
+            title={p.isFollowing ? t('discovery.shop.following') : t('discovery.shop.follow')} variant={p.isFollowing ? 'outline' : 'primary'} style={s.actionBtn}
             loading={follow.isPending} onPress={() => { if (requireSignIn()) follow.mutate(!p.isFollowing); }} testID="shop-follow"
           />
           {chatOn && (
-            <Button title="Chat" variant="outline" style={s.actionBtn} testID="shop-chat"
+            <Button title={t('discovery.shop.chat')} variant="outline" style={s.actionBtn} testID="shop-chat"
               onPress={() => { if (requireSignIn()) router.push(`/chat/shop/${sh.id}` as never); }} />
           )}
         </View>
       </View>
       <View style={s.stats}>
-        <View style={s.stat}><Text style={s.statValue}>{formatNumber(sh.followerCount)}</Text><Text style={s.statLabel}>Người theo dõi</Text></View>
-        <View style={s.stat}><Text style={s.statValue}>{formatNumber(sh.productCount)}</Text><Text style={s.statLabel}>Sản phẩm</Text></View>
+        <View style={s.stat}><Text style={s.statValue}>{formatNumber(sh.followerCount)}</Text><Text style={s.statLabel}>{t('discovery.shop.followers')}</Text></View>
+        <View style={s.stat}><Text style={s.statValue}>{formatNumber(sh.productCount)}</Text><Text style={s.statLabel}>{t('discovery.shop.products')}</Text></View>
         <View style={s.stat}>
           <Text style={s.statValue}>{sh.ratingCount > 0 ? `${sh.ratingAvg.toFixed(1)} ★` : '—'}</Text>
-          <Text style={s.statLabel}>{sh.ratingCount > 0 ? `${formatNumber(sh.ratingCount)} đánh giá` : 'Chưa có đánh giá'}</Text>
+          <Text style={s.statLabel}>{sh.ratingCount > 0 ? t('discovery.common.reviewCount', { count: sh.ratingCount, n: formatNumber(sh.ratingCount) }) : t('discovery.common.noRating')}</Text>
         </View>
         <View style={s.stat}>
           <Text style={s.statValue}>{stats.data ? `${stats.data.responseRatePercent}%` : '—'}</Text>
-          <Text style={s.statLabel}>Phản hồi chat</Text>
+          <Text style={s.statLabel}>{t('discovery.shop.chatResponse')}</Text>
         </View>
       </View>
       <Text style={s.joined}>
-        Tham gia từ {formatDate(sh.joinedAt)}{stats.data?.responseTime ? ` · Thường trả lời ${stats.data.responseTime}` : ''}
+        {t('discovery.shop.joined', { date: formatDate(sh.joinedAt) })}{stats.data?.responseTime ? ` · ${t('discovery.shop.responseTime', { time: stats.data.responseTime })}` : ''}
       </Text>
       <View style={s.tabs} accessibilityRole="tablist">
-        {TABS.map((t) => (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]} accessibilityRole="tab"
-            accessibilityState={{ selected: tab === t.key }} testID={`shop-tab-${t.key}`}>
-            <Text style={{ color: tab === t.key ? colors.primary : colors.text, fontWeight: tab === t.key ? '700' : '400' }}>{t.label}</Text>
+        {TABS.map((key) => (
+          <Pressable key={key} onPress={() => setTab(key)} style={[s.tab, tab === key && s.tabOn]} accessibilityRole="tab"
+            accessibilityState={{ selected: tab === key }} testID={`shop-tab-${key}`}>
+            <Text style={{ color: tab === key ? colors.primary : colors.text, fontWeight: tab === key ? '700' : '400' }}>{t(`discovery.shop.tabs.${key}`)}</Text>
           </Pressable>
         ))}
       </View>
@@ -180,7 +178,7 @@ export default function ShopScreen() {
     <View style={{ paddingBottom: space.xl }}>
       {!!vouchers.data?.length && (
         <View style={s.block}>
-          <View style={{ paddingHorizontal: space.md }}><SectionHeader title="Voucher của shop" /></View>
+          <View style={{ paddingHorizontal: space.md }}><SectionHeader title={t('discovery.shop.vouchers')} /></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.md }}>
             {vouchers.data.map((v) => (
               <VoucherTicket key={v.voucher.id} v={v} width={280} claiming={claim.isPending && claim.variables === v.voucher.id}
@@ -191,13 +189,13 @@ export default function ShopScreen() {
       )}
       {!!offers.data?.length && (
         <View style={[s.block, { paddingHorizontal: space.md }]}>
-          <SectionHeader title="Chương trình của shop" />
+          <SectionHeader title={t('discovery.shop.offers')} />
           {offers.data.map((o) => (
             <View key={o.id} style={s.offer}>
               <Ionicons name="gift-outline" size={20} color={colors.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '600' }}>{o.name}</Text>
-                <Text style={s.statLabel}>{o.text} · đến {formatDate(o.endAt)}</Text>
+                <Text style={s.statLabel}>{t('discovery.shop.offerUntil', { text: o.text, date: formatDate(o.endAt) })}</Text>
               </View>
             </View>
           ))}
@@ -207,22 +205,22 @@ export default function ShopScreen() {
         : home.data && home.data.length > 0 ? home.data.map((b, i) => <HomeBlock key={i} b={b} />)
         : bestSellers.data && bestSellers.data.items.length > 0 ? (
           <View style={s.block}>
-            <Text style={[ui.title, { marginHorizontal: space.md, marginBottom: space.sm }]}>Sản phẩm nổi bật</Text>
+            <Text style={[ui.title, { marginHorizontal: space.md, marginBottom: space.sm }]}>{t('discovery.shop.featured')}</Text>
             <ProductStrip products={bestSellers.data.items} />
           </View>
         ) : null}
-      <Button title="Xem tất cả sản phẩm" variant="outline" onPress={() => setTab('products')} style={{ margin: space.md, minHeight: 48 }} testID="shop-all-products" />
+      <Button title={t('discovery.shop.allProducts')} variant="outline" onPress={() => setTab('products')} style={{ margin: space.md, minHeight: 48 }} testID="shop-all-products" />
     </View>
   );
 
   const introTab = (
     <View style={[s.block, { paddingHorizontal: space.md, paddingBottom: space.xl }]}>
       {p.introHtml ? <HtmlView html={p.introHtml} testID="shop-intro" />
-        : <Text style={{ color: colors.text, lineHeight: 21, fontSize: 15 }}>{p.description || 'Shop chưa có lời giới thiệu.'}</Text>}
+        : <Text style={{ color: colors.text, lineHeight: 21, fontSize: 15 }}>{p.description || t('discovery.shop.noIntro')}</Text>}
       {!!p.footerImageUrl && <Image source={p.footerImageUrl} style={[s.banner, { marginTop: space.md, width: '100%' }]} contentFit="cover" />}
       {!!p.linkedShops?.length && (
         <View style={{ marginTop: space.lg }}>
-          <SectionHeader title="Shop liên kết" />
+          <SectionHeader title={t('discovery.shop.linked')} />
           {p.linkedShops.map((l) => (
             <Pressable key={l.id} style={s.linked} onPress={() => router.push(`/shop/${l.slug}`)} accessibilityRole="link" testID={`linked-shop-${l.slug}`}>
               <Image source={l.logoUrl} style={s.linkedLogo} cachePolicy="disk" />
@@ -239,7 +237,7 @@ export default function ShopScreen() {
     <View style={{ backgroundColor: colors.surface }}>
       {p.categories.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, padding: space.sm }}>
-          {[{ id: null, name: 'Tất cả', productCount: sh.productCount }, ...p.categories].map((c) => {
+          {[{ id: null, name: t('discovery.shop.allCategories'), productCount: sh.productCount }, ...p.categories].map((c) => {
             const on = categoryId === c.id;
             return (
               <Pressable key={c.id ?? 'all'} onPress={() => setCategoryId(c.id)} style={[s.chip, on && s.chipOn]} accessibilityRole="button"
@@ -270,20 +268,20 @@ export default function ShopScreen() {
             <Text style={s.avg}>{summary.average.toFixed(1)}</Text>
             <View>
               <Stars value={summary.average} size={18} />
-              <Text style={s.statLabel}>{formatNumber(summary.total)} đánh giá</Text>
+              <Text style={s.statLabel}>{t('discovery.common.reviewCount', { count: summary.total, n: formatNumber(summary.total) })}</Text>
             </View>
           </View>
           <View style={[s.chipWrap, { marginTop: space.md }]}>
-            {reviewChip('Tất cả', !reviewFilter.rating && !reviewFilter.withMedia, {}, 'shop-review-filter-all')}
-            {reviewChip(`Có hình ảnh (${formatNumber(summary.withMedia)})`, !!reviewFilter.withMedia,
+            {reviewChip(t('discovery.reviews.all'), !reviewFilter.rating && !reviewFilter.withMedia, {}, 'shop-review-filter-all')}
+            {reviewChip(t('discovery.reviews.withMedia', { count: formatNumber(summary.withMedia) }), !!reviewFilter.withMedia,
               { ...reviewFilter, withMedia: !reviewFilter.withMedia }, 'shop-review-filter-media')}
-            {[5, 4, 3, 2, 1].map((n) => reviewChip(`${n} sao (${formatNumber(summary.byStar[String(n)] ?? 0)})`, reviewFilter.rating === n,
+            {[5, 4, 3, 2, 1].map((n) => reviewChip(t('discovery.reviews.byStar', { star: n, count: formatNumber(summary.byStar[String(n)] ?? 0) }), reviewFilter.rating === n,
               { ...reviewFilter, rating: reviewFilter.rating === n ? undefined : n }, `shop-review-filter-${n}`))}
           </View>
         </View>
       )}
       {reviews.isPending ? <Loading /> : reviews.isError ? <ErrorView error={reviews.error} onRetry={() => void reviews.refetch()} />
-        : (reviews.data.pages[0]?.reviews.totalCount ?? 0) === 0 ? <Empty text="Chưa có đánh giá phù hợp." />
+        : (reviews.data.pages[0]?.reviews.totalCount ?? 0) === 0 ? <Empty text={t('discovery.reviews.empty')} />
         : reviews.data.pages.flatMap((pg) => pg.reviews.items).map((x) => (
           <View key={x.review.id}>
             <Pressable onPress={() => router.push(`/product/${x.productId}`)} style={s.reviewProduct} accessibilityRole="link">
@@ -293,7 +291,7 @@ export default function ShopScreen() {
           </View>
         ))}
       {reviews.hasNextPage && (
-        <Button title="Xem thêm" variant="outline" loading={reviews.isFetchingNextPage} onPress={() => void reviews.fetchNextPage()}
+        <Button title={t('discovery.shop.more')} variant="outline" loading={reviews.isFetchingNextPage} onPress={() => void reviews.fetchNextPage()}
           style={{ margin: space.md, minHeight: 48 }} testID="shop-reviews-more" />
       )}
     </View>
@@ -323,7 +321,7 @@ export default function ShopScreen() {
         ListEmptyComponent={tab !== 'products' ? null
           : products.isPending ? <Loading />
           : products.isError ? <ErrorView error={products.error} onRetry={() => void products.refetch()} />
-          : <Empty text="Shop chưa có sản phẩm ở mục này." />}
+          : <Empty text={t('discovery.shop.emptyCategory')} />}
         ListFooterComponent={products.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: space.lg }} /> : null}
         onEndReached={() => { if (tab === 'products' && products.hasNextPage && !products.isFetchingNextPage) void products.fetchNextPage(); }}
         onEndReachedThreshold={0.6}

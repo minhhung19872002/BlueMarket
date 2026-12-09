@@ -19,6 +19,7 @@ import { ProductStrip, SectionHeader, Stars, VoucherTicket } from '@/features/di
 import { PhotoViewer } from '@/features/discovery/PhotoViewer';
 import { countdown, useClaimVoucher, useNow, useRequireSignIn, useWishlist } from '@/features/discovery/hooks';
 import type { ProductPage, PublicSku } from '@/lib/types';
+import { useTranslation } from '@/i18n';
 
 const WIDTH = Dimensions.get('window').width;
 const DESCRIPTION_COLLAPSED = 260;
@@ -30,6 +31,7 @@ function VariantSheet({ p, intent, choice, setChoice, sku, qty, setQty, limit, b
   p: ProductPage; intent: Intent | null; choice: (string | null)[]; setChoice: (c: (string | null)[]) => void; sku: PublicSku | undefined;
   qty: number; setQty: (n: number) => void; limit: number; busy: boolean; onConfirm: () => void; onClose: () => void;
 }) {
+  const { t } = useTranslation();
   // An option stays tappable if some SKU with it (and the other chosen option) still has stock
   const optionAvailable = (tier: number, value: string) => p.skus.some((k) => {
     const mine = tier === 0 ? k.option1 : k.option2;
@@ -39,34 +41,34 @@ function VariantSheet({ p, intent, choice, setChoice, sku, qty, setQty, limit, b
   });
   const optionImage = p.tiers[0]?.options.find((o) => o.value === choice[0])?.imageUrl
     ?? p.media.find((m) => m.type === 'Image' && m.optionValue === choice[0])?.url ?? p.media.find((m) => m.type === 'Image')?.url ?? null;
-  const missing = p.tiers.filter((_, t) => !choice[t]).map((t) => t.name.toLowerCase());
+  const missing = p.tiers.filter((_, i) => !choice[i]).map((tier) => tier.name.toLowerCase());
   return (
     <Modal visible={intent !== null} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Đóng" />
+      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel={t('discovery.product.close')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.sheetHead}>
           <Image source={optionImage} style={s.sheetImg} contentFit="cover" />
           <View style={{ flex: 1 }}>
             <Text style={[ui.price, { fontSize: 20 }]}>{formatPrice(sku?.price ?? p.minPrice)}</Text>
             {sku && sku.originalPrice > sku.price && <Text style={s.strike}>{formatPrice(sku.originalPrice)}</Text>}
-            <Text style={ui.muted}>Kho: {formatNumber(sku?.available ?? p.totalAvailable)}</Text>
+            <Text style={ui.muted}>{t('discovery.product.stock', { count: formatNumber(sku?.available ?? p.totalAvailable) })}</Text>
           </View>
-          <Pressable onPress={onClose} style={s.iconBtn} accessibilityLabel="Đóng chọn phân loại" testID="variant-close">
+          <Pressable onPress={onClose} style={s.iconBtn} accessibilityLabel={t('discovery.product.closeVariants')} testID="variant-close">
             <Ionicons name="close" size={24} color={colors.text} />
           </Pressable>
         </View>
         <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ padding: space.md }}>
-          {p.tiers.map((tier, t) => (
+          {p.tiers.map((tier, ti) => (
             <View key={tier.name} style={{ marginBottom: space.md }}>
               <Text style={ui.label}>{tier.name}</Text>
               <View style={s.options}>
                 {tier.options.map((o) => {
-                  const on = choice[t] === o.value;
-                  const ok = o.available && optionAvailable(t, o.value);
+                  const on = choice[ti] === o.value;
+                  const ok = o.available && optionAvailable(ti, o.value);
                   return (
-                    <Pressable key={o.value} disabled={!ok} onPress={() => setChoice(choice.map((v, i) => (i === t ? (on ? null : o.value) : v)))}
+                    <Pressable key={o.value} disabled={!ok} onPress={() => setChoice(choice.map((v, i) => (i === ti ? (on ? null : o.value) : v)))}
                       style={[s.option, on && s.optionOn, !ok && { opacity: 0.35 }]} accessibilityRole="radio"
-                      accessibilityState={{ selected: on, disabled: !ok }} testID={`variant-${t}-${o.value}`}>
+                      accessibilityState={{ selected: on, disabled: !ok }} testID={`variant-${ti}-${o.value}`}>
                       <Text style={{ color: on ? colors.primary : colors.text }}>{o.value}</Text>
                     </Pressable>
                   );
@@ -75,19 +77,19 @@ function VariantSheet({ p, intent, choice, setChoice, sku, qty, setQty, limit, b
             </View>
           ))}
           <View style={s.qtyRow}>
-            <Text style={[ui.label, { marginTop: 0, flex: 1 }]}>Số lượng</Text>
+            <Text style={[ui.label, { marginTop: 0, flex: 1 }]}>{t('discovery.product.quantity')}</Text>
             <View style={s.qty}>
-              <Pressable onPress={() => setQty(Math.max(1, qty - 1))} style={s.qtyBtn} accessibilityLabel="Giảm số lượng" testID="qty-minus"><Text style={s.qtyText}>−</Text></Pressable>
+              <Pressable onPress={() => setQty(Math.max(1, qty - 1))} style={s.qtyBtn} accessibilityLabel={t('discovery.product.decrease')} testID="qty-minus"><Text style={s.qtyText}>−</Text></Pressable>
               <Text style={{ minWidth: 40, textAlign: 'center', fontSize: 16 }} testID="qty-value">{qty}</Text>
               <Pressable onPress={() => setQty(Math.min(Math.max(1, limit), qty + 1))} disabled={qty >= limit} style={[s.qtyBtn, qty >= limit && { opacity: 0.35 }]}
-                accessibilityLabel="Tăng số lượng" testID="qty-plus"><Text style={s.qtyText}>+</Text></Pressable>
+                accessibilityLabel={t('discovery.product.increase')} testID="qty-plus"><Text style={s.qtyText}>+</Text></Pressable>
             </View>
           </View>
-          {p.maxPerBuyer ? <Text style={[ui.muted, { textAlign: 'left', marginTop: 4 }]}>Mỗi người mua tối đa {p.maxPerBuyer} sản phẩm.</Text> : null}
+          {p.maxPerBuyer ? <Text style={[ui.muted, { textAlign: 'left', marginTop: 4 }]}>{t('discovery.product.maxPerBuyer', { count: p.maxPerBuyer })}</Text> : null}
         </ScrollView>
         <View style={{ padding: space.md }}>
           <Button
-            title={missing.length ? `Chọn ${missing.join(', ')}` : intent === 'buy' ? 'Mua ngay' : 'Thêm vào giỏ hàng'}
+            title={missing.length ? t('discovery.product.choose', { options: missing.join(', ') }) : intent === 'buy' ? t('discovery.product.buyNow') : t('discovery.product.addToCart')}
             onPress={onConfirm} disabled={missing.length > 0 || !sku || sku.available <= 0 || limit <= 0} loading={busy}
             style={{ minHeight: 48 }} testID="variant-confirm"
           />
@@ -99,6 +101,7 @@ function VariantSheet({ p, intent, choice, setChoice, sku, qty, setQty, limit, b
 
 // M30 / UC31–UC33: gallery, price (+ Flash Sale), ♥, vouchers, variants (M31), shipping, shop, description, reviews, same-shop and related products
 export default function ProductScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
@@ -156,9 +159,9 @@ export default function ProductScreen() {
       queryClient.setQueryData(['cart'], r.data);
       setIntent(null);
       if (buyNow) router.push('/gio-hang');
-      else Alert.alert('Giỏ hàng', r.message || 'Đã thêm vào giỏ hàng.');
+      else Alert.alert(t('discovery.product.cartTitle'), r.message || t('discovery.product.addedToCart'));
     },
-    onError: (e) => Alert.alert('Không thêm được', errorMessage(e)),
+    onError: (e) => Alert.alert(t('discovery.product.addFailed'), errorMessage(e)),
   });
 
   if (!product.data) return product.isError ? <ErrorView error={product.error} onRetry={() => void product.refetch()} /> : <Loading />;
@@ -183,13 +186,13 @@ export default function ProductScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{
-        title: 'Chi tiết sản phẩm',
+        title: t('discovery.product.title'),
         headerRight: () => (
           <View style={{ flexDirection: 'row' }}>
-            <Pressable onPress={share} style={s.iconBtn} accessibilityLabel="Chia sẻ sản phẩm" testID="product-share">
+            <Pressable onPress={share} style={s.iconBtn} accessibilityLabel={t('discovery.product.share')} testID="product-share">
               <Ionicons name="share-social-outline" size={24} color={colors.primary} />
             </Pressable>
-            <Pressable onPress={toggleLike} style={s.iconBtn} accessibilityLabel={liked ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+            <Pressable onPress={toggleLike} style={s.iconBtn} accessibilityLabel={liked ? t('discovery.product.unlike') : t('discovery.product.like')}
               accessibilityState={{ selected: liked }} testID="product-like">
               <Ionicons name={liked ? 'heart' : 'heart-outline'} size={24} color={colors.primary} />
             </Pressable>
@@ -203,7 +206,7 @@ export default function ProductScreen() {
             data={images} keyExtractor={(m, i) => `${i}-${m.url}`}
             onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / WIDTH))}
             renderItem={({ item, index }) => (
-              <Pressable onPress={() => setViewer(index)} accessibilityRole="imagebutton" accessibilityLabel={`Ảnh ${index + 1}, chạm để phóng to`}>
+              <Pressable onPress={() => setViewer(index)} accessibilityRole="imagebutton" accessibilityLabel={t('discovery.product.photoA11y', { n: index + 1 })}>
                 <Image full source={item.url} style={{ width: WIDTH, height: WIDTH }} contentFit="contain" cachePolicy="disk" />
               </Pressable>
             )}
@@ -216,7 +219,7 @@ export default function ProductScreen() {
             <Ionicons name="flash" size={18} color="#fff" />
             <Text style={s.flashText}>FLASH SALE</Text>
             <View style={{ flex: 1 }} />
-            <Text style={s.flashText}>{flashLive ? 'Kết thúc sau ' : 'Bắt đầu sau '}{countdown(flashLive ? flash.endAt : flash.startAt, now)}</Text>
+            <Text style={s.flashText}>{t(flashLive ? 'discovery.product.endsIn' : 'discovery.product.startsIn', { time: countdown(flashLive ? flash.endAt : flash.startAt, now) })}</Text>
           </View>
         )}
         <View style={ui.card}>
@@ -228,14 +231,14 @@ export default function ProductScreen() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             {p.ratingCount > 0 && <Stars value={p.ratingAvg} />}
-            <Text style={ui.muted}>{p.ratingCount > 0 ? `${p.ratingAvg.toFixed(1)} (${formatNumber(p.ratingCount)})` : 'Chưa có đánh giá'} · Đã bán {formatNumber(p.soldCount)}</Text>
+            <Text style={ui.muted}>{p.ratingCount > 0 ? `${p.ratingAvg.toFixed(1)} (${formatNumber(p.ratingCount)})` : t('discovery.common.noRating')} · {t('discovery.common.sold', { n: formatNumber(p.soldCount) })}</Text>
           </View>
-          {p.trade?.isVietnamese && <Text style={s.vn}>Hàng Việt Nam</Text>}
+          {p.trade?.isVietnamese && <Text style={s.vn}>{t('discovery.product.vietnamese')}</Text>}
         </View>
 
         {(applicable.length > 0 || !!deals.data?.offers.length) && (
           <View style={ui.card}>
-            <SectionHeader title="Ưu đãi" />
+            <SectionHeader title={t('discovery.product.offers')} />
             {applicable.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
                 {applicable.map((v) => (
@@ -255,8 +258,8 @@ export default function ProductScreen() {
 
         <Pressable style={[ui.card, s.line]} onPress={() => open('cart')} accessibilityRole="button" testID="open-variants">
           <Text style={{ color: colors.text, flex: 1 }}>
-            {p.tiers.length === 0 ? `Số lượng: ${qty}` : sku ? `Đã chọn: ${[sku.option1, sku.option2].filter(Boolean).join(', ')} · SL ${qty}`
-              : `Chọn ${p.tiers.map((t) => t.name.toLowerCase()).join(', ')}`}
+            {p.tiers.length === 0 ? t('discovery.product.quantityLine', { qty }) : sku ? t('discovery.product.chosen', { options: [sku.option1, sku.option2].filter(Boolean).join(', '), qty })
+              : t('discovery.product.choose', { options: p.tiers.map((tier) => tier.name.toLowerCase()).join(', ') })}
           </Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
@@ -264,14 +267,14 @@ export default function ProductScreen() {
         <View style={[ui.card, { gap: 4 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Ionicons name="car-outline" size={20} color={colors.success} />
-            <Text style={ui.title}>Vận chuyển</Text>
+            <Text style={ui.title}>{t('discovery.product.shipping')}</Text>
           </View>
           {ship ? (
             <>
-              <Text style={{ color: colors.text }}>Tới {shipping.data?.destination.label}: phí {ship.fee > 0 ? formatPrice(ship.fee) : 'miễn phí'}</Text>
-              <Text style={ui.muted}>Dự kiến nhận ngày {formatDate(ship.expectedDate)} ({ship.name}){shipping.data?.fromProvinceName ? ` · gửi từ ${shipping.data.fromProvinceName}` : ''}</Text>
+              <Text style={{ color: colors.text }}>{t('discovery.product.shipTo', { place: shipping.data?.destination.label, fee: ship.fee > 0 ? formatPrice(ship.fee) : t('discovery.product.free') })}</Text>
+              <Text style={ui.muted}>{t('discovery.product.expected', { date: formatDate(ship.expectedDate), carrier: ship.name })}{shipping.data?.fromProvinceName ? ` · ${t('discovery.product.shipFrom', { province: shipping.data.fromProvinceName })}` : ''}</Text>
             </>
-          ) : <Text style={ui.muted}>{shipping.isPending ? 'Đang tính phí vận chuyển…' : 'Phí vận chuyển sẽ tính khi đặt hàng.'}</Text>}
+          ) : <Text style={ui.muted}>{shipping.isPending ? t('discovery.product.shippingCalculating') : t('discovery.product.shippingLater')}</Text>}
         </View>
 
         <View style={[ui.card, { gap: space.md }]}>
@@ -279,89 +282,89 @@ export default function ProductScreen() {
             <Image source={p.shop.logoUrl} style={s.logo} cachePolicy="disk" />
             <View style={{ flex: 1 }}>
               <Text style={ui.title} numberOfLines={1}>{p.shop.name}</Text>
-              <Text style={ui.muted}>{[p.shop.provinceName, `${formatNumber(p.shop.productCount)} sản phẩm`, p.shop.ratingCount > 0 ? `${p.shop.ratingAvg.toFixed(1)} ★` : null].filter(Boolean).join(' · ')}</Text>
+              <Text style={ui.muted}>{[p.shop.provinceName, t('discovery.common.productCount', { count: p.shop.productCount, n: formatNumber(p.shop.productCount) }), p.shop.ratingCount > 0 ? `${p.shop.ratingAvg.toFixed(1)} ★` : null].filter(Boolean).join(' · ')}</Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: space.md }}>
-            <Button title="Xem shop" variant="outline" style={{ flex: 1, minHeight: 48 }} onPress={() => router.push(`/shop/${p.shop.slug}`)} testID="view-shop" />
-            {chatOn && <Button title="Chat với shop" variant="outline" style={{ flex: 1, minHeight: 48 }} onPress={chat} testID="chat-shop" />}
+            <Button title={t('discovery.product.viewShop')} variant="outline" style={{ flex: 1, minHeight: 48 }} onPress={() => router.push(`/shop/${p.shop.slug}`)} testID="view-shop" />
+            {chatOn && <Button title={t('discovery.product.chatShop')} variant="outline" style={{ flex: 1, minHeight: 48 }} onPress={chat} testID="chat-shop" />}
           </View>
         </View>
 
         {(p.attributes.length > 0 || p.trade) && (
           <View style={ui.card}>
-            <Text style={ui.title}>Thông số</Text>
-            {!!p.trade?.code && <Text style={s.attr}><Text style={ui.muted}>Mã hàng: </Text>{p.trade.code}</Text>}
-            {!!p.brandName && <Text style={s.attr}><Text style={ui.muted}>Thương hiệu: </Text>{p.brandName}</Text>}
-            {!!p.trade?.unitName && <Text style={s.attr}><Text style={ui.muted}>Đơn vị tính: </Text>{p.trade.unitName}</Text>}
+            <Text style={ui.title}>{t('discovery.product.specs')}</Text>
+            {!!p.trade?.code && <Text style={s.attr}><Text style={ui.muted}>{t('discovery.product.code')}</Text>{p.trade.code}</Text>}
+            {!!p.brandName && <Text style={s.attr}><Text style={ui.muted}>{t('discovery.product.brand')}</Text>{p.brandName}</Text>}
+            {!!p.trade?.unitName && <Text style={s.attr}><Text style={ui.muted}>{t('discovery.product.unit')}</Text>{p.trade.unitName}</Text>}
             {p.attributes.map((a) => <Text key={a.name} style={s.attr}><Text style={ui.muted}>{a.name}: </Text>{a.value}</Text>)}
             {(p.trade?.warrantyMonths || p.trade?.warrantyNote) && (
-              <Text style={s.attr}><Text style={ui.muted}>Bảo hành: </Text>{[p.trade.warrantyMonths ? `${p.trade.warrantyMonths} tháng` : null, p.trade.warrantyNote].filter(Boolean).join(' · ')}</Text>
+              <Text style={s.attr}><Text style={ui.muted}>{t('discovery.product.warranty')}</Text>{[p.trade.warrantyMonths ? t('discovery.product.months', { count: p.trade.warrantyMonths }) : null, p.trade.warrantyNote].filter(Boolean).join(' · ')}</Text>
             )}
           </View>
         )}
 
         <View style={ui.card}>
-          <Text style={ui.title}>Mô tả sản phẩm</Text>
+          <Text style={ui.title}>{t('discovery.product.description')}</Text>
           <View style={[{ marginTop: space.sm, overflow: 'hidden' }, !expanded && { maxHeight: DESCRIPTION_COLLAPSED }]}>
-            <HtmlView html={p.description || '<p>Chưa có mô tả.</p>'} testID="product-description" />
+            <HtmlView html={p.description || `<p>${t('discovery.product.noDescription')}</p>`} testID="product-description" />
           </View>
           <Pressable onPress={() => setExpanded((e) => !e)} style={s.more} accessibilityRole="button" testID="toggle-description">
-            <Text style={{ color: colors.primary }}>{expanded ? 'Thu gọn' : 'Xem thêm'}</Text>
+            <Text style={{ color: colors.primary }}>{expanded ? t('discovery.product.collapse') : t('discovery.product.more')}</Text>
             <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
           </Pressable>
         </View>
 
         <View style={ui.card}>
-          <SectionHeader title="Đánh giá sản phẩm" onMore={() => router.push(`/danh-gia/${p.id}`)} moreTestID="all-reviews" />
+          <SectionHeader title={t('discovery.reviews.title')} onMore={() => router.push(`/danh-gia/${p.id}`)} moreTestID="all-reviews" />
           {reviews.data && reviews.data.summary.total > 0 ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
                 <Text style={[ui.price, { fontSize: 20 }]}>{reviews.data.summary.average.toFixed(1)}/5</Text>
                 <Stars value={reviews.data.summary.average} />
-                <Text style={ui.muted}>({formatNumber(reviews.data.summary.total)} đánh giá)</Text>
+                <Text style={ui.muted}>({t('discovery.common.reviewCount', { count: reviews.data.summary.total, n: formatNumber(reviews.data.summary.total) })})</Text>
               </View>
               {reviews.data.reviews.items.map((r) => (
                 <View key={r.id} style={s.review}>
                   <Text style={{ fontWeight: '600', color: colors.text }}>{r.reviewerName}</Text>
                   <Stars value={r.rating} size={12} />
-                  {!!r.variant && <Text style={[ui.muted, { textAlign: 'left', fontSize: 12 }]}>Phân loại: {r.variant}</Text>}
+                  {!!r.variant && <Text style={[ui.muted, { textAlign: 'left', fontSize: 12 }]}>{t('discovery.review.variant', { variant: r.variant })}</Text>}
                   {!!r.content && <Text style={{ color: colors.text, marginTop: 2 }} numberOfLines={4}>{r.content}</Text>}
                   {r.media.some((m) => m.type === 'Image') && (
                     <View style={{ flexDirection: 'row', gap: space.xs, marginTop: 4 }}>
                       {r.media.filter((m) => m.type === 'Image').slice(0, 4).map((m, i) => <Image key={`${i}-${m.url}`} source={m.url} style={s.reviewImg} cachePolicy="disk" />)}
                     </View>
                   )}
-                  {!!r.sellerReply && <Text style={s.reply}>Shop: {r.sellerReply}</Text>}
+                  {!!r.sellerReply && <Text style={s.reply}>{t('discovery.product.shopReply', { reply: r.sellerReply })}</Text>}
                 </View>
               ))}
             </>
-          ) : <Text style={[ui.muted, { textAlign: 'left' }]}>{reviews.isPending ? 'Đang tải đánh giá…' : 'Chưa có đánh giá nào.'}</Text>}
+          ) : <Text style={[ui.muted, { textAlign: 'left' }]}>{reviews.isPending ? t('discovery.product.loadingReviews') : t('discovery.product.noReviews')}</Text>}
         </View>
 
         {!!sameShop.data?.length && (
           <View style={s.strip}>
-            <View style={{ paddingHorizontal: space.md }}><SectionHeader title="Sản phẩm khác của shop" onMore={() => router.push(`/shop/${p.shop.slug}`)} /></View>
+            <View style={{ paddingHorizontal: space.md }}><SectionHeader title={t('discovery.product.sameShop')} onMore={() => router.push(`/shop/${p.shop.slug}`)} /></View>
             <ProductStrip products={sameShop.data} testID="same-shop-products" />
           </View>
         )}
         {!!related.data?.length && (
           <View style={[s.strip, { paddingBottom: space.xl }]}>
-            <Text style={[ui.title, { marginHorizontal: space.md, marginBottom: space.sm }]}>Sản phẩm liên quan</Text>
+            <Text style={[ui.title, { marginHorizontal: space.md, marginBottom: space.sm }]}>{t('discovery.product.related')}</Text>
             <ProductStrip products={related.data} testID="related-products" />
           </View>
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={s.bottom}>
         {chatOn && (
-          <Pressable onPress={chat} style={s.chatBtn} accessibilityRole="button" accessibilityLabel="Chat với shop" testID="bottom-chat">
+          <Pressable onPress={chat} style={s.chatBtn} accessibilityRole="button" accessibilityLabel={t('discovery.product.chatShop')} testID="bottom-chat">
             <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
-            <Text style={{ fontSize: 11, color: colors.primary }}>Chat</Text>
+            <Text style={{ fontSize: 11, color: colors.primary }}>{t('discovery.product.chat')}</Text>
           </Pressable>
         )}
-        <Button title="Thêm vào giỏ" variant="outline" onPress={() => open('cart')} loading={add.isPending && intent === null && !add.variables}
+        <Button title={t('discovery.product.addToCartShort')} variant="outline" onPress={() => open('cart')} loading={add.isPending && intent === null && !add.variables}
           disabled={!p.purchasable} style={s.bottomBtn} testID="add-to-cart" />
-        <Button title={p.purchasable ? 'Mua ngay' : 'Tạm hết hàng'} onPress={() => open('buy')} loading={add.isPending && intent === null && add.variables}
+        <Button title={p.purchasable ? t('discovery.product.buyNow') : t('discovery.product.outOfStock')} onPress={() => open('buy')} loading={add.isPending && intent === null && add.variables}
           disabled={!p.purchasable} style={s.bottomBtn} testID="buy-now" />
       </SafeAreaView>
       <VariantSheet

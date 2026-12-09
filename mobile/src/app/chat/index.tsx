@@ -10,9 +10,11 @@ import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { CONVERSATIONS_KEY, chatApi } from '@/features/comms/api';
 import { useRealtimeEvent } from '@/features/comms/realtime';
+import { useTranslation } from '@/i18n';
 
 // M80: the shops the buyer has chatted with — last message, time, unread count; refreshed live
 export default function ConversationsScreen() {
+  const { t } = useTranslation();
   const { status } = useAuth();
   const chatOn = useFeature('chat');
   const signedIn = status === 'signedIn';
@@ -23,13 +25,13 @@ export default function ConversationsScreen() {
     void queryClient.invalidateQueries({ queryKey: ['chat', 'unread'] });
   }, signedIn && chatOn);
 
-  const header = <Stack.Screen options={{ title: 'Tin nhắn' }} />;
-  if (!chatOn) return <>{header}<Empty text="Tính năng chat đang tạm dừng." /></>;
+  const header = <Stack.Screen options={{ title: t('comms.chat.title') }} />;
+  if (!chatOn) return <>{header}<Empty text={t('comms.chat.disabled')} /></>;
   if (!signedIn) {
     return (
       <>{header}
-        <Empty text="Đăng nhập để nhắn tin với shop.">
-          <Button title="Đăng nhập" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} testID="chat-login" />
+        <Empty text={t('comms.chat.loginPrompt')}>
+          <Button title={t('comms.chat.login')} onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} testID="chat-login" />
         </Empty>
       </>
     );
@@ -45,13 +47,15 @@ export default function ConversationsScreen() {
         keyExtractor={(c) => c.id}
         refreshing={list.isRefetching}
         onRefresh={() => void list.refetch()}
-        ListEmptyComponent={<Empty text="Chưa có cuộc trò chuyện nào. Bấm “Chat ngay” ở trang sản phẩm để hỏi shop." />}
+        ListEmptyComponent={<Empty text={t('comms.chat.empty')} />}
         ItemSeparatorComponent={() => <View style={s.sep} />}
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [s.row, pressed && { opacity: 0.8 }]}
             onPress={() => router.push(`/chat/${item.id}` as never)}
-            accessibilityLabel={`Chat với ${item.shopName}${item.unread > 0 ? `, ${item.unread} tin chưa đọc` : ''}`}
+            accessibilityLabel={item.unread > 0
+              ? t('comms.chat.conversationUnreadLabel', { shop: item.shopName, count: item.unread })
+              : t('comms.chat.conversationLabel', { shop: item.shopName })}
             testID="chat-conversation"
           >
             <Image source={item.shopLogoUrl} style={s.avatar} contentFit="cover" cachePolicy="disk" />
@@ -62,7 +66,7 @@ export default function ConversationsScreen() {
               </View>
               <View style={s.line}>
                 <Text style={[s.preview, item.unread > 0 && { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
-                  {item.lastMessagePreview ?? 'Bắt đầu trò chuyện'}
+                  {item.lastMessagePreview ?? t('comms.chat.startConversation')}
                 </Text>
                 {item.unread > 0 && <Text style={s.badge}>{item.unread > 99 ? '99+' : item.unread}</Text>}
               </View>

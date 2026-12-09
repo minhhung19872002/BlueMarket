@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { useFeature } from '@/lib/appConfig';
 import { colors, space } from '@/lib/theme';
 import { Button, styles as ui } from '@/components/ui';
+import { useTranslation } from '@/i18n';
 import type { AuthUser, OrderTab } from '@/lib/types';
 
 interface Membership { tierLabel: string }
@@ -24,17 +25,19 @@ const Item = ({ icon, label, to, testID }: { icon: keyof typeof Ionicons.glyphMa
 );
 
 // Shortcuts to the order tabs (UC44–UC49)
+// label = key under common.me.shortcuts (translated at render time)
 const ORDER_SHORTCUTS: { tab: OrderTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { tab: 'Processing', label: 'Chờ xử lý', icon: 'time-outline' },
-  { tab: 'Shipping', label: 'Đang giao', icon: 'car-outline' },
-  { tab: 'Completed', label: 'Đã giao', icon: 'checkmark-done-outline' },
-  { tab: 'Cancelled', label: 'Đã huỷ', icon: 'close-circle-outline' },
-  { tab: 'Returns', label: 'Trả hàng', icon: 'return-down-back-outline' },
+  { tab: 'Processing', label: 'processing', icon: 'time-outline' },
+  { tab: 'Shipping', label: 'shipping', icon: 'car-outline' },
+  { tab: 'Completed', label: 'completed', icon: 'checkmark-done-outline' },
+  { tab: 'Cancelled', label: 'cancelled', icon: 'close-circle-outline' },
+  { tab: 'Returns', label: 'returns', icon: 'return-down-back-outline' },
 ];
 
 // M90: profile header (avatar, name, union unit, tier), order shortcuts and every account entry point
 export default function Me() {
   const { status, signOut } = useAuth();
+  const { t } = useTranslation();
   const signedIn = status === 'signedIn';
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<AuthUser>('/account/me'), enabled: signedIn });
   const tier = useQuery({ queryKey: ['membership'], queryFn: () => api<Membership>('/account/membership'), enabled: signedIn, staleTime: 600_000 });
@@ -48,18 +51,18 @@ export default function Me() {
     <ScrollView>
       <View style={s.head}>
         {me.data?.avatarUrl
-          ? <Image source={{ uri: me.data.avatarUrl }} style={s.avatar} accessibilityLabel="Ảnh đại diện" />
+          ? <Image source={{ uri: me.data.avatarUrl }} style={s.avatar} accessibilityLabel={t('common.me.avatar')} />
           : <Ionicons name="person-circle" size={60} color="#fff" />}
         {signedIn ? (
           <Pressable style={{ flex: 1 }} onPress={() => router.push('/tai-khoan/thong-tin')} accessibilityRole="button" testID="me-profile">
             <Text style={s.name}>{me.data?.fullName ?? '…'}</Text>
             {!!unit.data?.unionPath && <Text style={s.sub} numberOfLines={2}>{unit.data.unionPath}</Text>}
-            {!!tier.data && <Text style={s.tier}>Hạng {tier.data.tierLabel}</Text>}
+            {!!tier.data && <Text style={s.tier}>{t('common.me.tier', { tier: tier.data.tierLabel })}</Text>}
           </Pressable>
         ) : (
           <View style={{ flex: 1, gap: space.sm }}>
-            <Button title="Đăng nhập" variant="outline" onPress={() => router.push('/dang-nhap')} testID="me-login" />
-            <Button title="Đăng ký" variant="outline" onPress={() => router.push('/tai-khoan/dang-ky')} testID="me-register" />
+            <Button title={t('common.actions.signIn')} variant="outline" onPress={() => router.push('/dang-nhap')} testID="me-login" />
+            <Button title={t('common.actions.register')} variant="outline" onPress={() => router.push('/tai-khoan/dang-ky')} testID="me-register" />
           </View>
         )}
       </View>
@@ -68,45 +71,45 @@ export default function Me() {
         <>
           <View style={s.section}>
             <Pressable style={s.sectionHead} onPress={() => router.push('/don-hang')} accessibilityRole="button" testID="me-orders">
-              <Text style={ui.title}>Đơn mua</Text>
-              <Text style={{ color: colors.muted }}>Xem tất cả ›</Text>
+              <Text style={ui.title}>{t('common.me.orders')}</Text>
+              <Text style={{ color: colors.muted }}>{t('common.me.seeAll')}</Text>
             </Pressable>
             <View style={s.shortcuts}>
               {ORDER_SHORTCUTS.map((o) => (
                 <Pressable key={o.tab} style={s.shortcut} accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/don-hang', params: { tab: o.tab } })}>
                   <Ionicons name={o.icon} size={24} color={colors.primary} />
-                  <Text style={s.shortcutText}>{o.label}</Text>
+                  <Text style={s.shortcutText}>{t(`common.me.shortcuts.${o.label}`)}</Text>
                 </Pressable>
               ))}
             </View>
           </View>
 
           <View style={{ marginTop: space.sm }}>
-            <Item icon="gift-outline" label="Phiếu quà tặng & kho voucher" to="/kho-voucher" />
-            <Item icon="pricetags-outline" label="Trung tâm voucher" to="/trung-tam-voucher" />
-            <Item icon="heart-outline" label="Sản phẩm yêu thích" to="/yeu-thich" />
-            <Item icon="location-outline" label="Sổ địa chỉ" to="/so-dia-chi" />
-            {chatOn && <Item icon="chatbubbles-outline" label="Tin nhắn với shop" to="/chat" />}
-            {officer.data?.isOfficer && <Item icon="people-outline" label="Mua hộ, nhận hộ đoàn viên" to="/mua-ho" testID="me-proxy" />}
+            <Item icon="gift-outline" label={t('common.me.items.vouchers')} to="/kho-voucher" />
+            <Item icon="pricetags-outline" label={t('common.me.items.voucherCenter')} to="/trung-tam-voucher" />
+            <Item icon="heart-outline" label={t('common.me.items.wishlist')} to="/yeu-thich" />
+            <Item icon="location-outline" label={t('common.me.items.addressBook')} to="/so-dia-chi" />
+            {chatOn && <Item icon="chatbubbles-outline" label={t('common.me.items.chat')} to="/chat" />}
+            {officer.data?.isOfficer && <Item icon="people-outline" label={t('common.me.items.proxy')} to="/mua-ho" testID="me-proxy" />}
           </View>
         </>
       )}
 
       <View style={{ marginTop: space.sm }}>
-        <Item icon="newspaper-outline" label="Tin tức" to="/tin-tuc" />
-        <Item icon="help-circle-outline" label="Trung tâm trợ giúp" to="/tro-giup" />
-        <Item icon="call-outline" label="Liên hệ" to="/lien-he" />
-        <Item icon="information-circle-outline" label="Giới thiệu chương trình" to="/gioi-thieu" />
-        {signedIn && <Item icon="settings-outline" label="Cài đặt" to="/tai-khoan/cai-dat" testID="me-settings" />}
+        <Item icon="newspaper-outline" label={t('common.me.items.news')} to="/tin-tuc" />
+        <Item icon="help-circle-outline" label={t('common.me.items.help')} to="/tro-giup" />
+        <Item icon="call-outline" label={t('common.me.items.contact')} to="/lien-he" />
+        <Item icon="information-circle-outline" label={t('common.me.items.about')} to="/gioi-thieu" />
+        {signedIn && <Item icon="settings-outline" label={t('common.me.items.settings')} to="/tai-khoan/cai-dat" testID="me-settings" />}
       </View>
 
       {signedIn && (
         <View style={{ padding: space.lg }}>
-          <Button title="Đăng xuất" variant="outline" onPress={() => void signOut()} testID="me-logout" />
+          <Button title={t('common.actions.signOut')} variant="outline" onPress={() => void signOut()} testID="me-logout" />
         </View>
       )}
-      <Text style={[ui.muted, { margin: space.lg }]}>Chợ Tết Công đoàn 2027 · Tổng Liên đoàn Lao động Việt Nam</Text>
+      <Text style={[ui.muted, { margin: space.lg }]}>{t('common.app.footer')}</Text>
     </ScrollView>
   );
 }

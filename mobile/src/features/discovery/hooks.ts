@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/components/ui';
+import { t } from '@/i18n';
 import { discovery } from './api';
 
 /** Current time, ticking every `ms` (countdowns). The offset aligns the phone clock with the server's. */
@@ -12,8 +13,8 @@ export function useNow(ms = 1000, offset = 0): number {
   const [now, setNow] = useState(() => Date.now() + offset);
   useEffect(() => {
     setNow(Date.now() + offset);
-    const t = setInterval(() => setNow(Date.now() + offset), ms);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now() + offset), ms);
+    return () => clearInterval(timer);
   }, [ms, offset]);
   return now;
 }
@@ -55,7 +56,7 @@ export function useWishlist() {
       queryClient.setQueryData<string[]>(['wishlist-ids'], (old = []) => (on ? [...old.filter((x) => x !== productId), productId] : old.filter((x) => x !== productId)));
     },
     onError: (e) => {
-      Alert.alert('Không cập nhật được', errorMessage(e));
+      Alert.alert(t('discovery.common.updateFailed'), errorMessage(e));
       void queryClient.invalidateQueries({ queryKey: ['wishlist-ids'] });
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['wishlist'] }),
@@ -70,10 +71,10 @@ export function useClaimVoucher(invalidateKey: readonly unknown[]) {
   return useMutation({
     mutationFn: (voucherId: string) => discovery.claimVoucher(voucherId),
     onSuccess: (r) => {
-      Alert.alert('Voucher', r.message || 'Đã lưu voucher.');
+      Alert.alert(t('discovery.voucher.alertTitle'), r.message || t('discovery.voucher.saved'));
       void queryClient.invalidateQueries({ queryKey: invalidateKey });
     },
-    onError: (e) => Alert.alert('Không lấy được mã', errorMessage(e)),
+    onError: (e) => Alert.alert(t('discovery.voucher.claimFailed'), errorMessage(e)),
   });
 }
 
@@ -120,8 +121,8 @@ export function useSearchHistory() {
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return v;
 }

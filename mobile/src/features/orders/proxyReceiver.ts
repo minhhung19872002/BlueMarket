@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { union } from '@/lib/endpoints';
+import { t } from '@/i18n';
 
 // M71 (UC53): who receives a proxy order: one of the officer's own addresses, one of the member's, or (Q45) a receiver typed in
 // at checkout and never saved to an address book. The last address choice is kept on the phone for next time (only the address id
@@ -45,11 +46,9 @@ export const typedReceiver = {
 export const receiverBody = (r: TypedReceiver) =>
   ({ receiverName: r.receiverName, phone: r.phone, provinceCode: r.provinceCode, wardCode: r.wardCode, street: r.street });
 
-export const RECEIVER_LABEL: Record<ReceiverMode, string> = {
-  member: 'Giao tới địa chỉ của đoàn viên',
-  union: 'Nhận tại công đoàn cơ sở',
-  other: 'Người khác nhận',
-};
+export const RECEIVER_MODES: ReceiverMode[] = ['member', 'union', 'other'];
+/** Translated at call time so a language switch applies */
+export const receiverLabel = (mode: ReceiverMode): string => t(`orders.receiver.${mode}`);
 
 /** The address id to send for this member: their default address, or the officer's chosen one (null = the officer's default). */
 export async function receiverAddressFor(memberId: string, r: ProxyReceiver): Promise<string | null> {

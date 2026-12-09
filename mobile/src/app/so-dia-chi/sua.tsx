@@ -8,18 +8,21 @@ import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui
 import { addressApi, type AddressType } from '@/features/account/api';
 import { isPhone, normalisePhone } from '@/features/account/OtpInput';
 import { Checkbox, DivisionFields, FieldError, f, formError, type DivisionValue } from '@/features/account/forms';
+import { useTranslation } from '@/i18n';
 
 // The server's AddressType: Home / Office / Union (nhận tại công đoàn cơ sở)
+// label = key under common.address.types (translated at render time)
 const TYPES: { value: AddressType; label: string }[] = [
-  { value: 'Home', label: 'Nhà riêng' },
-  { value: 'Office', label: 'Cơ quan' },
-  { value: 'Union', label: 'Công đoàn cơ sở' },
+  { value: 'Home', label: 'home' },
+  { value: 'Office', label: 'office' },
+  { value: 'Union', label: 'union' },
 ];
 
 // M60 / UC42: thêm (no id) or sửa (?id=) một địa chỉ nhận hàng — họ tên, SĐT, tỉnh → xã, địa chỉ chi tiết, loại, mặc định
 export default function EditAddress() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const list = useQuery({ queryKey: ['address-book'], queryFn: addressApi.list, enabled: !!id });
   const existing = id ? list.data?.find((a) => a.id === id) : undefined;
 
@@ -45,10 +48,10 @@ export default function EditAddress() {
     setIsDefault(existing.isDefault);
   }, [existing]);
 
-  const title = id ? 'Sửa địa chỉ' : 'Thêm địa chỉ mới';
+  const title = id ? t('common.address.editTitle') : t('common.address.addNew');
   if (id && list.isPending) return <><Stack.Screen options={{ title }} /><Loading /></>;
   if (id && list.isError) return <><Stack.Screen options={{ title }} /><ErrorView error={list.error} onRetry={() => void list.refetch()} /></>;
-  if (id && !existing) return <><Stack.Screen options={{ title }} /><Empty text="Không tìm thấy địa chỉ này." /></>;
+  if (id && !existing) return <><Stack.Screen options={{ title }} /><Empty text={t('common.address.notFound')} /></>;
 
   const ok = name.trim().length > 0 && isPhone(phone) && !!division.provinceCode && !!division.wardCode && street.trim().length > 0;
 
@@ -71,33 +74,33 @@ export default function EditAddress() {
       <Stack.Screen options={{ title }} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }}>
         {existing?.needsUpdate && (
-          <View style={f.banner}><Text style={{ fontSize: 15, color: colors.text }}>Tỉnh, xã của địa chỉ này đã thay đổi sau sáp nhập. Vui lòng chọn lại.</Text></View>
+          <View style={f.banner}><Text style={{ fontSize: 15, color: colors.text }}>{t('common.address.changedBanner')}</Text></View>
         )}
-        <Text style={[ui.label, f.label]}>Họ tên người nhận</Text>
+        <Text style={[ui.label, f.label]}>{t('common.address.receiverName')}</Text>
         <TextInput style={[ui.input, f.input]} value={name} onChangeText={setName} maxLength={100} autoComplete="name" testID="address-name" />
-        <Text style={[ui.label, f.label]}>Số điện thoại</Text>
-        <TextInput style={[ui.input, f.input]} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="VD: 0912 345 678" testID="address-phone" />
-        {phone.length > 0 && !isPhone(phone) && <FieldError text="Số điện thoại gồm 10 số, bắt đầu bằng 0." />}
+        <Text style={[ui.label, f.label]}>{t('common.account.phone')}</Text>
+        <TextInput style={[ui.input, f.input]} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder={t('common.account.phonePlaceholder')} testID="address-phone" />
+        {phone.length > 0 && !isPhone(phone) && <FieldError text={t('common.account.phoneInvalid')} />}
         <DivisionFields value={division} onChange={setDivision} testID="address-division" />
-        <Text style={[ui.label, f.label]}>Địa chỉ chi tiết</Text>
+        <Text style={[ui.label, f.label]}>{t('common.address.street')}</Text>
         <TextInput style={[ui.input, f.input, { minHeight: 72, textAlignVertical: 'top', paddingTop: space.sm }]} value={street} onChangeText={setStreet}
-          placeholder="Số nhà, tên đường, thôn / xóm" multiline maxLength={255} testID="address-street" />
-        <Text style={[ui.label, f.label]}>Loại địa chỉ</Text>
+          placeholder={t('common.address.streetPlaceholder')} multiline maxLength={255} testID="address-street" />
+        <Text style={[ui.label, f.label]}>{t('common.address.type')}</Text>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          {TYPES.map((t) => {
-            const on = type === t.value;
+          {TYPES.map((ty) => {
+            const on = type === ty.value;
             return (
-              <Pressable key={t.value} onPress={() => setType(t.value)} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`address-type-${t.value.toLowerCase()}`}
+              <Pressable key={ty.value} onPress={() => setType(ty.value)} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`address-type-${ty.value.toLowerCase()}`}
                 style={{ flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
                   borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : colors.surface }}>
-                <Text style={{ fontSize: 16, color: on ? colors.primary : colors.text, fontWeight: on ? '700' : '400' }}>{t.label}</Text>
+                <Text style={{ fontSize: 16, color: on ? colors.primary : colors.text, fontWeight: on ? '700' : '400' }}>{t(`common.address.types.${ty.label}`)}</Text>
               </Pressable>
             );
           })}
         </View>
-        {!existing?.isDefault && <Checkbox checked={isDefault} onChange={setIsDefault} label="Đặt làm địa chỉ mặc định" testID="address-default" />}
+        {!existing?.isDefault && <Checkbox checked={isDefault} onChange={setIsDefault} label={t('common.address.makeDefault')} testID="address-default" />}
         <FieldError text={error} />
-        <Button title={id ? 'Lưu địa chỉ' : 'Thêm địa chỉ'} disabled={!ok} loading={busy} onPress={() => void save()} style={{ marginTop: space.lg, minHeight: 48 }} testID="address-save" />
+        <Button title={id ? t('common.address.save') : t('common.address.add')} disabled={!ok} loading={busy} onPress={() => void save()} style={{ marginTop: space.lg, minHeight: 48 }} testID="address-save" />
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -7,6 +7,7 @@ import { WebView } from 'react-native-webview';
 import Constants from 'expo-constants';
 import { ApiError } from './api';
 import { colors, space } from './theme';
+import i18n, { useTranslation } from '@/i18n';
 
 interface Challenge { captchaRequired: true; captchaProvider: string; captchaSiteKey: string | null }
 
@@ -33,13 +34,13 @@ export async function withCaptcha<T>(call: (captchaToken?: string) => Promise<T>
   }
 }
 
-const page = (c: Challenge) => {
+const page = (c: Challenge, lang: string) => {
   const turnstile = c.captchaProvider === 'turnstile';
   const src = turnstile
     ? 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=go&render=explicit'
-    : 'https://www.google.com/recaptcha/api.js?onload=go&render=explicit&hl=vi';
+    : `https://www.google.com/recaptcha/api.js?onload=go&render=explicit&hl=${lang}`;
   const render = turnstile
-    ? `turnstile.render('#w',{sitekey:K,language:'vi',callback:send,'expired-callback':()=>send('')})`
+    ? `turnstile.render('#w',{sitekey:K,language:'${lang}',callback:send,'expired-callback':()=>send('')})`
     : `grecaptcha.render('w',{sitekey:K,callback:send,'expired-callback':()=>send('')})`;
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;display:flex;justify-content:center;padding-top:16px;font-family:sans-serif}</style></head>
@@ -51,6 +52,7 @@ function send(t){window.ReactNativeWebView.postMessage(t||'')}function go(){${re
 /** Mount once near the root: hosts the captcha sheet used by withCaptcha. */
 export function CaptchaHost() {
   const [pending, setPending] = useState<{ c: Challenge; done: (t: string | null) => void } | null>(null);
+  const { t: tr } = useTranslation();
   useEffect(() => {
     ask = (c) => new Promise((done) => setPending({ c, done }));
     return () => { ask = null; };
@@ -62,15 +64,15 @@ export function CaptchaHost() {
     <Modal visible={!!pending} transparent animationType="fade" onRequestClose={() => finish(null)}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: space.lg }}>
         <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: space.md }} testID="captcha-sheet">
-          <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>Xác minh bạn không phải máy</Text>
-          <Text style={{ color: colors.muted, marginTop: 4 }}>Vui lòng hoàn tất bước xác minh để tiếp tục.</Text>
+          <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>{tr('common.captcha.title')}</Text>
+          <Text style={{ color: colors.muted, marginTop: 4 }}>{tr('common.captcha.text')}</Text>
           {pending && (
             <WebView style={{ height: 160, marginTop: space.sm }} originWhitelist={['*']}
-              source={{ html: page(pending.c), baseUrl: `https://${host}` }}
+              source={{ html: page(pending.c, i18n.language), baseUrl: `https://${host}` }}
               onMessage={(ev) => { const t = ev.nativeEvent.data; if (t) finish(t); }} />
           )}
           <Pressable onPress={() => finish(null)} style={{ alignSelf: 'flex-end', padding: space.sm }}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>Huỷ</Text>
+            <Text style={{ color: colors.primary, fontWeight: '600' }}>{tr('common.actions.cancel')}</Text>
           </Pressable>
         </View>
       </View>

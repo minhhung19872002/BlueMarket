@@ -10,6 +10,7 @@ import { ErrorView, Loading } from '@/components/ui';
 import { contentApi } from '@/features/comms/api';
 import { MenuRow, SectionTitle } from '@/features/comms/MenuRow';
 import { recordAppVisit } from '@/features/comms/visits';
+import { useTranslation } from '@/i18n';
 
 // M95 (UC56): address (opens the map — on the configured pin when SITE.MAP_LATITUDE / _LONGITUDE are set), phone (call), email (mail),
 // số lượt truy cập (total, today, online now)
@@ -23,13 +24,14 @@ function openMap(address: string, lat?: number | null, lng?: number | null) {
 }
 
 export default function ContactScreen() {
+  const { t } = useTranslation();
   const config = useAppConfig();
   const site = useQuery({ queryKey: ['site'], queryFn: contentApi.site, staleTime: 10 * 60_000 });
   const visits = useQuery({ queryKey: ['site-visits'], queryFn: contentApi.visits, refetchInterval: 60_000 });
   // Counted once per app launch; also here in case the app shell did not do it yet
   useEffect(() => { void recordAppVisit().then(() => void visits.refetch()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const header = <Stack.Screen options={{ title: 'Liên hệ' }} />;
+  const header = <Stack.Screen options={{ title: t('comms.contact.title') }} />;
   if (site.isPending) return <>{header}<Loading /></>;
   if (site.isError) return <>{header}<ErrorView error={site.error} onRetry={() => void site.refetch()} /></>;
   const info = site.data;
@@ -43,33 +45,36 @@ export default function ContactScreen() {
       <View style={s.head}>
         <Text style={s.name}>{info.platformName}</Text>
         {info.legalName ? <Text style={[s.small, { textAlign: 'left' }]}>{info.legalName}</Text> : null}
-        {info.taxCode ? <Text style={[s.small, { textAlign: 'left' }]}>Mã số thuế: {info.taxCode}</Text> : null}
+        {info.taxCode ? <Text style={[s.small, { textAlign: 'left' }]}>{t('comms.contact.taxCode', { code: info.taxCode })}</Text> : null}
       </View>
-      <SectionTitle text="Thông tin liên hệ" />
-      {info.legalAddress ? <MenuRow icon="location-outline" label="Địa chỉ" detail={info.legalAddress} onPress={() => openMap(info.legalAddress, info.latitude, info.longitude)} testID="contact-address" /> : null}
-      {hotline ? <MenuRow icon="call-outline" label="Điện thoại" detail={hotline} onPress={() => void Linking.openURL(`tel:${hotline.replace(/[^\d+]/g, '')}`)} testID="contact-phone" /> : null}
-      {email ? <MenuRow icon="mail-outline" label="Email" detail={email} onPress={() => void Linking.openURL(`mailto:${email}`)} testID="contact-email" /> : null}
-      {zalo ? <MenuRow icon="chatbubbles-outline" label="Zalo OA" detail="Nhắn tin qua Zalo" onPress={() => void Linking.openURL(`https://zalo.me/${encodeURIComponent(zalo)}`)} testID="contact-zalo" /> : null}
+      <SectionTitle text={t('comms.contact.section')} />
+      {info.legalAddress ? <MenuRow icon="location-outline" label={t('comms.contact.address')} detail={info.legalAddress} onPress={() => openMap(info.legalAddress, info.latitude, info.longitude)} testID="contact-address" /> : null}
+      {hotline ? <MenuRow icon="call-outline" label={t('comms.contact.phone')} detail={hotline} onPress={() => void Linking.openURL(`tel:${hotline.replace(/[^\d+]/g, '')}`)} testID="contact-phone" /> : null}
+      {email ? <MenuRow icon="mail-outline" label={t('comms.contact.email')} detail={email} onPress={() => void Linking.openURL(`mailto:${email}`)} testID="contact-email" /> : null}
+      {zalo ? <MenuRow icon="chatbubbles-outline" label={t('comms.contact.zalo')} detail={t('comms.contact.zaloDetail')} onPress={() => void Linking.openURL(`https://zalo.me/${encodeURIComponent(zalo)}`)} testID="contact-zalo" /> : null}
       {info.social.map((n) => (
         <MenuRow key={n.url} icon="globe-outline" label={n.name} onPress={() => void Linking.openURL(n.url)} />
       ))}
 
-      <SectionTitle text="Số lượt truy cập" />
+      <SectionTitle text={t('comms.contact.visitsSection')} />
       <View style={s.stats} testID="contact-visits">
-        <Stat label="Tổng lượt truy cập" value={visits.data?.total} />
-        <Stat label="Hôm nay" value={visits.data?.today} />
-        <Stat label="Đang trực tuyến" value={visits.data?.online} />
+        <Stat label={t('comms.contact.total')} value={visits.data?.total} />
+        <Stat label={t('comms.contact.today')} value={visits.data?.today} />
+        <Stat label={t('comms.contact.online')} value={visits.data?.online} />
       </View>
     </ScrollView>
   );
 }
 
-const Stat = ({ label, value }: { label: string; value: number | undefined }) => (
-  <View style={s.stat} accessible accessibilityLabel={`${label}: ${value ?? 'đang tải'}`}>
-    <Text style={s.statValue}>{value === undefined ? '…' : formatNumber(value)}</Text>
-    <Text style={s.small}>{label}</Text>
-  </View>
-);
+const Stat = ({ label, value }: { label: string; value: number | undefined }) => {
+  const { t } = useTranslation();
+  return (
+    <View style={s.stat} accessible accessibilityLabel={t('comms.contact.statLabel', { label, value: value ?? t('comms.contact.loading') })}>
+      <Text style={s.statValue}>{value === undefined ? '…' : formatNumber(value)}</Text>
+      <Text style={s.small}>{label}</Text>
+    </View>
+  );
+};
 
 const s = StyleSheet.create({
   head: { backgroundColor: colors.surface, padding: space.md, gap: 2 },

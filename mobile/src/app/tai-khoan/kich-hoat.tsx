@@ -11,12 +11,14 @@ import { Button, Card, styles as ui } from '@/components/ui';
 import { authFlowApi, type ActivationPreview } from '@/features/account/api';
 import { OtpInput, formatPhone, isPhone, normalisePhone } from '@/features/account/OtpInput';
 import { Checkbox, FieldError, f, offerBiometric, useNewPassword, formError } from '@/features/account/forms';
+import { useTranslation } from '@/i18n';
 
 type Step = 'phone' | 'otp' | 'confirm' | 'password';
 
 // M06 / UC40: an account the union imported → OTP Activate → masked name + union to confirm it is theirs → password → signed in.
 export default function Activate() {
   const { signIn } = useAuth();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ phone?: string }>();
   const { data: config } = useAppConfig();
   const [step, setStep] = useState<Step>('phone');
@@ -59,7 +61,7 @@ export default function Activate() {
       const result = await authFlowApi.activate({ phone: target, ticket: ticket ?? '', password: pw.password, acceptTerms: accept, device: DEVICE });
       await signIn(result);
       router.dismissTo('/');
-      Alert.alert('Đã kích hoạt tài khoản', 'Chào mừng bạn đến với Chợ Tết Công đoàn 2027.');
+      Alert.alert(t('common.activate.successTitle'), t('common.app.welcome'));
       void offerBiometric();
     } catch (e) {
       // The ticket ran out while the password was typed: a new code is needed
@@ -70,29 +72,29 @@ export default function Activate() {
 
   const notMe = () => {
     const hotline = config?.hotline;
-    Alert.alert('Thông tin không đúng?',
-      `Vui lòng không kích hoạt tài khoản này. Hãy liên hệ cán bộ công đoàn cơ sở hoặc tổng đài chăm sóc khách hàng${hotline ? ` ${hotline}` : ''} để được kiểm tra lại số điện thoại.`,
+    Alert.alert(t('common.activate.notMeTitle'),
+      hotline ? t('common.activate.notMeTextHotline', { hotline }) : t('common.activate.notMeText'),
       [
-        { text: 'Đóng', style: 'cancel' },
-        ...(hotline ? [{ text: 'Gọi tổng đài', onPress: () => void Linking.openURL(`tel:${hotline.replace(/[^\d+]/g, '')}`) }] : []),
+        { text: t('common.actions.close'), style: 'cancel' },
+        ...(hotline ? [{ text: t('common.activate.callHotline'), onPress: () => void Linking.openURL(`tel:${hotline.replace(/[^\d+]/g, '')}`) }] : []),
       ]);
     setStep('phone'); setTicket(null); setPreview(null); setCode('');
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'Kích hoạt tài khoản' }} />
+      <Stack.Screen options={{ title: t('common.activate.title') }} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.surface }}>
         {step === 'phone' && (
           <>
             <Text style={{ fontSize: 16, color: colors.text, lineHeight: 24 }}>
-              Công đoàn đã tạo sẵn tài khoản cho bạn? Nhập số điện thoại đã đăng ký với công đoàn để nhận mã kích hoạt.
+              {t('common.activate.intro')}
             </Text>
-            <Text style={[ui.label, f.label]}>Số điện thoại</Text>
+            <Text style={[ui.label, f.label]}>{t('common.account.phone')}</Text>
             <TextInput style={[ui.input, f.input]} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel"
-              textContentType="telephoneNumber" placeholder="VD: 0912 345 678" testID="activate-phone" />
+              textContentType="telephoneNumber" placeholder={t('common.account.phonePlaceholder')} testID="activate-phone" />
             <FieldError text={error} />
-            <Button title="Gửi mã kích hoạt" disabled={!isPhone(phone)} loading={busy} style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-send-otp"
+            <Button title={t('common.activate.sendCode')} disabled={!isPhone(phone)} loading={busy} style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-send-otp"
               onPress={() => void run(async () => { if (await sendOtp()) { setCode(''); setStep('otp'); } })} />
           </>
         )}
@@ -100,14 +102,14 @@ export default function Activate() {
         {step === 'otp' && (
           <>
             <OtpInput value={code} onChange={setCode} phone={target} onResend={sendOtp} resendAfter={resendAfter} sentAt={sentAt} error={error || null} testID="activate-otp" />
-            <Button title="Tiếp tục" disabled={code.length !== 6} loading={busy} onPress={() => void verify()} style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-verify" />
-            <Button title="Đổi số điện thoại" variant="outline" onPress={() => { setError(''); setStep('phone'); }} style={{ marginTop: space.sm, minHeight: 48 }} />
+            <Button title={t('common.actions.continue')} disabled={code.length !== 6} loading={busy} onPress={() => void verify()} style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-verify" />
+            <Button title={t('common.account.changePhone')} variant="outline" onPress={() => { setError(''); setStep('phone'); }} style={{ marginTop: space.sm, minHeight: 48 }} />
           </>
         )}
 
         {step === 'confirm' && preview && (
           <>
-            <Text style={[ui.title, { fontSize: 18, marginBottom: space.md }]}>Đây có phải là bạn?</Text>
+            <Text style={[ui.title, { fontSize: 18, marginBottom: space.md }]}>{t('common.activate.isThisYou')}</Text>
             <Card style={{ backgroundColor: colors.primarySoft, borderRadius: 8 }}>
               <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
                 <Ionicons name="person-circle-outline" size={48} color={colors.primary} />
@@ -118,22 +120,22 @@ export default function Activate() {
                 </View>
               </View>
             </Card>
-            <Button title="Đúng là tôi" onPress={() => setStep('password')} style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-is-me" />
-            <Button title="Không phải tôi" variant="outline" onPress={notMe} style={{ marginTop: space.sm, minHeight: 48 }} testID="activate-not-me" />
+            <Button title={t('common.activate.itsMe')} onPress={() => setStep('password')} style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-is-me" />
+            <Button title={t('common.activate.notMe')} variant="outline" onPress={notMe} style={{ marginTop: space.sm, minHeight: 48 }} testID="activate-not-me" />
           </>
         )}
 
         {step === 'password' && (
           <>
-            <Text style={{ fontSize: 16, color: colors.text }}>Đặt mật khẩu để đăng nhập những lần sau.</Text>
+            <Text style={{ fontSize: 16, color: colors.text }}>{t('common.activate.setPassword')}</Text>
             {pw.fields('activate')}
             <Checkbox checked={accept} onChange={setAccept} testID="activate-accept"
-              label="Tôi đồng ý với điều khoản sử dụng và chính sách xử lý dữ liệu cá nhân." />
+              label={t('common.account.acceptTerms')} />
             <Pressable onPress={() => router.push('/trang/chinh-sach-bao-mat')} style={f.link} accessibilityRole="link">
-              <Text style={f.linkText}>Đọc chính sách bảo mật</Text>
+              <Text style={f.linkText}>{t('common.account.readPrivacy')}</Text>
             </Pressable>
             <FieldError text={error} />
-            <Button title="Kích hoạt tài khoản" disabled={!pw.valid || !accept} loading={busy} onPress={() => void activate()}
+            <Button title={t('common.activate.submit')} disabled={!pw.valid || !accept} loading={busy} onPress={() => void activate()}
               style={{ marginTop: space.lg, minHeight: 48 }} testID="activate-submit" />
           </>
         )}

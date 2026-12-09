@@ -1,10 +1,20 @@
 // Q41 / D7: every user-facing string lives in locales/<lang>.json; Vietnamese is the default and the fallback.
-// Keys are grouped by screen / feature ("cart.title"). English is filled in when the programme asks for it.
+// Keys are grouped by screen / feature ("orders.cart.title"). English is filled in when the programme asks for it.
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
-import vi from './locales/vi.json';
-import en from './locales/en.json';
+// One file per screen group (keys prefixed with the group: "orders.cancel.title")
+import viCommon from './locales/vi/common.json';
+import viDiscovery from './locales/vi/discovery.json';
+import viOrders from './locales/vi/orders.json';
+import viComms from './locales/vi/comms.json';
+import enCommon from './locales/en/common.json';
+import enDiscovery from './locales/en/discovery.json';
+import enOrders from './locales/en/orders.json';
+import enComms from './locales/en/comms.json';
+
+const vi = { common: viCommon, discovery: viDiscovery, orders: viOrders, comms: viComms };
+const en = { common: enCommon, discovery: enDiscovery, orders: enOrders, comms: enComms };
 
 export const LANGUAGES = ['vi', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];

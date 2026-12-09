@@ -14,6 +14,7 @@ import { Button, Empty, ErrorView, Loading, errorMessage, styles as ui } from '@
 import { CHAT_UNREAD_KEY, CONVERSATIONS_KEY, MESSAGE_PAGE, chatApi, payloadText, type ChatMessage, type SendInput } from '@/features/comms/api';
 import { invokeRealtime, useRealtimeEvent } from '@/features/comms/realtime';
 import { Composer } from '@/features/comms/Composer';
+import { useTranslation } from '@/i18n';
 
 // M81: one conversation with a shop — older messages when scrolling up, text / photo / product / order cards,
 // "Đã gửi / Đã xem", live messages over SignalR, failed sends kept with "Gửi lại". Banned words are masked by the server.
@@ -40,6 +41,7 @@ async function compress(asset: ImagePicker.ImagePickerAsset): Promise<string> {
 }
 
 export default function ChatThreadScreen() {
+  const { t } = useTranslation();
   const { id, productId } = useLocalSearchParams<{ id: string; productId?: string }>();
   const { status } = useAuth();
   const chatOn = useFeature('chat');
@@ -153,7 +155,7 @@ export default function ChatThreadScreen() {
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Cần quyền truy cập ảnh', 'Vui lòng cho phép ứng dụng đọc thư viện ảnh trong Cài đặt để gửi ảnh.');
+      Alert.alert(t('comms.thread.photoPermissionTitle'), t('comms.thread.photoPermissionBody'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
@@ -162,7 +164,7 @@ export default function ChatThreadScreen() {
     try {
       void queue({ type: 'Image' }, await compress(asset));
     } catch {
-      Alert.alert('Không đọc được ảnh', 'Vui lòng chọn ảnh khác.');
+      Alert.alert(t('comms.thread.photoReadErrorTitle'), t('comms.thread.photoReadErrorBody'));
     }
   };
 
@@ -172,7 +174,7 @@ export default function ChatThreadScreen() {
     invokeRealtime('Typing', id);
   };
 
-  const title = conversation?.shopName ?? 'Chat với shop';
+  const title = conversation?.shopName ?? t('comms.thread.defaultTitle');
   const header = (
     <Stack.Screen
       options={{
@@ -180,19 +182,19 @@ export default function ChatThreadScreen() {
         headerRight: conversation
           ? () => (
             <Pressable onPress={() => router.push(`/shop/${conversation.shopSlug}` as never)} style={s.headerBtn} accessibilityRole="button" testID="chat-view-shop">
-              <Text style={{ color: colors.primary, fontWeight: '600' }}>Xem shop</Text>
+              <Text style={{ color: colors.primary, fontWeight: '600' }}>{t('comms.thread.viewShop')}</Text>
             </Pressable>
           )
           : undefined,
       }}
     />
   );
-  if (!chatOn) return <>{header}<Empty text="Tính năng chat đang tạm dừng." /></>;
+  if (!chatOn) return <>{header}<Empty text={t('comms.chat.disabled')} /></>;
   if (!signedIn) {
     return (
       <>{header}
-        <Empty text="Đăng nhập để nhắn tin với shop.">
-          <Button title="Đăng nhập" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} />
+        <Empty text={t('comms.chat.loginPrompt')}>
+          <Button title={t('comms.chat.login')} onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} />
         </Empty>
       </>
     );
@@ -206,7 +208,7 @@ export default function ChatThreadScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
       {header}
-      {conversation?.blockedByBuyer && <Text style={s.notice}>Bạn đã chặn shop này — shop không gửi được tin cho bạn.</Text>}
+      {conversation?.blockedByBuyer && <Text style={s.notice}>{t('comms.thread.blocked')}</Text>}
       <FlatList
         testID="chat-messages"
         inverted
@@ -215,23 +217,23 @@ export default function ChatThreadScreen() {
         onEndReached={() => void older()}
         onEndReachedThreshold={0.3}
         contentContainerStyle={{ padding: space.md, gap: space.sm }}
-        ListHeaderComponent={typing ? <Text style={s.typing} testID="chat-typing">Shop đang soạn tin…</Text> : undefined}
+        ListHeaderComponent={typing ? <Text style={s.typing} testID="chat-typing">{t('comms.thread.typing')}</Text> : undefined}
         ListFooterComponent={loadingOlder ? <ActivityIndicator color={colors.primary} style={{ margin: space.md }} /> : undefined}
-        ListEmptyComponent={<Text style={[ui.muted, { transform: [{ scaleY: -1 }] }]}>Hãy gửi lời chào tới shop.</Text>}
+        ListEmptyComponent={<Text style={[ui.muted, { transform: [{ scaleY: -1 }] }]}>{t('comms.thread.empty')}</Text>}
         renderItem={({ item }) => item.kind === 'message'
-          ? <MessageBubble m={item.m} status={item.m.id === lastMineId ? (item.m.readAt ? 'Đã xem' : 'Đã gửi') : null} />
+          ? <MessageBubble m={item.m} status={item.m.id === lastMineId ? (item.m.readAt ? t('comms.thread.seen') : t('comms.thread.sent')) : null} />
           : <PendingBubble p={item.p} onRetry={() => void deliver(item.p)}
               onDiscard={() => setPending((list) => list.filter((x) => x.tempId !== item.p.tempId))} />}
       />
       {offerProduct && (
         <View style={s.offer}>
-          <Text style={{ flex: 1, color: colors.text }}>Hỏi shop về sản phẩm bạn đang xem?</Text>
-          <Button title="Gửi sản phẩm" testID="chat-send-product" onPress={() => {
+          <Text style={{ flex: 1, color: colors.text }}>{t('comms.thread.offerProduct')}</Text>
+          <Button title={t('comms.thread.sendProduct')} testID="chat-send-product" onPress={() => {
             setOfferProduct(null);
             void queue({ type: 'Product', productId: offerProduct });
           }} />
-          <Pressable onPress={() => setOfferProduct(null)} style={s.headerBtn} accessibilityRole="button" accessibilityLabel="Bỏ qua">
-            <Text style={{ color: colors.muted }}>Bỏ qua</Text>
+          <Pressable onPress={() => setOfferProduct(null)} style={s.headerBtn} accessibilityRole="button" accessibilityLabel={t('comms.thread.skip')}>
+            <Text style={{ color: colors.muted }}>{t('comms.thread.skip')}</Text>
           </Pressable>
         </View>
       )}
@@ -241,11 +243,12 @@ export default function ChatThreadScreen() {
 }
 
 function MessageContent({ m }: { m: ChatMessage }) {
+  const { t } = useTranslation();
   switch (m.type) {
     case 'Image': {
       const url = payloadText(m, 'url');
       return (
-        <Pressable onPress={() => url && void Linking.openURL(url)} accessibilityLabel="Ảnh, bấm để xem lớn">
+        <Pressable onPress={() => url && void Linking.openURL(url)} accessibilityLabel={t('comms.thread.imageLabel')}>
           <Image source={url || null} style={s.photo} contentFit="cover" cachePolicy="disk" />
         </Pressable>
       );
@@ -267,7 +270,7 @@ function MessageContent({ m }: { m: ChatMessage }) {
       return (
         <Pressable style={s.card} onPress={() => code && router.push(`/don-hang/${code}` as never)} testID="chat-order-card" accessibilityRole="link">
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontWeight: '600' }}>Đơn {code}</Text>
+            <Text style={{ color: colors.text, fontWeight: '600' }}>{t('comms.thread.orderCard', { code })}</Text>
             <Text style={{ color: colors.muted }}>{payloadText(m, 'status')} · {formatPrice(Number(payloadText(m, 'total') || 0))}</Text>
           </View>
         </Pressable>
@@ -277,7 +280,7 @@ function MessageContent({ m }: { m: ChatMessage }) {
       return (
         <View style={s.card}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontWeight: '600' }}>Voucher {payloadText(m, 'code')}</Text>
+            <Text style={{ color: colors.text, fontWeight: '600' }}>{t('comms.thread.voucherCard', { code: payloadText(m, 'code') })}</Text>
             <Text style={{ color: colors.muted }}>{payloadText(m, 'name')}</Text>
           </View>
         </View>
@@ -288,12 +291,13 @@ function MessageContent({ m }: { m: ChatMessage }) {
 }
 
 function MessageBubble({ m, status }: { m: ChatMessage; status: string | null }) {
+  const { t } = useTranslation();
   const mine = m.senderRole === 'Buyer';
   if (m.senderRole === 'System') return <Text style={s.system}>{m.body}</Text>;
   return (
     <View style={[s.wrap, mine ? s.right : s.left]} testID="chat-message">
       {m.flagged && (
-        <Text style={s.warning}>Tin này có thông tin liên hệ ngoài sàn — giao dịch ngoài Chợ Tết Công đoàn không được bảo vệ.</Text>
+        <Text style={s.warning}>{t('comms.thread.flagged')}</Text>
       )}
       <View style={[s.bubble, mine ? s.mine : s.theirs]}><MessageContent m={m} /></View>
       <Text style={s.meta}>{formatDateTime(m.createdAt).slice(11)} {status ? `· ${status}` : ''}</Text>
@@ -302,21 +306,22 @@ function MessageBubble({ m, status }: { m: ChatMessage; status: string | null })
 }
 
 function PendingBubble({ p, onRetry, onDiscard }: { p: Pending; onRetry: () => void; onDiscard: () => void }) {
+  const { t } = useTranslation();
   const preview = p.localUri
     ? <Image source={p.localUri} style={s.photo} contentFit="cover" />
-    : <Text style={s.text}>{p.input.type === 'Product' ? 'Sản phẩm bạn đang xem' : p.input.text}</Text>;
+    : <Text style={s.text}>{p.input.type === 'Product' ? t('comms.thread.pendingProduct') : p.input.text}</Text>;
   return (
     <View style={[s.wrap, s.right]} testID="chat-pending">
       <View style={[s.bubble, s.mine, { opacity: p.status === 'sending' ? 0.6 : 1 }]}>{preview}</View>
-      {p.status === 'sending' ? <Text style={s.meta}>Đang gửi…</Text> : (
+      {p.status === 'sending' ? <Text style={s.meta}>{t('comms.thread.sending')}</Text> : (
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[s.meta, { color: colors.primary }]}>{p.error ?? 'Không gửi được.'}</Text>
+          <Text style={[s.meta, { color: colors.primary }]}>{p.error ?? t('comms.thread.sendFailed')}</Text>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Pressable onPress={onDiscard} style={s.retry} accessibilityRole="button" testID="chat-discard">
-              <Text style={{ color: colors.muted }}>Xoá</Text>
+              <Text style={{ color: colors.muted }}>{t('comms.thread.discard')}</Text>
             </Pressable>
             <Pressable onPress={onRetry} style={s.retry} accessibilityRole="button" testID="chat-retry">
-              <Text style={{ color: colors.primary, fontWeight: '700' }}>Gửi lại</Text>
+              <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('comms.thread.retry')}</Text>
             </Pressable>
           </View>
         </View>

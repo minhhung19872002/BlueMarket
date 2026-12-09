@@ -12,11 +12,13 @@ import { Button, ErrorView, Loading, styles as ui } from '@/components/ui';
 import { passwordApi, profileApi, type Gender, type Me } from '@/features/account/api';
 import { formatPhone } from '@/features/account/OtpInput';
 import { FieldError, PasswordInput, f, useNewPassword, formError } from '@/features/account/forms';
+import { useTranslation } from '@/i18n';
 
+// label = key under common.profile.genders (translated at render time)
 const GENDERS: { value: Gender; label: string }[] = [
-  { value: 'Male', label: 'Nam' },
-  { value: 'Female', label: 'Nữ' },
-  { value: 'Other', label: 'Khác' },
+  { value: 'Male', label: 'male' },
+  { value: 'Female', label: 'female' },
+  { value: 'Other', label: 'other' },
 ];
 
 const MAX_AVATAR_BYTES = 300 * 1024;
@@ -53,23 +55,24 @@ async function shrink(uri: string, width: number): Promise<string> {
 // M11 / UC41: họ tên, ngày sinh, giới tính, ảnh đại diện, đổi mật khẩu. SĐT, email and the union are read-only here.
 export default function Profile() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const me = useQuery({ queryKey: ['me'], queryFn: profileApi.me });
   const membership = useQuery({ queryKey: ['union-membership'], queryFn: profileApi.membership });
 
-  if (me.isPending) return <><Stack.Screen options={{ title: 'Thông tin tài khoản' }} /><Loading /></>;
-  if (me.isError) return <><Stack.Screen options={{ title: 'Thông tin tài khoản' }} /><ErrorView error={me.error} onRetry={() => void me.refetch()} /></>;
+  if (me.isPending) return <><Stack.Screen options={{ title: t('common.profile.title') }} /><Loading /></>;
+  if (me.isError) return <><Stack.Screen options={{ title: t('common.profile.title') }} /><ErrorView error={me.error} onRetry={() => void me.refetch()} /></>;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'Thông tin tài khoản' }} />
+      <Stack.Screen options={{ title: t('common.profile.title') }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <AvatarBlock me={me.data} onChanged={() => void queryClient.invalidateQueries({ queryKey: ['me'] })} />
         <ProfileForm me={me.data} onSaved={() => void queryClient.invalidateQueries({ queryKey: ['me'] })} />
         <View style={s.section}>
-          <Text style={[ui.title, s.heading]}>Thông tin liên hệ</Text>
-          <ReadOnly label="Số điện thoại" value={formatPhone(me.data.phone) || 'Chưa có'} />
-          <ReadOnly label="Email" value={me.data.email ?? 'Chưa có'} />
-          <ReadOnly label="Công đoàn cơ sở" value={membership.data?.unionPath ?? (membership.isPending ? '…' : 'Chưa chọn')} />
-          <Text style={s.hint}>Muốn đổi số điện thoại, email hoặc đơn vị công đoàn, vui lòng liên hệ CSKH.</Text>
+          <Text style={[ui.title, s.heading]}>{t('common.profile.contact')}</Text>
+          <ReadOnly label={t('common.account.phone')} value={formatPhone(me.data.phone) || t('common.profile.none')} />
+          <ReadOnly label={t('common.profile.email')} value={me.data.email ?? t('common.profile.none')} />
+          <ReadOnly label={t('common.profile.union')} value={membership.data?.unionPath ?? (membership.isPending ? '…' : t('common.profile.notChosen'))} />
+          <Text style={s.hint}>{t('common.profile.contactHint')}</Text>
         </View>
         <ChangePassword />
       </ScrollView>
@@ -86,10 +89,11 @@ const ReadOnly = ({ label, value }: { label: string; value: string }) => (
 
 function AvatarBlock({ me, onChanged }: { me: Me; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
+  const { t } = useTranslation();
 
   const pick = async (source: 'camera' | 'library') => {
     if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-      Alert.alert('Chưa có quyền dùng máy ảnh', 'Vui lòng cho phép ứng dụng dùng máy ảnh trong phần Cài đặt của điện thoại.');
+      Alert.alert(t('common.profile.cameraDeniedTitle'), t('common.profile.cameraDeniedText'));
       return;
     }
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 };
@@ -102,26 +106,26 @@ function AvatarBlock({ me, onChanged }: { me: Me; onChanged: () => void }) {
       await profileApi.setAvatar(asset.id);
       onChanged();
     } catch (e) {
-      Alert.alert('Chưa đổi được ảnh đại diện', formError(e));
+      Alert.alert(t('common.profile.avatarFailed'), formError(e));
     } finally { setBusy(false); }
   };
 
-  const choose = () => Alert.alert('Ảnh đại diện', undefined, [
-    { text: 'Chụp ảnh', onPress: () => void pick('camera') },
-    { text: 'Chọn từ thư viện ảnh', onPress: () => void pick('library') },
-    { text: 'Huỷ', style: 'cancel' },
+  const choose = () => Alert.alert(t('common.profile.avatar'), undefined, [
+    { text: t('common.profile.takePhoto'), onPress: () => void pick('camera') },
+    { text: t('common.profile.fromLibrary'), onPress: () => void pick('library') },
+    { text: t('common.actions.cancel'), style: 'cancel' },
   ]);
 
   return (
     <View style={s.avatarBox}>
-      <Pressable onPress={choose} disabled={busy} accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" testID="profile-avatar">
+      <Pressable onPress={choose} disabled={busy} accessibilityRole="button" accessibilityLabel={t('common.profile.changeAvatar')} testID="profile-avatar">
         {me.avatarUrl
           ? <Image source={{ uri: me.avatarUrl }} style={s.avatar} contentFit="cover" />
           : <View style={[s.avatar, s.avatarEmpty]}><Ionicons name="person" size={48} color="#fff" /></View>}
         <View style={s.camera}>{busy ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera" size={18} color="#fff" />}</View>
       </Pressable>
       <Pressable onPress={choose} disabled={busy} style={f.link} accessibilityRole="button">
-        <Text style={f.linkText}>{busy ? 'Đang tải ảnh lên…' : 'Đổi ảnh đại diện'}</Text>
+        <Text style={f.linkText}>{busy ? t('common.profile.uploading') : t('common.profile.changeAvatar')}</Text>
       </Pressable>
     </View>
   );
@@ -133,6 +137,7 @@ function ProfileForm({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const [dob, setDob] = useState(toDisplay(me.dateOfBirth));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { t } = useTranslation();
   useEffect(() => { setFullName(me.fullName); setGender(me.gender); setDob(toDisplay(me.dateOfBirth)); }, [me]);
 
   const iso = toIso(dob);
@@ -143,33 +148,33 @@ function ProfileForm({ me, onSaved }: { me: Me; onSaved: () => void }) {
     try {
       const r = await profileApi.update({ fullName: fullName.trim(), gender, dateOfBirth: iso });
       onSaved();
-      Alert.alert('Thông tin tài khoản', r.message || 'Đã lưu hồ sơ.');
+      Alert.alert(t('common.profile.title'), r.message || t('common.profile.saved'));
     } catch (e) { setError(formError(e)); } finally { setBusy(false); }
   };
 
   return (
     <View style={s.section}>
-      <Text style={[ui.title, s.heading]}>Hồ sơ</Text>
-      <Text style={[ui.label, f.label]}>Họ và tên</Text>
+      <Text style={[ui.title, s.heading]}>{t('common.profile.section')}</Text>
+      <Text style={[ui.label, f.label]}>{t('common.account.fullName')}</Text>
       <TextInput style={[ui.input, f.input]} value={fullName} onChangeText={setFullName} maxLength={100} testID="profile-name" />
-      <Text style={[ui.label, f.label]}>Ngày sinh</Text>
-      <TextInput style={[ui.input, f.input]} value={dob} onChangeText={setDob} placeholder="ngày/tháng/năm, VD 25/01/1985" keyboardType="numbers-and-punctuation"
+      <Text style={[ui.label, f.label]}>{t('common.profile.dob')}</Text>
+      <TextInput style={[ui.input, f.input]} value={dob} onChangeText={setDob} placeholder={t('common.profile.dobPlaceholder')} keyboardType="numbers-and-punctuation"
         maxLength={10} testID="profile-dob" />
-      {iso === undefined && <FieldError text="Ngày sinh chưa đúng, viết theo dạng ngày/tháng/năm (VD 25/01/1985)." />}
-      <Text style={[ui.label, f.label]}>Giới tính</Text>
+      {iso === undefined && <FieldError text={t('common.profile.dobInvalid')} />}
+      <Text style={[ui.label, f.label]}>{t('common.profile.gender')}</Text>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         {GENDERS.map((g) => {
           const on = gender === g.value;
           return (
             <Pressable key={g.value} onPress={() => setGender(g.value)} style={[s.chip, on && s.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}
               testID={`profile-gender-${g.value.toLowerCase()}`}>
-              <Text style={{ fontSize: 16, color: on ? colors.primary : colors.text, fontWeight: on ? '700' : '400' }}>{g.label}</Text>
+              <Text style={{ fontSize: 16, color: on ? colors.primary : colors.text, fontWeight: on ? '700' : '400' }}>{t(`common.profile.genders.${g.label}`)}</Text>
             </Pressable>
           );
         })}
       </View>
       <FieldError text={error} />
-      <Button title="Lưu thay đổi" disabled={!dirty || iso === undefined || fullName.trim().length === 0} loading={busy} onPress={() => void save()}
+      <Button title={t('common.profile.saveChanges')} disabled={!dirty || iso === undefined || fullName.trim().length === 0} loading={busy} onPress={() => void save()}
         style={{ marginTop: space.lg, minHeight: 48 }} testID="profile-save" />
     </View>
   );
@@ -180,22 +185,23 @@ function ChangePassword() {
   const pw = useNewPassword();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { t } = useTranslation();
   const submit = async () => {
     setBusy(true); setError('');
     try {
       const r = await passwordApi.change(current, pw.password);
       setCurrent(''); pw.reset();
-      Alert.alert('Đổi mật khẩu', r.message || 'Đã đổi mật khẩu.');
+      Alert.alert(t('common.profile.changePassword'), r.message || t('common.profile.passwordChanged'));
     } catch (e) { setError(formError(e)); } finally { setBusy(false); }
   };
   return (
     <View style={s.section}>
-      <Text style={[ui.title, s.heading]}>Đổi mật khẩu</Text>
-      <Text style={[ui.label, f.label]}>Mật khẩu hiện tại</Text>
+      <Text style={[ui.title, s.heading]}>{t('common.profile.changePassword')}</Text>
+      <Text style={[ui.label, f.label]}>{t('common.profile.currentPassword')}</Text>
       <PasswordInput value={current} onChangeText={setCurrent} testID="profile-current-password" />
       {pw.fields('profile')}
       <FieldError text={error} />
-      <Button title="Đổi mật khẩu" disabled={!current || !pw.valid} loading={busy} onPress={() => void submit()} style={{ marginTop: space.lg, minHeight: 48 }}
+      <Button title={t('common.profile.changePassword')} disabled={!current || !pw.valid} loading={busy} onPress={() => void submit()} style={{ marginTop: space.lg, minHeight: 48 }}
         testID="profile-change-password" />
     </View>
   );

@@ -1,0 +1,185 @@
+{
+  "notifications": {
+    "groups": {
+      "all": "Tất cả",
+      "order": "Đơn hàng",
+      "promo": "Khuyến mãi",
+      "gift": "Phiếu quà tặng",
+      "system": "Hệ thống"
+    },
+    "loginPrompt": "Đăng nhập để xem thông báo.",
+    "login": "Đăng nhập",
+    "readAll": "Đọc tất cả",
+    "empty": "Chưa có thông báo nào.",
+    "unreadLabel": "Chưa đọc. {{title}}"
+  },
+  "chat": {
+    "title": "Tin nhắn",
+    "disabled": "Tính năng chat đang tạm dừng.",
+    "loginPrompt": "Đăng nhập để nhắn tin với shop.",
+    "login": "Đăng nhập",
+    "empty": "Chưa có cuộc trò chuyện nào. Bấm “Chat ngay” ở trang sản phẩm để hỏi shop.",
+    "conversationLabel": "Chat với {{shop}}",
+    "conversationUnreadLabel_one": "Chat với {{shop}}, {{count}} tin chưa đọc",
+    "conversationUnreadLabel_other": "Chat với {{shop}}, {{count}} tin chưa đọc",
+    "startConversation": "Bắt đầu trò chuyện"
+  },
+  "thread": {
+    "defaultTitle": "Chat với shop",
+    "viewShop": "Xem shop",
+    "photoPermissionTitle": "Cần quyền truy cập ảnh",
+    "photoPermissionBody": "Vui lòng cho phép ứng dụng đọc thư viện ảnh trong Cài đặt để gửi ảnh.",
+    "photoReadErrorTitle": "Không đọc được ảnh",
+    "photoReadErrorBody": "Vui lòng chọn ảnh khác.",
+    "blocked": "Bạn đã chặn shop này — shop không gửi được tin cho bạn.",
+    "typing": "Shop đang soạn tin…",
+    "empty": "Hãy gửi lời chào tới shop.",
+    "seen": "Đã xem",
+    "sent": "Đã gửi",
+    "offerProduct": "Hỏi shop về sản phẩm bạn đang xem?",
+    "sendProduct": "Gửi sản phẩm",
+    "skip": "Bỏ qua",
+    "imageLabel": "Ảnh, bấm để xem lớn",
+    "orderCard": "Đơn {{code}}",
+    "voucherCard": "Voucher {{code}}",
+    "flagged": "Tin này có thông tin liên hệ ngoài sàn — giao dịch ngoài Chợ Tết Công đoàn không được bảo vệ.",
+    "pendingProduct": "Sản phẩm bạn đang xem",
+    "sending": "Đang gửi…",
+    "sendFailed": "Không gửi được.",
+    "discard": "Xoá",
+    "retry": "Gửi lại"
+  },
+  "composer": {
+    "placeholder": "Nhập tin nhắn…",
+    "sendPhoto": "Gửi ảnh",
+    "inputLabel": "Tin nhắn",
+    "send": "Gửi tin nhắn"
+  },
+  "support": {
+    "title": "Chat với CSKH",
+    "disabled": "Tính năng chat đang tạm dừng. Vui lòng gọi hotline.",
+    "loginPrompt": "Đăng nhập để chat với bộ phận chăm sóc khách hàng.",
+    "login": "Đăng nhập",
+    "intro": "Chào bạn! Hãy để lại câu hỏi, nhân viên chăm sóc khách hàng sẽ trả lời sớm nhất (giờ hành chính).",
+    "staffName": "Chăm sóc khách hàng",
+    "closed": "Cuộc trò chuyện trước đã kết thúc. Gửi tin mới để được hỗ trợ tiếp.",
+    "placeholder": "Nhập câu hỏi của bạn…"
+  },
+  "news": {
+    "title": "Tin tức",
+    "kinds": {
+      "all": "Tất cả",
+      "news": "Tin tức",
+      "productArticle": "Bài viết hàng hoá"
+    },
+    "featured": "Bài viết nổi bật",
+    "searchPlaceholder": "Tìm bài viết",
+    "searchLabel": "Tìm bài viết",
+    "notFound": "Không tìm thấy bài viết phù hợp.",
+    "empty": "Chưa có bài viết.",
+    "stats": "{{views}} lượt xem · {{comments}} bình luận"
+  },
+  "post": {
+    "defaultTitle": "Bài viết",
+    "notFound": "Bài viết không tồn tại hoặc đã bị gỡ.",
+    "author": "Tác giả: {{name}}",
+    "stats": "{{views}} lượt xem · {{comments}} bình luận",
+    "tags": "Thẻ: {{tags}}",
+    "products": "Sản phẩm trong bài",
+    "comments": "Bình luận ({{count}})",
+    "commentPlaceholder": "Viết bình luận của bạn…",
+    "commentLabel": "Nội dung bình luận",
+    "sendComment": "Gửi bình luận",
+    "loginToComment": "Đăng nhập để bình luận",
+    "commentsDisabled": "Bài viết này đã tắt bình luận.",
+    "moreComments": "Xem thêm bình luận"
+  },
+  "landing": {
+    "defaultTitle": "Chương trình",
+    "notFound": "Chương trình không tồn tại hoặc đã kết thúc.",
+    "home": "Về trang chủ",
+    "period": "Từ {{start}} đến {{end}}",
+    "banner": "Banner",
+    "vouchers": "Mã giảm giá",
+    "image": "Hình ảnh",
+    "cta": "Xem ngay",
+    "registered": "Sản phẩm tham gia",
+    "products": "Sản phẩm",
+    "voucher": {
+      "freeShipping": "Miễn phí vận chuyển tối đa {{max}}",
+      "amount": "Giảm {{value}}",
+      "percent": "Giảm {{percent}}%",
+      "percentMax": "Giảm {{percent}}% tối đa {{max}}",
+      "minOrder": "Đơn tối thiểu {{value}}",
+      "codeExpiry": "Mã {{code}} · HSD {{date}}",
+      "stubFreeShipping": "FREESHIP",
+      "stubVoucher": "VOUCHER",
+      "save": "Lưu",
+      "saved": "Đã lưu"
+    },
+    "flash": {
+      "title": "Flash Sale",
+      "endsIn": "Kết thúc sau",
+      "startsIn": "Bắt đầu sau",
+      "seeAll": "Xem tất cả",
+      "empty": "Chưa có sản phẩm trong khung giờ này.",
+      "soldOut": "Đã bán hết",
+      "sold": "Đã bán {{percent}}%"
+    }
+  },
+  "page": {
+    "defaultTitle": "Thông tin",
+    "notFound": "Trang này không tồn tại hoặc đã được gỡ.",
+    "updated": "Cập nhật {{date}}"
+  },
+  "about": {
+    "title": "Giới thiệu",
+    "sectionAbout": "Về Chợ Tết Công đoàn",
+    "sectionPolicies": "Chính sách & quy định",
+    "sectionSupport": "Hỗ trợ",
+    "help": "Trung tâm trợ giúp",
+    "contact": "Liên hệ",
+    "news": "Tin tức"
+  },
+  "help": {
+    "title": "Trung tâm trợ giúp",
+    "greeting": "Xin chào, chúng tôi có thể giúp gì cho bạn?",
+    "searchPlaceholder": "Nhập câu hỏi, ví dụ: huỷ đơn",
+    "searchLabel": "Tìm câu hỏi",
+    "search": "Tìm",
+    "results": "Kết quả cho “{{q}}”",
+    "noResults": "Không tìm thấy câu trả lời. Hãy gọi hotline hoặc chat với chúng tôi.",
+    "guidesSection": "Hướng dẫn & chính sách",
+    "otherTopic": "Khác",
+    "guides": {
+      "buying": "Hướng dẫn mua hàng",
+      "selling": "Hướng dẫn bán hàng",
+      "returns": "Chính sách đổi trả",
+      "payment": "Thanh toán",
+      "warranty": "Bảo hành",
+      "privacy": "Quyền riêng tư",
+      "terms": "Điều khoản dịch vụ"
+    },
+    "contactSection": "Liên hệ hỗ trợ",
+    "hotline": "Gọi hotline {{hotline}}",
+    "chatSupport": "Chat với CSKH",
+    "zalo": "Nhắn Zalo OA",
+    "contactInfo": "Thông tin liên hệ"
+  },
+  "contact": {
+    "title": "Liên hệ",
+    "taxCode": "Mã số thuế: {{code}}",
+    "section": "Thông tin liên hệ",
+    "address": "Địa chỉ",
+    "phone": "Điện thoại",
+    "email": "Email",
+    "zalo": "Zalo OA",
+    "zaloDetail": "Nhắn tin qua Zalo",
+    "visitsSection": "Số lượt truy cập",
+    "total": "Tổng lượt truy cập",
+    "today": "Hôm nay",
+    "online": "Đang trực tuyến",
+    "statLabel": "{{label}}: {{value}}",
+    "loading": "đang tải"
+  }
+}

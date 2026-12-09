@@ -10,9 +10,11 @@ import { discovery, nextPage } from '@/features/discovery/api';
 import { Tile } from '@/features/discovery/components';
 import { useWishlist } from '@/features/discovery/hooks';
 import type { ProductCard } from '@web/types';
+import { useTranslation } from '@/i18n';
 
 // M91 / UC50: liked products — open the detail, remove with the heart
 export default function WishlistScreen() {
+  const { t } = useTranslation();
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
   const wish = useWishlist();
@@ -27,9 +29,9 @@ export default function WishlistScreen() {
   if (!signedIn) {
     return (
       <>
-        <Stack.Screen options={{ title: 'Sản phẩm yêu thích' }} />
-        <Empty text="Đăng nhập để xem các sản phẩm bạn đã thích.">
-          <Button title="Đăng nhập" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md, minHeight: 48 }} testID="wishlist-sign-in" />
+        <Stack.Screen options={{ title: t('discovery.wishlist.title') }} />
+        <Empty text={t('discovery.wishlist.signInHint')}>
+          <Button title={t('discovery.wishlist.signIn')} onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md, minHeight: 48 }} testID="wishlist-sign-in" />
         </Empty>
       </>
     );
@@ -37,14 +39,14 @@ export default function WishlistScreen() {
 
   const products = (list.data?.pages.flatMap((p) => p.items) ?? []).filter((p) => !wish.ready || wish.has(p.id));
   const remove = (p: ProductCard) =>
-    Alert.alert('Bỏ yêu thích', `Bỏ "${p.name}" khỏi danh sách yêu thích?`, [
-      { text: 'Không', style: 'cancel' },
-      { text: 'Bỏ yêu thích', style: 'destructive', onPress: () => wish.toggle.mutate({ productId: p.id, on: false }) },
+    Alert.alert(t('discovery.wishlist.unlike'), t('discovery.wishlist.unlikeConfirm', { name: p.name }), [
+      { text: t('discovery.wishlist.no'), style: 'cancel' },
+      { text: t('discovery.wishlist.unlike'), style: 'destructive', onPress: () => wish.toggle.mutate({ productId: p.id, on: false }) },
     ]);
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Sản phẩm yêu thích' }} />
+      <Stack.Screen options={{ title: t('discovery.wishlist.title') }} />
       {list.isPending ? <Loading /> : list.isError && products.length === 0 ? <ErrorView error={list.error} onRetry={() => void list.refetch()} /> : (
         <FlashList
           data={products}
@@ -53,15 +55,15 @@ export default function WishlistScreen() {
           renderItem={({ item }) => (
             <View style={s.cell}>
               <Tile p={item} onLongPress={() => remove(item)} />
-              <Pressable onPress={() => remove(item)} style={s.heart} accessibilityRole="button" accessibilityLabel={`Bỏ yêu thích ${item.name}`}
+              <Pressable onPress={() => remove(item)} style={s.heart} accessibilityRole="button" accessibilityLabel={t('discovery.wishlist.unlikeA11y', { name: item.name })}
                 testID={`unlike-${item.id}`}>
                 <Ionicons name="heart" size={22} color={colors.primary} />
               </Pressable>
             </View>
           )}
           ListEmptyComponent={
-            <Empty text="Bạn chưa thích sản phẩm nào. Bấm ♥ ở trang sản phẩm để lưu lại.">
-              <Button title="Khám phá sản phẩm" variant="outline" onPress={() => router.push('/')} style={{ marginTop: space.md, minHeight: 48 }} />
+            <Empty text={t('discovery.wishlist.empty')}>
+              <Button title={t('discovery.wishlist.explore')} variant="outline" onPress={() => router.push('/')} style={{ marginTop: space.md, minHeight: 48 }} />
             </Empty>
           }
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: space.lg }} /> : null}

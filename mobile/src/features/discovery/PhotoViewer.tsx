@@ -5,16 +5,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from '@/components/AppImage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { space } from '@/lib/theme';
+import { useTranslation } from '@/i18n';
 
 const WIDTH = Dimensions.get('window').width;
 
 /** Full-screen photo viewer: swipe between photos, pinch-zoom (iOS ScrollView zoom; Android shows the photo fitted) */
 export function PhotoViewer({ urls, start, onClose }: { urls: string[]; start: number; onClose: () => void }) {
+  const { t } = useTranslation();
   const [index, setIndex] = useState(start);
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }}>
-        <Pressable onPress={onClose} style={s.close} accessibilityLabel="Đóng ảnh" testID="photo-close">
+        <Pressable onPress={onClose} style={s.close} accessibilityLabel={t('discovery.photo.close')} testID="photo-close">
           <Ionicons name="close" size={28} color="#fff" />
         </Pressable>
         <FlatList

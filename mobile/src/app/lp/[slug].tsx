@@ -13,20 +13,23 @@ import { ProductTile } from '@/components/ProductGrid';
 import { campaignApi, type CampaignBlock, type CampaignVoucher, type FlashBoard } from '@/features/comms/api';
 import { openLink } from '@/features/comms/links';
 import type { ProductCard } from '@/lib/types';
+import type { TFunction } from 'i18next';
+import { useTranslation } from '@/i18n';
 
 // M87 (UC64): a landing page /lp/{slug} drawn natively from the same block JSON as the web (GET /api/campaigns/{slug},
 // which also counts the view). Blocks: Banner, Vouchers, FlashSale, Products, Registered, Text, Image, Cta.
 export default function LandingPageScreen() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const page = useQuery({ queryKey: ['campaign', slug], queryFn: () => campaignApi.get(slug), retry: false });
-  const header = <Stack.Screen options={{ title: page.data?.name ?? 'Chương trình' }} />;
+  const header = <Stack.Screen options={{ title: page.data?.name ?? t('comms.landing.defaultTitle') }} />;
   if (page.isPending) return <>{header}<Loading /></>;
   if (page.isError) {
     return (
       <>{header}
         {page.error instanceof ApiError && page.error.status === 404 ? (
-          <Empty text="Chương trình không tồn tại hoặc đã kết thúc.">
-            <Button title="Về trang chủ" variant="outline" onPress={() => router.replace('/')} style={{ marginTop: space.md }} />
+          <Empty text={t('comms.landing.notFound')}>
+            <Button title={t('comms.landing.home')} variant="outline" onPress={() => router.replace('/')} style={{ marginTop: space.md }} />
           </Empty>
         ) : <ErrorView error={page.error} onRetry={() => void page.refetch()} />}
       </>
@@ -41,7 +44,7 @@ export default function LandingPageScreen() {
       <ScrollView testID="campaign-page" contentContainerStyle={{ paddingBottom: space.xl }}>
         <View style={s.head}>
           <Text style={s.name}>{data.name}</Text>
-          <Text style={ui.muted}>Từ {formatDate(data.startAt)} đến {formatDate(lastDay)}</Text>
+          <Text style={ui.muted}>{t('comms.landing.period', { start: formatDate(data.startAt), end: formatDate(lastDay) })}</Text>
         </View>
         {data.blocks.map((b, i) => <Block key={i} b={b} />)}
       </ScrollView>
@@ -50,11 +53,12 @@ export default function LandingPageScreen() {
 }
 
 function Block({ b }: { b: CampaignBlock }) {
+  const { t } = useTranslation();
   switch (b.type) {
     case 'Banner':
       return (
         <Pressable onPress={() => openLink(b.link)} disabled={!b.link} accessibilityRole={b.link ? 'link' : 'image'}
-          accessibilityLabel={b.title ?? 'Banner'} testID="campaign-banner">
+          accessibilityLabel={b.title ?? t('comms.landing.banner')} testID="campaign-banner">
           {b.imageUrl
             ? <Image source={b.imageUrl} style={s.banner} contentFit="cover" cachePolicy="disk" />
             : <View style={[s.banner, s.bannerText]}><Text style={s.bannerTitle}>{b.title}</Text></View>}
@@ -64,7 +68,7 @@ function Block({ b }: { b: CampaignBlock }) {
       );
     case 'Vouchers':
       return (
-        <Section title={b.title ?? 'Mã giảm giá'}>
+        <Section title={b.title ?? t('comms.landing.vouchers')}>
           {(b.vouchers ?? []).map((v) => <VoucherTicket key={v.id} v={v} />)}
         </Section>
       );
@@ -79,7 +83,7 @@ function Block({ b }: { b: CampaignBlock }) {
       );
     case 'Image':
       return b.imageUrl ? (
-        <Pressable onPress={() => openLink(b.link)} disabled={!b.link} accessibilityRole={b.link ? 'link' : 'image'} accessibilityLabel={b.title ?? 'Hình ảnh'}
+        <Pressable onPress={() => openLink(b.link)} disabled={!b.link} accessibilityRole={b.link ? 'link' : 'image'} accessibilityLabel={b.title ?? t('comms.landing.image')}
           style={{ marginTop: space.sm }}>
           <Image source={b.imageUrl} style={s.image} contentFit="contain" cachePolicy="disk" />
         </Pressable>
@@ -87,7 +91,7 @@ function Block({ b }: { b: CampaignBlock }) {
     case 'Cta':
       return b.link ? (
         <View style={s.section}>
-          <Button title={b.title ?? 'Xem ngay'} onPress={() => openLink(b.link)} testID="campaign-cta" style={{ minHeight: 52 }} />
+          <Button title={b.title ?? t('comms.landing.cta')} onPress={() => openLink(b.link)} testID="campaign-cta" style={{ minHeight: 52 }} />
         </View>
       ) : null;
     case 'Products':
@@ -95,7 +99,7 @@ function Block({ b }: { b: CampaignBlock }) {
       const products = b.products ?? [];
       if (b.type === 'Registered' && products.length === 0) return null;
       return (
-        <Section title={b.title ?? (b.type === 'Registered' ? 'Sản phẩm tham gia' : 'Sản phẩm')}>
+        <Section title={b.title ?? (b.type === 'Registered' ? t('comms.landing.registered') : t('comms.landing.products'))}>
           <Grid products={products} />
         </Section>
       );
@@ -131,13 +135,15 @@ function Grid({ products }: { products: ProductCard[] }) {
   );
 }
 
-const describe = (v: CampaignVoucher) =>
-  v.type === 'FreeShipping' ? `Miễn phí vận chuyển tối đa ${formatPrice(v.maxDiscount ?? 0)}`
-    : v.type === 'Amount' ? `Giảm ${formatPrice(v.discountValue)}`
-      : `Giảm ${v.discountPercentBp / 100}%${v.maxDiscount ? ` tối đa ${formatPrice(v.maxDiscount)}` : ''}`;
+const describe = (v: CampaignVoucher, t: TFunction) =>
+  v.type === 'FreeShipping' ? t('comms.landing.voucher.freeShipping', { max: formatPrice(v.maxDiscount ?? 0) })
+    : v.type === 'Amount' ? t('comms.landing.voucher.amount', { value: formatPrice(v.discountValue) })
+      : v.maxDiscount ? t('comms.landing.voucher.percentMax', { percent: v.discountPercentBp / 100, max: formatPrice(v.maxDiscount) })
+        : t('comms.landing.voucher.percent', { percent: v.discountPercentBp / 100 });
 
 /** "Lưu" puts the voucher in the wallet (UC35); a guest signs in first. */
 function VoucherTicket({ v }: { v: CampaignVoucher }) {
+  const { t } = useTranslation();
   const { status } = useAuth();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -159,14 +165,14 @@ function VoucherTicket({ v }: { v: CampaignVoucher }) {
   };
   return (
     <View style={s.ticket} testID="campaign-voucher">
-      <View style={s.stub}><Text style={s.stubText}>{v.type === 'FreeShipping' ? 'FREESHIP' : 'VOUCHER'}</Text></View>
+      <View style={s.stub}><Text style={s.stubText}>{v.type === 'FreeShipping' ? t('comms.landing.voucher.stubFreeShipping') : t('comms.landing.voucher.stubVoucher')}</Text></View>
       <View style={{ flex: 1, padding: space.sm, gap: 2 }}>
-        <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }}>{describe(v)}</Text>
-        {v.minOrder > 0 && <Text style={s.small}>Đơn tối thiểu {formatPrice(v.minOrder)}</Text>}
-        <Text style={s.small}>Mã {v.code} · HSD {formatDate(v.endAt)}</Text>
+        <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }}>{describe(v, t)}</Text>
+        {v.minOrder > 0 && <Text style={s.small}>{t('comms.landing.voucher.minOrder', { value: formatPrice(v.minOrder) })}</Text>}
+        <Text style={s.small}>{t('comms.landing.voucher.codeExpiry', { code: v.code, date: formatDate(v.endAt) })}</Text>
         {message ? <Text style={[s.small, { color: colors.primary }]}>{message}</Text> : null}
       </View>
-      <Button title={saved ? 'Đã lưu' : 'Lưu'} onPress={() => void claim()} disabled={saved} loading={busy}
+      <Button title={saved ? t('comms.landing.voucher.saved') : t('comms.landing.voucher.save')} onPress={() => void claim()} disabled={saved} loading={busy}
         style={{ alignSelf: 'center', marginRight: space.sm, minHeight: 48 }} testID="campaign-voucher-save" />
     </View>
   );
@@ -186,20 +192,21 @@ function useCountdown(endIso: string, serverTime: string) {
 }
 
 function FlashBlock({ board, title }: { board: FlashBoard; title: string | null }) {
+  const { t } = useTranslation();
   const slot = board.slot;
   const target = slot ? (slot.running ? slot.endAt : slot.startAt) : board.serverTime;
   const left = useCountdown(target, board.serverTime);
   return (
     <View style={s.section} testID="campaign-flash-sale">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Text style={[s.sectionTitle, { color: colors.primary, marginBottom: 0 }]}>{title ?? 'Flash Sale'}</Text>
-        {slot && <Text style={s.clock} accessibilityLabel={`${slot.running ? 'Kết thúc sau' : 'Bắt đầu sau'} ${left}`}>{slot.running ? 'Kết thúc sau' : 'Bắt đầu sau'} {left}</Text>}
+        <Text style={[s.sectionTitle, { color: colors.primary, marginBottom: 0 }]}>{title ?? t('comms.landing.flash.title')}</Text>
+        {slot && <Text style={s.clock} accessibilityLabel={`${slot.running ? t('comms.landing.flash.endsIn') : t('comms.landing.flash.startsIn')} ${left}`}>{slot.running ? t('comms.landing.flash.endsIn') : t('comms.landing.flash.startsIn')} {left}</Text>}
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => router.push('/flash-sale' as never)} style={s.more} accessibilityRole="link" testID="campaign-flash-more">
-          <Text style={{ color: colors.primary }}>Xem tất cả</Text>
+          <Text style={{ color: colors.primary }}>{t('comms.landing.flash.seeAll')}</Text>
         </Pressable>
       </View>
-      {board.items.length === 0 ? <Text style={ui.muted}>Chưa có sản phẩm trong khung giờ này.</Text> : (
+      {board.items.length === 0 ? <Text style={ui.muted}>{t('comms.landing.flash.empty')}</Text> : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {board.items.map((it) => (
             <Pressable key={it.itemId} style={s.flashItem} onPress={() => router.push(`/product/${it.productId}` as never)} accessibilityLabel={it.name}>
@@ -207,7 +214,7 @@ function FlashBlock({ board, title }: { board: FlashBoard; title: string | null 
               <Text style={ui.price}>{formatPrice(it.flashPrice)}</Text>
               {it.basePrice > it.flashPrice && <Text style={s.strike}>{formatPrice(it.basePrice)}</Text>}
               <View style={s.bar}><View style={[s.barFill, { width: `${Math.min(100, Math.max(0, it.soldPercent))}%` }]} /></View>
-              <Text style={s.small}>{it.soldPercent >= 100 ? 'Đã bán hết' : `Đã bán ${it.soldPercent}%`}</Text>
+              <Text style={s.small}>{it.soldPercent >= 100 ? t('comms.landing.flash.soldOut') : t('comms.landing.flash.sold', { percent: it.soldPercent })}</Text>
             </Pressable>
           ))}
         </ScrollView>

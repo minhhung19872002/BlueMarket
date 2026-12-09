@@ -7,9 +7,11 @@ import { catalog } from '@/lib/endpoints';
 import { colors, space } from '@/lib/theme';
 import { ProductResults } from '@/components/ProductResults';
 import { Empty, ErrorView, Loading } from '@/components/ui';
+import { useTranslation } from '@/i18n';
 
 // UC28 / M23: the products of one category — sub-categories, sort bar, filters, grid / list, infinite scroll
 export default function CategoryProducts() {
+  const { t } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const page = useQuery({ queryKey: ['categories', slug], queryFn: () => catalog.category(slug) });
   // Cached (offline) category data still shows; only no data at all is an error
@@ -30,8 +32,8 @@ export default function CategoryProducts() {
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: c.category.name }} />
-      {!c.isVisible ? <Empty text="Danh mục đang cập nhật, vui lòng quay lại sau." /> : (
-        <ProductResults categoryId={c.category.id} header={children} emptyText="Danh mục chưa có sản phẩm." testID="category-results" />
+      {!c.isVisible ? <Empty text={t('discovery.category.updating')} /> : (
+        <ProductResults categoryId={c.category.id} header={children} emptyText={t('discovery.category.empty')} testID="category-results" />
       )}
     </View>
   );

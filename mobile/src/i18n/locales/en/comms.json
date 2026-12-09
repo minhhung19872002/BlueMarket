@@ -1,0 +1,185 @@
+{
+  "notifications": {
+    "groups": {
+      "all": "All",
+      "order": "Orders",
+      "promo": "Promotions",
+      "gift": "Gift vouchers",
+      "system": "System"
+    },
+    "loginPrompt": "Sign in to see your notifications.",
+    "login": "Sign in",
+    "readAll": "Mark all as read",
+    "empty": "No notifications yet.",
+    "unreadLabel": "Unread. {{title}}"
+  },
+  "chat": {
+    "title": "Messages",
+    "disabled": "Chat is temporarily unavailable.",
+    "loginPrompt": "Sign in to message shops.",
+    "login": "Sign in",
+    "empty": "No conversations yet. Tap “Chat now” on a product page to ask the shop.",
+    "conversationLabel": "Chat with {{shop}}",
+    "conversationUnreadLabel_one": "Chat with {{shop}}, {{count}} unread message",
+    "conversationUnreadLabel_other": "Chat with {{shop}}, {{count}} unread messages",
+    "startConversation": "Start a conversation"
+  },
+  "thread": {
+    "defaultTitle": "Chat with shop",
+    "viewShop": "View shop",
+    "photoPermissionTitle": "Photo access needed",
+    "photoPermissionBody": "Please allow the app to read your photo library in Settings to send photos.",
+    "photoReadErrorTitle": "Could not read the photo",
+    "photoReadErrorBody": "Please choose another photo.",
+    "blocked": "You have blocked this shop — it cannot send you messages.",
+    "typing": "The shop is typing…",
+    "empty": "Say hello to the shop.",
+    "seen": "Seen",
+    "sent": "Sent",
+    "offerProduct": "Ask the shop about the product you are viewing?",
+    "sendProduct": "Send product",
+    "skip": "Skip",
+    "imageLabel": "Photo, tap to enlarge",
+    "orderCard": "Order {{code}}",
+    "voucherCard": "Voucher {{code}}",
+    "flagged": "This message contains off-platform contact details — deals made outside Chợ Tết Công đoàn are not protected.",
+    "pendingProduct": "The product you are viewing",
+    "sending": "Sending…",
+    "sendFailed": "Could not send.",
+    "discard": "Delete",
+    "retry": "Resend"
+  },
+  "composer": {
+    "placeholder": "Type a message…",
+    "sendPhoto": "Send photo",
+    "inputLabel": "Message",
+    "send": "Send message"
+  },
+  "support": {
+    "title": "Chat with customer service",
+    "disabled": "Chat is temporarily unavailable. Please call the hotline.",
+    "loginPrompt": "Sign in to chat with customer service.",
+    "login": "Sign in",
+    "intro": "Hello! Leave your question and our customer service staff will reply as soon as possible (office hours).",
+    "staffName": "Customer service",
+    "closed": "The previous conversation has ended. Send a new message to get more help.",
+    "placeholder": "Type your question…"
+  },
+  "news": {
+    "title": "News",
+    "kinds": {
+      "all": "All",
+      "news": "News",
+      "productArticle": "Product articles"
+    },
+    "featured": "Featured articles",
+    "searchPlaceholder": "Search articles",
+    "searchLabel": "Search articles",
+    "notFound": "No matching articles found.",
+    "empty": "No articles yet.",
+    "stats": "{{views}} views · {{comments}} comments"
+  },
+  "post": {
+    "defaultTitle": "Article",
+    "notFound": "This article does not exist or has been removed.",
+    "author": "Author: {{name}}",
+    "stats": "{{views}} views · {{comments}} comments",
+    "tags": "Tags: {{tags}}",
+    "products": "Products in this article",
+    "comments": "Comments ({{count}})",
+    "commentPlaceholder": "Write your comment…",
+    "commentLabel": "Comment text",
+    "sendComment": "Post comment",
+    "loginToComment": "Sign in to comment",
+    "commentsDisabled": "Comments are turned off for this article.",
+    "moreComments": "Show more comments"
+  },
+  "landing": {
+    "defaultTitle": "Programme",
+    "notFound": "This programme does not exist or has ended.",
+    "home": "Back to home",
+    "period": "From {{start}} to {{end}}",
+    "banner": "Banner",
+    "vouchers": "Vouchers",
+    "image": "Image",
+    "cta": "See now",
+    "registered": "Participating products",
+    "products": "Products",
+    "voucher": {
+      "freeShipping": "Free shipping up to {{max}}",
+      "amount": "{{value}} off",
+      "percent": "{{percent}}% off",
+      "percentMax": "{{percent}}% off, up to {{max}}",
+      "minOrder": "Min. order {{value}}",
+      "codeExpiry": "Code {{code}} · Expires {{date}}",
+      "stubFreeShipping": "FREESHIP",
+      "stubVoucher": "VOUCHER",
+      "save": "Save",
+      "saved": "Saved"
+    },
+    "flash": {
+      "title": "Flash Sale",
+      "endsIn": "Ends in",
+      "startsIn": "Starts in",
+      "seeAll": "See all",
+      "empty": "No products in this time slot yet.",
+      "soldOut": "Sold out",
+      "sold": "{{percent}}% sold"
+    }
+  },
+  "page": {
+    "defaultTitle": "Information",
+    "notFound": "This page does not exist or has been removed.",
+    "updated": "Updated {{date}}"
+  },
+  "about": {
+    "title": "About",
+    "sectionAbout": "About Chợ Tết Công đoàn",
+    "sectionPolicies": "Policies & regulations",
+    "sectionSupport": "Support",
+    "help": "Help center",
+    "contact": "Contact",
+    "news": "News"
+  },
+  "help": {
+    "title": "Help center",
+    "greeting": "Hello, how can we help you?",
+    "searchPlaceholder": "Type a question, e.g. cancel order",
+    "searchLabel": "Search questions",
+    "search": "Search",
+    "results": "Results for “{{q}}”",
+    "noResults": "No answer found. Please call the hotline or chat with us.",
+    "guidesSection": "Guides & policies",
+    "otherTopic": "Other",
+    "guides": {
+      "buying": "How to buy",
+      "selling": "How to sell",
+      "returns": "Return policy",
+      "payment": "Payment",
+      "warranty": "Warranty",
+      "privacy": "Privacy",
+      "terms": "Terms of service"
+    },
+    "contactSection": "Contact support",
+    "hotline": "Call hotline {{hotline}}",
+    "chatSupport": "Chat with customer service",
+    "zalo": "Message Zalo OA",
+    "contactInfo": "Contact information"
+  },
+  "contact": {
+    "title": "Contact",
+    "taxCode": "Tax code: {{code}}",
+    "section": "Contact information",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "zalo": "Zalo OA",
+    "zaloDetail": "Message us on Zalo",
+    "visitsSection": "Visits",
+    "total": "Total visits",
+    "today": "Today",
+    "online": "Online now",
+    "statLabel": "{{label}}: {{value}}",
+    "loading": "loading"
+  }
+}

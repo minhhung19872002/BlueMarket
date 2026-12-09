@@ -11,11 +11,13 @@ import { Button, Empty, ErrorView, Loading, errorMessage } from '@/components/ui
 import { supportApi, type MySupportChat, type SupportMessage } from '@/features/comms/api';
 import { useRealtimeEvent } from '@/features/comms/realtime';
 import { Composer } from '@/features/comms/Composer';
+import { useTranslation } from '@/i18n';
 
 const KEY = ['support-chat'] as const;
 
 // UC55 "Chat với CSKH": the buyer's conversation with the platform's customer service; staff replies arrive over SignalR
 export default function SupportChatScreen() {
+  const { t } = useTranslation();
   const { status } = useAuth();
   const chatOn = useFeature('chat');
   const signedIn = status === 'signedIn';
@@ -37,13 +39,13 @@ export default function SupportChatScreen() {
     if (e.message.fromStaff) void supportApi.read().catch(() => undefined);
   }, signedIn && chatOn);
 
-  const header = <Stack.Screen options={{ title: 'Chat với CSKH' }} />;
-  if (!chatOn) return <>{header}<Empty text="Tính năng chat đang tạm dừng. Vui lòng gọi hotline." /></>;
+  const header = <Stack.Screen options={{ title: t('comms.support.title') }} />;
+  if (!chatOn) return <>{header}<Empty text={t('comms.support.disabled')} /></>;
   if (!signedIn) {
     return (
       <>{header}
-        <Empty text="Đăng nhập để chat với bộ phận chăm sóc khách hàng.">
-          <Button title="Đăng nhập" onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} testID="cskh-login" />
+        <Empty text={t('comms.support.loginPrompt')}>
+          <Button title={t('comms.support.login')} onPress={() => router.push('/dang-nhap')} style={{ marginTop: space.md }} testID="cskh-login" />
         </Empty>
       </>
     );
@@ -74,19 +76,19 @@ export default function SupportChatScreen() {
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: space.md, gap: space.sm }}
         ListFooterComponent={
-          <Text style={s.intro}>Chào bạn! Hãy để lại câu hỏi, nhân viên chăm sóc khách hàng sẽ trả lời sớm nhất (giờ hành chính).</Text>
+          <Text style={s.intro}>{t('comms.support.intro')}</Text>
         }
         renderItem={({ item }) => (
           <View style={[s.wrap, item.fromStaff ? s.left : s.right]} testID="cskh-message">
-            {item.fromStaff && <Text style={s.meta}>{item.senderName ?? 'Chăm sóc khách hàng'}</Text>}
+            {item.fromStaff && <Text style={s.meta}>{item.senderName ?? t('comms.support.staffName')}</Text>}
             <View style={[s.bubble, item.fromStaff ? s.theirs : s.mine]}><Text style={s.text}>{item.body}</Text></View>
             <Text style={s.meta}>{formatDateTime(item.createdAt)}</Text>
           </View>
         )}
       />
-      {chat.data.status === 'Closed' && <Text style={s.notice}>Cuộc trò chuyện trước đã kết thúc. Gửi tin mới để được hỗ trợ tiếp.</Text>}
+      {chat.data.status === 'Closed' && <Text style={s.notice}>{t('comms.support.closed')}</Text>}
       {error ? <Text style={[s.notice, { color: colors.primary }]} accessibilityLiveRegion="polite">{error}</Text> : null}
-      <Composer onSend={send} placeholder="Nhập câu hỏi của bạn…" />
+      <Composer onSend={send} placeholder={t('comms.support.placeholder')} />
     </KeyboardAvoidingView>
   );
 }

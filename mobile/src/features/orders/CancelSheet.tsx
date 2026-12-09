@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { colors, space } from '@/lib/theme';
 import { Button, errorMessage, styles as ui } from '@/components/ui';
 import { CANCEL_REASONS, ordersApi } from './api';
+import { useTranslation } from '@/i18n';
 
 /**
  * M52 – Huỷ đơn (UC44, UC45): a reason from GET /orders/cancel-reasons (built-in list if it cannot be loaded) + an optional note. `request` = the shop is already preparing the
@@ -15,6 +16,7 @@ import { CANCEL_REASONS, ordersApi } from './api';
 export function CancelSheet({ code, request, visible, onClose, cancelsWith }: {
   code: string; request: boolean; visible: boolean; onClose: () => void; cancelsWith?: string[] | null;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const reasons = useQuery({ queryKey: ['cancel-reasons'], queryFn: ordersApi.cancelReasons, staleTime: 3600_000, enabled: visible });
   const list = reasons.data?.length ? reasons.data : CANCEL_REASONS;
@@ -33,36 +35,36 @@ export function CancelSheet({ code, request, visible, onClose, cancelsWith }: {
       void queryClient.invalidateQueries({ queryKey: ['gift-vouchers-full'] });
       void queryClient.invalidateQueries({ queryKey: ['gift-voucher'] });
       onClose();
-      Alert.alert('Đơn hàng', r.message || (request ? 'Đã gửi yêu cầu huỷ.' : 'Đã huỷ đơn hàng.'));
+      Alert.alert(t('orders.list.alertTitle'), r.message || (request ? t('orders.cancel.requested') : t('orders.cancel.cancelled')));
     },
-    onError: (e) => Alert.alert('Đơn hàng', errorMessage(e)),
+    onError: (e) => Alert.alert(t('orders.list.alertTitle'), errorMessage(e)),
   });
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} testID="cancel-sheet">
         <View style={s.head}>
-          <Text style={[ui.title, { flex: 1 }]}>{request ? 'Yêu cầu huỷ đơn' : 'Huỷ đơn hàng'}</Text>
-          <Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel="Đóng">
+          <Text style={[ui.title, { flex: 1 }]}>{request ? t('orders.detail.requestCancel') : t('orders.detail.cancel')}</Text>
+          <Pressable onPress={onClose} style={s.close} accessibilityRole="button" accessibilityLabel={t('orders.cart.close')}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.md }}>
-          {request && <Text style={s.info}>Shop đang chuẩn bị hàng: yêu cầu huỷ sẽ được shop phản hồi trong 24 giờ.</Text>}
-          {!!cancelsWith?.length && <Text style={s.info}>Các đơn cùng lần thanh toán cũng sẽ bị huỷ: {cancelsWith.join(', ')}</Text>}
-          <Text style={ui.label}>Lý do huỷ</Text>
+          {request && <Text style={s.info}>{t('orders.cancel.preparing')}</Text>}
+          {!!cancelsWith?.length && <Text style={s.info}>{t('orders.cancel.cancelsWith', { codes: cancelsWith.join(', ') })}</Text>}
+          <Text style={ui.label}>{t('orders.detail.cancelReason')}</Text>
           {list.map((r) => (
             <Pressable key={r} onPress={() => setReason(r)} style={[s.choice, reason === r && s.on]} accessibilityRole="radio" accessibilityState={{ selected: reason === r }}>
               <Ionicons name={reason === r ? 'radio-button-on' : 'radio-button-off'} size={20} color={colors.primary} />
               <Text style={{ flex: 1 }}>{r}</Text>
             </Pressable>
           ))}
-          <Text style={ui.label}>Ghi chú (không bắt buộc)</Text>
-          <TextInput style={ui.input} value={note} onChangeText={setNote} maxLength={200} placeholder="Thêm ghi chú cho shop" testID="cancel-note" />
-          <Text style={[s.info, { marginTop: space.md }]}>Phiếu quà tặng Công đoàn và voucher đã dùng cho đơn sẽ được hoàn lại theo quy định.</Text>
-          <Button title={request ? 'Gửi yêu cầu huỷ' : 'Huỷ đơn hàng'} onPress={() => send.mutate()} loading={send.isPending} style={{ marginTop: space.md }}
+          <Text style={ui.label}>{t('orders.cancel.note')}</Text>
+          <TextInput style={ui.input} value={note} onChangeText={setNote} maxLength={200} placeholder={t('orders.cancel.notePlaceholder')} testID="cancel-note" />
+          <Text style={[s.info, { marginTop: space.md }]}>{t('orders.cancel.refundInfo')}</Text>
+          <Button title={request ? t('orders.cancel.sendRequest') : t('orders.detail.cancel')} onPress={() => send.mutate()} loading={send.isPending} style={{ marginTop: space.md }}
             testID="cancel-confirm" />
-          <Button title="Không phải bây giờ" variant="outline" onPress={onClose} style={{ marginTop: space.sm }} />
+          <Button title={t('orders.cancel.notNow')} variant="outline" onPress={onClose} style={{ marginTop: space.sm }} />
         </ScrollView>
       </SafeAreaView>
     </Modal>

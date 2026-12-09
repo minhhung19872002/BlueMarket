@@ -1,4 +1,5 @@
 import { api, command } from '@/lib/api';
+import { t } from '@/i18n';
 import type {
   PagedResult, ProductCard, ProductSort, SearchParams as WebSearchParams, SearchResult, ShippingEstimate, ShopHomeBlock, ShopPage, Suggestion,
 } from '@web/types';
@@ -277,8 +278,11 @@ export const nextPage = <T,>(last: PagedResult<T>) => (last.page * last.pageSize
 
 /** "Giảm 20.000₫" / "Giảm 10%" / "Miễn phí vận chuyển" */
 export function voucherValue(v: VoucherInfo, price: (n: number) => string): string {
-  if (v.type === 'FreeShipping') return 'Miễn phí vận chuyển';
-  if (v.type === 'Percent') return `Giảm ${v.discountPercentBp / 100}%${v.maxDiscount ? ` tối đa ${price(v.maxDiscount)}` : ''}`;
-  if (v.type === 'CoinCashback') return `Hoàn ${v.discountPercentBp / 100}% xu`;
-  return `Giảm ${price(v.discountValue)}`;
+  const percent = v.discountPercentBp / 100;
+  if (v.type === 'FreeShipping') return t('discovery.voucher.freeShipping');
+  if (v.type === 'Percent') {
+    return v.maxDiscount ? t('discovery.voucher.percentMax', { percent, max: price(v.maxDiscount) }) : t('discovery.voucher.percent', { percent });
+  }
+  if (v.type === 'CoinCashback') return t('discovery.voucher.coinCashback', { percent });
+  return t('discovery.voucher.amount', { amount: price(v.discountValue) });
 }
