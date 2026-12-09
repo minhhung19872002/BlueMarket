@@ -207,6 +207,7 @@ public class SecurityPolicyTests(ApiFactory factory)
         factory.Emails.Sent.Should().Contain(m => m.To == email && m.Html.Contains(temporary));
 
         var login = await factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { identifier = email, password = temporary });
+        login.StatusCode.Should().Be(HttpStatusCode.OK, await login.Content.ReadAsStringAsync());
         (await login.ReadEnvelopeAsync()).Data.GetProperty("user").GetProperty("mustChangePassword").GetBoolean().Should().BeTrue();
         var listed = (await (await manager.Client.GetAsync($"/api/admin/users?q={email}")).ReadEnvelopeAsync()).Data.GetProperty("items")[0];
         listed.GetProperty("department").GetString().Should().Be("Ban CSKH");

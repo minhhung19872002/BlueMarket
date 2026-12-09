@@ -165,7 +165,7 @@ test.describe('Giỏ hàng & thanh toán', () => {
 
   test('Bỏ dở thanh toán online → quá hạn → huỷ đơn và nhả kho', async ({ page, request }) => {
     test.skip(!ADMIN_USER || !ADMIN_PASSWORD, 'Cần SH_E2E_ADMIN_USER / SH_E2E_ADMIN_PASSWORD để rút ngắn hạn thanh toán');
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const admin = await apiLogin(request, ADMIN_USER, ADMIN_PASSWORD);
     const setTimeoutMinutes = async (value) => {
       const params = await apiAs(request, admin.accessToken, 'GET', '/admin/system-parameters?group=PAYMENT');
@@ -196,11 +196,12 @@ test.describe('Giỏ hàng & thanh toán', () => {
 
     // Past the 1-minute window: run the expiry job now instead of waiting for its schedule
     await page.waitForTimeout(62_000);
-    await apiAs(request, admin.accessToken, 'POST', '/admin/job-runs/sales.payment-expiry');
+    // Hangfire picks the run up at its next queue poll, behind whatever the parallel specs queued: ask again while waiting
     await expect(async () => {
+      await apiAs(request, admin.accessToken, 'POST', '/admin/job-runs/sales.payment-expiry');
       await page.reload();
-      await expect(page.locator('[data-testid="payment-state"]')).toHaveText('Đơn hàng đã huỷ do quá hạn thanh toán', { timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+      await expect(page.locator('[data-testid="payment-state"]')).toHaveText('Đơn hàng đã huỷ do quá hạn thanh toán', { timeout: 10_000 });
+    }).toPass({ timeout: 120_000, intervals: [5_000] });
     expect((await api(request, `/products/${product.id}`)).skus[0].available).toBe(before);
     const orders = (await apiAs(request, buyer.token, 'GET', '/orders?tab=Cancelled&page=1&pageSize=10')).items;
     expect(orders).toHaveLength(1);
