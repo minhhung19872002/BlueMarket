@@ -260,7 +260,7 @@ Webhook của SimulatedGateway: thân `{ eventId, paymentId, txnId, amount, stat
 
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/orders?tab=&q=&page=` | `tab`: `All`, `AwaitingPayment`, `Processing`, `Shipping`, `Completed`, `Cancelled`, `Returns`; `q` = mã đơn / tên shop / tên sản phẩm |
+| GET | `/api/orders?tab=&q=&page=` | `tab`: `All`, `AwaitingPayment`, `PendingConfirm` (chờ xác nhận), `AwaitingPickup` (chờ lấy hàng), `Shipping`, `Completed`, `Cancelled`, `Returns` (`Processing` = hai tab chờ gộp, giữ cho bản app cũ); `GET /api/orders/counts` có `pendingConfirm`, `awaitingPickup`; `q` = mã đơn / tên shop / tên sản phẩm |
 | GET | `/api/orders/{code}` | Chi tiết: dòng (đã chụp tên, ảnh, phân loại, giá), giảm giá phân bổ từng dòng, địa chỉ đã chụp, lịch sử trạng thái |
 
 **Voucher & xu**
