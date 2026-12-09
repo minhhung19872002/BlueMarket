@@ -6,10 +6,13 @@ appId: vn.com.bluestar.chotetcongdoan
 - launchApp:
     clearState: true
 # First launch: the 3-page introduction (M02)
+# The intro appears only once the app has read its local state: wait for it or for the home screen
+- extendedWaitUntil:
+    visible: "Bỏ qua|Tìm sản phẩm Tết"
+    timeout: 60000
 - runFlow:
     when:
-      visible:
-        id: "onboarding"
+      visible: "Bỏ qua"
     commands:
       - tapOn: "Bỏ qua"
 - extendedWaitUntil:

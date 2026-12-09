@@ -7,10 +7,12 @@ appId: vn.com.bluestar.chotetcongdoan
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: "Bỏ qua|Tìm sản phẩm Tết"
+    timeout: 60000
 - runFlow:
     when:
-      visible:
-        id: "onboarding"
+      visible: "Bỏ qua"
     commands:
       - takeScreenshot: M02_gioi-thieu-lan-dau_1
       - tapOn: "Bỏ qua"

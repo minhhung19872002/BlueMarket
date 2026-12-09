@@ -19,6 +19,7 @@ import { APP_VERSION, compareVersions, useAppConfig } from '@/lib/appConfig';
 import { useIdleTimeout } from '@/lib/idle';
 import { ChangePasswordGate, ConsentGate, ForceUpdate, Onboarding, onboardingDone } from '@/features/account/Gates';
 import { consentApi } from '@/features/account/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { recordAppVisit } from '@/features/comms/visits';
 import { CaptchaHost } from '@/lib/captcha';
 import { withMonitoring } from '@/lib/monitoring';
@@ -32,6 +33,11 @@ const queryClient = new QueryClient({
 // Offline cache (spec 9, weak networks): only the public catalogue (home, categories) is kept on the phone
 const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'chotet-cache' });
 const PERSISTED = new Set(['home', 'categories', 'hot-keywords', 'app-config']);
+
+// Gates render outside the navigator (no header): keep them clear of the notch and the home indicator
+const Safe = ({ children }: { children: React.ReactNode }) => (
+  <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={['top', 'bottom']}>{children}</SafeAreaView>
+);
 
 function LockScreen() {
   const { unlock, signOut } = useAuth();
@@ -73,16 +79,16 @@ function Shell() {
     return () => sub.remove();
   }, []);
 
-  if (config.data && compareVersions(APP_VERSION, config.data.minVersion) < 0) return <ForceUpdate config={config.data} />;
+  if (config.data && compareVersions(APP_VERSION, config.data.minVersion) < 0) return <Safe><ForceUpdate config={config.data} /></Safe>;
   if (onboarded === null || status === 'checking') return null;
-  if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} />;
-  if (status === 'locked') return <LockScreen />;
-  if (signedIn && consent.data && !consent.data.accepted) return <ConsentGate />;
+  if (!onboarded) return <Safe><Onboarding onDone={() => setOnboarded(true)} /></Safe>;
+  if (status === 'locked') return <Safe><LockScreen /></Safe>;
+  if (signedIn && consent.data && !consent.data.accepted) return <Safe><ConsentGate /></Safe>;
   if (signedIn && me.data?.mustChangePassword) return (
-    <ChangePasswordGate onChanged={() => {
+    <Safe><ChangePasswordGate onChanged={() => {
       // The old access token still carries "must change password": take a fresh one before anything else is called
       void refreshSession().then(() => Promise.all([me.refetch(), consent.refetch()]));
-    }} />
+    }} /></Safe>
   );
   return (
     <View style={{ flex: 1 }} onTouchStart={touch}>
