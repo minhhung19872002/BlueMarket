@@ -33,7 +33,7 @@ export function productIdFromQr(data: string): string | null {
 }
 
 /** The path and query string of a link: a web URL (https://host/…), an app link (chotetcongdoan://product/…) or a path */
-function splitLink(link: string): { path: string; query: string } {
+export function splitLink(link: string): { path: string; query: string } {
   const s = link.trim();
   const scheme = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(s);
   // https://host/path → /path; chotetcongdoan://product/1 → /product/1 (the "host" of an app link is its first segment)

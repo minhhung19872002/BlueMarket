@@ -1,0 +1,106 @@
+# UC53 – Mua hàng hộ, nhận hàng hộ (SPEC_MOBILE 9.5): a union officer finds a member of their union → buys for them with
+# the member's e-gift voucher → the OTP goes to the MEMBER's phone → the order is labelled "Đặt hộ".
+# maestro test -e API_URL=… -e OFFICER_PHONE=… -e PASSWORD=… -e MEMBER_PHONE=… -e MEMBER_NAME=… -e PRODUCT_ID=… proxy.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${OFFICER_PHONE}
+# "Mua hộ" is on "Tôi" for union officers only
+- scrollUntilVisible:
+    element:
+      id: "me-proxy"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "me-proxy"
+# M70: the members of the officer's union; the member's own address receives the goods (default receiver)
+- extendedWaitUntil:
+    visible:
+      id: "union-search-input"
+    timeout: 30000
+- tapOn:
+    id: "receiver-member"
+- tapOn:
+    id: "union-search-input"
+- inputText: ${MEMBER_PHONE}
+- hideKeyboard
+- tapOn:
+    id: "union-search"
+- extendedWaitUntil:
+    visible:
+      id: "union-buy-for"
+    timeout: 30000
+- assertVisible: ".*${MEMBER_NAME}.*"
+- takeScreenshot: UC53_chon-doan-vien-mua-ho_e2e
+- tapOn:
+    id: "union-buy-for"
+# The cart now buys for the member: add the product, then check out
+- openLink: chotetcongdoan://product/${PRODUCT_ID}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "buy-now"
+    timeout: 30000
+- tapOn:
+    id: "buy-now"
+- extendedWaitUntil:
+    visible:
+      id: "cart-checkout"
+    timeout: 30000
+- tapOn:
+    id: "cart-checkout"
+- extendedWaitUntil:
+    visible:
+      id: "checkout-proxy"
+    timeout: 30000
+- assertVisible: "Thanh toán mua hộ"
+- takeScreenshot: UC53_thanh-toan-mua-ho_e2e
+- scrollUntilVisible:
+    element:
+      id: "pay-GiftVoucher"
+    direction: DOWN
+- tapOn:
+    id: "pay-GiftVoucher"
+- scrollUntilVisible:
+    element:
+      id: "gift-otp-send"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: ".*Phiếu quà tặng Công đoàn của ${MEMBER_NAME}.*"
+- runScript: scripts/now.js
+- tapOn:
+    id: "gift-otp-send"
+- extendedWaitUntil:
+    visible:
+      id: "gift-otp"
+    timeout: 30000
+# The member reads out the code texted to THEIR phone
+- assertVisible: ".*Mã OTP đã gửi đến số của ${MEMBER_NAME}.*"
+- runFlow:
+    file: common/otp.yaml
+    env:
+      OTP_PHONE: ${MEMBER_PHONE}
+      OTP_INPUT: "gift-otp"
+- tapOn:
+    id: "place-order"
+- extendedWaitUntil:
+    visible:
+      id: "order-success"
+    timeout: 60000
+- assertVisible: ".*Đơn mua hộ cho ${MEMBER_NAME}.*"
+- takeScreenshot: UC53_dat-hang-ho-thanh-cong_e2e
+- tapOn:
+    id: "success-order-.*"
+- extendedWaitUntil:
+    visible:
+      id: "order-status"
+    timeout: 30000
+- assertVisible: ".*Đặt hộ cho ${MEMBER_NAME}.*"
+- takeScreenshot: UC53_don-dat-ho_e2e

@@ -1,0 +1,101 @@
+# UC29 → UC31 → UC51 → UC52 + spec 7.1/7.2 (SPEC_MOBILE 9.3): search a product → pick its variant → cart → pay with
+# the e-gift voucher Công đoàn confirmed by OTP → the order is in "Chờ xác nhận".
+# maestro test -e API_URL=… -e GIFT_PHONE=… -e PASSWORD=… -e VARIANT_PRODUCT_ID=… -e VARIANT_SEARCH=… gift-voucher.yaml
+# Leaves an order paid by voucher: cancel-refund.yaml cancels it.
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${GIFT_PHONE}
+- tapOn: "Trang chủ(, tab.*)?"
+# UC29: search from the home screen (accent-insensitive: the keyword is typed without tones)
+- tapOn:
+    id: "home-search"
+- inputText: ${VARIANT_SEARCH}
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "product-${VARIANT_PRODUCT_ID}"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: UC29_ket-qua-tim-kiem_e2e
+- tapOn:
+    id: "product-${VARIANT_PRODUCT_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "buy-now"
+    timeout: 30000
+# UC31 "Chọn thuộc tính": every option of this product is in stock (prepare.mjs), take the first of each group
+- tapOn:
+    id: "buy-now"
+- extendedWaitUntil:
+    visible:
+      id: "variant-confirm"
+    timeout: 15000
+- tapOn:
+    id: "variant-0-.*"
+- runFlow:
+    when:
+      visible:
+        id: "variant-1-.*"
+    commands:
+      - tapOn:
+          id: "variant-1-.*"
+- takeScreenshot: UC31_chon-thuoc-tinh_e2e
+- tapOn:
+    id: "variant-confirm"
+# UC51: the cart, this product selected
+- extendedWaitUntil:
+    visible:
+      id: "cart-checkout"
+    timeout: 30000
+- tapOn:
+    id: "cart-checkout"
+- extendedWaitUntil:
+    visible:
+      id: "place-order"
+    timeout: 30000
+# UC52 / spec 7.1: pay with the gift voucher; the OTP goes to the voucher owner's phone (spec 7.2)
+- scrollUntilVisible:
+    element:
+      id: "pay-GiftVoucher"
+    direction: DOWN
+- tapOn:
+    id: "pay-GiftVoucher"
+- scrollUntilVisible:
+    element:
+      id: "gift-otp-send"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: ".*Phiếu quà tặng Công đoàn của.*"
+- takeScreenshot: UC52_thanh-toan-phieu-qua-tang_e2e
+- runScript: scripts/now.js
+- tapOn:
+    id: "gift-otp-send"
+- extendedWaitUntil:
+    visible:
+      id: "gift-otp"
+    timeout: 30000
+- runFlow:
+    file: common/otp.yaml
+    env:
+      OTP_PHONE: ${GIFT_PHONE}
+      OTP_INPUT: "gift-otp"
+- tapOn:
+    id: "place-order"
+- extendedWaitUntil:
+    visible:
+      id: "order-success"
+    timeout: 60000
+- takeScreenshot: UC52_dat-hang-thanh-cong_e2e
+# UC44: the order waits for the shop in "Chờ xác nhận", paid by the gift voucher
+- tapOn:
+    id: "success-order-.*"
+- extendedWaitUntil:
+    visible:
+      id: "order-status"
+      text: ".*Chờ xác nhận.*"
+    timeout: 30000
+- takeScreenshot: UC44_chi-tiet-don-cho-xac-nhan_e2e

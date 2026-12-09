@@ -1,0 +1,61 @@
+# UC40 – Đăng ký tài khoản (SPEC_MOBILE 9.1): form → OTP → consent to personal data processing → signed in, on Home.
+# maestro test -e API_URL=… -e REG_PHONE=<new 099… number> register.yaml   (data: mobile/e2e/prepare.mjs)
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- tapOn: "Tôi(, tab.*)?"
+- tapOn:
+    id: "me-register"
+- extendedWaitUntil:
+    visible:
+      id: "register-name"
+    timeout: 30000
+# Maestro types ASCII only on Android: the name has no tones
+- tapOn:
+    id: "register-name"
+- inputText: "Le Thi Dang Ky"
+- tapOn:
+    id: "register-phone"
+- inputText: ${REG_PHONE}
+- tapOn:
+    id: "register-password"
+- inputText: "Dangky2027a"
+- tapOn:
+    id: "register-password-again"
+- inputText: "Dangky2027a"
+- hideKeyboard
+# Consent to the privacy policy (Nghị định 13/2023) is part of the form
+- scrollUntilVisible:
+    element:
+      id: "register-accept"
+    direction: DOWN
+- tapOn:
+    id: "register-accept"
+- takeScreenshot: UC40_dang-ky-tai-khoan_e2e
+- runScript: scripts/now.js
+- scrollUntilVisible:
+    element:
+      id: "register-send-otp"
+    direction: DOWN
+- tapOn:
+    id: "register-send-otp"
+- extendedWaitUntil:
+    visible:
+      id: "register-otp"
+    timeout: 30000
+- runFlow:
+    file: common/otp.yaml
+    env:
+      OTP_PHONE: ${REG_PHONE}
+      OTP_INPUT: "register-otp"
+- tapOn:
+    id: "register-submit"
+- extendedWaitUntil:
+    visible: "Đăng ký thành công"
+    timeout: 30000
+- runFlow: common/after-sign-in.yaml
+# Signed in as the new member: name on "Tôi", then Home
+- assertVisible: ".*Le Thi Dang Ky.*"
+- tapOn: "Trang chủ(, tab.*)?"
+- assertVisible: "Tìm sản phẩm Tết"
+- takeScreenshot: UC40_dang-ky-thanh-cong_e2e

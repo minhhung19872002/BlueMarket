@@ -42,11 +42,21 @@ Biến tuỳ chọn: `ARCHS=x86_64` (chỉ build cho emulator, nhanh hơn), `GRA
 giữ https). Chạy thử trên emulator: stack `docker compose up -d` (gateway `127.0.0.1:18000`), API mặc định của bản build là
 `http://10.0.2.2:18000` (địa chỉ máy host nhìn từ emulator), `adb install -r <apk>`. Kết quả lần chạy 09/12/2026: `docs/PROGRESS.md` (Phase 8).
 
-## iOS trên Simulator (CI, không cần tài khoản Apple)
+## E2E Maestro trên Android emulator và iOS Simulator (CI)
 
-Workflow `.github/workflows/ios-e2e.yml` (chạy tay hoặc khi `mobile/**` đổi) build bản Release cho iOS Simulator trên runner macOS
-và chạy luồng mua hàng `e2e/maestro/purchase.yaml` (Maestro) với stack dựng ngay trên runner. Chạy flow trên máy có Maestro:
-`maestro test -e PHONE=… -e PASSWORD=… -e PRODUCT_ID=… e2e/maestro/purchase.yaml` (Android hoặc iOS).
+8 luồng trong `e2e/maestro/` (SPEC_MOBILE 9): `purchase`, `register`, `activate`, `gift-voucher`, `cancel-refund`, `proxy`, `chat`,
+`session`; bước con dùng chung ở `e2e/maestro/common/`. Không gửi SMS thật: stack chạy Development với `SH_SMS_PROVIDER=simulated`,
+OTP đọc từ hộp thư SMS giả lập `GET /api/dev/sms` (`e2e/maestro/scripts/otp.js`, chạy trên máy điều khiển Maestro).
+
+- Dữ liệu: `node e2e/prepare.mjs` tạo qua API (đơn vị công đoàn, cán bộ, đoàn viên đã xác minh, đợt phiếu quà tặng, đoàn viên import
+  chờ kích hoạt, tài khoản bị đặt lại mật khẩu, sản phẩm còn hàng) và in `KEY=VALUE` cho các luồng. Cần stack có
+  `SH_SEED_ADMIN_PASSWORD`, `SH_SEED_LOAD_USERS≥5`, `SH_LOAD_USER_PASSWORD` (truyền vào script là `E2E_ADMIN_PASSWORD`, `E2E_LOAD_PASSWORD`).
+- Chạy: `E2E_PLATFORM=android|ios OUT=<thư mục> bash e2e/run.sh` (kèm biến của `prepare.mjs`): chạy đủ 8 luồng (luồng `session` đặt
+  `SECURITY.IDLE_TIMEOUT_MINUTES=1` rồi trả lại 30), sau đó chụp ảnh hồ sơ thầu (`scripts/screenshots.mjs`) và gộp ảnh UC / ATTT
+  của các luồng vào `screenshots/mobile/<nền tảng>/`, sinh `INDEX.md`.
+- Workflow: `.github/workflows/android-e2e.yml` (runner Linux có KVM, APK build bằng `scripts/build-apk-docker.sh`, stack
+  `docker compose up api`) và `.github/workflows/ios-e2e.yml` (runner macOS, stack chạy trực tiếp trên runner). Cả hai tải lên
+  ảnh (`screenshots-mobile-<nền tảng>`) và báo cáo JUnit / ảnh của từng luồng.
 
 ## Build (EAS)
 

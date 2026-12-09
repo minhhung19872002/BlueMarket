@@ -1,0 +1,19 @@
+# Sub-flow: sign in with PHONE / PASSWORD from the "Tôi" tab, accept the privacy policy when asked (M03), end on "Tôi".
+# iOS merges a row's texts into one accessibility label (", Đơn mua, "): texts are matched as substrings
+appId: vn.com.bluestar.chotetcongdoan
+---
+# iOS labels a tab "Tôi, tab, 5 of 5"; Android just "Tôi"
+- tapOn: "Tôi(, tab.*)?"
+- tapOn:
+    id: "me-login"
+- tapOn:
+    id: "login-identifier"
+- inputText: ${PHONE}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+- runFlow:
+    file: after-sign-in.yaml

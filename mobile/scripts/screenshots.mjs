@@ -24,8 +24,17 @@ const UC_NAMES = {
   UC45: 'Đơn hàng chờ lấy hàng', UC46: 'Đơn hàng đang giao', UC47: 'Đơn hàng đã giao', UC48: 'Đơn hàng đã huỷ',
   UC49: 'Đơn hàng trả hàng', UC50: 'Sản phẩm yêu thích', UC51: 'Giỏ hàng', UC52: 'Mua hàng',
   UC53: 'Mua hàng hộ, nhận hàng hộ', UC54: 'Giới thiệu', UC55: 'Chăm sóc khách hàng', UC56: 'Liên hệ',
-  UC59: 'Chương trình Flash Sale', UC64: 'Landing page', ATTT: 'An toàn thông tin (đăng nhập, đồng ý DLCN, sinh trắc học)',
+  UC59: 'Chương trình Flash Sale', UC64: 'Landing page',
+  // ATTT cấp độ 2 screens: one row each (files ATTT_<screen>_<step>.png)
+  'ATTT_dang-nhap-otp': 'ATTT – Đăng nhập bằng OTP SMS', 'ATTT_doi-mat-khau-bat-buoc': 'ATTT 1.3a – Bắt đổi mật khẩu mặc định',
+  'ATTT_het-thoi-gian-phien': 'ATTT 2.1 – Hết thời gian phiên, đăng nhập lại',
+  'ATTT_dong-y-xu-ly-du-lieu-ca-nhan': 'Đồng ý xử lý dữ liệu cá nhân (NĐ 13/2023)', 'ATTT_cai-dat-sinh-trac-hoc': 'Đăng nhập sinh trắc học',
   M02: 'Giới thiệu lần đầu', M65: 'Thông báo',
+};
+
+// Why a screen may have no picture (written under the table when its code is missing)
+const MISSING_REASON = {
+  'ATTT_dong-y-xu-ly-du-lieu-ca-nhan': 'màn chỉ hiện với tài khoản chưa đồng ý phiên bản chính sách hiện hành (chụp trong purchase.yaml / buyer.yaml khi gặp)',
 };
 
 const outRoot = join(root, 'screenshots', 'mobile');
@@ -47,7 +56,8 @@ if (platform !== 'index') {
 
 // INDEX.md: Mã UC | Tên chức năng | Ảnh Android | Ảnh iOS
 const shots = (p) => (existsSync(join(outRoot, p)) ? readdirSync(join(outRoot, p)).filter((f) => f.endsWith('.png')).sort() : []);
-const byCode = (files) => files.reduce((m, f) => m.set(f.split('_')[0], [...(m.get(f.split('_')[0]) ?? []), f]), new Map());
+const codeOf = (f) => (f.startsWith('ATTT_') ? f.split('_').slice(0, 2).join('_') : f.split('_')[0]);
+const byCode = (files) => files.reduce((m, f) => m.set(codeOf(f), [...(m.get(codeOf(f)) ?? []), f]), new Map());
 const android = byCode(shots('android'));
 const ios = byCode(shots('ios'));
 const links = (p, files) => (files ?? []).map((f) => `[${f.replace(/\.png$/, '')}](${p}/${f})`).join('<br>') || '—';
@@ -62,7 +72,10 @@ const lines = [
   ...codes.map((c) => `| ${c} | ${UC_NAMES[c]} | ${links('android', android.get(c))} | ${links('ios', ios.get(c))} |`),
 ];
 const missing = codes.filter((c) => !android.has(c) && !ios.has(c));
-if (missing.length) lines.push('', `Chưa có ảnh: ${missing.join(', ')}`);
+if (missing.length) {
+  lines.push('', '## Chưa có ảnh', '', ...missing.map((c) => `- ${c} (${UC_NAMES[c]}): ${MISSING_REASON[c] ?? 'luồng chụp chưa tới được màn này ở lần chạy này — xem log Maestro'}`));
+}
+lines.push('', 'Ghi chú: trên Android, màn có mã OTP hoặc mã phiếu quà tặng bật FLAG_SECURE (chống chụp màn hình, D11) nên ảnh các màn đó có thể đen; ảnh iOS của cùng màn vẫn đọc được.');
 mkdirSync(outRoot, { recursive: true });
 writeFileSync(join(outRoot, 'INDEX.md'), lines.join('\n') + '\n');
 console.log(`INDEX.md: ${codes.length - missing.length}/${codes.length} mã có ảnh`);

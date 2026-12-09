@@ -1,0 +1,108 @@
+# UC39 + ATTT cấp độ 2 (SPEC_MOBILE 9.7): forced change of a password the admin reset (1.3a) → sign out → sign in by
+# OTP → idle timeout (2.1) closes the session and asks to sign in again.
+# Needs SECURITY.IDLE_TIMEOUT_MINUTES = 1 on the stack BEFORE the app starts (node mobile/e2e/prepare.mjs idle 1).
+# maestro test -e API_URL=… -e MUST_CHANGE_PHONE=… -e MUST_CHANGE_PASSWORD=… -e NEW_PASSWORD=… -e CHAT_PHONE=… session.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+
+# ---- 1.3a: a password reset by the admin must be replaced at the next sign-in
+- tapOn: "Tôi(, tab.*)?"
+- tapOn:
+    id: "me-login"
+- tapOn:
+    id: "login-identifier"
+- inputText: ${MUST_CHANGE_PHONE}
+- tapOn:
+    id: "login-password"
+- inputText: ${MUST_CHANGE_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- extendedWaitUntil:
+    visible:
+      id: "change-password-gate"
+    timeout: 30000
+- assertVisible: "Bạn cần đổi mật khẩu"
+- takeScreenshot: ATTT_doi-mat-khau-bat-buoc_1
+- tapOn:
+    id: "cp-current"
+- inputText: ${MUST_CHANGE_PASSWORD}
+- tapOn:
+    id: "cp-new"
+- inputText: ${NEW_PASSWORD}
+- tapOn:
+    id: "cp-again"
+- inputText: ${NEW_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "cp-submit"
+- extendedWaitUntil:
+    notVisible:
+      id: "change-password-gate"
+    timeout: 30000
+- runFlow: common/after-sign-in.yaml
+
+# ---- UC39 "Đăng xuất"
+- scrollUntilVisible:
+    element:
+      id: "me-logout"
+    direction: DOWN
+- tapOn:
+    id: "me-logout"
+- scrollUntilVisible:
+    element:
+      id: "me-login"
+    direction: UP
+- assertNotVisible: ".*Đơn mua.*"
+
+# ---- UC39 "Đăng nhập bằng OTP SMS"
+- tapOn:
+    id: "me-login"
+- tapOn:
+    id: "login-mode-otp"
+- tapOn:
+    id: "login-identifier"
+- inputText: ${CHAT_PHONE}
+- hideKeyboard
+- takeScreenshot: ATTT_dang-nhap-otp_1
+- runScript: scripts/now.js
+- tapOn:
+    id: "login-send-otp"
+- extendedWaitUntil:
+    visible:
+      id: "login-otp"
+    timeout: 30000
+- runFlow:
+    file: common/otp.yaml
+    env:
+      OTP_PHONE: ${CHAT_PHONE}
+      OTP_INPUT: "login-otp"
+- tapOn:
+    id: "login-otp-submit"
+- runFlow: common/after-sign-in.yaml
+
+# ---- 2.1: no touch for the idle time (1 minute on the test stack) ends the session; the app asks to sign in again
+- extendedWaitUntil:
+    visible: "Phiên làm việc đã hết hạn"
+    timeout: 180000
+- assertVisible: "Vui lòng đăng nhập lại để tiếp tục."
+- takeScreenshot: ATTT_het-thoi-gian-phien_1
+- tapOn: "OK"
+- tapOn: "Tôi(, tab.*)?"
+- extendedWaitUntil:
+    visible:
+      id: "me-login"
+    timeout: 30000
+- tapOn:
+    id: "me-login"
+- extendedWaitUntil:
+    visible:
+      id: "login-expired"
+    timeout: 15000
+- takeScreenshot: ATTT_het-thoi-gian-phien_2

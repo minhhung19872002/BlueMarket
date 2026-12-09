@@ -93,8 +93,8 @@ export default function UnionBuyScreen() {
         <Text style={ui.title}>{t('orders.proxyBuy.chooseMember')}</Text>
         <View style={s.search}>
           <TextInput style={[ui.input, { flex: 1 }]} value={keyword} onChangeText={setKeyword} placeholder={t('orders.proxyBuy.searchPlaceholder')}
-            returnKeyType="search" onSubmitEditing={() => setSearch(keyword.trim())} accessibilityLabel={t('orders.proxyBuy.searchA11y')} />
-          <Button title={t('orders.hub.search')} onPress={() => setSearch(keyword.trim())} style={{ minHeight: 48 }} />
+            returnKeyType="search" onSubmitEditing={() => setSearch(keyword.trim())} accessibilityLabel={t('orders.proxyBuy.searchA11y')} testID="union-search-input" />
+          <Button title={t('orders.hub.search')} onPress={() => setSearch(keyword.trim())} style={{ minHeight: 48 }} testID="union-search" />
         </View>
       </View>
     </>

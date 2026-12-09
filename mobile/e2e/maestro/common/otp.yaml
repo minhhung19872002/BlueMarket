@@ -1,0 +1,14 @@
+# Sub-flow: type the OTP the test stack "texted" to OTP_PHONE into the field OTP_INPUT (testID).
+# Run scripts/now.js (output.now) right before the tap that sends the code: older codes are then ignored.
+# The code is read from the stack's simulated SMS inbox (scripts/otp.js): no real SMS.
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runScript:
+    file: ../scripts/otp.js
+    env:
+      PHONE: ${OTP_PHONE}
+      AFTER: ${output.now}
+- tapOn:
+    id: ${OTP_INPUT}
+- inputText: ${output.otp}
+- hideKeyboard

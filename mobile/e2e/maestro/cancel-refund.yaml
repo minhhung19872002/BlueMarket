@@ -1,0 +1,75 @@
+# UC44 "Huỷ đơn" + spec 7.1 refund (SPEC_MOBILE 9.4): cancel the order just paid by the gift voucher (gift-voucher.yaml)
+# → the voucher's balance is back to its face value, checked on the voucher's detail screen.
+# maestro test -e GIFT_PHONE=… -e PASSWORD=… -e GIFT_ID=… -e GIFT_FACE=5.000.000 cancel-refund.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${GIFT_PHONE}
+# The voucher by its app link (SPEC_MOBILE 7: /voucher/{id} → the voucher's screen): part of it is spent
+- openLink: chotetcongdoan://voucher/${GIFT_ID}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "gift-detail-balance"
+    timeout: 30000
+- assertNotVisible:
+    id: "gift-detail-balance"
+    text: "${GIFT_FACE}.*"
+# The order it paid, from the voucher's history ("Thanh toán đơn CT…")
+- scrollUntilVisible:
+    element: "Thanh toán đơn .*"
+    direction: DOWN
+- tapOn: "Thanh toán đơn .*"
+- extendedWaitUntil:
+    visible:
+      id: "order-status"
+      text: ".*Chờ xác nhận.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "order-cancel"
+    direction: DOWN
+- tapOn:
+    id: "order-cancel"
+- extendedWaitUntil:
+    visible:
+      id: "cancel-confirm"
+    timeout: 15000
+- assertVisible: ".*Phiếu quà tặng Công đoàn và voucher đã dùng cho đơn sẽ được hoàn lại.*"
+- takeScreenshot: UC44_huy-don_e2e
+- tapOn:
+    id: "cancel-confirm"
+# "Đơn hàng" message with the server's answer
+- extendedWaitUntil:
+    visible: "Đơn hàng"
+    timeout: 30000
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible:
+      id: "order-status"
+      text: ".*Đã huỷ.*"
+    timeout: 30000
+- takeScreenshot: UC48_don-da-huy_e2e
+# The refund is booked with the cancellation: the full face value is usable again
+- openLink: chotetcongdoan://voucher/${GIFT_ID}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "gift-detail-balance"
+      text: "${GIFT_FACE}.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Hoàn lại .*"
+    direction: DOWN
+- takeScreenshot: UC43_phieu-qua-tang-da-hoan_e2e

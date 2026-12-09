@@ -115,6 +115,14 @@ appId: vn.com.bluestar.chotetcongdoan
 - runFlow: { file: _open.yaml, env: { LINK: "lp/cho-tet-cong-doan-2027", SHOT: "UC64_landing-page_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "gioi-thieu", SHOT: "UC54_gioi-thieu_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "tro-giup", SHOT: "UC55_cham-soc-khach-hang_1" } }
+# UC55: the policy / guide pages of the help centre (CMS pages, Phase 15 A2)
+- runFlow: { file: _open.yaml, env: { LINK: "trang/huong-dan-mua-hang", SHOT: "UC55_huong-dan-mua-hang_2" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/huong-dan-ban-hang", SHOT: "UC55_huong-dan-ban-hang_3" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/chinh-sach-tra-hang", SHOT: "UC55_chinh-sach-doi-tra_4" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/chinh-sach-thanh-toan", SHOT: "UC55_chinh-sach-thanh-toan_5" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/chinh-sach-bao-hanh", SHOT: "UC55_chinh-sach-bao-hanh_6" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/chinh-sach-bao-mat", SHOT: "UC55_chinh-sach-quyen-rieng-tu_7" } }
+- runFlow: { file: _open.yaml, env: { LINK: "trang/dieu-khoan-su-dung", SHOT: "UC55_dieu-khoan-dich-vu_8" } }
 - runFlow: { file: _open.yaml, env: { LINK: "lien-he", SHOT: "UC56_lien-he_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "chat", SHOT: "UC31_nhan-tin-voi-shop_4" } }
 - tapOn: "Thông báo(, tab.*)?"

@@ -1,0 +1,48 @@
+# UC31 "Nhắn tin với shop" + spec 7.4 (SPEC_MOBILE 9.6): from a product, open the chat with its shop, send the product
+# card and a text message; both are delivered ("Đã gửi").
+# maestro test -e CHAT_PHONE=… -e PASSWORD=… -e PRODUCT_ID=… chat.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${CHAT_PHONE}
+- openLink: chotetcongdoan://product/${PRODUCT_ID}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "bottom-chat"
+    timeout: 30000
+- tapOn:
+    id: "bottom-chat"
+# The conversation with the shop opens and offers the product being looked at
+- extendedWaitUntil:
+    visible:
+      id: "chat-send-product"
+    timeout: 30000
+- tapOn:
+    id: "chat-send-product"
+- extendedWaitUntil:
+    visible:
+      id: "chat-product-card"
+    timeout: 30000
+- tapOn:
+    id: "chat-input"
+- inputText: "Chao shop, san pham nay con hang khong?"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible: ".*Chao shop, san pham nay con hang khong\\?.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*(Đã gửi|Đã xem).*"
+    timeout: 30000
+- assertNotVisible:
+    id: "chat-pending"
+- hideKeyboard
+- takeScreenshot: UC31_nhan-tin-voi-shop_e2e

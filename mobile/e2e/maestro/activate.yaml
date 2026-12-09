@@ -1,0 +1,67 @@
+# UC40 – Kích hoạt tài khoản đã import (SPEC_MOBILE 9.2, spec 8): phone → OTP → masked name to confirm → password → signed in.
+# maestro test -e API_URL=… -e ACT_PHONE=<number imported by the union, pending activation> activate.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- tapOn: "Tôi(, tab.*)?"
+- tapOn:
+    id: "me-login"
+- tapOn:
+    id: "login-activate"
+- extendedWaitUntil:
+    visible:
+      id: "activate-phone"
+    timeout: 30000
+- tapOn:
+    id: "activate-phone"
+- inputText: ${ACT_PHONE}
+- hideKeyboard
+- runScript: scripts/now.js
+- tapOn:
+    id: "activate-send-otp"
+- extendedWaitUntil:
+    visible:
+      id: "activate-otp"
+    timeout: 30000
+- runFlow:
+    file: common/otp.yaml
+    env:
+      OTP_PHONE: ${ACT_PHONE}
+      OTP_INPUT: "activate-otp"
+- tapOn:
+    id: "activate-verify"
+# The account the union imported ("Nguyễn Thị Kích Hoạt"), its name masked: the member confirms it is theirs
+- extendedWaitUntil:
+    visible:
+      id: "activate-masked-name"
+    timeout: 30000
+- assertVisible: "Đây có phải là bạn?"
+- assertVisible: ".*Nguyễn T\\*\\*\\* K\\*\\*\\* H.*"
+- takeScreenshot: UC40_kich-hoat-ten-da-che_e2e
+- tapOn:
+    id: "activate-is-me"
+- tapOn:
+    id: "activate-password"
+- inputText: "Kichhoat2027a"
+- tapOn:
+    id: "activate-password-again"
+- inputText: "Kichhoat2027a"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "activate-accept"
+    direction: DOWN
+- tapOn:
+    id: "activate-accept"
+- scrollUntilVisible:
+    element:
+      id: "activate-submit"
+    direction: DOWN
+- tapOn:
+    id: "activate-submit"
+- extendedWaitUntil:
+    visible: "Đã kích hoạt tài khoản"
+    timeout: 30000
+- runFlow: common/after-sign-in.yaml
+- assertVisible: ".*Nguyễn Thị Kích Hoạt.*"
+- takeScreenshot: UC40_kich-hoat-thanh-cong_e2e
