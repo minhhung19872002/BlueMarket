@@ -10,6 +10,7 @@ using ShopHub.Domain.Content;
 using ShopHub.Domain.Engage;
 using ShopHub.Domain.Iam;
 using ShopHub.Domain.Promo;
+using ShopHub.Domain.Sales;
 using ShopHub.Domain.Shops;
 using ShopHub.IntegrationTests.Infrastructure;
 
@@ -286,5 +287,49 @@ public class MobileGapsTests(ApiFactory factory)
         site.GetProperty("longitude").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
         await SetParameterAsync(ParameterKeys.SiteMapLatitude, "");
         await SetParameterAsync(ParameterKeys.SiteMapLongitude, "");
+    }
+
+    [Fact]
+    public async Task Pending_confirm_and_awaiting_pickup_are_separate_tabs_with_their_own_counts()
+    {
+        // UC44 / UC45: "Chờ xác nhận" and "Chờ lấy hàng" are two tabs; the older "Processing" still lists both
+        var store = await factory.CreateStoreAsync("01", products: [new("Đèn Tách Tab", "Đèn Bàn", 80_000, 10, "Việt Nam")]);
+        var buyer = await factory.CreateUserAsync();
+        var addressId = await factory.AddAddressAsync(buyer.Id, "01");
+        (await buyer.Client.PostAsJsonAsync("/api/cart/items", new { skuId = store.Skus["Đèn Tách Tab"], quantity = 1 })).EnsureSuccessStatusCode();
+        var request = new
+        {
+            addressId, shops = new[] { new { shopId = store.ShopId, voucherCode = (string?)null, carrierCode = (string?)null, note = (string?)null } },
+            platformVoucherCode = (string?)null, freeshipVoucherCode = (string?)null, useCoins = false, paymentMethod = "Cod",
+        };
+        var quote = (await (await buyer.Client.PostAsJsonAsync("/api/checkout/quote", request)).ReadEnvelopeAsync()).Data;
+        var placed = await buyer.Client.SendAsync(Place(request, quote.GetProperty("grandTotal").GetInt64(), null));
+        placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync());
+        var order = (await placed.ReadEnvelopeAsync()).Data.GetProperty("orders")[0];
+        var code = order.Str("code");
+        var orderId = Guid.Parse(order.Str("id"));
+
+        async Task<string[]> Tab(string tab) => (await (await buyer.Client.GetAsync($"/api/orders?tab={tab}")).ReadEnvelopeAsync()).Data
+            .GetProperty("items").EnumerateArray().Select(o => o.Str("code")).ToArray();
+        async Task<System.Text.Json.JsonElement> Counts() => (await (await buyer.Client.GetAsync("/api/orders/counts")).ReadEnvelopeAsync()).Data;
+
+        (await Tab("PendingConfirm")).Should().Equal(code);
+        (await Tab("AwaitingPickup")).Should().BeEmpty();
+        (await Tab("Processing")).Should().Equal(code);
+        var counts = await Counts();
+        counts.GetProperty("pendingConfirm").GetInt32().Should().Be(1);
+        counts.GetProperty("awaitingPickup").GetInt32().Should().Be(0);
+        counts.GetProperty("processing").GetInt32().Should().Be(1);
+
+        // The shop confirmed: the order moves to "Chờ lấy hàng"
+        await factory.WithDbAsync(db => db.Orders.Where(o => o.Id == orderId)
+            .ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, OrderStatus.ReadyToShip)));
+        (await Tab("PendingConfirm")).Should().BeEmpty();
+        (await Tab("AwaitingPickup")).Should().Equal(code);
+        (await Tab("Processing")).Should().Equal(code);
+        counts = await Counts();
+        counts.GetProperty("pendingConfirm").GetInt32().Should().Be(0);
+        counts.GetProperty("awaitingPickup").GetInt32().Should().Be(1);
+        counts.GetProperty("processing").GetInt32().Should().Be(1);
     }
 }

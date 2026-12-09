@@ -94,8 +94,8 @@ appId: vn.com.bluestar.chotetcongdoan
 - runFlow: { file: _open.yaml, env: { LINK: "thanh-toan", SHOT: "UC52_mua-hang_1" } }
 
 # ---- Đơn hàng (UC44–UC49)
-- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Processing", SHOT: "UC44_don-cho-xac-nhan_1" } }
-- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Processing", SHOT: "UC45_don-cho-lay-hang_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=PendingConfirm", SHOT: "UC44_don-cho-xac-nhan_1" } }
+- runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=AwaitingPickup", SHOT: "UC45_don-cho-lay-hang_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Shipping", SHOT: "UC46_don-dang-giao_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Completed", SHOT: "UC47_don-da-giao_1" } }
 - runFlow: { file: _open.yaml, env: { LINK: "don-hang?tab=Cancelled", SHOT: "UC48_don-da-huy_1" } }

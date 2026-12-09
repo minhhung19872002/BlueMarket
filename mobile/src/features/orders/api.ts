@@ -270,7 +270,11 @@ export interface FullOrderDetail extends FullOrderSummary {
   giftVoucherRefunded?: number;
 }
 
-export interface OrderCounts { all: number; awaitingPayment: number; processing: number; shipping: number; completed: number; cancelled: number; returns: number }
+/** GET /orders/counts (tab badges); `processing` = pendingConfirm + awaitingPickup, kept for older builds */
+export interface OrderCounts {
+  all: number; awaitingPayment: number; processing: number; shipping: number; completed: number; cancelled: number; returns: number;
+  pendingConfirm: number; awaitingPickup: number;
+}
 
 /** Fallback when GET /orders/cancel-reasons cannot be reached (same list as the server; sent back verbatim as data, so not translated) */
 export const CANCEL_REASONS = [

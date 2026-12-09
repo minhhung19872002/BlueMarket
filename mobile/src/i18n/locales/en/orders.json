@@ -187,6 +187,8 @@
     "tabs": {
       "all": "All",
       "processing": "To confirm / to ship",
+      "pendingConfirm": "To confirm",
+      "awaitingPickup": "To ship",
       "shipping": "Shipping",
       "completed": "Delivered",
       "cancelled": "Cancelled",

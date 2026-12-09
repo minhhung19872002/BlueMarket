@@ -108,7 +108,8 @@ export interface Address {
   isDefault: boolean;
 }
 
-export type OrderTab = 'All' | 'AwaitingPayment' | 'Processing' | 'Shipping' | 'Completed' | 'Cancelled' | 'Returns';
+// 'Processing' = PendingConfirm + AwaitingPickup (older shared tab, still accepted by the API and in links)
+export type OrderTab = 'All' | 'AwaitingPayment' | 'Processing' | 'PendingConfirm' | 'AwaitingPickup' | 'Shipping' | 'Completed' | 'Cancelled' | 'Returns';
 
 export interface OrderItem {
   id: string;

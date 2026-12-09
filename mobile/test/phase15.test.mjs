@@ -1,0 +1,34 @@
+// Phase 15: the HSMT gaps closed in the app (UC44 / UC45 tabs …) and vi / en key parity of the locale files
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { ORDER_TABS, COUNTED, tabFromParam } from '../src/features/orders/tabs.ts';
+import { t } from './i18n-stub.mjs';
+
+const locales = new URL('../src/i18n/locales/', import.meta.url);
+const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+const load = (lng, f) => JSON.parse(readFileSync(new URL(`${lng}/${f}`, locales), 'utf8'));
+
+test('vi and en locale files have the same keys', () => {
+  for (const f of readdirSync(new URL('vi/', locales))) {
+    assert.deepEqual(keys(load('en', f)).sort(), keys(load('vi', f)).sort(), f);
+  }
+});
+
+test('UC44 / UC45: "Chờ xác nhận" and "Chờ lấy hàng" are two tabs with their own badges', () => {
+  const tabKeys = ORDER_TABS.map((x) => x.key);
+  assert.ok(!tabKeys.includes('Processing'));
+  assert.equal(tabKeys.indexOf('AwaitingPickup'), tabKeys.indexOf('PendingConfirm') + 1);
+  assert.equal(t(ORDER_TABS.find((x) => x.key === 'PendingConfirm').label), 'Chờ xác nhận');
+  assert.equal(t(ORDER_TABS.find((x) => x.key === 'AwaitingPickup').label), 'Chờ lấy hàng');
+  assert.equal(COUNTED.PendingConfirm, 'pendingConfirm');
+  assert.equal(COUNTED.AwaitingPickup, 'awaitingPickup');
+});
+
+test('a ?tab= link opens the matching tab; the old shared tab opens "Chờ xác nhận"', () => {
+  assert.equal(tabFromParam('AwaitingPickup'), 'AwaitingPickup');
+  assert.equal(tabFromParam('Processing'), 'PendingConfirm');
+  assert.equal(tabFromParam('Shipping'), 'Shipping');
+  assert.equal(tabFromParam('khong-co'), 'All');
+  assert.equal(tabFromParam(undefined), 'All');
+});

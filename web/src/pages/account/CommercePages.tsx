@@ -15,10 +15,12 @@ import { Timeline, type TimelineItem } from '../../components/ui/Timeline';
 import { GiftVoucherSection, timeLeft } from './GiftPages';
 import { voucherBuyNowPath } from '../../lib/vouchers';
 
-const ORDER_TABS: { key: OrderTab; label: string }[] = [
+// UC44 / UC45 each have their own tab (Phase 15)
+export const ORDER_TABS: { key: OrderTab; label: string }[] = [
   { key: 'All', label: 'Tất cả' },
   { key: 'AwaitingPayment', label: 'Chờ thanh toán' },
-  { key: 'Processing', label: 'Vận chuyển' },
+  { key: 'PendingConfirm', label: 'Chờ xác nhận' },
+  { key: 'AwaitingPickup', label: 'Chờ lấy hàng' },
   { key: 'Shipping', label: 'Chờ giao hàng' },
   { key: 'Completed', label: 'Hoàn thành' },
   { key: 'Cancelled', label: 'Đã huỷ' },

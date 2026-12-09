@@ -68,7 +68,8 @@
     "orders": "My orders",
     "seeAll": "See all ›",
     "shortcuts": {
-      "processing": "Processing",
+      "pendingConfirm": "To confirm",
+      "awaitingPickup": "To ship",
       "shipping": "Shipping",
       "completed": "Delivered",
       "cancelled": "Cancelled",
