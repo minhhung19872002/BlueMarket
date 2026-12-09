@@ -67,5 +67,5 @@ services:
     <<: *cap
     ports: !reset []
     volumes:
-      - ./deploy/nginx/realip-shared-proxy.conf:/etc/nginx/conf.d/00-realip.conf:ro
+      - ./deploy/vm/realip-shared-proxy.conf:/etc/nginx/conf.d/00-realip.conf:ro
     deploy: { resources: { limits: { memory: 128m } } }
