@@ -60,19 +60,36 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "me-logout"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "me-logout"
 - scrollUntilVisible:
     element:
       id: "me-login"
     direction: UP
+    centerElement: true
 - assertNotVisible: ".*Đơn mua.*"
 
 # ---- UC39 "Đăng nhập bằng OTP SMS"
 - tapOn:
     id: "me-login"
+# iOS: the sign-in screen is still sliding in (and scrolls when the keyboard opens): tap the OTP tab once it is still,
+# and again if the form did not switch (L238)
+- extendedWaitUntil:
+    visible:
+      id: "login-mode-otp"
+    timeout: 15000
+- waitForAnimationToEnd
 - tapOn:
     id: "login-mode-otp"
+- runFlow:
+    when:
+      notVisible:
+        id: "login-send-otp"
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          id: "login-mode-otp"
 - tapOn:
     id: "login-identifier"
 - inputText: ${CHAT_PHONE}

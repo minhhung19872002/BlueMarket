@@ -1,0 +1,21 @@
+# Sub-flow: open a screen by deep link and make sure it is the one shown. Params: LINK, EXPECT_ID (testID on that screen).
+# iOS: a link that arrives while the app is still settling (just signed in, a sheet closing) can be dropped by the
+# router; it is opened once more when the screen has not come up (L238).
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: ${LINK}
+- extendedWaitUntil:
+    visible:
+      id: ${EXPECT_ID}
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: ${EXPECT_ID}
+    file: open-link.yaml
+    env:
+      LINK: ${LINK}

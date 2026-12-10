@@ -40,25 +40,29 @@ appId: vn.com.bluestar.chotetcongdoan
 - takeScreenshot: UC40_kich-hoat-ten-da-che_e2e
 - tapOn:
     id: "activate-is-me"
-- tapOn:
-    id: "activate-password"
+- runFlow:
+    file: common/tap-field.yaml
+    env:
+      ID: "activate-password"
 - inputText: "Kichhoat2027a"
-- tapOn:
-    id: "activate-password-again"
-# iOS: the form moves while the keyboard opens; type once it settles, into this field
-- waitForAnimationToEnd
+- runFlow:
+    file: common/tap-field.yaml
+    env:
+      ID: "activate-password-again"
 - inputText: "Kichhoat2027a"
 - runFlow: common/dismiss-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "activate-accept"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "activate-accept"
 - scrollUntilVisible:
     element:
       id: "activate-submit"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "activate-submit"
 - extendedWaitUntil:

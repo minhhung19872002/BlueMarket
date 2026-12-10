@@ -14,6 +14,7 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "me-proxy"
     direction: DOWN
     timeout: 30000
+    centerElement: true
 - tapOn:
     id: "me-proxy"
 # M70: the members of the officer's union; the member's own address receives the goods (default receiver)
@@ -39,9 +40,10 @@ appId: vn.com.bluestar.chotetcongdoan
     id: "union-buy-for"
 # The cart now buys for the member: add the product, then check out
 - runFlow:
-    file: common/open-link.yaml
+    file: common/open-screen.yaml
     env:
       LINK: chotetcongdoan://product/${PRODUCT_ID}
+      EXPECT_ID: "buy-now"
 - extendedWaitUntil:
     visible:
       id: "buy-now"
@@ -64,6 +66,7 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "pay-GiftVoucher"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "pay-GiftVoucher"
 - scrollUntilVisible:
@@ -71,6 +74,7 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "gift-otp-send"
     direction: DOWN
     timeout: 30000
+    centerElement: true
 - assertVisible: ".*Phiếu quà tặng Công đoàn của ${MEMBER_NAME}.*"
 - runScript: scripts/now.js
 - tapOn:

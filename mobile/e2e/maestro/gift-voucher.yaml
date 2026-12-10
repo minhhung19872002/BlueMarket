@@ -31,6 +31,7 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "product-${VARIANT_PRODUCT_ID}"
     direction: DOWN
     timeout: 60000
+    centerElement: true
 - takeScreenshot: UC29_ket-qua-tim-kiem_e2e
 - tapOn:
     id: "product-${VARIANT_PRODUCT_ID}"
@@ -73,6 +74,7 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "pay-GiftVoucher"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "pay-GiftVoucher"
 - scrollUntilVisible:
@@ -80,6 +82,7 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "gift-otp-send"
     direction: DOWN
     timeout: 30000
+    centerElement: true
 - assertVisible: ".*Phiếu quà tặng Công đoàn của.*"
 - takeScreenshot: UC52_thanh-toan-phieu-qua-tang_e2e
 - runScript: scripts/now.js

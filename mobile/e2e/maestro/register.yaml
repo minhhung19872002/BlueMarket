@@ -17,15 +17,15 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "register-phone"
 - inputText: ${REG_PHONE}
-- tapOn:
-    id: "register-password"
-# iOS: the form moves while the keyboard opens; type once it settles, into this field
-- waitForAnimationToEnd
+- runFlow:
+    file: common/tap-field.yaml
+    env:
+      ID: "register-password"
 - inputText: "Dangky2027a"
-- tapOn:
-    id: "register-password-again"
-# iOS: the form moves while the keyboard opens; type once it settles, into this field
-- waitForAnimationToEnd
+- runFlow:
+    file: common/tap-field.yaml
+    env:
+      ID: "register-password-again"
 - inputText: "Dangky2027a"
 - runFlow: common/dismiss-keyboard.yaml
 # Consent to the privacy policy (Nghị định 13/2023) is part of the form
@@ -33,6 +33,7 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "register-accept"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "register-accept"
 - takeScreenshot: UC40_dang-ky-tai-khoan_e2e
@@ -41,6 +42,7 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "register-send-otp"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "register-send-otp"
 - extendedWaitUntil:

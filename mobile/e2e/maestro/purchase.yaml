@@ -69,9 +69,10 @@ appId: vn.com.bluestar.chotetcongdoan
     timeout: 30000
 - takeScreenshot: ios02_logged_in
 - runFlow:
-    file: common/open-link.yaml
+    file: common/open-screen.yaml
     env:
       LINK: chotetcongdoan://product/${PRODUCT_ID}
+      EXPECT_ID: "buy-now"
 - extendedWaitUntil:
     visible:
       id: "buy-now"

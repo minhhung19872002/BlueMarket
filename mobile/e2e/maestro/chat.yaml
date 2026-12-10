@@ -9,9 +9,10 @@ appId: vn.com.bluestar.chotetcongdoan
     env:
       PHONE: ${CHAT_PHONE}
 - runFlow:
-    file: common/open-link.yaml
+    file: common/open-screen.yaml
     env:
       LINK: chotetcongdoan://product/${PRODUCT_ID}
+      EXPECT_ID: "bottom-chat"
 - extendedWaitUntil:
     visible:
       id: "bottom-chat"

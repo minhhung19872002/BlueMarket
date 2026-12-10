@@ -10,9 +10,10 @@ appId: vn.com.bluestar.chotetcongdoan
       PHONE: ${GIFT_PHONE}
 # The voucher by its app link (SPEC_MOBILE 7: /voucher/{id} → the voucher's screen): part of it is spent
 - runFlow:
-    file: common/open-link.yaml
+    file: common/open-screen.yaml
     env:
       LINK: chotetcongdoan://voucher/${GIFT_ID}
+      EXPECT_ID: "gift-detail-balance"
 - extendedWaitUntil:
     visible:
       id: "gift-detail-balance"
@@ -24,6 +25,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - scrollUntilVisible:
     element: "Thanh toán đơn .*"
     direction: DOWN
+    centerElement: true
 - tapOn: "Thanh toán đơn .*"
 - extendedWaitUntil:
     visible:
@@ -34,6 +36,7 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "order-cancel"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "order-cancel"
 - extendedWaitUntil:
@@ -57,9 +60,10 @@ appId: vn.com.bluestar.chotetcongdoan
 - takeScreenshot: UC48_don-da-huy_e2e
 # The refund is booked with the cancellation: the full face value is usable again
 - runFlow:
-    file: common/open-link.yaml
+    file: common/open-screen.yaml
     env:
       LINK: chotetcongdoan://voucher/${GIFT_ID}
+      EXPECT_ID: "gift-detail-balance"
 - extendedWaitUntil:
     visible:
       id: "gift-detail-balance"
@@ -68,4 +72,5 @@ appId: vn.com.bluestar.chotetcongdoan
 - scrollUntilVisible:
     element: "Hoàn lại .*"
     direction: DOWN
+    centerElement: true
 - takeScreenshot: UC43_phieu-qua-tang-da-hoan_e2e

@@ -1,0 +1,14 @@
+# Sub-flow: focus a text field by id once the form has stopped moving. Param: ID.
+# iOS: the form slides when the keyboard opens or changes; a tap aimed with the earlier layout lands on the field above
+# (a secure field then clears and takes the text meant for the next one — L238). Tap, let it settle, tap again.
+appId: vn.com.bluestar.chotetcongdoan
+---
+- waitForAnimationToEnd
+- tapOn:
+    id: ${ID}
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1200
+    optional: true
+- tapOn:
+    id: ${ID}
