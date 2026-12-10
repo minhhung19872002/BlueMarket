@@ -63,6 +63,20 @@ appId: vn.com.bluestar.chotetcongdoan
     direction: DOWN
 - tapOn:
     id: "activate-submit"
+# iOS sometimes drops the tap on the consent box while the keyboard closes: the button stays disabled. Tick it again
+- extendedWaitUntil:
+    visible: "Đã kích hoạt tài khoản"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Đã kích hoạt tài khoản"
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          id: "activate-accept"
+      - tapOn:
+          id: "activate-submit"
 - extendedWaitUntil:
     visible: "Đã kích hoạt tài khoản"
     timeout: 30000
