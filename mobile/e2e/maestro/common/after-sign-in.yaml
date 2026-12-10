@@ -9,6 +9,13 @@ appId: vn.com.bluestar.chotetcongdoan
       visible: "OK"
     commands:
       - tapOn: "OK"
+# The consent screen may still be loading, and on iOS a late "Save Password?" sheet may cover it (L240)
+- extendedWaitUntil:
+    visible:
+      id: "consent-gate"
+    timeout: 8000
+    optional: true
+- runFlow: system-dialogs.yaml
 # An account that has not accepted the current privacy policy version accepts it first (M03)
 - runFlow:
     when:

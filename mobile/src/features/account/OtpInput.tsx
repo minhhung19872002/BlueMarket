@@ -78,7 +78,8 @@ export function OtpInput({ value, onChange, phone, onResend, resendAfter = 60, e
   return (
     <View>
       {shownPhone && <Text style={s.hint}>{t('common.otp.sentTo')}<Text style={{ fontWeight: '700' }}>{shownPhone}</Text></Text>}
-      <Pressable onPress={() => input.current?.focus()} accessibilityLabel={t('common.otp.boxesLabel')} style={s.row}>
+      {/* accessible={false}: the real input (and its label) stays reachable by VoiceOver / XCTest instead of being merged into the boxes */}
+      <Pressable onPress={() => input.current?.focus()} accessible={false} accessibilityLabel={t('common.otp.boxesLabel')} style={s.row}>
         {Array.from({ length: LENGTH }, (_, i) => {
           const active = i === Math.min(value.length, LENGTH - 1);
           return (

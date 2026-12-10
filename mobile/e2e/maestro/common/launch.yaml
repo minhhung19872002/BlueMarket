@@ -6,7 +6,7 @@ appId: vn.com.bluestar.chotetcongdoan
 # The intro appears only once the app has read its local state: wait for it or for the home screen
 - runFlow: system-dialogs.yaml
 - extendedWaitUntil:
-    visible: "Bỏ qua|Tìm sản phẩm Tết|.*isn't responding.*|Open in .*"
+    visible: "Bỏ qua|Tìm sản phẩm Tết|.*isn.t responding.*|Open in .*"
     timeout: 60000
 - runFlow: system-dialogs.yaml
 - extendedWaitUntil:

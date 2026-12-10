@@ -9,7 +9,7 @@ appId: vn.com.bluestar.chotetcongdoan
     clearState: true
 - runFlow: ../maestro/common/system-dialogs.yaml
 - extendedWaitUntil:
-    visible: "Bỏ qua|Tìm sản phẩm Tết|.*isn't responding.*|Open in .*"
+    visible: "Bỏ qua|Tìm sản phẩm Tết|.*isn.t responding.*|Open in .*"
     timeout: 60000
 - runFlow: ../maestro/common/system-dialogs.yaml
 - extendedWaitUntil:

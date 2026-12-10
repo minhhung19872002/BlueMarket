@@ -90,8 +90,8 @@ appId: vn.com.bluestar.chotetcongdoan
     env:
       OTP_PHONE: ${MEMBER_PHONE}
       OTP_INPUT: "gift-otp"
-      # checkout: the pad covers the order bar; the payment heading stays above it (L239)
-      OTP_LABEL: "Phương thức thanh toán"
+# The number pad covers the order bar: tap the payment heading, which stays above it, to close it (L240)
+- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Phương thức thanh toán" } }
 - tapOn:
     id: "place-order"
 - extendedWaitUntil:

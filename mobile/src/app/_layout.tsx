@@ -92,7 +92,10 @@ function Shell() {
   );
   return (
     <View style={{ flex: 1 }} onTouchStart={touch}>
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackTitle: t('common.actions.back'), contentStyle: { backgroundColor: colors.bg } }}>
+      {/* headerTransparent: false — with Liquid Glass (iOS 26) expo-router makes a header without a background transparent
+          and lays the screen out under it: the first line of every stack screen (sign-in tabs, form labels) sat under the bar
+          and could not be tapped (L240). An opaque bar keeps the content below it on every iOS version. */}
+    <Stack screenOptions={{ headerTransparent: false, headerTintColor: colors.primary, headerBackTitle: t('common.actions.back'), contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="product/[id]" options={{ title: t('common.nav.productDetail') }} />
       <Stack.Screen name="danh-muc/[slug]" options={{ title: t('common.nav.category') }} />

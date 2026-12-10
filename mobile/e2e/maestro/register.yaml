@@ -11,12 +11,18 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "register-name"
     timeout: 30000
 # Maestro types ASCII only on Android: the name has no tones
-- tapOn:
-    id: "register-name"
+- runFlow:
+    file: common/tap-field.yaml
+    env:
+      ID: "register-name"
 - inputText: "Le Thi Dang Ky"
-- tapOn:
-    id: "register-phone"
+- assertVisible: "Le Thi Dang Ky"
+- runFlow:
+    file: common/tap-field.yaml
+    env:
+      ID: "register-phone"
 - inputText: ${REG_PHONE}
+- assertVisible: ${REG_PHONE}
 - runFlow:
     file: common/tap-field.yaml
     env:
