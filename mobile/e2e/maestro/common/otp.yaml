@@ -1,7 +1,10 @@
 # Sub-flow: type the OTP the test stack "texted" to OTP_PHONE into the field OTP_INPUT (testID).
 # Run scripts/now.js (output.now) right before the tap that sends the code: older codes are then ignored.
 # The code is read from the stack's simulated SMS inbox (scripts/otp.js): no real SMS.
+# OTP_LABEL: a text near the field, tapped to close the number pad (default: the sign-in / register OTP screens)
 appId: vn.com.bluestar.chotetcongdoan
+env:
+  OTP_LABEL: "Mã xác thực 6 số đã gửi tới số.*"
 ---
 - runScript:
     file: ../scripts/otp.js
@@ -11,4 +14,4 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: ${OTP_INPUT}
 - inputText: ${output.otp}
-- runFlow: { file: dismiss-number-pad.yaml, env: { LABEL: "Mã xác thực 6 số đã gửi tới số.*" } }
+- runFlow: { file: dismiss-number-pad.yaml, env: { LABEL: "${OTP_LABEL}" } }

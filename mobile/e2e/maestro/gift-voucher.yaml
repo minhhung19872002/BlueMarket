@@ -97,6 +97,8 @@ appId: vn.com.bluestar.chotetcongdoan
     env:
       OTP_PHONE: ${GIFT_PHONE}
       OTP_INPUT: "gift-otp"
+      # checkout: the pad covers the order bar; the payment heading stays above it (L239)
+      OTP_LABEL: "Phương thức thanh toán"
 - tapOn:
     id: "place-order"
 - extendedWaitUntil:

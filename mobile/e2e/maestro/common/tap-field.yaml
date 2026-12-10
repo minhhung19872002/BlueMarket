@@ -6,6 +6,16 @@ appId: vn.com.bluestar.chotetcongdoan
 - waitForAnimationToEnd
 - tapOn:
     id: ${ID}
+# iOS: text typed by XCTest into a second secure "new password" field does not reach the app (L239): show the
+# password first, which makes it a plain field (the app behaves the same for a user)
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        id: ${ID}-eye
+    commands:
+      - tapOn:
+          id: ${ID}-eye
 - extendedWaitUntil:
     visible: "__pause__"
     timeout: 1200

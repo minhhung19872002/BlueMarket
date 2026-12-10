@@ -1,6 +1,6 @@
 # Sub-flow: close system dialogs that are not the app's and would cover it (L236):
 # Android emulator "Pixel Launcher isn't responding" (ANR of the launcher on a slow CI emulator) → Wait;
-# iOS "Open in “Chợ Tết Công đoàn”?" left by a deep link of an earlier flow → Cancel.
+# iOS "Open in “Chợ Tết Công đoàn”?" left by a deep link of an earlier flow → Cancel; a late "Save Password?" → Not Now.
 appId: vn.com.bluestar.chotetcongdoan
 ---
 - runFlow:
@@ -8,6 +8,11 @@ appId: vn.com.bluestar.chotetcongdoan
       visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
 - runFlow:
     when:
       visible: "Open in .*"

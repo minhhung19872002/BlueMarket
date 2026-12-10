@@ -19,16 +19,7 @@ appId: vn.com.bluestar.chotetcongdoan
 - runFlow: common/dismiss-keyboard.yaml
 - tapOn:
     id: "login-submit"
-# (it slides in a moment after the sign-in: wait for it briefly, it is iOS only)
-- extendedWaitUntil:
-    visible: "Not Now"
-    timeout: 5000
-    optional: true
-- runFlow:
-    when:
-      visible: "Not Now"
-    commands:
-      - tapOn: "Not Now"
+- runFlow: common/save-password.yaml
 - extendedWaitUntil:
     visible:
       id: "change-password-gate"
@@ -79,6 +70,8 @@ appId: vn.com.bluestar.chotetcongdoan
     visible:
       id: "login-mode-otp"
     timeout: 15000
+# The identifier field takes the focus: with the keyboard up the form scrolls the tabs under the header (L239)
+- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Số điện thoại / email / mã đoàn viên" } }
 - waitForAnimationToEnd
 - tapOn:
     id: "login-mode-otp"

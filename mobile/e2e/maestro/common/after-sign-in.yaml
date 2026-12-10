@@ -2,16 +2,7 @@
 appId: vn.com.bluestar.chotetcongdoan
 ---
 # iOS offers to keep the password in the keychain (system sheet)
-# (it slides in a moment after the sign-in: wait for it briefly, it is iOS only)
-- extendedWaitUntil:
-    visible: "Not Now"
-    timeout: 5000
-    optional: true
-- runFlow:
-    when:
-      visible: "Not Now"
-    commands:
-      - tapOn: "Not Now"
+- runFlow: save-password.yaml
 # "Đăng ký thành công" / "Đã kích hoạt tài khoản" message
 - runFlow:
     when:
@@ -40,6 +31,7 @@ appId: vn.com.bluestar.chotetcongdoan
       visible: "OK"
     commands:
       - tapOn: "OK"
+- runFlow: system-dialogs.yaml
 # Accepting the policy lands on the home tab: go back to "Tôi"
 - runFlow:
     when:

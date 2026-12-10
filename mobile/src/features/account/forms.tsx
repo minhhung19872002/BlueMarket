@@ -27,7 +27,8 @@ export function PasswordInput({ value, onChangeText, testID, placeholder, newPas
         autoCapitalize="none" autoCorrect={false} autoComplete={newPassword ? 'new-password' : 'password'}
         textContentType={newPassword ? 'newPassword' : 'password'} placeholder={placeholder} testID={testID} />
       <Pressable onPress={() => setShown(!shown)} style={f.eye} accessibilityRole="button"
-        accessibilityLabel={shown ? t('common.forms.hidePassword') : t('common.forms.showPassword')} hitSlop={4}>
+        accessibilityLabel={shown ? t('common.forms.hidePassword') : t('common.forms.showPassword')} hitSlop={4}
+        testID={testID ? `${testID}-eye` : undefined}>
         <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
       </Pressable>
     </View>
