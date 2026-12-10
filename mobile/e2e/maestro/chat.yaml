@@ -8,12 +8,10 @@ appId: vn.com.bluestar.chotetcongdoan
     file: common/login.yaml
     env:
       PHONE: ${CHAT_PHONE}
-- openLink: chotetcongdoan://product/${PRODUCT_ID}
 - runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
+    file: common/open-link.yaml
+    env:
+      LINK: chotetcongdoan://product/${PRODUCT_ID}
 - extendedWaitUntil:
     visible:
       id: "bottom-chat"

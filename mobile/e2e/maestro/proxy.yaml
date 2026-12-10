@@ -38,12 +38,10 @@ appId: vn.com.bluestar.chotetcongdoan
 - tapOn:
     id: "union-buy-for"
 # The cart now buys for the member: add the product, then check out
-- openLink: chotetcongdoan://product/${PRODUCT_ID}
 - runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
+    file: common/open-link.yaml
+    env:
+      LINK: chotetcongdoan://product/${PRODUCT_ID}
 - extendedWaitUntil:
     visible:
       id: "buy-now"

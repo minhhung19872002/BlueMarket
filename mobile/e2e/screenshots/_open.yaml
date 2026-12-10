@@ -2,13 +2,11 @@
 # Params: LINK (path without the scheme, e.g. "tin-tuc"), SHOT (file name without extension)
 appId: vn.com.bluestar.chotetcongdoan
 ---
-- openLink: chotetcongdoan://${LINK}
 # iOS asks before opening a custom-scheme link from Maestro
 - runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
+    file: ../maestro/common/open-link.yaml
+    env:
+      LINK: chotetcongdoan://${LINK}
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${SHOT}

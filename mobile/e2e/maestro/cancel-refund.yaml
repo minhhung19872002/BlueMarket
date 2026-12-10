@@ -9,12 +9,10 @@ appId: vn.com.bluestar.chotetcongdoan
     env:
       PHONE: ${GIFT_PHONE}
 # The voucher by its app link (SPEC_MOBILE 7: /voucher/{id} → the voucher's screen): part of it is spent
-- openLink: chotetcongdoan://voucher/${GIFT_ID}
 - runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
+    file: common/open-link.yaml
+    env:
+      LINK: chotetcongdoan://voucher/${GIFT_ID}
 - extendedWaitUntil:
     visible:
       id: "gift-detail-balance"
@@ -58,12 +56,10 @@ appId: vn.com.bluestar.chotetcongdoan
     timeout: 30000
 - takeScreenshot: UC48_don-da-huy_e2e
 # The refund is booked with the cancellation: the full face value is usable again
-- openLink: chotetcongdoan://voucher/${GIFT_ID}
 - runFlow:
-    when:
-      visible: "Open"
-    commands:
-      - tapOn: "Open"
+    file: common/open-link.yaml
+    env:
+      LINK: chotetcongdoan://voucher/${GIFT_ID}
 - extendedWaitUntil:
     visible:
       id: "gift-detail-balance"

@@ -1,0 +1,15 @@
+# Sub-flow: open an app screen by deep link. Param: LINK (full URL, e.g. chotetcongdoan://product/<id>).
+# iOS asks "Open in “Chợ Tết Công đoàn”?" a moment after the link: wait for it briefly and accept it. A prompt left
+# unanswered stays on screen over every later launch of the app (L236).
+appId: vn.com.bluestar.chotetcongdoan
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible: "Open"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
