@@ -55,14 +55,12 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "activate-accept"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "activate-accept"
 - scrollUntilVisible:
     element:
       id: "activate-submit"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "activate-submit"
 - extendedWaitUntil:

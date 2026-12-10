@@ -19,3 +19,20 @@ appId: vn.com.bluestar.chotetcongdoan
     file: open-link.yaml
     env:
       LINK: ${LINK}
+# Still not there (seen on the iOS simulator right after a fresh sign-in): bring the app up again, session kept, and retry
+- extendedWaitUntil:
+    visible:
+      id: ${EXPECT_ID}
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: ${EXPECT_ID}
+    commands:
+      - launchApp
+      - waitForAnimationToEnd
+      - runFlow:
+          file: open-link.yaml
+          env:
+            LINK: ${LINK}

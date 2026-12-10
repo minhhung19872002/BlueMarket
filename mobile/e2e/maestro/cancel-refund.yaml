@@ -25,7 +25,6 @@ appId: vn.com.bluestar.chotetcongdoan
 - scrollUntilVisible:
     element: "Thanh toán đơn .*"
     direction: DOWN
-    centerElement: true
 - tapOn: "Thanh toán đơn .*"
 - extendedWaitUntil:
     visible:
@@ -36,7 +35,6 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "order-cancel"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "order-cancel"
 - extendedWaitUntil:
@@ -72,5 +70,4 @@ appId: vn.com.bluestar.chotetcongdoan
 - scrollUntilVisible:
     element: "Hoàn lại .*"
     direction: DOWN
-    centerElement: true
 - takeScreenshot: UC43_phieu-qua-tang-da-hoan_e2e

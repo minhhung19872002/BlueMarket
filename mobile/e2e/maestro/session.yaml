@@ -51,14 +51,12 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "me-logout"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "me-logout"
 - scrollUntilVisible:
     element:
       id: "me-login"
     direction: UP
-    centerElement: true
 - assertNotVisible: ".*Đơn mua.*"
 
 # ---- UC39 "Đăng nhập bằng OTP SMS"
@@ -71,7 +69,13 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "login-mode-otp"
     timeout: 15000
 # The identifier field takes the focus: with the keyboard up the form scrolls the tabs under the header (L239)
-- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Số điện thoại / email / mã đoàn viên" } }
+# (iOS only: on Android hideKeyboard with no keyboard up is a Back press and would close the sign-in screen)
+- runFlow:
+    when:
+      platform: iOS
+    file: common/dismiss-number-pad.yaml
+    env:
+      LABEL: "Số điện thoại / email / mã đoàn viên"
 - waitForAnimationToEnd
 - tapOn:
     id: "login-mode-otp"

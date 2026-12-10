@@ -14,7 +14,6 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "me-proxy"
     direction: DOWN
     timeout: 30000
-    centerElement: true
 - tapOn:
     id: "me-proxy"
 # M70: the members of the officer's union; the member's own address receives the goods (default receiver)
@@ -91,7 +90,13 @@ appId: vn.com.bluestar.chotetcongdoan
       OTP_PHONE: ${MEMBER_PHONE}
       OTP_INPUT: "gift-otp"
 # The number pad covers the order bar: tap the payment heading, which stays above it, to close it (L240)
-- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Phương thức thanh toán" } }
+# (iOS only: on Android hideKeyboard with no keyboard up is a Back press and would leave the checkout)
+- runFlow:
+    when:
+      platform: iOS
+    file: common/dismiss-number-pad.yaml
+    env:
+      LABEL: "Phương thức thanh toán"
 - tapOn:
     id: "place-order"
 - extendedWaitUntil:

@@ -39,7 +39,6 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "register-accept"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "register-accept"
 - takeScreenshot: UC40_dang-ky-tai-khoan_e2e
@@ -48,7 +47,6 @@ appId: vn.com.bluestar.chotetcongdoan
     element:
       id: "register-send-otp"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "register-send-otp"
 - extendedWaitUntil:

@@ -31,7 +31,6 @@ appId: vn.com.bluestar.chotetcongdoan
       id: "product-${VARIANT_PRODUCT_ID}"
     direction: DOWN
     timeout: 60000
-    centerElement: true
 - takeScreenshot: UC29_ket-qua-tim-kiem_e2e
 - tapOn:
     id: "product-${VARIANT_PRODUCT_ID}"
@@ -98,7 +97,13 @@ appId: vn.com.bluestar.chotetcongdoan
       OTP_PHONE: ${GIFT_PHONE}
       OTP_INPUT: "gift-otp"
 # The number pad covers the order bar: tap the payment heading, which stays above it, to close it (L240)
-- runFlow: { file: common/dismiss-number-pad.yaml, env: { LABEL: "Phương thức thanh toán" } }
+# (iOS only: on Android hideKeyboard with no keyboard up is a Back press and would leave the checkout)
+- runFlow:
+    when:
+      platform: iOS
+    file: common/dismiss-number-pad.yaml
+    env:
+      LABEL: "Phương thức thanh toán"
 - tapOn:
     id: "place-order"
 - extendedWaitUntil:
