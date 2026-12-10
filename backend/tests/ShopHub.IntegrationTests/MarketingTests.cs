@@ -299,7 +299,9 @@ public class MarketingTests(ApiFactory factory)
         (await weak.Content.ReadAsStringAsync()).Should().Contain("giảm ít nhất 30%");
 
         var itemId = await FlashItemAsync(store, Kettle, 99_000, 10, 2);
-        var board = (await (await factory.CreateClient().GetAsync("/api/flash-sale")).ReadEnvelopeAsync()).Data;
+        // Other tests share the database and may leave an earlier running platform slot, which the board would show by default
+        var itemSlot = await factory.WithDbAsync(db => db.FlashSaleItems.Where(i => i.Id == itemId).Select(i => i.SlotId).SingleAsync());
+        var board = (await (await factory.CreateClient().GetAsync($"/api/flash-sale?slotId={itemSlot}")).ReadEnvelopeAsync()).Data;
         DateTimeOffset.Parse(board.Str("serverTime")).Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
         var shown = board.GetProperty("items").EnumerateArray().Single(i => i.Str("itemId") == itemId.ToString());
         shown.GetProperty("flashPrice").GetInt64().Should().Be(99_000);
