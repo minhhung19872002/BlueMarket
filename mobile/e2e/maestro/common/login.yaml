@@ -3,7 +3,10 @@
 appId: vn.com.bluestar.chotetcongdoan
 ---
 # iOS labels a tab "Tôi, tab, 5 of 5"; Android just "Tôi"
-- tapOn: "Tôi(, tab.*)?"
+- runFlow:
+    file: open-me.yaml
+    env:
+      ID: "me-login"
 - tapOn:
     id: "me-login"
 - tapOn:

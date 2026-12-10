@@ -3,7 +3,10 @@
 appId: vn.com.bluestar.chotetcongdoan
 ---
 - runFlow: common/launch.yaml
-- tapOn: "Tôi(, tab.*)?"
+- runFlow:
+    file: common/open-me.yaml
+    env:
+      ID: "me-login"
 - tapOn:
     id: "me-login"
 - tapOn:
