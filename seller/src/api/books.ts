@@ -107,6 +107,7 @@ export interface StockDocumentInput {
 
 export interface StockFilter {
   kind?: StockKind
+  kinds?: StockKind[]
   status?: DocStatus
   q?: string
   from?: string
@@ -280,9 +281,12 @@ export interface OrderWarnings {
 
 const shop = (shopId: string) => `/seller/shops/${shopId}`
 
-const qs = (o: Record<string, string | number | boolean | undefined | null>) => {
+const qs = (o: Record<string, string | number | boolean | string[] | undefined | null>) => {
   const p = new URLSearchParams()
-  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null && v !== '') p.set(k, String(v))
+  for (const [k, v] of Object.entries(o)) {
+    if (Array.isArray(v)) v.forEach((x) => p.append(k, x))
+    else if (v !== undefined && v !== null && v !== '') p.set(k, String(v))
+  }
   return p.toString()
 }
 

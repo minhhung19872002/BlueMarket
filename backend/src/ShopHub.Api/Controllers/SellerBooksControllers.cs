@@ -23,14 +23,15 @@ public sealed class SellerStockDocumentsController : ApiControllerBase
     [ProducesResponseType<ApiResponse<PagedResult<StockDocumentRowDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(Guid shopId, [FromQuery] StockDocumentKind? kind, [FromQuery] DocumentStatus? status, [FromQuery] string? q,
         [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] Guid? branchId, [FromQuery] Guid? partnerId, [FromQuery] bool? online,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = PagingLimits.DefaultPageSize, CancellationToken ct = default) =>
-        OkData(await Sender.Send(new StockDocumentsQuery(shopId, kind, status, q, from, to, branchId, partnerId, online, page, pageSize), ct));
+        [FromQuery] int page = 1, [FromQuery] int pageSize = PagingLimits.DefaultPageSize, [FromQuery] StockDocumentKind[]? kinds = null,
+        CancellationToken ct = default) =>
+        OkData(await Sender.Send(new StockDocumentsQuery(shopId, kind, status, q, from, to, branchId, partnerId, online, page, pageSize, kinds), ct));
 
     [HttpGet("export")]
     public async Task<IActionResult> Export(Guid shopId, [FromQuery] StockDocumentKind? kind, [FromQuery] DocumentStatus? status, [FromQuery] string? q,
         [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] Guid? branchId, [FromQuery] Guid? partnerId, [FromQuery] bool? online,
-        CancellationToken ct = default) =>
-        File(await Sender.Send(new ExportStockDocumentsQuery(new StockDocumentsQuery(shopId, kind, status, q, from, to, branchId, partnerId, online)), ct),
+        [FromQuery] StockDocumentKind[]? kinds = null, CancellationToken ct = default) =>
+        File(await Sender.Send(new ExportStockDocumentsQuery(new StockDocumentsQuery(shopId, kind, status, q, from, to, branchId, partnerId, online, Kinds: kinds)), ct),
             BookFiles.Xlsx, "phieu-kho.xlsx");
 
     [HttpGet("skus")]

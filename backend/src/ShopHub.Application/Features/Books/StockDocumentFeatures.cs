@@ -157,7 +157,8 @@ public sealed class StockDocumentInputValidator : AbstractValidator<StockDocumen
 }
 
 public record StockDocumentsQuery(Guid ShopId, StockDocumentKind? Kind = null, DocumentStatus? Status = null, string? Q = null, DateOnly? From = null,
-    DateOnly? To = null, Guid? BranchId = null, Guid? PartnerId = null, bool? Online = null, int Page = 1, int PageSize = PagingLimits.DefaultPageSize)
+    DateOnly? To = null, Guid? BranchId = null, Guid? PartnerId = null, bool? Online = null, int Page = 1, int PageSize = PagingLimits.DefaultPageSize,
+    IReadOnlyList<StockDocumentKind>? Kinds = null)
     : IRequest<PagedResult<StockDocumentRowDto>>, IPagedRequest;
 
 public sealed class StockDocumentsValidator : AbstractValidator<StockDocumentsQuery>
@@ -171,6 +172,8 @@ public sealed class StockDocumentsHandler(IApplicationDbContext db, SellerAccess
     {
         var q = db.StockDocuments.AsNoTracking().Where(d => d.ShopId == r.ShopId);
         if (r.Kind is { } kind) q = q.Where(d => d.Kind == kind);
+        // Several kinds on one screen ("Phiếu trả hàng" = customer + supplier returns): filtered here so paging and totals match
+        if (r.Kinds is { Count: > 0 } kinds) q = q.Where(d => kinds.Contains(d.Kind));
         if (r.Status is { } status) q = q.Where(d => d.Status == status);
         if (r.From is { } from) q = q.Where(d => d.DocumentDate >= from);
         if (r.To is { } to) q = q.Where(d => d.DocumentDate <= to);

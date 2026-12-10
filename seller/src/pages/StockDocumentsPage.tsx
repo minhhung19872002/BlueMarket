@@ -39,6 +39,8 @@ const StockDocumentsPage = ({ shopId, kinds, title }: Props) => {
   const kindParam = params.get('kind') as StockKind | null
   const filter: StockFilter = {
     kind: kinds.length === 1 ? kinds[0] : kindParam ?? undefined,
+    // Two kinds on one page (returns): the server filters both when none is picked, so paging and the total match
+    kinds: kinds.length > 1 && !kindParam ? kinds : undefined,
     status: (params.get('status') as DocStatus | null) ?? undefined,
     q: params.get('q') ?? undefined,
     from: params.get('from') ?? undefined,
@@ -61,8 +63,7 @@ const StockDocumentsPage = ({ shopId, kinds, title }: Props) => {
     queryFn: () => stockApi.list(shopId, filter, page, pageSize),
     placeholderData: keepPreviousData,
   })
-  // Two kinds on one page (returns): the list filters both when none is picked
-  const rows = (list.data?.items ?? []).filter((r) => kinds.includes(r.kind))
+  const rows = list.data?.items ?? []
   const refresh = () => void queryClient.invalidateQueries({ queryKey: key })
   const file = async (load: () => Promise<Blob>, name: string, open = false) => {
     try { saveBlob(await load(), name, open) } catch (e) { void message.error(errorOf(e)) }

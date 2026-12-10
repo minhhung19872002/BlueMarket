@@ -145,6 +145,13 @@ public class BooksTests(ApiFactory factory)
         // Printouts and the export
         (await c.GetAsync($"{b}/stock-documents/{receipt}/print")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await c.GetAsync($"{b}/stock-documents/export?kind=Receipt")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Several kinds filtered by the server, so the page and its total agree ("Phiếu trả hàng" shows two kinds)
+        var both = (await (await c.GetAsync($"{b}/stock-documents?kinds=Receipt&kinds=CustomerReturn")).ReadEnvelopeAsync()).Data;
+        both.GetProperty("totalCount").GetInt32().Should().Be(1);
+        both.GetProperty("items").EnumerateArray().Select(r => r.Str("kind")).Should().Equal("Receipt");
+        (await (await c.GetAsync($"{b}/stock-documents?kinds=SalesInvoice&kinds=Receipt")).ReadEnvelopeAsync()).Data
+            .GetProperty("totalCount").GetInt32().Should().Be(3);
     }
 
     [Fact]
