@@ -22,6 +22,8 @@ const PAGE_SIZES = ['10', '20', '50', '100']
 const errorOf = (e: unknown) => (e instanceof ApiError ? e.fieldErrors?.[0]?.message ?? e.message : 'Không thực hiện được.')
 const STATUS_COLORS: Record<DocStatus, string> = { Pending: 'gold', Approved: 'green', Cancelled: 'default' }
 const supplierSide = (k: StockKind) => k === 'Receipt' || k === 'SupplierReturn'
+// UC25: a return comes from an approved document — khách trả from a phiếu xuất bán, trả NCC from a phiếu nhập (Phase 17 item 16)
+const sourceKindOf = (k: StockKind): StockKind | null => (k === 'CustomerReturn' ? 'SalesInvoice' : k === 'SupplierReturn' ? 'Receipt' : null)
 
 interface Props {
   shopId: string
@@ -262,13 +264,15 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
   const [lines, setLines] = useState<LineRow[]>([blankLine()])
   const [saving, setSaving] = useState(false)
   const [partnerQ, setPartnerQ] = useState('')
+  const [sourceQ, setSourceQ] = useState('')
+  const sourceKind = sourceKindOf(kind)
   const existing = useQuery({
     queryKey: ['stock-document', shopId, id], enabled: !!id, queryFn: async () => {
       const d = await stockApi.get(shopId, id as string)
       setKind(d.kind)
       form.setFieldsValue({
         documentDate: dayjs(d.documentDate), partnerId: d.partnerId ?? undefined, branchId: d.branchId ?? undefined, shelfId: d.shelfId ?? undefined,
-        note: d.note ?? undefined,
+        note: d.note ?? undefined, sourceDocumentId: d.sourceDocumentId ?? undefined,
       })
       setLines(d.lines.map((l) => ({
         key: l.id,
@@ -283,6 +287,25 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
     queryFn: () => partnersApi.list(shopId, { keyword: partnerQ || undefined, type: supplierSide(kind) ? 'Supplier' : 'Customer', isActive: true }, 1, 20),
     placeholderData: keepPreviousData,
   })
+  const sources = useQuery({
+    queryKey: ['stock-sources', shopId, sourceKind, sourceQ], enabled: sourceKind !== null, placeholderData: keepPreviousData,
+    queryFn: () => stockApi.list(shopId, { kind: sourceKind as StockKind, status: 'Approved', q: sourceQ || undefined }, 1, 20),
+  })
+  // Picking the source fills its partner and its lines; the shop then lowers the quantities to what comes back
+  const pickSource = async (sourceId?: string) => {
+    if (!sourceId) return
+    try {
+      const d = await stockApi.get(shopId, sourceId)
+      form.setFieldValue('partnerId', d.partnerId ?? undefined)
+      setLines(d.lines.map((l) => ({
+        key: `l${++lineSeq}`,
+        sku: { skuId: l.skuId, productId: l.productId, name: l.name, variant: l.variant, skuCode: l.skuCode, barcode: l.barcode, price: l.unitPrice, stock: 0, available: 0, averageCost: l.unitCost },
+        quantity: l.quantity, unitPrice: l.unitPrice, discountAmount: 0, vatPercent: l.vatRateBp / 100,
+      })))
+    } catch (e) {
+      void message.error(errorOf(e))
+    }
+  }
   const logistics = useQuery({ queryKey: ['logistics', shopId], queryFn: () => logisticsApi.get(shopId) })
   const shelves = useQuery({ queryKey: ['shelves', shopId], queryFn: () => masterDataApi.list(shopId, 'shelf', { page: 1, pageSize: 100, isActive: true }) })
 
@@ -301,6 +324,7 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
       kind,
       documentDate: v.documentDate ? (v.documentDate as dayjs.Dayjs).format('YYYY-MM-DD') : null,
       partnerId: v.partnerId ?? null,
+      sourceDocumentId: sourceKind ? v.sourceDocumentId ?? null : null,
       branchId: v.branchId ?? null,
       shelfId: v.shelfId ?? null,
       note: v.note ?? null,
@@ -327,11 +351,25 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
         <Space wrap align="start">
           {kinds.length > 1 && !id && (
             <Form.Item label="Loại phiếu">
-              <Select style={{ width: 200 }} value={kind} onChange={(k: StockKind) => { setKind(k); form.setFieldValue('partnerId', undefined) }}
+              <Select style={{ width: 200 }} value={kind} onChange={(k: StockKind) => { setKind(k); form.setFieldsValue({ partnerId: undefined, sourceDocumentId: undefined }) }}
                 options={kinds.map((k) => ({ value: k, label: STOCK_KIND_LABELS[k] }))} />
             </Form.Item>
           )}
           <Form.Item name="documentDate" label="Ngày chứng từ"><DatePicker format="DD/MM/YYYY" allowClear={false} /></Form.Item>
+          {sourceKind && (
+            <Form.Item name="sourceDocumentId" label={sourceKind === 'SalesInvoice' ? 'Phiếu xuất bán gốc' : 'Phiếu nhập gốc'}
+              rules={[{ required: true, message: 'Vui lòng chọn phiếu gốc.' }]}>
+              <Select showSearch allowClear filterOption={false} style={{ width: 260 }} onSearch={setSourceQ} data-testid="stock-source"
+                placeholder="Tìm số phiếu / đối tác" onChange={(v?: string) => void pickSource(v)}
+                options={[
+                  ...(existing.data?.sourceDocumentId && !(sources.data?.items ?? []).some((x) => x.id === existing.data?.sourceDocumentId)
+                    ? [{ value: existing.data.sourceDocumentId, label: existing.data.sourceNumber ?? existing.data.sourceDocumentId }] : []),
+                  ...(sources.data?.items ?? []).map((x) => ({
+                    value: x.id, label: `${x.number} · ${formatDate(x.documentDate)}${x.partnerName ? ` · ${x.partnerName}` : ''}`,
+                  })),
+                ]} />
+            </Form.Item>
+          )}
           <Form.Item name="partnerId" label={supplierSide(kind) ? 'Nhà cung cấp' : 'Khách hàng'}
             rules={supplierSide(kind) ? [{ required: true, message: 'Vui lòng chọn nhà cung cấp.' }] : []}>
             <Select showSearch allowClear filterOption={false} style={{ width: 280 }} onSearch={setPartnerQ} placeholder={supplierSide(kind) ? 'Chọn nhà cung cấp' : 'Khách lẻ'}

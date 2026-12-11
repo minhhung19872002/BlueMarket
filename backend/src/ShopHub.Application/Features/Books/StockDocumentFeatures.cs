@@ -89,8 +89,9 @@ public sealed class StockDocumentWriter(IApplicationDbContext db, IClock clock)
             db.StockDocuments.Add(doc);
         }
         await CheckReferencesAsync(shopId, input, ct);
+        var partnerId = await CheckReturnAsync(shopId, id, input, ct);
         var lines = await LinesAsync(shopId, input.Lines, ct);
-        doc.Edit(input.DocumentDate ?? VietnamTime.Today(clock.UtcNow), input.BranchId, input.ShelfId, input.PartnerId, input.SourceDocumentId,
+        doc.Edit(input.DocumentDate ?? VietnamTime.Today(clock.UtcNow), input.BranchId, input.ShelfId, partnerId, input.SourceDocumentId,
             input.StaffId ?? (id is null ? userId : doc.StaffId), input.Note, lines);
         return doc;
     }
@@ -113,6 +114,50 @@ public sealed class StockDocumentWriter(IApplicationDbContext db, IClock clock)
             throw new NotFoundException("Không tìm thấy phiếu gốc.");
         if (input.StaffId is { } staff && !await db.ShopStaff.AnyAsync(x => x.ShopId == shopId && x.UserId == staff, ct))
             throw new NotFoundException("Không tìm thấy nhân viên.");
+    }
+
+    public static bool IsReturn(StockDocumentKind kind) => kind is StockDocumentKind.CustomerReturn or StockDocumentKind.SupplierReturn;
+
+    /// <summary>
+    /// UC25 (Phase 17 item 16): a return comes from an approved document of the shop — khách trả from a phiếu xuất bán, trả NCC from a
+    /// phiếu nhập — keeps that document's partner (taken when none is chosen) and returns, SKU by SKU, at most what it moved less what
+    /// the shop's other returns of it (waiting or approved) take. Returns the partner to save. Callers hold the lock of the source.
+    /// </summary>
+    private async Task<Guid?> CheckReturnAsync(Guid shopId, Guid? selfId, StockDocumentInput input, CancellationToken ct)
+    {
+        if (!IsReturn(input.Kind) || input.SourceDocumentId is not { } sourceId) return input.PartnerId;
+        var source = await db.StockDocuments.AsNoTracking().Where(d => d.Id == sourceId && d.ShopId == shopId && d.DeletedAt == null)
+                         .Select(d => new { d.Kind, d.Status, d.PartnerId }).FirstOrDefaultAsync(ct)
+                     ?? throw new NotFoundException("Không tìm thấy phiếu gốc.");
+        var expected = input.Kind == StockDocumentKind.CustomerReturn ? StockDocumentKind.SalesInvoice : StockDocumentKind.Receipt;
+        if (source.Kind != expected)
+            throw new BusinessRuleException(input.Kind == StockDocumentKind.CustomerReturn
+                ? "Phiếu gốc của hàng khách trả phải là phiếu xuất bán." : "Phiếu gốc của hàng trả nhà cung cấp phải là phiếu nhập.");
+        if (source.Status != DocumentStatus.Approved) throw new BusinessRuleException("Phiếu gốc phải là phiếu đã duyệt.");
+        if (source.PartnerId is { } sourcePartner && input.PartnerId is { } chosen && chosen != sourcePartner)
+            throw new BusinessRuleException("Đối tác của phiếu trả phải là đối tác của phiếu gốc.");
+        await CheckReturnQuantitiesAsync(db, sourceId, selfId, input.Lines.Select(l => (l.SkuId, l.Quantity)), approvedOnly: false, ct);
+        return input.PartnerId ?? source.PartnerId;
+    }
+
+    /// <summary>What the source moved per SKU, less the other returns of it: waiting ones too when saving, approved ones when approving.</summary>
+    internal static async Task CheckReturnQuantitiesAsync(IApplicationDbContext db, Guid sourceId, Guid? selfId, IEnumerable<(Guid SkuId, int Quantity)> lines,
+        bool approvedOnly, CancellationToken ct)
+    {
+        var moved = await db.StockDocuments.AsNoTracking().Where(d => d.Id == sourceId).SelectMany(d => d.Lines)
+            .GroupBy(l => l.SkuId).Select(g => new { g.Key, Quantity = g.Sum(l => l.Quantity), Name = g.Min(l => l.Name) }).ToDictionaryAsync(x => x.Key, ct);
+        var taken = await db.StockDocuments.AsNoTracking()
+            .Where(d => d.SourceDocumentId == sourceId && d.DeletedAt == null && d.Id != selfId
+                        && (d.Status == DocumentStatus.Approved || (!approvedOnly && d.Status == DocumentStatus.Pending)))
+            .SelectMany(d => d.Lines).GroupBy(l => l.SkuId).Select(g => new { g.Key, Quantity = g.Sum(l => l.Quantity) })
+            .ToDictionaryAsync(x => x.Key, x => x.Quantity, ct);
+        foreach (var (skuId, quantity) in lines.GroupBy(l => l.SkuId).Select(g => (g.Key, g.Sum(l => l.Quantity))))
+        {
+            if (!moved.TryGetValue(skuId, out var source)) throw new BusinessRuleException("Hàng trả không có trong phiếu gốc.");
+            var left = source.Quantity - taken.GetValueOrDefault(skuId);
+            if (quantity > left)
+                throw new BusinessRuleException($"\"{source.Name}\" chỉ còn trả được {Math.Max(0, left)} (phiếu gốc {source.Quantity}, đã trả / đang chờ duyệt {taken.GetValueOrDefault(skuId)}).");
+        }
     }
 
     private async Task<List<StockDocumentLine>> LinesAsync(Guid shopId, IReadOnlyList<StockLineInput> input, CancellationToken ct)
@@ -143,6 +188,8 @@ public sealed class StockDocumentInputValidator : AbstractValidator<StockDocumen
     public StockDocumentInputValidator()
     {
         RuleFor(x => x.Kind).IsInEnum();
+        RuleFor(x => x.SourceDocumentId).NotNull().When(x => StockDocumentWriter.IsReturn(x.Kind))
+            .WithMessage("Vui lòng chọn phiếu gốc (phiếu xuất bán / phiếu nhập) của hàng trả.");
         RuleFor(x => x.Note).MaximumLength(500).WithMessage("Ghi chú tối đa 500 ký tự.");
         RuleFor(x => x.Lines).NotNull().Must(l => l.Count is > 0 and <= StockDocument.MaxLines)
             .WithMessage($"Phiếu có từ 1 đến {StockDocument.MaxLines} dòng hàng.");
@@ -253,10 +300,15 @@ public sealed class SaveStockDocumentHandler(IApplicationDbContext db, SellerAcc
         await access.RequireAsync(request.ShopId, ShopPermissions.InventoryManage, ct);
         for (var attempt = 1; ; attempt++)
         {
+            // Returns of one source document are saved one at a time: each counts what the others take (Phase 17 item 16)
+            await using var tx = StockDocumentWriter.IsReturn(request.Input.Kind) && request.Input.SourceDocumentId is not null
+                ? await db.BeginTransactionAsync(ct) : null;
+            if (tx is not null) await db.LockAsync($"stock-return:{request.Input.SourceDocumentId}", ct);
             var doc = await writer.SaveAsync(request.ShopId, request.Id, request.Input, access.UserId, ct);
             try
             {
                 await db.SaveChangesAsync(ct);
+                if (tx is not null) await tx.CommitAsync(ct);
                 return doc.Id;
             }
             catch (ConflictException ce) when (ce.Constraint == "ux_stock_documents_number" && request.Id is null && attempt < 3)
@@ -313,6 +365,12 @@ public sealed class ApproveStockDocumentHandler(IApplicationDbContext db, Seller
         var d = await db.StockDocuments.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == request.Id && x.ShopId == request.ShopId, ct)
                 ?? throw new NotFoundException("Không tìm thấy phiếu.");
         var now = clock.UtcNow;
+        // UC25: approved returns of one source never take back more than it moved (Phase 17 item 16)
+        if (StockDocumentWriter.IsReturn(d.Kind) && !d.IsOnline && d.SourceDocumentId is { } sourceId)
+        {
+            await db.LockAsync($"stock-return:{sourceId}", ct);
+            await StockDocumentWriter.CheckReturnQuantitiesAsync(db, sourceId, d.Id, d.Lines.Select(l => (l.SkuId, l.Quantity)), approvedOnly: true, ct);
+        }
         d.Approve(access.UserId, now);
         var reason = d.Kind switch
         {
