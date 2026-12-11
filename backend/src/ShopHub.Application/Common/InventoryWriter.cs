@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Abstractions;
 using ShopHub.Domain.Catalog;
 
@@ -5,7 +6,7 @@ namespace ShopHub.Application.Common;
 
 /// <summary>One change of a SKU's stock / reserved quantity and why (spec 3.3).</summary>
 public record InventoryMove(Guid SkuId, int DeltaStock, int DeltaReserved, InventoryReason Reason, string RefType, Guid RefId, Guid? ActorId,
-    string? Note, bool RequireActive = false);
+    string? Note, bool RequireActive = false, decimal? UnitCost = null);
 
 /// <summary>
 /// The only way stock / reserved change outside the product editor (code rule): one conditional UPDATE — never read
@@ -26,7 +27,12 @@ public sealed class InventoryWriter(IApplicationDbContext db, IClock clock)
               AND (NOT {move.RequireActive} OR is_active)
             """, ct);
         if (changed == 0) return false;
-        db.InventoryMovements.Add(new InventoryMovement(move.SkuId, ds, dr, move.Reason, move.RefType, move.RefId, move.ActorId, move.Note, clock.UtcNow));
+        // The cost the stock moved at (XNT values by what really happened, not by today's average): given on receipts, else the
+        // average of this moment — the row is locked by the UPDATE above, so it cannot change before the commit
+        decimal? cost = ds == 0 ? null
+            : move.UnitCost ?? await db.Skus.Where(s => s.Id == move.SkuId).Select(s => s.AverageCost).FirstAsync(ct);
+        db.InventoryMovements.Add(new InventoryMovement(move.SkuId, ds, dr, move.Reason, move.RefType, move.RefId, move.ActorId, move.Note, clock.UtcNow,
+            cost));
         return true;
     }
 }

@@ -588,9 +588,10 @@ public class InventoryMovement : Entity
     private InventoryMovement() { }
 
     public InventoryMovement(Guid skuId, int deltaStock, int deltaReserved, InventoryReason reason, string? refType, Guid? refId,
-        Guid? actorId, string? note, DateTimeOffset occurredAt)
+        Guid? actorId, string? note, DateTimeOffset occurredAt, decimal? unitCost = null)
     {
         SkuId = skuId;
+        UnitCost = unitCost;
         DeltaStock = deltaStock;
         DeltaReserved = deltaReserved;
         Reason = reason;
@@ -610,6 +611,12 @@ public class InventoryMovement : Entity
     public Guid? ActorId { get; private set; }
     public string? Note { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
+
+    /// <summary>
+    /// Cost of one unit of this movement (UC26 XNT values, Phase 17 item 19): the net purchase price on a receipt, the average cost
+    /// of that moment on everything else. Null on movements older than the column (the report falls back to today's average).
+    /// </summary>
+    public decimal? UnitCost { get; private set; }
 }
 
 public enum ProductReportReason

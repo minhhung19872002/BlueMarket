@@ -68,6 +68,8 @@ public sealed class XntReport(IApplicationDbContext db)
         }
         // Anchored on today's stock: closing = stock − what moved after the period, opening = closing − in + out. The report
         // then always ties out with the real stock, even for goods whose early history has no trace.
+        // Values (Phase 17 item 19): each movement at the cost it moved at (receipt price in, average of the moment out); today's
+        // stock at today's average; movements older than the cost column at today's average.
         var skuIds = skus.Select(s => s.Id);
         var sums = await db.InventoryMovements.AsNoTracking().Where(x => skuIds.Contains(x.SkuId) && x.DeltaStock != 0 && x.OccurredAt >= start)
             .GroupBy(x => x.SkuId).Select(g => new
@@ -76,6 +78,12 @@ public sealed class XntReport(IApplicationDbContext db)
                 In = g.Sum(x => x.OccurredAt < end && x.DeltaStock > 0 ? (long)x.DeltaStock : 0),
                 Out = g.Sum(x => x.OccurredAt < end && x.DeltaStock < 0 ? -(long)x.DeltaStock : 0),
                 After = g.Sum(x => x.OccurredAt >= end ? (long)x.DeltaStock : 0),
+                InValue = g.Sum(x => x.OccurredAt < end && x.DeltaStock > 0 && x.UnitCost != null ? x.DeltaStock * x.UnitCost!.Value : 0m),
+                InUncosted = g.Sum(x => x.OccurredAt < end && x.DeltaStock > 0 && x.UnitCost == null ? (long)x.DeltaStock : 0),
+                OutValue = g.Sum(x => x.OccurredAt < end && x.DeltaStock < 0 && x.UnitCost != null ? -x.DeltaStock * x.UnitCost!.Value : 0m),
+                OutUncosted = g.Sum(x => x.OccurredAt < end && x.DeltaStock < 0 && x.UnitCost == null ? -(long)x.DeltaStock : 0),
+                AfterValue = g.Sum(x => x.OccurredAt >= end && x.UnitCost != null ? x.DeltaStock * x.UnitCost!.Value : 0m),
+                AfterUncosted = g.Sum(x => x.OccurredAt >= end && x.UnitCost == null ? (long)x.DeltaStock : 0),
             }).ToDictionaryAsync(x => x.SkuId, ct);
         var ids = sums.Keys.ToList();
         var moves = (await skus.Where(s => s.Stock != 0 || ids.Contains(s.Id)).Take(MaxRows).ToListAsync(ct)).Select(s =>
@@ -84,28 +92,17 @@ public sealed class XntReport(IApplicationDbContext db)
             var closing = s.Stock - (m?.After ?? 0);
             var inQty = m?.In ?? 0;
             var outQty = m?.Out ?? 0;
-            return new { s.Id, s.ProductId, s.SellerSku, s.AverageCost, s.Name, s.Code, s.CategoryId, Opening = closing - inQty + outQty, In = inQty, Out = outQty };
+            var inValue = (m?.InValue ?? 0) + (m?.InUncosted ?? 0) * s.AverageCost;
+            var outValue = (m?.OutValue ?? 0) + (m?.OutUncosted ?? 0) * s.AverageCost;
+            var closingValue = s.Stock * s.AverageCost - ((m?.AfterValue ?? 0) + (m?.AfterUncosted ?? 0) * s.AverageCost);
+            return new SkuMoves(s.Id, s.ProductId, s.SellerSku, s.AverageCost, s.Name, s.Code, s.CategoryId, closing - inQty + outQty, inQty, outQty,
+                closingValue - inValue + outValue, inValue, outValue);
         }).Where(x => x.Opening != 0 || x.In != 0 || x.Out != 0).ToList();
 
+        if (grouping == XntGrouping.Supplier) return Rows(await SupplierPartsAsync(shopId, moves, start, end, ct));
         Dictionary<Guid, (string Key, string Name, string? Code)> groupOf;
         switch (grouping)
         {
-            case XntGrouping.Supplier:
-            {
-                var ids2 = moves.Select(m => m.Id).ToList();
-                var latest = await db.StockDocuments.AsNoTracking()
-                    .Where(d => d.ShopId == shopId && d.Kind == StockDocumentKind.Receipt && d.Status == DocumentStatus.Approved)
-                    .SelectMany(d => d.Lines.Where(l => ids2.Contains(l.SkuId)).Select(l => new { l.SkuId, d.PartnerId, d.ApprovedAt }))
-                    .ToListAsync(ct);
-                var bySku = latest.GroupBy(x => x.SkuId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ApprovedAt).First().PartnerId);
-                var partnerIds = bySku.Values.OfType<Guid>().Distinct().ToList();
-                var partners = await db.Partners.IgnoreQueryFilters().AsNoTracking().Where(p => partnerIds.Contains(p.Id))
-                    .ToDictionaryAsync(p => p.Id, p => new { p.Name, p.Code }, ct);
-                groupOf = moves.ToDictionary(m => m.Id, m => bySku.GetValueOrDefault(m.Id) is { } pid && partners.TryGetValue(pid, out var p)
-                    ? (pid.ToString(), p.Name, (string?)p.Code)
-                    : ("none", "Chưa xác định nhà cung cấp", (string?)null));
-                break;
-            }
             case XntGrouping.Category:
             {
                 var catIds = moves.Select(m => m.CategoryId).Distinct().ToList();
@@ -121,18 +118,101 @@ public sealed class XntReport(IApplicationDbContext db)
                 break;
         }
 
-        return moves.GroupBy(m => groupOf[m.Id]).Select(g =>
+        return Rows(moves.Select(m => new Part(groupOf[m.Id], m.Opening, m.In, m.Out, m.OpeningValue, m.InValue, m.OutValue)).ToList());
+    }
+
+    private sealed record SkuMoves(Guid Id, Guid ProductId, string? SellerSku, decimal AverageCost, string Name, string? Code, Guid CategoryId,
+        long Opening, long In, long Out, decimal OpeningValue, decimal InValue, decimal OutValue);
+
+    private sealed record Part((string Key, string Name, string? Code) Group, long Opening, long In, long Out, decimal OpeningValue, decimal InValue,
+        decimal OutValue);
+
+    private static readonly (string Key, string Name, string? Code) NoSupplier = ("none", "Chưa xác định nhà cung cấp", null);
+
+    /// <summary>
+    /// XNT theo nhà cung cấp (Phase 17 item 20): a supplier's own documents count for it exactly — its receipts in, its returns out;
+    /// what belongs to no supplier (sales, market orders, customer returns, the opening stock) is shared among the SKU's suppliers by
+    /// the quantity each delivered up to the end of the period (whole units by largest remainder, so every SKU still adds up).
+    /// </summary>
+    private async Task<List<Part>> SupplierPartsAsync(Guid shopId, List<SkuMoves> moves, DateTimeOffset start, DateTimeOffset end, CancellationToken ct)
+    {
+        var ids = moves.Select(m => m.Id).ToList();
+        var received = await db.StockDocuments.AsNoTracking()
+            .Where(d => d.ShopId == shopId && d.Kind == StockDocumentKind.Receipt && d.Status == DocumentStatus.Approved && d.ApprovedAt < end
+                        && d.PartnerId != null)
+            .SelectMany(d => d.Lines.Where(l => ids.Contains(l.SkuId)).Select(l => new { l.SkuId, PartnerId = d.PartnerId!.Value, l.Quantity }))
+            .GroupBy(x => new { x.SkuId, x.PartnerId }).Select(g => new { g.Key.SkuId, g.Key.PartnerId, Quantity = g.Sum(x => (long)x.Quantity) })
+            .ToListAsync(ct);
+        var exact = await (from m in db.InventoryMovements.AsNoTracking()
+                           join d in db.StockDocuments.AsNoTracking() on m.RefId equals d.Id
+                           where m.RefType == "stock_document" && ids.Contains(m.SkuId) && m.DeltaStock != 0 && m.OccurredAt >= start && m.OccurredAt < end
+                                 && d.PartnerId != null && (d.Kind == StockDocumentKind.Receipt || d.Kind == StockDocumentKind.SupplierReturn)
+                           select new { m.SkuId, PartnerId = d.PartnerId!.Value, m.DeltaStock, m.UnitCost }).ToListAsync(ct);
+        var partnerIds = received.Select(r => r.PartnerId).Concat(exact.Select(e => e.PartnerId)).Distinct().ToList();
+        var partners = await db.Partners.IgnoreQueryFilters().AsNoTracking().Where(p => partnerIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => (p.Id.ToString(), p.Name, (string?)p.Code), ct);
+
+        var parts = new List<Part>();
+        foreach (var m in moves)
+        {
+            var weights = received.Where(r => r.SkuId == m.Id).ToDictionary(r => r.PartnerId, r => r.Quantity);
+            var own = exact.Where(e => e.SkuId == m.Id).ToList();
+            foreach (var e in own) weights.TryAdd(e.PartnerId, 0);
+            if (weights.Count == 0 || !partners.Keys.Any(weights.ContainsKey))
+            {
+                parts.Add(new Part(NoSupplier, m.Opening, m.In, m.Out, m.OpeningValue, m.InValue, m.OutValue));
+                continue;
+            }
+            var keys = weights.Keys.OrderBy(k => k).ToList();
+            var w = keys.Select(k => weights[k]).ToList();
+            if (w.Sum() == 0) w = w.Select(_ => 1L).ToList();
+            long InQ(Guid p) => own.Where(e => e.PartnerId == p && e.DeltaStock > 0).Sum(e => (long)e.DeltaStock);
+            long OutQ(Guid p) => own.Where(e => e.PartnerId == p && e.DeltaStock < 0).Sum(e => -(long)e.DeltaStock);
+            decimal InV(Guid p) => own.Where(e => e.PartnerId == p && e.DeltaStock > 0).Sum(e => e.DeltaStock * (e.UnitCost ?? m.AverageCost));
+            decimal OutV(Guid p) => own.Where(e => e.PartnerId == p && e.DeltaStock < 0).Sum(e => -e.DeltaStock * (e.UnitCost ?? m.AverageCost));
+            var restIn = m.In - keys.Sum(InQ);
+            var restOut = m.Out - keys.Sum(OutQ);
+            var restInValue = m.InValue - keys.Sum(InV);
+            var restOutValue = m.OutValue - keys.Sum(OutV);
+            var opening = Share(m.Opening, w);
+            var inShare = Share(restIn, w);
+            var outShare = Share(restOut, w);
+            var total = (decimal)w.Sum();
+            for (var i = 0; i < keys.Count; i++)
+            {
+                var p = keys[i];
+                var f = w[i] / total;
+                parts.Add(new Part(partners.TryGetValue(p, out var g) ? g : NoSupplier, opening[i], InQ(p) + inShare[i], OutQ(p) + outShare[i],
+                    m.OpeningValue * f, InV(p) + restInValue * f, OutV(p) + restOutValue * f));
+            }
+        }
+        return parts;
+    }
+
+    /// <summary>Whole units of <paramref name="total"/> in proportion to the weights, largest remainders first (the parts add up exactly).</summary>
+    internal static long[] Share(long total, IReadOnlyList<long> weights)
+    {
+        if (total < 0) return Share(-total, weights).Select(x => -x).ToArray();
+        var sum = weights.Sum();
+        var exactShares = weights.Select(x => (decimal)total * x / sum).ToArray();
+        var whole = exactShares.Select(x => (long)Math.Floor(x)).ToArray();
+        var left = total - whole.Sum();
+        foreach (var i in Enumerable.Range(0, weights.Count).OrderByDescending(i => exactShares[i] - whole[i]).ThenBy(i => i).Take((int)left)) whole[i]++;
+        return whole;
+    }
+
+    private static List<XntRowDto> Rows(List<Part> parts) =>
+        parts.GroupBy(m => m.Group).Select(g =>
         {
             var oq = g.Sum(x => x.Opening);
             var iq = g.Sum(x => x.In);
             var xq = g.Sum(x => x.Out);
             // Values in decimal, rounded to whole đồng once per row (the average cost keeps 4 decimals)
-            var ov = g.Sum(x => x.Opening * x.AverageCost);
-            var iv = g.Sum(x => x.In * x.AverageCost);
-            var xv = g.Sum(x => x.Out * x.AverageCost);
+            var ov = g.Sum(x => x.OpeningValue);
+            var iv = g.Sum(x => x.InValue);
+            var xv = g.Sum(x => x.OutValue);
             return new XntRowDto(g.Key.Key, g.Key.Name, g.Key.Code, oq, Dong(ov), iq, Dong(iv), xq, Dong(xv), oq + iq - xq, Dong(ov + iv - xv));
         }).OrderBy(r => r.Name).ThenBy(r => r.Key).ToList();
-    }
 
     private static long Dong(decimal value) => (long)Math.Round(value, MidpointRounding.AwayFromZero);
 

@@ -396,7 +396,7 @@ public sealed class ApproveStockDocumentHandler(IApplicationDbContext db, Seller
             }
             var sku = await db.Skus.AsNoTracking().Where(s => s.Id == line.SkuId).Select(s => new { Available = s.Stock - s.Reserved }).FirstAsync(ct);
             var moved = await inventory.TryMoveAsync(new InventoryMove(line.SkuId, d.Direction * line.Quantity, 0, reason, "stock_document", d.Id,
-                access.UserId, d.Number), ct);
+                access.UserId, d.Number, UnitCost: line.UnitCost), ct);
             if (!moved)
                 throw new ConflictException($"Không đủ tồn kho cho \"{line.Name}\" (còn {sku.Available} có thể xuất, cần {line.Quantity}).", "STOCK_NOT_ENOUGH");
         }

@@ -216,6 +216,7 @@ internal sealed class InventoryMovementConfiguration : IEntityTypeConfiguration<
     {
         b.ToTable("inventory_movements", "catalog");
         b.HasKey(m => m.Id);
+        b.Property(m => m.UnitCost).HasPrecision(18, 4);
         b.Property(m => m.Reason).HasConversion<string>().HasMaxLength(20);
         b.Property(m => m.RefType).HasMaxLength(30);
         b.Property(m => m.Note).HasMaxLength(200);
