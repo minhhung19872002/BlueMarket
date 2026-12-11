@@ -279,7 +279,7 @@ public static class ParameterCatalog
         new(ParameterKeys.AuthOtpMaxPerHour, "5", ParameterDataType.Int, ParameterGroups.Auth,
             "Số OTP tối đa mỗi giờ", "Số mã tối đa gửi tới một số điện thoại/email trong 60 phút."),
         new(ParameterKeys.AuthOtpMaxPerDay, "10", ParameterDataType.Int, ParameterGroups.Auth,
-            "Số OTP tối đa mỗi ngày", "Số mã tối đa gửi tới một số điện thoại/email trong 24 giờ."),
+            "Số OTP tối đa mỗi ngày", "Số mã tối đa gửi tới một số điện thoại/email trong một ngày (tính từ 00:00 giờ Việt Nam)."),
         new(ParameterKeys.AuthOtpMaxPerIpHour, "30", ParameterDataType.Int, ParameterGroups.Auth,
             "Số OTP tối đa mỗi giờ cho một IP", "Số mã tối đa một địa chỉ IP được yêu cầu trong 60 phút (chống lạm dụng gửi tin hàng loạt)."),
         new(ParameterKeys.AuthStoreReviewPhones, "", ParameterDataType.String, ParameterGroups.Auth,

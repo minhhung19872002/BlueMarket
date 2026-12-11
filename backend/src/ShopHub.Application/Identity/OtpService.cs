@@ -112,7 +112,9 @@ public sealed class OtpService(
     private async Task CheckWiderLimitsAsync(string target, DateTimeOffset now, CancellationToken ct)
     {
         var perDay = (int)await parameters.GetIntAsync(ParameterKeys.AuthOtpMaxPerDay, ct);
-        if (perDay > 0 && await db.OtpCodes.CountAsync(o => o.Target == target && o.CreatedAt > now.AddDays(-1), ct) >= perDay)
+        // "Trong ngày" is the Vietnam calendar day (from 00:00 UTC+7), not the last 24 hours: "thử lại vào ngày mai" holds (L252)
+        var today = VietnamTime.StartOf(VietnamTime.Today(now));
+        if (perDay > 0 && await db.OtpCodes.CountAsync(o => o.Target == target && o.CreatedAt >= today, ct) >= perDay)
             throw new ConflictException("Bạn đã yêu cầu quá nhiều mã trong ngày. Vui lòng thử lại vào ngày mai.", "OTP_DAILY_LIMIT");
 
         var ip = currentUser.IpAddress;
