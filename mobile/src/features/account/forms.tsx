@@ -119,8 +119,9 @@ export function ChoiceModal({ visible, title, items, loading, error, onRetry, on
             keyExtractor={(i) => i.key}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={<Text style={[ui.muted, { padding: space.xl, fontSize: 16 }]}>{t('common.errors.noResults')}</Text>}
-            renderItem={({ item }) => (
-              <Pressable onPress={() => onPick(item)} style={({ pressed }) => [f.row, pressed && { backgroundColor: colors.primarySoft }]} accessibilityRole="button">
+            renderItem={({ item, index }) => (
+              <Pressable onPress={() => onPick(item)} style={({ pressed }) => [f.row, pressed && { backgroundColor: colors.primarySoft }]} accessibilityRole="button"
+                testID={testID ? `${testID}-item-${index}` : undefined}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 16, color: colors.text }}>{item.label}</Text>
                   {!!item.sub && <Text style={{ fontSize: 14, color: colors.muted }}>{item.sub}</Text>}

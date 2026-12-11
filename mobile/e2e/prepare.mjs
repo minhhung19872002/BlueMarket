@@ -170,6 +170,29 @@ async function prepare() {
   await call('POST', `/account/vouchers/${voucher.id}/claim`, { token: buyer.accessToken });
   log(`voucher ${voucherCode} in the buyer's wallet`);
 
+  // Phase 17 item 27: a public platform voucher to "Lấy mã" in the voucher hub, and a landing page with a text and a CTA block
+  const claimCode = `LAY${Date.now().toString(36).toUpperCase().slice(-6)}`;
+  await call('POST', '/admin/vouchers', {
+    token: admin,
+    body: {
+      code: claimCode, name: 'Voucher lấy mã E2E', type: 'Amount', discountValue: 2_000, discountPercentBp: 0, maxDiscount: null, minOrder: 0,
+      audience: 'Everyone', categoryIds: [], productIds: [], startAt: new Date(now - 60_000).toISOString(),
+      endAt: new Date(now + 7 * 86_400_000).toISOString(), totalQuota: 100, perUserLimit: 1, isPublic: true, channel: 'All',
+    },
+  });
+  const lpSlug = `lp-app-e2e-${Date.now().toString(36)}`;
+  const block = (type, extra) => ({ type, title: null, body: null, imageUrl: null, link: null, voucherCodes: null, keyword: null, categoryId: null,
+    maxPrice: null, limit: null, ...extra });
+  await call('POST', '/admin/marketing/campaigns', {
+    token: admin,
+    body: {
+      id: null, name: 'Trang sự kiện app E2E', slug: lpSlug, frameImageUrl: null, isActive: true,
+      startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 7 * 86_400_000).toISOString(),
+      blocks: [block('Text', { title: 'Gioi thieu', body: 'Cho Tet Cong doan E2E' }), block('Cta', { title: 'Xem voucher Tet', link: '/ma-giam-gia' })],
+    },
+  });
+  log(`voucher ${claimCode} to claim, landing page ${lpSlug}`);
+
   out('PHONE', '0970000000');
   out('PASSWORD', LOAD_PASSWORD);
   out('GIFT_PHONE', users.GIFT.phone);
@@ -186,6 +209,8 @@ async function prepare() {
   out('NEW_PASSWORD', `Doi${randomInt(100000, 999999)}mk`);
   out('PRODUCT_ID', single.id);
   out('VOUCHER_CODE', voucherCode);
+  out('CLAIM_CODE', claimCode);
+  out('LP_SLUG', lpSlug);
   out('VARIANT_PRODUCT_ID', variant.id);
   // Typed in the search box: Maestro types ASCII only on Android, and the search ignores tones (unaccent)
   const ascii = variant.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');

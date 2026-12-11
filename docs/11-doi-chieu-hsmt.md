@@ -227,6 +227,15 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC55 | Xem chính sách quyền riêng tư | Trang riêng `/trang/chinh-sach-quyen-rieng-tu` (gieo nếu thiếu, `ContentSeeder`; nội dung theo NĐ 13/2023 đúng các chức năng đã làm: bản ghi đồng ý, CCCD mã hoá, che SĐT, OTP mua hộ, nhật ký xem / xuất dữ liệu, tải dữ liệu, xoá tài khoản); link ở footer, trợ giúp web và `m/tro-giup.tsx`; badge UC55 | IT `HelpPagesTests.Privacy_policy_is_its_own_page…`; vitest `uc55-pages.test.ts`; mobile `test/phase15.test.mjs` | ✅ |
 | UC56 | Xem địa chỉ / SĐT / email | Footer `w/components/Footer.tsx` (từ `GET /api/site/info`) · `m/lien-he.tsx` | e2e "Footer hiển thị đầy đủ" | ✅ ×3 |
 | UC56 | Xem số lượt truy cập | Footer: tổng / hôm nay / đang trực tuyến (Redis HyperLogLog, flush `engage.visit_stats`) · `m/lien-he.tsx` | IT `VisitCounterTests.Distinct_visitors_are_counted_once_and_flushed_to_the_database` | ✅ |
+| UC29 | Sắp xếp (phép thử giao diện, Phase 17 mục 27) | Thanh sắp xếp kết quả tìm kiếm của app | Maestro `search-sort.yaml` (Android + iOS); IT tìm kiếm như trên | ✅ |
+| UC29 | Tìm kiếm theo ảnh (phép thử giao diện, mục 27) | Chọn ảnh từ thư viện → dịch vụ tìm ảnh | Maestro `image-search.yaml`; e2e `d2-coverage.spec.cjs` › "UC29: tìm kiếm theo ảnh" | ✅ |
+| UC36 | Bình luận (phép thử giao diện, mục 27) | Đã đăng nhập → gửi bình luận → thấy bình luận | Maestro `news-comment.yaml`; e2e `d2-coverage.spec.cjs` › "UC36–38" | ✅ |
+| UC42 | Xem / Thêm / Sửa / Cài mặc định / Xoá (phép thử giao diện, mục 27) | Sổ địa chỉ của app, 5 thao tác trên một địa chỉ mới | Maestro `address-book.yaml` | ✅ |
+| UC50 | Thêm / bỏ yêu thích (phép thử giao diện, mục 27) | Tim ở trang sản phẩm → danh sách yêu thích → bỏ | Maestro `wishlist.yaml` | ✅ |
+| UC35 / UC43 | Lấy mã (phép thử giao diện, mục 27) | App: trung tâm voucher "Lấy mã" → kho voucher; web: kho voucher "Lưu" | Maestro `voucher-claim.yaml`; e2e `p17-market.spec.cjs` › "UC43 lấy mã ngay ở kho voucher" | ✅ |
+| UC34 | Theo dõi (phép thử giao diện, mục 27) | Theo dõi / bỏ theo dõi shop trên app | Maestro `shop-follow.yaml` | ✅ |
+| UC64 | Landing page `/lp/:slug` (phép thử giao diện, mục 27) | Web và app mở trang theo slug, khối văn bản, nút CTA, lượt xem tăng; slug không có → báo không tìm thấy | e2e `p17-market.spec.cjs` › "UC64 landing page /lp/:slug"; Maestro `landing-page.yaml` | ✅ |
+| UC59 | Quản trị Flash Sale (phép thử giao diện, mục 27) | Tạo chương trình trên màn quản trị, đổi khung giờ | e2e `p17-admin.spec.cjs` › "UC59 Flash Sale" | ✅ |
 
 ## D. CRM (ứng dụng admin, vai trò `CRM_MANAGER`)
 

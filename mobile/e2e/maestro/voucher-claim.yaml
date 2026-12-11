@@ -1,0 +1,36 @@
+# UC35 "Lấy mã" (Phase 17 item 27): the hub's public voucher is saved, then shows in the wallet.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… -e CLAIM_CODE=… voucher-claim.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow: common/login.yaml
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://trung-tam-voucher
+      EXPECT_ID: "voucher-hub-search"
+- tapOn:
+    id: "voucher-hub-search"
+- inputText: ${CLAIM_CODE}
+- runFlow: common/dismiss-keyboard.yaml
+- extendedWaitUntil:
+    visible:
+      id: "voucher-claim-${CLAIM_CODE}"
+    timeout: 30000
+- tapOn:
+    id: "voucher-claim-${CLAIM_CODE}"
+- extendedWaitUntil:
+    visible:
+      id: "voucher-saved-${CLAIM_CODE}"
+    timeout: 15000
+- takeScreenshot: UC35_lay-ma_e2e
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://kho-voucher
+      EXPECT_ID: "wallet-hub"
+- scrollUntilVisible:
+    element:
+      id: "wallet-use-${CLAIM_CODE}"
+    direction: DOWN
+    timeout: 30000

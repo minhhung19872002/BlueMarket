@@ -1,0 +1,35 @@
+# UC31 "Thêm vào yêu thích" → UC50 "Sản phẩm yêu thích" (Phase 17 item 27): like a product, find it in the list, unlike it.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… -e PRODUCT_ID=… wishlist.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow: common/login.yaml
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://product/${PRODUCT_ID}
+      EXPECT_ID: "product-like"
+- runFlow:
+    when:
+      visible:
+        id: "product-like"
+        selected: false
+    commands:
+      - tapOn:
+          id: "product-like"
+- assertVisible:
+    id: "product-like"
+    selected: true
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://yeu-thich
+      EXPECT_ID: "unlike-${PRODUCT_ID}"
+- takeScreenshot: UC50_yeu-thich_e2e
+- tapOn:
+    id: "unlike-${PRODUCT_ID}"
+- tapOn: "Bỏ yêu thích|BỎ YÊU THÍCH"
+- extendedWaitUntil:
+    notVisible:
+      id: "unlike-${PRODUCT_ID}"
+    timeout: 15000

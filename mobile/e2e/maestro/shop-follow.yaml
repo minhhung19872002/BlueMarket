@@ -1,0 +1,32 @@
+# UC34 "Theo dõi" (Phase 17 item 27): follow a shop, the button turns to "Đang theo dõi", unfollow again.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… -e SHOP_SLUG=… shop-follow.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow: common/login.yaml
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://shop/${SHOP_SLUG}
+      EXPECT_ID: "shop-follow"
+# Start from "not following" whatever an earlier run left
+- runFlow:
+    when:
+      visible: ".*Đang theo dõi.*"
+    commands:
+      - tapOn:
+          id: "shop-follow"
+      - extendedWaitUntil:
+          visible: ".*Theo dõi.*"
+          timeout: 15000
+- tapOn:
+    id: "shop-follow"
+- extendedWaitUntil:
+    visible: ".*Đang theo dõi.*"
+    timeout: 15000
+- takeScreenshot: UC34_theo-doi-shop_e2e
+- tapOn:
+    id: "shop-follow"
+- extendedWaitUntil:
+    notVisible: ".*Đang theo dõi.*"
+    timeout: 15000

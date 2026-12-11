@@ -1,0 +1,27 @@
+# UC36 "Bình luận" (Phase 17 item 27): a signed-in buyer comments on a news post and sees the comment.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… -e POST_SLUG=… news-comment.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow: common/login.yaml
+- evalScript: ${output.comment = 'Binh luan E2E ' + Date.now()}
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://tin-tuc/${POST_SLUG}
+      EXPECT_ID: "post-detail"
+- scrollUntilVisible:
+    element:
+      id: "post-comment-input"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "post-comment-input"
+- inputText: ${output.comment}
+- runFlow: common/dismiss-keyboard.yaml
+- tapOn:
+    id: "post-comment-send"
+- extendedWaitUntil:
+    visible: ".*${output.comment}.*"
+    timeout: 30000
+- takeScreenshot: UC36_binh-luan_e2e

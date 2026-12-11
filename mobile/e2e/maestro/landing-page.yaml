@@ -1,0 +1,25 @@
+# UC64 "Landing page" (Phase 17 item 27): the campaign page opens by its link, shows its text block, the CTA leads on.
+# maestro test -e API_URL=… -e LP_SLUG=… landing-page.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://lp/${LP_SLUG}
+      EXPECT_ID: "campaign-page"
+- assertVisible: ".*Trang sự kiện app E2E.*"
+- assertVisible:
+    id: "campaign-text"
+- assertVisible: ".*Cho Tet Cong doan E2E.*"
+- takeScreenshot: UC64_landing-page_e2e
+- scrollUntilVisible:
+    element:
+      id: "campaign-cta"
+    direction: DOWN
+- tapOn:
+    id: "campaign-cta"
+- extendedWaitUntil:
+    visible:
+      id: "voucher-hub-search"
+    timeout: 30000

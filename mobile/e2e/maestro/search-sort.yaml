@@ -1,0 +1,47 @@
+# UC29 "Sắp xếp" (Phase 17 item 27): newest, best selling, price low → high and high → low on the search results.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… search-sort.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://tim-kiem?q=banh
+      EXPECT_ID: "search-results"
+- extendedWaitUntil:
+    visible:
+      id: "product-.*"
+    timeout: 30000
+- tapOn:
+    id: "sort-priceasc"
+- assertVisible:
+    id: "sort-priceasc"
+    selected: true
+- extendedWaitUntil:
+    visible:
+      id: "product-.*"
+    timeout: 30000
+- takeScreenshot: UC29_sap-xep-gia-tang_e2e
+- tapOn:
+    id: "sort-pricedesc"
+- assertVisible:
+    id: "sort-pricedesc"
+    selected: true
+- assertNotVisible:
+    id: "sort-priceasc"
+    selected: true
+- tapOn:
+    id: "sort-newest"
+- assertVisible:
+    id: "sort-newest"
+    selected: true
+- tapOn:
+    id: "sort-bestselling"
+- assertVisible:
+    id: "sort-bestselling"
+    selected: true
+- extendedWaitUntil:
+    visible:
+      id: "product-.*"
+    timeout: 30000
+- takeScreenshot: UC29_sap-xep-ban-chay_e2e

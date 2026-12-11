@@ -1,0 +1,32 @@
+# UC29 "Tìm kiếm theo ảnh" (Phase 17 item 27): pick a photo from the library, the image search service answers.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… image-search.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- addMedia:
+    - "../../../e2e/fixtures/sample.png"
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://tim-kiem-anh
+      EXPECT_ID: "image-search-library"
+- tapOn:
+    id: "image-search-library"
+- runFlow: common/system-dialogs.yaml
+# Android photo picker ("Photo taken on …") / iOS PHPicker ("Photo, …"): the newest photo is the one just added
+- extendedWaitUntil:
+    visible: "Photo.*|Ảnh.*"
+    timeout: 30000
+- tapOn:
+    text: "Photo.*|Ảnh.*"
+    index: 0
+- runFlow:
+    when:
+      visible: "Add|Thêm|Done|Xong"
+    commands:
+      - tapOn: "Add|Thêm|Done|Xong"
+- extendedWaitUntil:
+    visible:
+      id: "image-search-photo"
+    timeout: 30000
+- takeScreenshot: UC29_tim-theo-anh_e2e

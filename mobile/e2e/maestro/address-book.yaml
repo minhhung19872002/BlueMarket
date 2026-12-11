@@ -1,0 +1,103 @@
+# UC42 "Quản lý địa chỉ" (Phase 17 item 27): xem, thêm mới, sửa, cài mặc định, xoá — on the chat buyer's book (its other
+# addresses are left alone; only the one added here is changed and removed).
+# maestro test -e API_URL=… -e CHAT_PHONE=… -e PASSWORD=… address-book.yaml
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${CHAT_PHONE}
+- evalScript: ${output.street = 'So ' + (Date.now() % 100000) + ' Duong Kiem Thu'}
+# Xem
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://so-dia-chi
+      EXPECT_ID: "address-add"
+# Thêm mới
+- tapOn:
+    id: "address-add"
+- tapOn:
+    id: "address-name"
+- inputText: "Nguyen Van Dia Chi"
+- tapOn:
+    id: "address-phone"
+- inputText: "0912345678"
+- runFlow: common/dismiss-keyboard.yaml
+- tapOn:
+    id: "address-division-province"
+- tapOn:
+    id: "address-division-modal-search"
+- inputText: "Ha Noi"
+- tapOn:
+    id: "address-division-modal-item-0"
+- tapOn:
+    id: "address-division-ward"
+- tapOn:
+    id: "address-division-modal-item-0"
+- tapOn:
+    id: "address-street"
+- inputText: ${output.street}
+- runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: "address-save"
+    direction: DOWN
+- tapOn:
+    id: "address-save"
+- scrollUntilVisible:
+    element:
+      text: ${output.street}
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: UC42_them-dia-chi_e2e
+# Sửa
+- tapOn:
+    id: "address-edit-.*"
+    childOf:
+      id: "address-[0-9a-f-]{36}"
+      containsDescendants:
+        - text: ${output.street}
+- extendedWaitUntil:
+    visible:
+      id: "address-street"
+    timeout: 15000
+- tapOn:
+    id: "address-street"
+- eraseText: 60
+- inputText: ${output.street + ' Sua'}
+- runFlow: common/dismiss-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: "address-save"
+    direction: DOWN
+- tapOn:
+    id: "address-save"
+- scrollUntilVisible:
+    element:
+      text: ${output.street + ' Sua'}
+    direction: DOWN
+    timeout: 30000
+# Cài đặt địa chỉ mặc định
+- tapOn:
+    id: "address-default-.*"
+    childOf:
+      id: "address-[0-9a-f-]{36}"
+      containsDescendants:
+        - text: ${output.street + ' Sua'}
+- extendedWaitUntil:
+    visible: "Mặc định"
+    timeout: 15000
+- takeScreenshot: UC42_dia-chi-mac-dinh_e2e
+# Xoá
+- tapOn:
+    id: "address-delete-.*"
+    childOf:
+      id: "address-[0-9a-f-]{36}"
+      containsDescendants:
+        - text: ${output.street + ' Sua'}
+- tapOn: "Xoá|XOÁ"
+- extendedWaitUntil:
+    notVisible: ${output.street + ' Sua'}
+    timeout: 15000
