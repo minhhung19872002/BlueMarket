@@ -233,4 +233,69 @@ public class GiftConcurrencyTests(ApiFactory factory)
         balances[v1].Should().Be(100_000);
         balances[v2].Should().Be(100_000);
     }
+
+    private static Domain.Sales.Order PaidOrder(Guid shopId, long total)
+    {
+        var order = FakeOrder(Guid.NewGuid(), shopId);
+        typeof(Domain.Sales.Order).GetProperty(nameof(Domain.Sales.Order.GrandTotal))!.SetValue(order, total);
+        typeof(Domain.Sales.Order).GetProperty(nameof(Domain.Sales.Order.Code))!.SetValue(order, $"DH{Random.Shared.Next(100000, 999999)}");
+        return order;
+    }
+
+    private async Task<(Guid Owner, Guid VoucherId)> SingleUseVoucherAsync(long face)
+    {
+        var owner = await factory.CreateUserAsync();
+        return await factory.WithDbAsync(async db =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            var batch = new GiftVoucherBatch($"GB{Guid.NewGuid():N}"[..12].ToUpperInvariant(), now);
+            batch.Edit("Đợt dùng một lần", null, face, now.AddDays(-1), now.AddDays(30), false, [], false, now);
+            batch.RecordIssue(1, owner.Id, now);
+            db.GiftVoucherBatches.Add(batch);
+            var voucher = new GiftVoucher(batch.Id, GiftCodes.New(), owner.Id, face, now.AddDays(30), now);
+            db.GiftVouchers.Add(voucher);
+            await db.SaveChangesAsync();
+            return (owner.Id, voucher.Id);
+        });
+    }
+
+    private async Task InTransactionAsync(Func<IServiceProvider, Task> work)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        await using var tx = await db.BeginTransactionAsync(CancellationToken.None);
+        await work(scope.ServiceProvider);
+        await db.SaveChangesAsync(CancellationToken.None);
+        await tx.CommitAsync(CancellationToken.None);
+    }
+
+    private async Task<GiftVoucher> ReadVoucherAsync(Guid id) => await factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().SingleAsync(v => v.Id == id));
+
+    [Fact]
+    public async Task A_cancelled_order_paid_with_a_single_use_voucher_gives_back_the_whole_face_value()
+    {
+        // L247: a 500.000 single-use voucher paid a 50.000 order; the order is cancelled → the member has 500.000 again, not 50.000
+        var (owner, voucherId) = await SingleUseVoucherAsync(500_000);
+        var order = PaidOrder(Guid.NewGuid(), 50_000);
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().SpendAsync(owner, [voucherId], [order], owner, null, DateTimeOffset.UtcNow, CancellationToken.None));
+        (await ReadVoucherAsync(voucherId)).Balance.Should().Be(0);
+
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().RefundAsync(order, 50_000, owner, "Hoàn do huỷ đơn", DateTimeOffset.UtcNow, CancellationToken.None));
+        var back = await ReadVoucherAsync(voucherId);
+        back.Balance.Should().Be(500_000);
+        back.Status.Should().Be(GiftVoucherStatus.Active);
+    }
+
+    [Fact]
+    public async Task A_partial_return_of_a_single_use_payment_gives_back_only_what_was_returned()
+    {
+        var (owner, voucherId) = await SingleUseVoucherAsync(500_000);
+        var order = PaidOrder(Guid.NewGuid(), 50_000);
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().SpendAsync(owner, [voucherId], [order], owner, null, DateTimeOffset.UtcNow, CancellationToken.None));
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().RefundAsync(order, 20_000, owner, "Trả một phần", DateTimeOffset.UtcNow, CancellationToken.None));
+        (await ReadVoucherAsync(voucherId)).Balance.Should().Be(20_000, "the voucher was used: what it gave up stays given up while the order stands");
+        // The rest of the order comes back later: now it is given back whole, with what the voucher gave up
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().RefundAsync(order, 30_000, owner, "Trả nốt", DateTimeOffset.UtcNow, CancellationToken.None));
+        (await ReadVoucherAsync(voucherId)).Balance.Should().Be(500_000);
+    }
 }

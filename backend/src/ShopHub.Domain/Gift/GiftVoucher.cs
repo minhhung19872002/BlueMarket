@@ -184,9 +184,11 @@ public class GiftVoucherTransaction : Entity
     private GiftVoucherTransaction() { }
 
     public GiftVoucherTransaction(Guid voucherId, GiftTransactionKind kind, long amount, Guid orderId, Guid shopId, Guid actorUserId,
-        Guid? placedByUserId, string note, DateTimeOffset now)
+        Guid? placedByUserId, string note, DateTimeOffset now, long forfeited = 0)
     {
+        if (forfeited < 0) throw new BusinessRuleException("Số tiền bỏ không hợp lệ.");
         VoucherId = voucherId;
+        Forfeited = forfeited;
         Kind = kind;
         Amount = amount;
         OrderId = orderId;
@@ -208,6 +210,9 @@ public class GiftVoucherTransaction : Entity
     public Guid? PlacedByUserId { get; private set; }
     public string Note { get; private set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; private set; }
+    // A single-use voucher: on a Spend, what was left and given up with the payment; on a Refund, what of it came back
+    // because the order was given back whole (L247). Never money of the shop: reports keep reading Amount only.
+    public long Forfeited { get; private set; }
 }
 
 /// <summary>TLĐ's reconciliation of a period with one shop (SPEC 7.1 "đối soát"): the value of vouchers spent there.</summary>

@@ -118,9 +118,11 @@ public sealed class GiftWallet(IApplicationDbContext db, ISystemParameters param
         {
             var voucher = vouchers[take.VoucherId];
             var order = orders.First(o => o.ShopId == take.ShopId);
+            // A single-use voucher gives up what is left with this payment: recorded, so a cancelled order gets it back (L247)
+            var forfeited = multiUse[voucher.BatchId] ? 0 : voucher.Balance - take.Amount;
             voucher.Spend(take.Amount, multiUse[voucher.BatchId], now);
             db.GiftVoucherTransactions.Add(new GiftVoucherTransaction(voucher.Id, GiftTransactionKind.Spend, take.Amount, order.Id, order.ShopId,
-                actorUserId, placedBy, $"Thanh toán đơn {order.Code}", now));
+                actorUserId, placedBy, $"Thanh toán đơn {order.Code}", now, Math.Max(0, forfeited)));
         }
     }
 
@@ -137,21 +139,24 @@ public sealed class GiftWallet(IApplicationDbContext db, ISystemParameters param
         var moves = await db.GiftVoucherTransactions.AsNoTracking().Where(t => t.OrderId == order.Id).ToListAsync(ct);
         var open = moves.GroupBy(t => t.VoucherId)
             .Select(g => (VoucherId: g.Key, Last: g.Where(t => t.Kind == GiftTransactionKind.Spend).Select(t => t.CreatedAt).DefaultIfEmpty().Max(),
-                Open: g.Where(t => t.Kind == GiftTransactionKind.Spend).Sum(t => t.Amount) - g.Where(t => t.Kind == GiftTransactionKind.Refund).Sum(t => t.Amount)))
+                Open: g.Where(t => t.Kind == GiftTransactionKind.Spend).Sum(t => t.Amount) - g.Where(t => t.Kind == GiftTransactionKind.Refund).Sum(t => t.Amount),
+                Forfeit: g.Where(t => t.Kind == GiftTransactionKind.Spend).Sum(t => t.Forfeited) - g.Where(t => t.Kind == GiftTransactionKind.Refund).Sum(t => t.Forfeited)))
             .Where(x => x.Open > 0).OrderByDescending(x => x.Last).ThenBy(x => x.VoucherId).ToList();
         foreach (var id in open.Select(o => o.VoucherId).OrderBy(x => x)) await db.LockAsync($"gift:{id}", ct);
         var grace = (int)await parameters.GetIntAsync(ParameterKeys.GiftRefundGraceDays, ct);
         long given = 0;
-        foreach (var (voucherId, _, openAmount) in open)
+        foreach (var (voucherId, _, openAmount, forfeit) in open)
         {
             var back = Math.Min(openAmount, amount - given);
             if (back <= 0) break;
             var voucher = await db.GiftVouchers.SingleAsync(v => v.Id == voucherId, ct);
             // A revoked voucher (or batch) takes nothing back: the money stays with the fund
             if (voucher.Status == GiftVoucherStatus.Revoked) continue;
-            voucher.Refund(back, grace, now);
+            // Given back whole (a cancel, a full return): a single-use voucher also gets back what it gave up (L247)
+            var restored = back == openAmount ? Math.Max(0, forfeit) : 0;
+            voucher.Refund(back + restored, grace, now);
             db.GiftVoucherTransactions.Add(new GiftVoucherTransaction(voucherId, GiftTransactionKind.Refund, back, order.Id, order.ShopId,
-                actorUserId, null, note, now));
+                actorUserId, null, note, now, restored));
             given += back;
         }
         return given;

@@ -4051,6 +4051,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<long>("Forfeited")
+                        .HasColumnType("bigint")
+                        .HasColumnName("forfeited");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(10)
