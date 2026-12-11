@@ -64,7 +64,9 @@ export const CustomerStatusesPage = ({ canManage }: { canManage: boolean }) => {
     <>
       <DataTable<CustomerStatus>
         header={{
-          title: 'Trạng thái khách hàng', description: 'Nhãn CRM gán cho khách hàng để lọc danh sách và chọn tập khách hàng cho chiến dịch',
+          title: 'Trạng thái khách hàng',
+          // UC61 (Phase 17 item 29, Q57): a status classifies; it grants or blocks nothing by itself
+          description: 'Thuộc tính phân loại khách hàng: dùng để lọc danh sách, xuất Excel và chọn tập khách hàng cho chiến dịch — không tự khoá hay mở quyền gì',
           actions: canManage && <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing(null)}>Thêm trạng thái</Button>,
         }}
         search={{ value: q, onSearch: (v) => { setQ(v); setPage(1) }, placeholder: 'Tên hoặc mã', width: 240 }}
