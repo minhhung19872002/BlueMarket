@@ -48,6 +48,22 @@ dịch vụ tìm kiếm theo ảnh.
 | `image-search` | StatefulSet (1 bản) | CLIP + FAISS, chỉ mục trên PVC. Dựng lại: `POST /api/admin/search/image-reindex` bằng tài khoản quản trị (chưa có nút trên giao diện) |
 | `api-backups` | PVC ReadWriteMany | Bản sao lưu `sys.backup` và tệp xuất bàn giao. Bản API nào cũng tải về được |
 
+## 1b. Môi trường demo `bluemarket.bluestar.com.vn` (VM dùng chung)
+
+- Triển khai **chỉ bằng tay, sau khi chủ repo duyệt**: Actions → **Deploy** → Run workflow trên nhánh `chotet-congdoan-2027`
+  (`gh workflow run deploy.yml --ref chotet-congdoan-2027`).
+- Image `api`, `web`, `seller`, `admin` **build trên GitHub Actions**, đẩy lên `ghcr.io/minhhung19872002/bluemarket-<svc>:<sha>`.
+  VM **không build** (máy dùng chung, thiếu RAM): chỉ kéo image, gắn lại tên `bluemarket/<svc>:latest`, rồi `up -d --no-build`.
+- Phía VM là `deploy/vm/bluemarket-deploy.sh`, cài **bản sao** ở `~/apps/bluemarket-deploy.sh`; khoá deploy trong
+  `~/.ssh/authorized_keys` bị ghim vào bản sao đó (`restrict,command=…`), chỉ nhận `<sha> pull`. Sửa script trong repo thì
+  phải chép lại bản sao lên VM — commit không đổi được lệnh khoá chạy.
+- Mỗi lần: lấy `docker-compose.yml` + `deploy/` của đúng commit, kéo image (lỗi thì dừng, site chưa đổi gì), **sao lưu CSDL**
+  `~/apps/bluemarket/backups/predeploy-<sha>-<giờ>.dump` (giữ 5 bản gần nhất), đổi tệp + image, khởi động lại
+  api / web / seller / admin / nginx, chờ `/health/ready`. Giữ nguyên `.env`, `seed-accounts.txt`, mọi volume (dữ liệu demo).
+- Quay lại bản trước: `deploy.previous/` (thư mục `deploy/` cũ, `docker-compose.yml.base` là tệp compose cũ) và bản dump trước
+  triển khai; hoặc chạy lại workflow Deploy trên commit cũ.
+- Secret của environment `production` (chỉ nhánh `chotet-congdoan-2027`): `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`.
+
 ## 2. Profile Cao điểm / Thường
 
 HSMT yêu cầu "tùy chỉnh số node tối thiểu / tối đa khi scale". Mỗi profile là một tệp values:

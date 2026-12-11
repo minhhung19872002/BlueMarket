@@ -1,0 +1,107 @@
+# Deploy the demo site https://bluemarket.bluestar.com.vn (shared VM 14.225.83.93).
+# Run by hand only (Actions → Deploy → Run workflow, or `gh workflow run deploy.yml --ref chotet-congdoan-2027`):
+# every deploy is approved by the repo owner first.
+# The images are built here and pushed to GHCR; the VM never builds (shared host, RAM). The VM side is
+# deploy/vm/bluemarket-deploy.sh, installed there as ~/apps/bluemarket-deploy.sh and pinned to the deploy key.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-bluemarket
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/minhhung19872002   # same value as `registry` in deploy/vm/bluemarket-deploy.sh
+
+jobs:
+  images:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # Same contexts, Dockerfiles and build args as docker-compose.yml
+          - { svc: api, context: backend, file: backend/Dockerfile, app_dir: "" }
+          - { svc: web, context: ., file: deploy/frontend.Dockerfile, app_dir: web }
+          - { svc: seller, context: ., file: deploy/frontend.Dockerfile, app_dir: seller }
+          - { svc: admin, context: ., file: deploy/frontend.Dockerfile, app_dir: admin }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          build-args: ${{ matrix.app_dir && format('APP_DIR={0}', matrix.app_dir) || '' }}
+          push: true
+          tags: ${{ env.REGISTRY }}/bluemarket-${{ matrix.svc }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.svc }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.svc }}
+
+  deploy:
+    name: Deploy to the VM (bluemarket.bluestar.com.vn)
+    needs: [images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: read   # the VM pulls the images and reads the commit's compose files with this job's token
+    environment:
+      name: production
+      url: https://bluemarket.bluestar.com.vn
+    steps:
+      - name: Check deploy secrets are set
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          missing=""
+          for n in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            eval "v=\${$n}"; [ -n "$v" ] || missing="$missing $n"
+          done
+          [ -z "$missing" ] || { echo "::error::Missing secrets in environment production:$missing"; exit 1; }
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          # Pinned host key: never accept an unknown host key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The key's forced command accepts only "<sha> pull". The token goes over stdin (never argv) into a
+        # throwaway docker config on the VM, and dies with this job.
+        run: |
+          printf '%s\n%s\n' "$GHCR_USER" "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" "$GITHUB_SHA pull"
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 24); do
+            curl -fsS -m 10 https://bluemarket.bluestar.com.vn/health/ready | grep -q Healthy \
+              && curl -fsS -m 10 -o /dev/null https://bluemarket.bluestar.com.vn/ && { echo "Healthy"; exit 0; }
+            sleep 5
+          done
+          echo "::error::https://bluemarket.bluestar.com.vn/health/ready not healthy"; exit 1
