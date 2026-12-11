@@ -140,6 +140,8 @@ public class GiftVoucher : Entity
     public DateTimeOffset? FirstUsedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+    /// <summary>xmin: a write based on a stale read (e.g. a spend racing a batch revoke) is refused instead of undoing it (L245).</summary>
+    public uint Version { get; private set; }
 
     public bool IsUsable(DateTimeOffset now) => Status == GiftVoucherStatus.Active && Balance > 0 && ExpiresAt > now;
 

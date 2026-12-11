@@ -177,6 +177,9 @@ public sealed class IssueGiftBatchHandler(IApplicationDbContext db, ICurrentUser
     {
         var by = currentUser.UserId ?? throw new AuthenticationFailedException("Bạn cần đăng nhập để tiếp tục.");
         var now = clock.UtcNow;
+        // One transaction from the lock to the batch counters: a second click waits, then finds every member already holding
+        // a voucher; a failure leaves no voucher behind a Draft batch (L245)
+        await using var tx = await db.BeginTransactionAsync(ct);
         await db.LockAsync($"gift-batch:{r.BatchId}", ct);
         var batch = await db.GiftVoucherBatches.AsNoTracking().FirstOrDefaultAsync(b => b.Id == r.BatchId, ct)
                     ?? throw new NotFoundException("Không tìm thấy đợt phát hành.");
@@ -234,6 +237,7 @@ public sealed class IssueGiftBatchHandler(IApplicationDbContext db, ICurrentUser
         var tracked = await db.GiftVoucherBatches.FirstAsync(b => b.Id == batch.Id, ct);
         tracked.RecordIssue(toIssue.Count, by, now);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return new GiftIssueResultDto(toIssue.Count, eligible.Count - toIssue.Count, candidates.Count - eligible.Count, notFound, batch.FaceValue * toIssue.Count);
     }
 
@@ -326,10 +330,13 @@ public sealed class RevokeGiftVoucherHandler(IApplicationDbContext db, IClock cl
 {
     public async Task<Unit> Handle(RevokeGiftVoucherCommand request, CancellationToken ct)
     {
+        // Same lock as a payment (GiftWallet.SpendAsync), held to the commit: a revoke and a spend never interleave (L245)
+        await using var tx = await db.BeginTransactionAsync(ct);
         await db.LockAsync($"gift:{request.Id}", ct);
         var v = await db.GiftVouchers.FirstOrDefaultAsync(x => x.Id == request.Id, ct) ?? throw new NotFoundException("Không tìm thấy phiếu quà tặng.");
         v.Revoke(clock.UtcNow);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return Unit.Value;
     }
 }

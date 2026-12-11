@@ -30,6 +30,7 @@ internal sealed class GiftVoucherConfiguration : IEntityTypeConfiguration<GiftVo
         b.ToTable("gift_vouchers", "gift", t => t.HasCheckConstraint("ck_gift_vouchers_balance", "balance >= 0 AND balance <= face_value"));
         b.HasKey(x => x.Id);
         b.Property(x => x.Code).HasMaxLength(GiftVoucher.CodeLength).IsRequired();
+        b.Property(x => x.Version).IsRowVersion();
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
         b.HasOne<GiftVoucherBatch>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Restrict);

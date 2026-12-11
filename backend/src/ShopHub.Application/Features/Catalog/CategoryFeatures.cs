@@ -149,6 +149,8 @@ public sealed class SaveCategoryHandler(IApplicationDbContext db, IClock clock) 
 {
     public async Task<Guid> Handle(SaveCategoryCommand request, CancellationToken ct)
     {
+        // A fee change takes the fee-schedule lock, which only holds inside a transaction (L245)
+        await using var tx = await db.BeginTransactionAsync(ct);
         var level = 1;
         if (request.ParentId is { } parentId)
         {
@@ -197,6 +199,7 @@ public sealed class SaveCategoryHandler(IApplicationDbContext db, IClock clock) 
         }
 
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return category.Id;
     }
 

@@ -725,6 +725,25 @@ public class FinanceTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Changing_a_category_fixed_fee_on_its_form_starts_the_new_rate()
+    {
+        // L245: the fee-schedule lock needs a transaction; the category form started the new rate without one
+        var store = await StoreAsync();
+        var admin = await factory.ClientWithPermissionsAsync(Permissions.CategoryManage);
+        var parentId = await factory.WithDbAsync(db => db.Categories.Where(c => c.Id == store.LeafId).Select(c => c.ParentId).SingleAsync());
+        var name = $"Ngành Đổi Phí {Guid.NewGuid():N}"[..24];
+        var made = await admin.PostAsJsonAsync("/api/admin/categories", new { parentId, name, sortOrder = 98, commissionRateBp = 600, isActive = true });
+        made.StatusCode.Should().Be(HttpStatusCode.OK, await made.Content.ReadAsStringAsync());
+        var categoryId = Guid.Parse((await made.ReadEnvelopeAsync()).Data.GetString()!);
+        var changed = await admin.PostAsJsonAsync("/api/admin/categories",
+            new { id = categoryId, parentId, name, sortOrder = 98, commissionRateBp = 650, isActive = true });
+        changed.StatusCode.Should().Be(HttpStatusCode.OK, await changed.Content.ReadAsStringAsync());
+        (await factory.WithDbAsync(db => db.FeeRules.AsNoTracking()
+            .Where(r => r.CategoryId == categoryId && r.FeeType == Domain.Finance.FeeType.Fixed && r.ValidTo == null).Select(r => r.RateBp).SingleAsync()))
+            .Should().Be(650);
+    }
+
+    [Fact]
     public async Task A_fixed_fee_scheduled_ahead_shows_on_the_category_once_it_starts_and_the_category_form_stops_at_50_percent()
     {
         // L145: the category kept the rate typed on its form, so a rate starting later never showed; the form took up

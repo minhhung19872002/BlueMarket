@@ -1,0 +1,183 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ShopHub.Application.Abstractions;
+using ShopHub.Application.Features.Gift;
+using ShopHub.Application.Security;
+using ShopHub.Domain.Gift;
+using ShopHub.Domain.Iam;
+using ShopHub.Infrastructure.Persistence;
+using ShopHub.IntegrationTests.Infrastructure;
+
+namespace ShopHub.IntegrationTests;
+
+/// <summary>Phase 16 A: money of the union gift vouchers under concurrent requests (L245).</summary>
+[Collection(ApiCollection.Name)]
+public class GiftConcurrencyTests(ApiFactory factory)
+{
+    private async Task<Guid> OrgAsync() => await factory.WithDbAsync(async db =>
+    {
+        var org = new UnionOrganization($"CD{Guid.NewGuid():N}"[..12].ToUpperInvariant(), $"Công đoàn song song {Guid.NewGuid():N}"[..30],
+            UnionLevel.Grassroots, null, "01");
+        db.UnionOrganizations.Add(org);
+        await db.SaveChangesAsync();
+        return org.Id;
+    });
+
+    private async Task MemberAsync(Guid orgId)
+    {
+        var user = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            var p = new MemberProfile(user.Id, MemberSource.Imported);
+            p.SetUnion(orgId, "01", null);
+            db.MemberProfiles.Add(p);
+            return await db.SaveChangesAsync();
+        });
+    }
+
+    /// <summary>A batch and one voucher of it, written straight to the database.</summary>
+    private async Task<(Guid BatchId, Guid VoucherId)> VoucherAsync(long face = 100_000)
+    {
+        var owner = await factory.CreateUserAsync();
+        return await factory.WithDbAsync(async db =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            var batch = new GiftVoucherBatch($"GB{Guid.NewGuid():N}"[..12].ToUpperInvariant(), now);
+            batch.Edit("Đợt thử song song", null, face, now.AddDays(-60), now.AddDays(30), true, [], false, now);
+            db.GiftVoucherBatches.Add(batch);
+            var voucher = new GiftVoucher(batch.Id, GiftCodes.New(), owner.Id, face, now.AddDays(30), now);
+            db.GiftVouchers.Add(voucher);
+            await db.SaveChangesAsync();
+            return (batch.Id, voucher.Id);
+        });
+    }
+
+    /// <summary>Polls a condition until it holds (bounded): no fixed sleeps in these tests.</summary>
+    private static async Task<bool> WaitUntilAsync(Func<Task<bool>> condition, TimeSpan timeout)
+    {
+        var until = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < until)
+        {
+            if (await condition()) return true;
+            await Task.Delay(50);
+        }
+        return await condition();
+    }
+
+    [Fact]
+    public async Task An_advisory_lock_outside_a_transaction_is_refused()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var outside = () => db.LockAsync("phase16:no-transaction", CancellationToken.None);
+        await outside.Should().ThrowAsync<InvalidOperationException>().WithMessage("*open transaction*");
+
+        await using var tx = await db.BeginTransactionAsync(CancellationToken.None);
+        await db.LockAsync("phase16:in-transaction", CancellationToken.None);
+        await tx.CommitAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Issuing_a_batch_clicked_three_times_at_once_issues_each_member_once_and_counts_right()
+    {
+        var org = await OrgAsync();
+        for (var i = 0; i < 5; i++) await MemberAsync(org);
+        var admin = await factory.ClientWithPermissionsAsync(Permissions.GiftManage, Permissions.GiftView);
+        var created = await admin.PostAsJsonAsync("/api/admin/gift/batches", new
+        {
+            name = "Phát hành song song", description = (string?)null, faceValue = 50_000, validFrom = DateTimeOffset.UtcNow.AddMinutes(-5),
+            validTo = DateTimeOffset.UtcNow.AddDays(30), multiUse = true, shopIds = (Guid[]?)null, notifySms = false,
+        });
+        created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
+        var batchId = Guid.Parse((await created.ReadEnvelopeAsync()).Data.GetString()!);
+
+        var clicks = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ =>
+            admin.PostAsJsonAsync($"/api/admin/gift/batches/{batchId}/issue", new { target = "Organizations", organizationIds = new[] { org } })));
+        foreach (var c in clicks) c.StatusCode.Should().Be(HttpStatusCode.OK, await c.Content.ReadAsStringAsync());
+        var issued = 0;
+        foreach (var c in clicks) issued += (await c.ReadEnvelopeAsync()).Data.GetProperty("issued").GetInt32();
+        issued.Should().Be(5, "the clicks after the first find every member already holding one");
+
+        var (vouchers, batch) = await factory.WithDbAsync(async db => (
+            await db.GiftVouchers.CountAsync(v => v.BatchId == batchId),
+            await db.GiftVoucherBatches.AsNoTracking().SingleAsync(b => b.Id == batchId)));
+        vouchers.Should().Be(5);
+        batch.IssuedCount.Should().Be(5);
+        batch.IssuedValue.Should().Be(5 * 50_000);
+        batch.Status.Should().Be(GiftBatchStatus.Issued);
+    }
+
+    [Fact]
+    public async Task Overlapping_settlement_periods_made_at_once_settle_the_shared_days_once()
+    {
+        var store = await factory.CreateStoreAsync();
+        var (_, voucherId) = await VoucherAsync();
+        var day0 = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(-40);
+        await factory.WithDbAsync(async db =>
+        {
+            foreach (var d in new[] { 2, 7, 12 })
+            {
+                var at = new DateTimeOffset(day0.AddDays(d).ToDateTime(new TimeOnly(5, 0)), TimeSpan.Zero);
+                db.GiftVoucherTransactions.Add(new GiftVoucherTransaction(voucherId, GiftTransactionKind.Spend, 10_000, Guid.NewGuid(), store.ShopId,
+                    Guid.NewGuid(), null, "Thanh toán thử", at));
+            }
+            return await db.SaveChangesAsync();
+        });
+        var admin = await factory.ClientWithPermissionsAsync(Permissions.GiftManage, Permissions.GiftView);
+        var periods = new[] { (1, 10), (5, 15), (6, 13) };
+        var made = await Task.WhenAll(periods.Select(p =>
+            admin.PostAsJsonAsync("/api/admin/gift/settlements", new { from = day0.AddDays(p.Item1), to = day0.AddDays(p.Item2) })));
+        foreach (var m in made) m.StatusCode.Should().Be(HttpStatusCode.OK, await m.Content.ReadAsStringAsync());
+
+        var settled = await factory.WithDbAsync(db => db.GiftSettlements.AsNoTracking().Where(s => s.ShopId == store.ShopId).ToListAsync());
+        settled.Should().HaveCount(1, "the three periods overlap, so only the first one made may settle this shop");
+    }
+
+    [Fact]
+    public async Task Revoking_a_voucher_waits_for_a_payment_that_holds_it()
+    {
+        var (_, voucherId) = await VoucherAsync();
+
+        // A payment in progress: its transaction holds the voucher lock (as GiftWallet.SpendAsync does)
+        using var paying = factory.Services.CreateScope();
+        var payDb = paying.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var tx = await payDb.BeginTransactionAsync(CancellationToken.None);
+        await payDb.LockAsync($"gift:{voucherId}", CancellationToken.None);
+
+        var revoke = Task.Run(async () =>
+        {
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RevokeGiftVoucherCommand(voucherId));
+        });
+        var waiting = await WaitUntilAsync(async () => await factory.WithDbAsync(db => db.Database
+            .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND wait_event = 'advisory'")
+            .SingleAsync()) > 0, TimeSpan.FromSeconds(10));
+        waiting.Should().BeTrue("the revoke must queue behind the payment's lock");
+        revoke.IsCompleted.Should().BeFalse();
+        (await factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().SingleAsync(v => v.Id == voucherId))).Status.Should().Be(GiftVoucherStatus.Active);
+
+        await tx.CommitAsync(CancellationToken.None);
+        await tx.DisposeAsync();
+        await revoke.WaitAsync(TimeSpan.FromSeconds(30));
+        (await factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().SingleAsync(v => v.Id == voucherId))).Status.Should().Be(GiftVoucherStatus.Revoked);
+    }
+
+    [Fact]
+    public async Task A_voucher_write_based_on_a_stale_read_is_refused()
+    {
+        var (batchId, voucherId) = await VoucherAsync();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShopHubDbContext>();
+        var stale = await db.GiftVouchers.SingleAsync(v => v.Id == voucherId);
+        // The batch is revoked in between (a set-based update, as RevokeGiftBatchHandler does)
+        await factory.WithDbAsync(other => other.GiftVouchers.Where(v => v.BatchId == batchId)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.Status, GiftVoucherStatus.Revoked)));
+        stale.Spend(10_000, true, DateTimeOffset.UtcNow);
+        var save = () => db.SaveChangesAsync();
+        await save.Should().ThrowAsync<DbUpdateConcurrencyException>();
+    }
+}

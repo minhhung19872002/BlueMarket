@@ -239,8 +239,11 @@ public class ShopHubDbContext(DbContextOptions<ShopHubDbContext> options) : DbCo
 
     public bool InTransaction => Database.CurrentTransaction is not null;
 
-    public Task LockAsync(string lockKey, CancellationToken ct) =>
-        DbErrors.MapAsync(() => Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct));
+    // pg_advisory_xact_lock is released when its transaction ends: outside a transaction the statement commits on its own and
+    // the lock is gone before the next statement, so it guards nothing (L245). Refuse that instead of locking for nothing.
+    public Task LockAsync(string lockKey, CancellationToken ct) => Database.CurrentTransaction is null
+        ? throw new InvalidOperationException($"LockAsync(\"{lockKey}\") needs an open transaction: the advisory lock would end with its own statement.")
+        : DbErrors.MapAsync(() => Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct));
 
     public Task<int> ExecuteSqlAsync(FormattableString sql, CancellationToken ct) => DbErrors.MapAsync(() => Database.ExecuteSqlInterpolatedAsync(sql, ct));
 

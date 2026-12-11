@@ -102,18 +102,22 @@ public sealed class CreateGiftSettlementsHandler(IApplicationDbContext db, ICurr
         var by = currentUser.UserId ?? throw new AuthenticationFailedException("Bạn cần đăng nhập để tiếp tục.");
         var now = clock.UtcNow;
         if (r.To >= VietnamTime.Today(now)) throw new BusinessRuleException("Chỉ lập kỳ đối soát cho các ngày đã kết thúc (đến hết hôm qua).");
-        await db.LockAsync("gift-settlement", ct);
-        var overlapping = await db.GiftSettlements.AsNoTracking().Where(s => s.PeriodFrom <= r.To && s.PeriodTo >= r.From)
-            .Select(s => s.ShopId).Distinct().ToListAsync(ct);
-        var rows = await GiftShopReportHandler.RowsAsync(db, r.From, r.To, ct);
-        var created = 0;
-        foreach (var row in rows.Where(x => x.Net != 0 && !overlapping.Contains(x.ShopId)))
+        // The overlap check and the inserts run under one lock held to the commit: two overlapping periods made at the same
+        // time can no longer both settle the shared days (L245)
+        return await db.InLockedTransactionAsync("gift-settlement", async () =>
         {
-            db.GiftSettlements.Add(new GiftSettlement(row.ShopId, r.From, r.To, row.Spent, row.Refunded, row.Orders, by, now));
-            created++;
-        }
-        await db.SaveChangesAsync(ct);
-        return created;
+            var overlapping = await db.GiftSettlements.AsNoTracking().Where(s => s.PeriodFrom <= r.To && s.PeriodTo >= r.From)
+                .Select(s => s.ShopId).Distinct().ToListAsync(ct);
+            var rows = await GiftShopReportHandler.RowsAsync(db, r.From, r.To, ct);
+            var created = 0;
+            foreach (var row in rows.Where(x => x.Net != 0 && !overlapping.Contains(x.ShopId)))
+            {
+                db.GiftSettlements.Add(new GiftSettlement(row.ShopId, r.From, r.To, row.Spent, row.Refunded, row.Orders, by, now));
+                created++;
+            }
+            await db.SaveChangesAsync(ct);
+            return created;
+        }, ct);
     }
 }
 
