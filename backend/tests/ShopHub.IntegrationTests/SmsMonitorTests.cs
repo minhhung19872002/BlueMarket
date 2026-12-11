@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using FluentAssertions;
+using ShopHub.Application.Common;
 using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Security;
 using ShopHub.Application.SystemConfig;
@@ -52,16 +53,22 @@ public class SmsMonitorTests(ApiFactory factory)
     {
         var phone = ApiFactory.NewPhone();
         var now = DateTimeOffset.UtcNow;
+        // The day is the Vietnamese calendar day: "two hours ago" is yesterday between 00:00 and 02:00 there, so the codes go at the
+        // start of today — outside the hourly window unless today is younger than an hour and a quarter
+        var dayStart = VietnamTime.StartOf(VietnamTime.Today(now));
+        var outsideHour = now - dayStart > TimeSpan.FromMinutes(75);
         await factory.WithDbAsync(db =>
         {
-            // Ten codes earlier today (outside the hourly window)
             for (var i = 0; i < 10; i++)
-                db.OtpCodes.Add(new OtpCode(phone, OtpPurpose.Register, new string('a', 64), null, now.AddHours(-2).AddMinutes(-i), now.AddHours(-2)));
+            {
+                var at = dayStart.AddMinutes(1 + i);
+                db.OtpCodes.Add(new OtpCode(phone, OtpPurpose.Register, new string('a', 64), null, at, at));
+            }
             return db.SaveChangesAsync();
         });
         var response = await factory.CreateClient().PostAsJsonAsync("/api/auth/otp/send", new { target = phone, purpose = "Register" });
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("quá nhiều mã trong ngày");
+        if (outsideHour) (await response.Content.ReadAsStringAsync()).Should().Contain("quá nhiều mã trong ngày");
     }
 
     [Fact]
