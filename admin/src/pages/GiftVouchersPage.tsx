@@ -176,7 +176,7 @@ const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenV
                 : `Ngân sách tối đa ${formatPrice(draft.maxVouchers * draft.faceValue)}${draft.issuedCount ? ` · đã phát ${formatNumber(draft.issuedCount)}` : ''}`}>
                 <InputNumber<number> min={Math.max(1, draft.issuedCount ?? 0)} max={10_000_000} style={{ width: 180 }} value={draft.maxVouchers}
                   placeholder="Không giới hạn" data-testid="gift-batch-max"
-                  formatter={(v) => (v == null || v === '' ? '' : formatNumber(Number(v)))} parser={(v) => Number((v ?? '').replace(/\D/g, ''))}
+                  formatter={(v) => (v == null ? '' : formatNumber(Number(v)))} parser={(v) => Number((v ?? '').replace(/\D/g, ''))}
                   onChange={(v) => setDraft({ ...draft, maxVouchers: v ?? null })} />
               </Form.Item>
               <Form.Item label="Hiệu lực" required>
