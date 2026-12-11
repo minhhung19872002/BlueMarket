@@ -3972,6 +3972,10 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("issued_value");
 
+                    b.Property<int?>("MaxVouchers")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_vouchers");
+
                     b.Property<bool>("MultiUse")
                         .HasColumnType("boolean")
                         .HasColumnName("multi_use");

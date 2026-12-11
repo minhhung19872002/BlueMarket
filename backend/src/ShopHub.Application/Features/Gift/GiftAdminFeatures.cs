@@ -16,7 +16,7 @@ namespace ShopHub.Application.Features.Gift;
 // ---------- Đợt phát hành ----------
 
 public record GiftBatchRowDto(Guid Id, string Code, string Name, long FaceValue, DateTimeOffset ValidFrom, DateTimeOffset ValidTo, bool MultiUse,
-    int ShopCount, GiftBatchStatus Status, int IssuedCount, long IssuedValue, DateTimeOffset CreatedAt);
+    int ShopCount, GiftBatchStatus Status, int IssuedCount, long IssuedValue, DateTimeOffset CreatedAt, int? MaxVouchers = null);
 
 public record GiftBatchListQuery(string? Keyword, GiftBatchStatus? Status, int Page = 1, int PageSize = PagingLimits.DefaultPageSize)
     : IRequest<PagedResult<GiftBatchRowDto>>, IPagedRequest;
@@ -39,7 +39,7 @@ public sealed class GiftBatchListHandler(IApplicationDbContext db) : IRequestHan
         if (r.Status is { } s) q = q.Where(b => b.Status == s);
         return q.OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
             .ToPagedResultAsync(b => new GiftBatchRowDto(b.Id, b.Code, b.Name, b.FaceValue, b.ValidFrom, b.ValidTo, b.MultiUse, b.ShopIds.Count, b.Status,
-                b.IssuedCount, b.IssuedValue, b.CreatedAt), r, ct);
+                b.IssuedCount, b.IssuedValue, b.CreatedAt, b.MaxVouchers), r, ct);
     }
 }
 
@@ -47,7 +47,7 @@ public record GiftShopRefDto(Guid Id, string Name);
 
 public record GiftBatchDto(Guid Id, string Code, string Name, string? Description, long FaceValue, DateTimeOffset ValidFrom, DateTimeOffset ValidTo,
     bool MultiUse, bool NotifySms, IReadOnlyList<GiftShopRefDto> Shops, GiftBatchStatus Status, int IssuedCount, long IssuedValue, DateTimeOffset? IssuedAt,
-    DateTimeOffset? RevokedAt, string? RevokeReason, long Spent, long Refunded, long Remaining, int UsedCount, int FullyUsedCount);
+    DateTimeOffset? RevokedAt, string? RevokeReason, long Spent, long Refunded, long Remaining, int UsedCount, int FullyUsedCount, int? MaxVouchers = null);
 
 public record GiftBatchGetQuery(Guid Id) : IRequest<GiftBatchDto>;
 
@@ -70,12 +70,12 @@ public sealed class GiftBatchGetHandler(IApplicationDbContext db) : IRequestHand
         return new GiftBatchDto(b.Id, b.Code, b.Name, b.Description, b.FaceValue, b.ValidFrom, b.ValidTo, b.MultiUse, b.NotifySms, shops, b.Status,
             b.IssuedCount, b.IssuedValue, b.IssuedAt, b.RevokedAt, b.RevokeReason,
             moves.Where(m => m.Kind == GiftTransactionKind.Spend).Sum(m => m.Amount), moves.Where(m => m.Kind == GiftTransactionKind.Refund).Sum(m => m.Amount),
-            b.Status == GiftBatchStatus.Revoked ? 0 : remaining, used, full);
+            b.Status == GiftBatchStatus.Revoked ? 0 : remaining, used, full, b.MaxVouchers);
     }
 }
 
 public record SaveGiftBatchCommand(Guid? Id, string Name, string? Description, long FaceValue, DateTimeOffset ValidFrom, DateTimeOffset ValidTo, bool MultiUse,
-    IReadOnlyList<Guid>? ShopIds, bool NotifySms) : IRequest<Guid>;
+    IReadOnlyList<Guid>? ShopIds, bool NotifySms, int? MaxVouchers = null) : IRequest<Guid>;
 
 public sealed class SaveGiftBatchValidator : AbstractValidator<SaveGiftBatchCommand>
 {
@@ -88,6 +88,8 @@ public sealed class SaveGiftBatchValidator : AbstractValidator<SaveGiftBatchComm
         RuleFor(x => x.ValidTo).GreaterThan(x => x.ValidFrom).WithMessage("Thời gian kết thúc phải sau thời gian bắt đầu.");
         RuleFor(x => x.ShopIds).Must(s => s is null || s.Count <= GiftVoucherBatch.MaxShops)
             .WithMessage($"Tối đa {GiftVoucherBatch.MaxShops} cửa hàng áp dụng.");
+        RuleFor(x => x.MaxVouchers).InclusiveBetween(1, 10_000_000).When(x => x.MaxVouchers is not null)
+            .WithMessage("Số phiếu tối đa từ 1 đến 10.000.000.");
     }
 }
 
@@ -108,7 +110,7 @@ public sealed class SaveGiftBatchHandler(IApplicationDbContext db, IClock clock)
             batch = new GiftVoucherBatch($"PQT{VietnamTime.Today(now):yyMM}-{count + 1:D4}", now);
             db.GiftVoucherBatches.Add(batch);
         }
-        batch.Edit(r.Name, r.Description, r.FaceValue, r.ValidFrom.ToUniversalTime(), r.ValidTo.ToUniversalTime(), r.MultiUse, shopIds, r.NotifySms, now);
+        batch.Edit(r.Name, r.Description, r.FaceValue, r.ValidFrom.ToUniversalTime(), r.ValidTo.ToUniversalTime(), r.MultiUse, shopIds, r.NotifySms, now, r.MaxVouchers);
         // Extending a batch extends its vouchers that are still active (never shortens them)
         if (batch.Status == GiftBatchStatus.Issued)
             await db.GiftVouchers.Where(v => v.BatchId == batch.Id && v.Status != GiftVoucherStatus.Revoked && v.ExpiresAt < batch.ValidTo)
@@ -214,6 +216,12 @@ public sealed class IssueGiftBatchHandler(IApplicationDbContext db, ICurrentUser
                                              && (!requireVerified || x.Source == MemberSource.Imported || x.Verification == MemberVerification.Verified)).ToList();
         var holders = (await db.GiftVouchers.AsNoTracking().Where(v => v.BatchId == batch.Id).Select(v => v.OwnerUserId).ToListAsync(ct)).ToHashSet();
         var toIssue = eligible.Where(x => !holders.Contains(x.UserId)).ToList();
+        // SPEC 7.1 "số lượng": the batch's cap is checked before anything is written (L249)
+        var left = batch.MaxVouchers is { } cap ? Math.Max(0, cap - batch.IssuedCount) : int.MaxValue;
+        if (toIssue.Count > left)
+            throw new ConflictException($"Đợt chỉ còn phát được {left:N0} phiếu (tối đa {batch.MaxVouchers:N0} phiếu, ngân sách "
+                + $"{Money.Vnd((long)batch.MaxVouchers!.Value * batch.FaceValue)}) mà đối tượng đã chọn cần {toIssue.Count:N0} phiếu. "
+                + "Hãy tăng số phiếu tối đa hoặc thu hẹp đối tượng.", "GIFT_BATCH_CAP");
 
         var platform = await parameters.GetStringAsync(ParameterKeys.SitePlatformName, ct);
         var title = "Bạn nhận được phiếu quà tặng Công đoàn";

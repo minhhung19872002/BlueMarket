@@ -56,15 +56,20 @@ public class GiftVoucherBatch : AuditableEntity
     public GiftBatchStatus Status { get; private set; }
     public int IssuedCount { get; private set; }
     public long IssuedValue { get; private set; }
+    // SPEC 7.1 "số lượng": at most this many vouchers (budget = MaxVouchers × FaceValue); null = no cap (L249)
+    public int? MaxVouchers { get; private set; }
     public DateTimeOffset? IssuedAt { get; private set; }
     public Guid? IssuedBy { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
     public string? RevokeReason { get; private set; }
 
     public void Edit(string name, string? description, long faceValue, DateTimeOffset validFrom, DateTimeOffset validTo, bool multiUse,
-        IReadOnlyCollection<Guid> shopIds, bool notifySms, DateTimeOffset now)
+        IReadOnlyCollection<Guid> shopIds, bool notifySms, DateTimeOffset now, int? maxVouchers = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new BusinessRuleException("Vui lòng nhập tên đợt phát hành.");
+        if (maxVouchers is < 1) throw new BusinessRuleException("Số phiếu tối đa phải từ 1 trở lên.");
+        if (maxVouchers is { } cap && cap < IssuedCount)
+            throw new BusinessRuleException($"Số phiếu tối đa không được thấp hơn số đã phát ({IssuedCount:N0}).");
         if (validTo <= validFrom) throw new BusinessRuleException("Thời gian kết thúc phải sau thời gian bắt đầu.");
         if (Status == GiftBatchStatus.Draft)
         {
@@ -83,13 +88,19 @@ public class GiftVoucherBatch : AuditableEntity
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         ValidTo = validTo;
         NotifySms = notifySms;
+        MaxVouchers = maxVouchers;
         UpdatedAt = now;
     }
+
+    /// <summary>How many more vouchers the batch may issue; null = no cap.</summary>
+    public int? Remaining => MaxVouchers is { } cap ? Math.Max(0, cap - IssuedCount) : null;
 
     public void RecordIssue(int count, Guid by, DateTimeOffset now)
     {
         if (Status == GiftBatchStatus.Revoked) throw new BusinessRuleException("Đợt phát hành đã thu hồi.");
         if (count <= 0) return;
+        if (Remaining is { } left && count > left)
+            throw new BusinessRuleException($"Đợt chỉ còn phát được {left:N0} phiếu (tối đa {MaxVouchers:N0}), không phát thêm {count:N0} phiếu.");
         Status = GiftBatchStatus.Issued;
         IssuedCount += count;
         IssuedValue = checked(IssuedValue + FaceValue * count);

@@ -320,4 +320,38 @@ public class GiftConcurrencyTests(ApiFactory factory)
         (await check.RunAsync(CancellationToken.None)).Mismatches.Should().NotContain(m => m.VoucherId == voucherId);
         (await factory.WithDbAsync(db => db.Notifications.CountAsync(n => n.UserId == admin.Id && n.Title.Contains("phiếu quà tặng")))).Should().Be(1);
     }
+
+    [Fact]
+    public async Task A_batch_never_issues_past_its_cap_and_the_cap_cannot_go_below_what_was_issued()
+    {
+        // L249: SPEC 7.1 "số lượng" — a batch had no cap: issuing to a wide target had no budget limit
+        var org = await OrgAsync();
+        for (var i = 0; i < 5; i++) await MemberAsync(org);
+        var admin = await factory.ClientWithPermissionsAsync(Permissions.GiftManage, Permissions.GiftView);
+        object Body(int? max) => new
+        {
+            name = "Đợt có trần", description = (string?)null, faceValue = 100_000, validFrom = DateTimeOffset.UtcNow.AddMinutes(-5),
+            validTo = DateTimeOffset.UtcNow.AddDays(30), multiUse = true, shopIds = (Guid[]?)null, notifySms = false, maxVouchers = max,
+        };
+        var created = await admin.PostAsJsonAsync("/api/admin/gift/batches", Body(3));
+        created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
+        var batchId = Guid.Parse((await created.ReadEnvelopeAsync()).Data.GetString()!);
+        var issueBody = new { target = "Organizations", organizationIds = new[] { org } };
+
+        var over = await admin.PostAsJsonAsync($"/api/admin/gift/batches/{batchId}/issue", issueBody);
+        over.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await over.Content.ReadAsStringAsync()).Should().Contain("chỉ còn phát được 3");
+        (await factory.WithDbAsync(db => db.GiftVouchers.CountAsync(v => v.BatchId == batchId))).Should().Be(0, "nothing is issued past the cap");
+
+        (await admin.PutAsJsonAsync($"/api/admin/gift/batches/{batchId}", Body(5))).StatusCode.Should().Be(HttpStatusCode.OK);
+        var ok = await admin.PostAsJsonAsync($"/api/admin/gift/batches/{batchId}/issue", issueBody);
+        ok.StatusCode.Should().Be(HttpStatusCode.OK, await ok.Content.ReadAsStringAsync());
+        var detail = (await (await admin.GetAsync($"/api/admin/gift/batches/{batchId}")).ReadEnvelopeAsync()).Data;
+        detail.GetProperty("issuedCount").GetInt32().Should().Be(5);
+        detail.GetProperty("maxVouchers").GetInt32().Should().Be(5);
+
+        var lower = await admin.PutAsJsonAsync($"/api/admin/gift/batches/{batchId}", Body(4));
+        ((int)lower.StatusCode).Should().BeInRange(400, 409);
+        (await lower.Content.ReadAsStringAsync()).Should().Contain("không được thấp hơn số đã phát");
+    }
 }

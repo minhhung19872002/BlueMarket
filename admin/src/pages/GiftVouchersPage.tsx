@@ -23,12 +23,15 @@ const errorText = (e: unknown) => (e instanceof ApiError ? e.fieldErrors[0]?.mes
 const STATUS_COLOR: Record<GiftBatchStatus, string> = { Draft: 'default', Issued: 'green', Revoked: 'red' }
 const VOUCHER_COLOR: Record<GiftVoucherStatus, string> = { Active: 'green', Used: 'blue', Revoked: 'red' }
 
-type Draft = GiftBatchInput & { id?: string; status?: GiftBatchStatus; shopOptions?: { value: string; label: string }[] }
+type Draft = GiftBatchInput & { id?: string; status?: GiftBatchStatus; shopOptions?: { value: string; label: string }[]; issuedCount?: number }
 
 const emptyDraft = (): Draft => ({
   name: '', description: null, faceValue: 500_000, validFrom: dayjs().toISOString(), validTo: dayjs().add(60, 'day').toISOString(),
-  multiUse: true, shopIds: [], notifySms: false,
+  multiUse: true, shopIds: [], notifySms: false, maxVouchers: null,
 })
+
+/** "x / trần" khi đợt có trần số phiếu. */
+const issuedOf = (issued: number, max: number | null) => (max == null ? formatNumber(issued) : `${formatNumber(issued)} / ${formatNumber(max)}`)
 
 /** Đợt phát hành: tạo / sửa (nháp), phát hành theo danh sách, đơn vị công đoàn hoặc toàn bộ; thu hồi. */
 const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenVouchers: (batchId: string) => void }) => {
@@ -65,7 +68,7 @@ const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenV
   const save = useMutation({
     mutationFn: (d: Draft) => giftApi.saveBatch(d.id, {
       name: d.name, description: d.description, faceValue: d.faceValue, validFrom: d.validFrom,
-      validTo: d.validTo, multiUse: d.multiUse, shopIds: d.shopIds, notifySms: d.notifySms,
+      validTo: d.validTo, multiUse: d.multiUse, shopIds: d.shopIds, notifySms: d.notifySms, maxVouchers: d.maxVouchers,
     }),
     onSuccess: (r) => { void message.success(r.message); setDraft(null); refresh() },
     onError: (e) => void message.error(errorText(e)),
@@ -97,6 +100,7 @@ const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenV
     setDraft({
       id: b.id, status: b.status, name: b.name, description: b.description, faceValue: b.faceValue, validFrom: b.validFrom, validTo: b.validTo,
       multiUse: b.multiUse, shopIds: b.shops.map((s) => s.id), notifySms: b.notifySms, shopOptions: b.shops.map((s) => ({ value: s.id, label: s.name })),
+      maxVouchers: b.maxVouchers, issuedCount: b.issuedCount,
     })
   }
   const locked = !!draft?.status && draft.status !== 'Draft'
@@ -127,7 +131,7 @@ const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenV
           { title: 'Hiệu lực', key: 'valid', render: (_, b) => `${formatDate(b.validFrom)} – ${formatDate(b.validTo)}` },
           { title: 'Cách dùng', dataIndex: 'multiUse', render: (v: boolean) => (v ? 'Nhiều lần' : 'Một lần') },
           { title: 'Phạm vi', dataIndex: 'shopCount', render: (v: number) => (v === 0 ? 'Mọi cửa hàng' : `${v} cửa hàng`) },
-          { title: 'Đã phát', dataIndex: 'issuedCount', align: 'right', render: (v: number, b) => `${formatNumber(v)} · ${formatPrice(b.issuedValue)}` },
+          { title: 'Đã phát', dataIndex: 'issuedCount', align: 'right', render: (v: number, b) => `${issuedOf(v, b.maxVouchers)} · ${formatPrice(b.issuedValue)}` },
           { title: 'Trạng thái', dataIndex: 'status', render: (v: GiftBatchStatus) => <Tag color={STATUS_COLOR[v]}>{BATCH_STATUS_LABEL[v]}</Tag> },
           {
             title: '', key: 'actions', align: 'right',
@@ -167,6 +171,13 @@ const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenV
                 <InputNumber<number> min={1000} step={10000} style={{ width: 180 }} disabled={locked} value={draft.faceValue}
                   formatter={(v) => formatNumber(Number(v ?? 0))} parser={(v) => Number((v ?? '').replace(/\D/g, ''))}
                   onChange={(v) => setDraft({ ...draft, faceValue: v ?? 0 })} />
+              </Form.Item>
+              <Form.Item label="Số phiếu tối đa" extra={draft.maxVouchers == null ? 'Để trống: không giới hạn'
+                : `Ngân sách tối đa ${formatPrice(draft.maxVouchers * draft.faceValue)}${draft.issuedCount ? ` · đã phát ${formatNumber(draft.issuedCount)}` : ''}`}>
+                <InputNumber<number> min={Math.max(1, draft.issuedCount ?? 0)} max={10_000_000} style={{ width: 180 }} value={draft.maxVouchers}
+                  placeholder="Không giới hạn" data-testid="gift-batch-max"
+                  formatter={(v) => (v == null || v === '' ? '' : formatNumber(Number(v)))} parser={(v) => Number((v ?? '').replace(/\D/g, ''))}
+                  onChange={(v) => setDraft({ ...draft, maxVouchers: v ?? null })} />
               </Form.Item>
               <Form.Item label="Hiệu lực" required>
                 <DatePicker.RangePicker showTime format="HH:mm DD/MM/YYYY" allowClear={false}
@@ -241,7 +252,13 @@ const BatchesTab = ({ canManage, onOpenVouchers }: { canManage: boolean; onOpenV
             <Descriptions.Item label="Mệnh giá">{formatPrice(batch.data.faceValue)}</Descriptions.Item>
             <Descriptions.Item label="Hiệu lực">{formatDateTime(batch.data.validFrom)} – {formatDateTime(batch.data.validTo)}</Descriptions.Item>
             <Descriptions.Item label="Phạm vi">{batch.data.shops.length === 0 ? 'Mọi cửa hàng' : batch.data.shops.map((s) => s.name).join(', ')}</Descriptions.Item>
-            <Descriptions.Item label="Đã phát hành">{formatNumber(batch.data.issuedCount)} phiếu · {formatPrice(batch.data.issuedValue)}</Descriptions.Item>
+            <Descriptions.Item label="Đã phát hành">{issuedOf(batch.data.issuedCount, batch.data.maxVouchers)} phiếu · {formatPrice(batch.data.issuedValue)}</Descriptions.Item>
+            {batch.data.maxVouchers != null && (
+              <Descriptions.Item label="Còn phát được">
+                {formatNumber(Math.max(0, batch.data.maxVouchers - batch.data.issuedCount))} phiếu ·{' '}
+                {formatPrice(Math.max(0, batch.data.maxVouchers - batch.data.issuedCount) * batch.data.faceValue)}
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label="Đã dùng">{formatNumber(batch.data.usedCount)} phiếu ({formatNumber(batch.data.fullyUsedCount)} dùng hết)</Descriptions.Item>
             <Descriptions.Item label="Thanh toán bằng phiếu">{formatPrice(batch.data.spent)}</Descriptions.Item>
             <Descriptions.Item label="Hoàn lại phiếu">{formatPrice(batch.data.refunded)}</Descriptions.Item>

@@ -24,6 +24,8 @@ export interface GiftBatchRow {
   issuedCount: number
   issuedValue: number
   createdAt: string
+  /** Trần số phiếu của đợt (SPEC 7.1 "số lượng"); null = không giới hạn */
+  maxVouchers: number | null
 }
 
 export interface GiftBatch {
@@ -48,6 +50,7 @@ export interface GiftBatch {
   remaining: number
   usedCount: number
   fullyUsedCount: number
+  maxVouchers: number | null
 }
 
 export interface GiftBatchInput {
@@ -59,6 +62,7 @@ export interface GiftBatchInput {
   multiUse: boolean
   shopIds: string[]
   notifySms: boolean
+  maxVouchers: number | null
 }
 
 export interface GiftIssueInput {
