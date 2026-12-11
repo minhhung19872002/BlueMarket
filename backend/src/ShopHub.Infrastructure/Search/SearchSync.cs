@@ -158,7 +158,9 @@ public sealed class SearchSyncShopHandler(ISearchIndexer indexer, ICounterRecomp
     }
 }
 
-/// <summary>Denormalised counters are always recomputed from their source rows (spec trap 2), never += 1.</summary>
+/// <summary>Denormalised counters are always recomputed from their source rows (spec trap 2), never += 1.
+/// The roots ignore query filters (a hidden product keeps its counters), which switches the filter off in every subquery too:
+/// each subquery states <c>DeletedAt == null</c> itself (L255).</summary>
 public sealed class SqlCounterRecomputer(ShopHubDbContext db) : ICounterRecomputer
 {
     public Task RecomputeProductLikesAsync(Guid productId, CancellationToken ct) =>
@@ -172,7 +174,7 @@ public sealed class SqlCounterRecomputer(ShopHubDbContext db) : ICounterRecomput
     public Task RecomputeShopProductCountAsync(Guid shopId, CancellationToken ct) =>
         db.Shops.IgnoreQueryFilters().Where(s => s.Id == shopId)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.ProductCount,
-                s => db.Products.Count(p => p.ShopId == s.Id && p.Status == ProductStatus.Active)), ct);
+                s => db.Products.Count(p => p.ShopId == s.Id && p.Status == ProductStatus.Active && p.DeletedAt == null)), ct);
 
     private static readonly OrderStatus[] Sold = [OrderStatus.Shipping, OrderStatus.Delivered, OrderStatus.Completed];
 
@@ -190,12 +192,12 @@ public sealed class SqlCounterRecomputer(ShopHubDbContext db) : ICounterRecomput
     {
         await db.Products.IgnoreQueryFilters().Where(p => productIds.Contains(p.Id))
             .ExecuteUpdateAsync(s => s
-                .SetProperty(p => p.RatingCount, p => db.Reviews.Count(r => r.ProductId == p.Id && !r.IsHidden))
-                .SetProperty(p => p.RatingAvg, p => db.Reviews.Where(r => r.ProductId == p.Id && !r.IsHidden).Average(r => (double?)r.Rating) ?? 0), ct);
+                .SetProperty(p => p.RatingCount, p => db.Reviews.Count(r => r.ProductId == p.Id && !r.IsHidden && r.DeletedAt == null))
+                .SetProperty(p => p.RatingAvg, p => db.Reviews.Where(r => r.ProductId == p.Id && !r.IsHidden && r.DeletedAt == null).Average(r => (double?)r.Rating) ?? 0), ct);
         await db.Shops.IgnoreQueryFilters().Where(x => shopIds.Contains(x.Id))
             .ExecuteUpdateAsync(s => s
-                .SetProperty(x => x.RatingCount, x => db.Reviews.Count(r => r.ShopId == x.Id && !r.IsHidden))
-                .SetProperty(x => x.RatingAvg, x => db.Reviews.Where(r => r.ShopId == x.Id && !r.IsHidden).Average(r => (double?)r.Rating) ?? 0), ct);
+                .SetProperty(x => x.RatingCount, x => db.Reviews.Count(r => r.ShopId == x.Id && !r.IsHidden && r.DeletedAt == null))
+                .SetProperty(x => x.RatingAvg, x => db.Reviews.Where(r => r.ShopId == x.Id && !r.IsHidden && r.DeletedAt == null).Average(r => (double?)r.Rating) ?? 0), ct);
     }
 
     [DisableConcurrentExecution(timeoutInSeconds: 1800)]
@@ -209,7 +211,7 @@ public sealed class SqlCounterRecomputer(ShopHubDbContext db) : ICounterRecomput
         // so the pass only rewrites rows that can change (the perf catalogue is mostly untouched products)
         var n = await db.Products.IgnoreQueryFilters()
             .Where(p => p.SoldCount != 0 || p.RatingCount != 0 || p.RatingAvg != 0 || p.LikeCount != 0 || p.ViewCount != 0
-                        || db.OrderItems.Any(i => i.ProductId == p.Id) || db.Reviews.Any(r => r.ProductId == p.Id)
+                        || db.OrderItems.Any(i => i.ProductId == p.Id) || db.Reviews.Any(r => r.ProductId == p.Id && r.DeletedAt == null)
                         || db.Wishlists.Any(w => w.ProductId == p.Id) || db.ProductViews.Any(v => v.ProductId == p.Id))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(p => p.LikeCount, p => db.Wishlists.Count(w => w.ProductId == p.Id))
@@ -220,14 +222,14 @@ public sealed class SqlCounterRecomputer(ShopHubDbContext db) : ICounterRecomput
                     .Where(r => db.OrderItems.Any(i => i.Id == r.OrderItemId && i.ProductId == p.Id)
                                 && db.ReturnRequests.Any(x => x.Id == r.ReturnId && x.Status == ReturnStatus.Refunded))
                     .Sum(r => (int?)r.Quantity) ?? 0))
-                .SetProperty(p => p.RatingCount, p => db.Reviews.Count(r => r.ProductId == p.Id && !r.IsHidden))
-                .SetProperty(p => p.RatingAvg, p => db.Reviews.Where(r => r.ProductId == p.Id && !r.IsHidden).Average(r => (double?)r.Rating) ?? 0), ct);
+                .SetProperty(p => p.RatingCount, p => db.Reviews.Count(r => r.ProductId == p.Id && !r.IsHidden && r.DeletedAt == null))
+                .SetProperty(p => p.RatingAvg, p => db.Reviews.Where(r => r.ProductId == p.Id && !r.IsHidden && r.DeletedAt == null).Average(r => (double?)r.Rating) ?? 0), ct);
         n += await db.Shops.IgnoreQueryFilters()
             .ExecuteUpdateAsync(u => u
                 .SetProperty(s => s.FollowerCount, s => db.ShopFollowers.Count(f => f.ShopId == s.Id))
-                .SetProperty(s => s.ProductCount, s => db.Products.Count(p => p.ShopId == s.Id && p.Status == ProductStatus.Active))
-                .SetProperty(s => s.RatingCount, s => db.Reviews.Count(r => r.ShopId == s.Id && !r.IsHidden))
-                .SetProperty(s => s.RatingAvg, s => db.Reviews.Where(r => r.ShopId == s.Id && !r.IsHidden).Average(r => (double?)r.Rating) ?? 0), ct);
+                .SetProperty(s => s.ProductCount, s => db.Products.Count(p => p.ShopId == s.Id && p.Status == ProductStatus.Active && p.DeletedAt == null))
+                .SetProperty(s => s.RatingCount, s => db.Reviews.Count(r => r.ShopId == s.Id && !r.IsHidden && r.DeletedAt == null))
+                .SetProperty(s => s.RatingAvg, s => db.Reviews.Where(r => r.ShopId == s.Id && !r.IsHidden && r.DeletedAt == null).Average(r => (double?)r.Rating) ?? 0), ct);
         return n;
     }
 }

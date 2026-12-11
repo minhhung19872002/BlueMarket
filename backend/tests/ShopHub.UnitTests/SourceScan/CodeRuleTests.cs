@@ -531,3 +531,51 @@ public class TestWaitingTests
         offenders.Should().BeEmpty("phép thử e2e chờ phần tử / phản hồi / expect.poll, không chờ waitForTimeout");
     }
 }
+
+public class SoftDeleteFilterTests
+{
+    // L255: in EF Core 8, IgnoreQueryFilters() anywhere in a query (a join, a name lookup in the projection) switches the
+    // soft-delete filter off for the WHOLE query: deleted cash vouchers and stock documents stayed in their lists, a deleted shop
+    // in the admin list, a removed staff member in the shop's staff. In a query that ignores filters, every soft-deletable set
+    // read without IgnoreQueryFilters() states `DeletedAt == null` itself — or ignores the filter on purpose, in so many words.
+    // A projection written apart from its query (Expression<Func<T, …>> Row) counts its root T too.
+    private static readonly Regex SetRef = new(@"db\.(\w+)((?:\s*\.AsNoTracking\(\))?\s*\.IgnoreQueryFilters\(\))?");
+    private static readonly Regex Projection = new(@"Expression<Func<(\w+),");
+    private static readonly Regex Query = new(@";|\bawait\b|\)\s*\{");
+
+    private static readonly Dictionary<string, Type> Sets = typeof(ShopHub.Application.Abstractions.IApplicationDbContext).GetProperties()
+        .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(Microsoft.EntityFrameworkCore.DbSet<>))
+        .ToDictionary(p => p.Name, p => p.PropertyType.GetGenericArguments()[0]);
+
+    private static bool Soft(Type t) => typeof(ShopHub.Domain.Common.ISoftDeletable).IsAssignableFrom(t);
+
+    [Fact]
+    public void A_query_that_ignores_filters_states_the_soft_delete_of_every_other_set()
+    {
+        var types = Sets.Values.Distinct().ToDictionary(t => t.Name, t => t, StringComparer.Ordinal);
+        var offenders = new List<string>();
+        foreach (var file in RepoFiles.AllSourceFiles().Where(f => !f.Contains("Migrations", StringComparison.Ordinal)))
+        {
+            var code = RepoFiles.WithoutComments(File.ReadAllText(file));
+            foreach (var query in Query.Split(code))
+            {
+                var refs = SetRef.Matches(query).Where(m => Sets.ContainsKey(m.Groups[1].Value)).ToList();
+                if (!refs.Any(m => m.Groups[2].Success)) continue;
+                var unfiltered = refs.Count(m => !m.Groups[2].Success && Soft(Sets[m.Groups[1].Value]));
+                // A projection's root is filtered by the queries that use it: one of them in this file states it
+                if (Projection.Match(query) is { Success: true } p && types.TryGetValue(p.Groups[1].Value, out var root) && Soft(root)
+                    && !Sets.Where(x => x.Value == root).Any(x => Regex.IsMatch(code, $@"db\.{x.Key}\b[^;]*DeletedAt\s*==\s*null")))
+                    unfiltered++;
+                if (unfiltered > Regex.Matches(query, @"DeletedAt\s*==\s*null").Count)
+                    offenders.Add($"{RepoFiles.Relative(file)}: {string.Join(' ', query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Truncate(160)}");
+            }
+        }
+
+        offenders.Should().BeEmpty("IgnoreQueryFilters() tắt bộ lọc xoá mềm của CẢ câu truy vấn: các bảng còn lại phải tự ghi DeletedAt == null");
+    }
+}
+
+internal static class TextExtensions
+{
+    public static string Truncate(this string s, int max) => s.Length <= max ? s : s[..max];
+}

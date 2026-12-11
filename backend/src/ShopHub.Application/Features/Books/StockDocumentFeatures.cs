@@ -170,7 +170,9 @@ public sealed class StockDocumentsHandler(IApplicationDbContext db, SellerAccess
 {
     internal static IQueryable<StockDocument> Filter(IApplicationDbContext db, StockDocumentsQuery r)
     {
-        var q = db.StockDocuments.AsNoTracking().Where(d => d.ShopId == r.ShopId);
+// IgnoreQueryFilters() anywhere in a query switches the soft-delete filter off for the whole query (EF Core 8), its root included:
+        // the root states it itself (L255)
+        var q = db.StockDocuments.AsNoTracking().Where(d => d.ShopId == r.ShopId && d.DeletedAt == null);
         if (r.Kind is { } kind) q = q.Where(d => d.Kind == kind);
         // Several kinds on one screen ("Phiếu trả hàng" = customer + supplier returns): filtered here so paging and totals match
         if (r.Kinds is { Count: > 0 } kinds) q = q.Where(d => kinds.Contains(d.Kind));
@@ -195,7 +197,7 @@ public sealed class StockDocumentsHandler(IApplicationDbContext db, SellerAccess
             db.Partners.IgnoreQueryFilters().Where(p => p.Id == d.PartnerId).Select(p => p.Name).FirstOrDefault(),
             db.ShopWarehouses.IgnoreQueryFilters().Where(w => w.Id == d.BranchId).Select(w => w.Name).FirstOrDefault(),
             d.Total, d.Lines.Count, d.Status, d.IsOnline, db.Orders.Where(o => o.Id == d.OrderId).Select(o => o.Code).FirstOrDefault(),
-            db.Users.Where(u => u.Id == d.CreatedBy).Select(u => u.FullName).FirstOrDefault(), d.CreatedAt);
+            db.Users.IgnoreQueryFilters().Where(u => u.Id == d.CreatedBy).Select(u => u.FullName).FirstOrDefault(), d.CreatedAt);
 
     public async Task<PagedResult<StockDocumentRowDto>> Handle(StockDocumentsQuery request, CancellationToken ct)
     {

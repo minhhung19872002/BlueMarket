@@ -47,7 +47,9 @@ public sealed class CashVouchersHandler(IApplicationDbContext db, SellerAccess a
 {
     internal static IQueryable<CashVoucher> Filter(IApplicationDbContext db, CashVouchersQuery r)
     {
-        var q = db.CashVouchers.AsNoTracking().Where(v => v.ShopId == r.ShopId);
+// IgnoreQueryFilters() anywhere in a query switches the soft-delete filter off for the whole query (EF Core 8), its root included:
+        // the root states it itself (L255)
+        var q = db.CashVouchers.AsNoTracking().Where(v => v.ShopId == r.ShopId && v.DeletedAt == null);
         if (r.Kind is { } kind) q = q.Where(v => v.Kind == kind);
         if (r.Status is { } status) q = q.Where(v => v.Status == status);
         if (r.Method is { } method) q = q.Where(v => v.Method == method);
@@ -67,8 +69,8 @@ public sealed class CashVouchersHandler(IApplicationDbContext db, SellerAccess a
     internal static System.Linq.Expressions.Expression<Func<CashVoucher, CashVoucherDto>> Row(IApplicationDbContext db) => v =>
         new CashVoucherDto(v.Id, v.Kind, v.Number, v.VoucherDate, v.PartnerId,
             db.Partners.IgnoreQueryFilters().Where(p => p.Id == v.PartnerId).Select(p => p.Name).FirstOrDefault(), v.PersonName, v.Reason, v.Amount,
-            v.Method, v.SourceRef, v.AttachmentUrl, v.Note, v.Status, db.Users.Where(u => u.Id == v.CreatedBy).Select(u => u.FullName).FirstOrDefault(),
-            v.CreatedAt, db.Users.Where(u => u.Id == v.ApprovedBy).Select(u => u.FullName).FirstOrDefault(), v.ApprovedAt);
+            v.Method, v.SourceRef, v.AttachmentUrl, v.Note, v.Status, db.Users.IgnoreQueryFilters().Where(u => u.Id == v.CreatedBy).Select(u => u.FullName).FirstOrDefault(),
+            v.CreatedAt, db.Users.IgnoreQueryFilters().Where(u => u.Id == v.ApprovedBy).Select(u => u.FullName).FirstOrDefault(), v.ApprovedAt);
 
     public async Task<PagedResult<CashVoucherDto>> Handle(CashVouchersQuery request, CancellationToken ct)
     {
@@ -83,7 +85,7 @@ public record CashVoucherQuery(Guid ShopId, Guid Id) : IRequest<CashVoucherDto>;
 public sealed class CashVoucherHandler(IApplicationDbContext db, SellerAccess access) : IRequestHandler<CashVoucherQuery, CashVoucherDto>
 {
     internal static async Task<CashVoucherDto> LoadAsync(IApplicationDbContext db, Guid shopId, Guid id, CancellationToken ct) =>
-        await db.CashVouchers.AsNoTracking().Where(v => v.Id == id && v.ShopId == shopId).Select(CashVouchersHandler.Row(db)).FirstOrDefaultAsync(ct)
+        await db.CashVouchers.AsNoTracking().Where(v => v.Id == id && v.ShopId == shopId && v.DeletedAt == null).Select(CashVouchersHandler.Row(db)).FirstOrDefaultAsync(ct)
         ?? throw new NotFoundException("Không tìm thấy phiếu.");
 
     public async Task<CashVoucherDto> Handle(CashVoucherQuery request, CancellationToken ct)

@@ -287,7 +287,8 @@ public sealed class ListShopStaffForAdminHandler(IApplicationDbContext db) : IRe
         if (!await db.Shops.AnyAsync(s => s.Id == request.ShopId, ct)) throw new NotFoundException("Không tìm thấy cửa hàng.");
         var rows = await (from s in db.ShopStaff.AsNoTracking()
                           join u in db.Users.IgnoreQueryFilters().AsNoTracking() on s.UserId equals u.Id
-                          where s.ShopId == request.ShopId
+                          // A removed staff member stays out although the join switches every filter off (L255)
+                          where s.ShopId == request.ShopId && s.DeletedAt == null
                           orderby s.Role, s.CreatedAt, s.Id
                           select new { s.UserId, u.FullName, u.Phone, u.Email, s.Role, s.Permissions, u.Status, s.CreatedAt })
             .ToListAsync(ct);

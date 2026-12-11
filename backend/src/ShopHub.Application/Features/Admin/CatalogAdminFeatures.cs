@@ -164,17 +164,19 @@ public sealed class ListShopsHandler(IApplicationDbContext db, ICurrentUser curr
 {
     public async Task<PagedResult<AdminShopRowDto>> Handle(ListShopsQuery request, CancellationToken ct)
     {
-        var shops = db.Shops.AsNoTracking();
+        // The owner lookups below use IgnoreQueryFilters(), which switches the soft-delete filter off for the whole query:
+        // the shop, its products and KYC state theirs themselves (L255 — a deleted shop stayed in this list)
+        var shops = db.Shops.AsNoTracking().Where(s => s.DeletedAt == null);
         if (request.Status is { } status) shops = shops.Where(s => s.Status == status);
         if (request.Type is { } type) shops = shops.Where(s => s.Type == type);
         if (!string.IsNullOrWhiteSpace(request.ProvinceCode))
-            shops = shops.Where(s => db.ShopWarehouses.Any(w => w.ShopId == s.Id && w.IsPickupDefault && w.ProvinceCode == request.ProvinceCode));
+            shops = shops.Where(s => db.ShopWarehouses.Any(w => w.ShopId == s.Id && w.DeletedAt == null && w.IsPickupDefault && w.ProvinceCode == request.ProvinceCode));
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var q = request.Q.Trim().ToLower();
             var phone = Identifiers.NormalisePhone(request.Q);
             shops = shops.Where(s => s.Name.ToLower().Contains(q)
-                || db.ShopKycs.Any(k => k.ShopId == s.Id && k.TaxCode != null && k.TaxCode.StartsWith(q))
+                || db.ShopKycs.Any(k => k.ShopId == s.Id && k.DeletedAt == null && k.TaxCode != null && k.TaxCode.StartsWith(q))
                 || db.Users.IgnoreQueryFilters().Any(u => u.Id == s.OwnerId && (u.FullName.ToLower().Contains(q) || (phone != null && u.Phone == phone))));
         }
         var page = await shops
@@ -182,9 +184,9 @@ public sealed class ListShopsHandler(IApplicationDbContext db, ICurrentUser curr
             .ToPagedResultAsync(s => new AdminShopRowDto(s.Id, s.Name, s.Type, s.Status, s.IsPreferred,
                 db.Users.IgnoreQueryFilters().Where(u => u.Id == s.OwnerId).Select(u => u.FullName).FirstOrDefault() ?? "",
                 db.Users.IgnoreQueryFilters().Where(u => u.Id == s.OwnerId).Select(u => u.Phone).FirstOrDefault(),
-                db.Products.Count(p => p.ShopId == s.Id), s.CreatedAt, s.ApprovedAt,
-                db.ShopKycs.Where(k => k.ShopId == s.Id).Select(k => k.TaxCode).FirstOrDefault(),
-                db.ShopWarehouses.Where(w => w.ShopId == s.Id && w.IsPickupDefault).Select(w => w.ProvinceCode).FirstOrDefault()), request, ct);
+                db.Products.Count(p => p.ShopId == s.Id && p.DeletedAt == null), s.CreatedAt, s.ApprovedAt,
+                db.ShopKycs.Where(k => k.ShopId == s.Id && k.DeletedAt == null).Select(k => k.TaxCode).FirstOrDefault(),
+                db.ShopWarehouses.Where(w => w.ShopId == s.Id && w.DeletedAt == null && w.IsPickupDefault).Select(w => w.ProvinceCode).FirstOrDefault()), request, ct);
         return page with { Items = page.Items.Select(r => r with { OwnerPhone = currentUser.PhoneFor(r.OwnerPhone) }).ToList() };
     }
 }

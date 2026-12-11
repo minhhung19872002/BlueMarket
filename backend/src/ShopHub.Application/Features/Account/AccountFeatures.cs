@@ -269,9 +269,10 @@ public sealed class ExportMyDataHandler(ISender sender, IApplicationDbContext db
         var items = (await db.OrderItems.AsNoTracking().Where(i => orderIds.Contains(i.OrderId)).OrderBy(i => i.Id)
                 .Select(i => new { i.OrderId, i.NameSnapshot, i.VariantSnapshot, i.Quantity, i.UnitPrice, i.LineTotal }).ToListAsync(ct))
             .ToLookup(i => i.OrderId);
+        // The joined product may be deleted; the review itself must not be (the join switches every filter off — L255)
         var reviews = await (from r in db.Reviews.AsNoTracking()
                              join p in db.Products.IgnoreQueryFilters().AsNoTracking() on r.ProductId equals p.Id
-                             where r.BuyerId == userId
+                             where r.BuyerId == userId && r.DeletedAt == null
                              orderby r.CreatedAt descending, r.Id
                              select new ExportedReview(p.Name, r.Rating, r.Content, r.IsAnonymous, r.CreatedAt)).ToListAsync(ct);
         var wishlist = await (from w in db.Wishlists.AsNoTracking()

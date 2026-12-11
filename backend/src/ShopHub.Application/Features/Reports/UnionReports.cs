@@ -169,7 +169,7 @@ public sealed partial class AdminReports
                               where ids.Contains(u.Id)
                               join m in Members() on u.Id equals m.UserId into mm
                               from m in mm.DefaultIfEmpty()
-                              join un in db.UnionOrganizations.AsNoTracking() on m.UnionOrganizationId equals un.Id into uu
+                              join un in db.UnionOrganizations.IgnoreQueryFilters().AsNoTracking() on m.UnionOrganizationId equals un.Id into uu
                               from un in uu.DefaultIfEmpty()
                               select new { u.Id, u.FullName, Union = un != null ? un.Name : null }).ToDictionaryAsync(x => x.Id, ct);
         var total = await PlacedIn(r).Where(o => o.ProxyForUserId != null)

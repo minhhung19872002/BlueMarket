@@ -537,7 +537,7 @@ public sealed class CheckoutBuilder(
         var skuIds = items.Select(i => i.SkuId).ToList();
         var rows = await (from s in db.Skus.IgnoreQueryFilters().AsNoTracking()
                           join p in db.Products.IgnoreQueryFilters().AsNoTracking() on s.ProductId equals p.Id
-                          join sh in db.Shops.AsNoTracking() on p.ShopId equals sh.Id
+                          join sh in db.Shops.IgnoreQueryFilters().AsNoTracking() on p.ShopId equals sh.Id
                           where skuIds.Contains(s.Id)
                           select new
                           {

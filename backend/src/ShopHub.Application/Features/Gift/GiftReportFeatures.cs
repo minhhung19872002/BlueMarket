@@ -51,7 +51,7 @@ public sealed class GiftShopReportHandler(IApplicationDbContext db) : IRequestHa
             .ToListAsync(ct);
         var shopIds = sums.Select(s => s.ShopId).Distinct().ToList();
         var shops = await db.Shops.AsNoTracking().IgnoreQueryFilters().Where(s => shopIds.Contains(s.Id))
-            .Select(s => new { s.Id, s.Name, TaxCode = db.ShopKycs.Where(k => k.ShopId == s.Id).Select(k => k.TaxCode).FirstOrDefault() })
+            .Select(s => new { s.Id, s.Name, TaxCode = db.ShopKycs.Where(k => k.ShopId == s.Id && k.DeletedAt == null).Select(k => k.TaxCode).FirstOrDefault() })
             .ToDictionaryAsync(s => s.Id, s => new { s.Name, s.TaxCode }, ct);
         var settlements = await db.GiftSettlements.AsNoTracking().Where(s => s.PeriodFrom == from && s.PeriodTo == to)
             .ToDictionaryAsync(s => s.ShopId, ct);

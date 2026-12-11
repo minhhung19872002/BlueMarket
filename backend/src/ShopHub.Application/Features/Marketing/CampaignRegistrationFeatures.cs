@@ -27,7 +27,7 @@ internal static class CampaignRegistrations
 
     public static IQueryable<CampaignRegistrationDto> Rows(IApplicationDbContext db, IQueryable<CampaignRegistration> q) =>
         q.Select(r => new CampaignRegistrationDto(r.Id, r.CampaignId, r.ShopId,
-            db.Shops.Where(s => s.Id == r.ShopId).Select(s => s.Name).FirstOrDefault() ?? "",
+            db.Shops.IgnoreQueryFilters().Where(s => s.Id == r.ShopId).Select(s => s.Name).FirstOrDefault() ?? "",
             r.ProductId, db.Products.IgnoreQueryFilters().Where(p => p.Id == r.ProductId).Select(p => p.Name).FirstOrDefault() ?? "",
             db.ProductMedia.Where(m => m.ProductId == r.ProductId && m.Type == MediaType.Image).OrderBy(m => m.SortOrder).Select(m => m.Url).FirstOrDefault(),
             db.Products.IgnoreQueryFilters().Where(p => p.Id == r.ProductId).Select(p => p.MinPrice).FirstOrDefault(),
