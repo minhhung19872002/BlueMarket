@@ -24,13 +24,21 @@ public sealed class ListPermissionsHandler(IApplicationDbContext db) : IRequestH
 
 public record RoleDto(Guid Id, string Code, string Name, string Description, bool IsSystem, IReadOnlyList<string> Permissions, int UserCount);
 
-public record ListRolesQuery : IRequest<IReadOnlyList<RoleDto>>;
+/// <summary>UC02: all roles, or those whose code, name or description contains <paramref name="Q"/> (no diacritics needed).</summary>
+public record ListRolesQuery(string? Q = null) : IRequest<IReadOnlyList<RoleDto>>;
 
 public sealed class ListRolesHandler(IApplicationDbContext db) : IRequestHandler<ListRolesQuery, IReadOnlyList<RoleDto>>
 {
     public async Task<IReadOnlyList<RoleDto>> Handle(ListRolesQuery request, CancellationToken ct)
     {
-        var roles = await db.Roles.AsNoTracking().Include(r => r.Permissions).OrderBy(r => r.Code).ToListAsync(ct);
+        var query = db.Roles.AsNoTracking().Include(r => r.Permissions).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(request.Q))
+        {
+            var k = request.Q.Trim().ToLower();
+            query = query.Where(r => r.Code.ToLower().Contains(k) || DbText.Unaccent(r.Name.ToLower()).Contains(DbText.Unaccent(k))
+                                     || DbText.Unaccent(r.Description.ToLower()).Contains(DbText.Unaccent(k)));
+        }
+        var roles = await query.OrderBy(r => r.Code).ToListAsync(ct);
         var counts = await db.UserRoles.GroupBy(ur => ur.RoleId).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
         return roles.Select(r => new RoleDto(r.Id, r.Code, r.Name, r.Description, r.IsSystem,
             r.Permissions.Select(p => p.PermissionCode).Order().ToList(),

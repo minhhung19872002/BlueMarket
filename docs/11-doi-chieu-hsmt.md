@@ -41,9 +41,9 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC02 | Xem danh sách nhóm quyền | `/vai-tro` `a/RolesPage.tsx`; `GET /api/admin/roles` `C/Admin/IamController.cs` | IT `IdentityTests.Role_permissions_reach_the_token_and_the_last_super_admin_is_protected`; ảnh `UC02_admin-vai-tro_desktop.png` | ✅ |
 | UC02 | Thêm mới | Nút "Thêm vai trò"; `POST /api/admin/roles` | IT như trên, `SecurityPolicyTests.Roles_cannot_be_self_assigned_and_full_access_needs_full_access` | ✅ |
 | UC02 | Xem chi tiết | Nút "Chi tiết" → ma trận quyền chỉ đọc, hiện cho mọi người có `ROLE.VIEW` (**L226**) | vitest `permission-matrix.test.ts` | ✅ |
-| UC02 | Sửa | Nút "Sửa"; `PUT /api/admin/roles/{id}` | IT `Role_permissions_reach_the_token…` | ✅ |
-| UC02 | Xoá | Nút "Xoá" (Popconfirm; vai trò hệ thống không xoá được); `DELETE /api/admin/roles/{id}` | Mã `IamController` chặn vai trò hệ thống | ✅ |
-| UC02 | Tìm kiếm | Ô "Tìm theo mã, tên, mô tả" không dấu (**L226**, `filterRoles` `admin/src/lib/permissionMatrix.ts`) | vitest `permission-matrix.test.ts` › "UC02 role search (L226)" | ✅ |
+| UC02 | Sửa | Nút "Sửa"; `PUT /api/admin/roles/{id}` | IT `RoleManagementTests.Editing_a_role_changes_what_its_holders_new_tokens_allow` (tên, mô tả, quyền; token mới của người giữ vai trò mang quyền mới) | ✅ |
+| UC02 | Xoá | Nút "Xoá" (Popconfirm; vai trò hệ thống không xoá được); `DELETE /api/admin/roles/{id}` | IT `RoleManagementTests.A_system_role_or_one_still_held_cannot_be_deleted_an_empty_one_can` | ✅ |
+| UC02 | Tìm kiếm | Ô "Tìm theo mã, tên, mô tả" → `GET /api/admin/roles?q=` tìm không dấu trên máy chủ (`unaccent`; Phase 17 mục 2 — trước đó lọc ở trình duyệt) | IT `RoleManagementTests.Role_search_runs_on_the_server_without_diacritics` | ✅ |
 | UC02 | Phân quyền cho nhóm quyền | Ma trận phân hệ × hành động `admin/src/components/PermissionMatrix.tsx` trong form vai trò | vitest `permission-matrix.test.ts` | ✅ |
 | UC02 | Phân quyền cho người dùng | `/nguoi-dung` "Gán vai trò" + "Quyền riêng" (cấp thêm / loại trừ); `PUT /api/admin/users/{id}/roles`, `PUT /api/admin/users/{id}/permissions` `C/Admin/SecurityAdminController.cs` | IT `SecurityPolicyTests.Per_user_grant_and_deny_change_the_effective_permissions` | ✅ |
 | UC03 | Xem danh sách | `/nguoi-dung` `a/UsersPage.tsx` (10/20/50/100 dòng); `GET /api/admin/users` | IT `IdentityTests.Admin_user_search_pages_and_filters_in_sql`; ảnh `UC02_admin-nguoi-dung_desktop.png` | ✅ |

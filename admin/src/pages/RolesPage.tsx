@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { App as AntApp, Button, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi, type Role } from '../api/admin'
@@ -6,7 +6,6 @@ import { ApiError } from '../api/http'
 import { P, can } from '../permissions'
 import { ToneTag } from '../components/StatusTag'
 import PermissionMatrix from '../components/PermissionMatrix'
-import { filterRoles } from '../lib/permissionMatrix'
 
 interface RoleForm {
   code: string
@@ -18,11 +17,13 @@ interface RoleForm {
 const RolesPage = ({ permissions }: { permissions: string[] }) => {
   const { message } = AntApp.useApp()
   const queryClient = useQueryClient()
-  const roles = useQuery({ queryKey: ['roles'], queryFn: adminApi.roles })
   const catalog = useQuery({ queryKey: ['permissions'], queryFn: adminApi.permissions })
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
   const [viewing, setViewing] = useState<Role | null>(null)
   const [query, setQuery] = useState('')
+  // UC02 Tìm kiếm: searched on the server (no diacritics needed), as the user types
+  const search = useDeferredValue(query.trim())
+  const roles = useQuery({ queryKey: ['roles', search], queryFn: () => adminApi.roles(search), placeholderData: (prev) => prev })
   const [form] = Form.useForm<RoleForm>()
   const canManage = can(permissions, P.RoleManage)
 
@@ -58,13 +59,12 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
         <Typography.Title level={3} style={{ margin: 0 }}>Vai trò &amp; quyền</Typography.Title>
         {canManage && <Button type="primary" onClick={() => open('new')}>Thêm vai trò</Button>}
       </Space>
-      {/* UC02 Tìm kiếm: the role list is short, so it is filtered here */}
       <Input.Search allowClear placeholder="Tìm theo mã, tên, mô tả" style={{ maxWidth: 360 }} value={query}
         onChange={(e) => setQuery(e.target.value)} data-testid="role-search" />
       <Table<Role>
         rowKey="id"
         loading={roles.isPending}
-        dataSource={filterRoles(roles.data ?? [], query)}
+        dataSource={roles.data ?? []}
         pagination={false}
         columns={[
           { title: 'Mã', dataIndex: 'code', render: (c: string, r) => <Space>{c}{r.isSystem && <Tag>Hệ thống</Tag>}</Space> },

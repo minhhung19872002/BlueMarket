@@ -18,7 +18,7 @@ public sealed class IamController : ApiControllerBase
     [HttpGet("roles")]
     [RequirePermission(Permissions.RoleView)]
     [ProducesResponseType<ApiResponse<IReadOnlyList<RoleDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Roles(CancellationToken ct) => OkData(await Sender.Send(new ListRolesQuery(), ct));
+    public async Task<IActionResult> Roles([FromQuery] string? q, CancellationToken ct) => OkData(await Sender.Send(new ListRolesQuery(q), ct));
 
     public record RoleRequest(string Code, string Name, string Description, IReadOnlyList<string> Permissions);
 

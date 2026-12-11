@@ -208,7 +208,7 @@ export const adminApi = {
   clearSecret: (key: string) => apiCommand(`/admin/security/secrets/${encodeURIComponent(key)}`, { method: 'DELETE' }),
 
   permissions: () => apiRequest<Permission[]>('/admin/permissions'),
-  roles: () => apiRequest<Role[]>('/admin/roles'),
+  roles: (q?: string) => apiRequest<Role[]>(q?.trim() ? `/admin/roles?q=${encodeURIComponent(q.trim())}` : '/admin/roles'),
   createRole: (body: { code: string; name: string; description: string; permissions: string[] }) =>
     apiCommand<string>('/admin/roles', { method: 'POST', body }),
   updateRole: (id: string, body: { code: string; name: string; description: string; permissions: string[] }) =>

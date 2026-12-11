@@ -47,7 +47,7 @@ const UsersPage = ({ permissions }: { permissions: string[] }) => {
     queryKey: ['users', page, pageSize, q, status, adminsOnly],
     queryFn: () => adminApi.users({ page, pageSize, q, status, adminsOnly: adminsOnly || undefined }),
   })
-  const roles = useQuery({ queryKey: ['roles'], queryFn: adminApi.roles, enabled: can(permissions, P.RoleView) })
+  const roles = useQuery({ queryKey: ['roles'], queryFn: () => adminApi.roles(), enabled: can(permissions, P.RoleView) })
 
   const done = (text: string) => {
     void message.success(text)
