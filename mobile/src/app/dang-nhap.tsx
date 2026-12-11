@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { DEVICE, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
@@ -12,12 +12,14 @@ import { OtpInput, isPhone, normalisePhone } from '@/features/account/OtpInput';
 import { PasswordInput, f, formError, offerBiometric } from '@/features/account/forms';
 import type { AuthResult } from '@/lib/types';
 import { useTranslation } from '@/i18n';
+import { afterSignIn } from '@/lib/format';
 
 // M04 / UC39: SĐT / email / mã đoàn viên + mật khẩu, or a one-time SMS code; then offer biometric sign-in on this phone.
 // A default / expired password is handled by the change-password gate after sign-in (M09).
 export default function SignIn() {
   const { signIn, expired } = useAuth();
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const [mode, setMode] = useState<'password' | 'otp'>('password');
   const [identifier, setIdentifier] = useState('');
   const [secret, setSecret] = useState('');
@@ -30,7 +32,9 @@ export default function SignIn() {
   const done = async (result: AuthResult) => {
     await signIn(result);
     void offerBiometric();
-    router.back();
+    const nav = navigation.getState();
+    if (afterSignIn(nav?.routes[nav.index - 1]?.name) === 'back') router.back();
+    else router.dismissTo('/');
   };
 
   const run = async (fn: () => Promise<void>) => {

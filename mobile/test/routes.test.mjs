@@ -1,7 +1,7 @@
 // SPEC_MOBILE 7: every link form (web URL, app link, bare path) → the app screen, through routeFor alone
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeFor } from '../src/lib/format.ts';
+import { afterSignIn, routeFor } from '../src/lib/format.ts';
 
 const id = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 const web = 'https://bluemarket.bluestar.com.vn';
@@ -83,5 +83,18 @@ for (const [form, rows] of Object.entries(cases)) {
 test('links without an app screen stay null (opened in the browser)', () => {
   for (const link of [null, undefined, '', '/', '/khong-co', `${web}/tai-khoan/vi?topup=1`, 'https://zalo.me/123', 'tel:19001234', `${app}/`]) {
     assert.equal(routeFor(link), null, String(link));
+  }
+});
+
+// L256: signing in goes back to where the member was, never to another sign-in form (register / activate / forgot)
+test('signing in returns to the screen that asked for it', () => {
+  assert.equal(afterSignIn('product/[id]'), 'back');
+  assert.equal(afterSignIn('thanh-toan'), 'back');
+  assert.equal(afterSignIn('(tabs)'), 'back');
+});
+
+test('signing in never lands on another account entry form, nor nowhere', () => {
+  for (const prev of ['tai-khoan/quen-mat-khau', 'tai-khoan/dang-ky', 'tai-khoan/kich-hoat', 'dang-nhap', undefined]) {
+    assert.equal(afterSignIn(prev), 'home', String(prev));
   }
 });

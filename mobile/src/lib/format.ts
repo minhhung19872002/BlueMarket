@@ -84,3 +84,10 @@ export function routeFor(link: string | null | undefined): string | null {
   };
   return exact[path] ?? null;
 }
+
+// L256: where the login screen goes once signed in. Back to the screen that asked for it, unless that is another
+// account entry form (register / activate / forgot password) or there is none (opened by an app link): then home.
+const ENTRY_FORMS = new Set(['dang-nhap', 'tai-khoan/dang-ky', 'tai-khoan/kich-hoat', 'tai-khoan/quen-mat-khau']);
+export function afterSignIn(previousRoute: string | undefined): 'back' | 'home' {
+  return !previousRoute || ENTRY_FORMS.has(previousRoute) ? 'home' : 'back';
+}

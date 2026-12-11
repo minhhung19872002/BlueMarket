@@ -85,7 +85,9 @@ if [ "${SCREENSHOTS:-1}" = 1 ]; then
   (cd "$ROOT/mobile" && node scripts/screenshots.mjs "$PLATFORM") || failed+=("screenshots")
   # The flows' own shots of UC / ATTT screens (OTP, forced password change, timeout…) join the set
   shots="$ROOT/screenshots/mobile/$PLATFORM"; mkdir -p "$shots"
+  # (Maestro saves takeScreenshot under ~/.maestro/tests/<run>/<flow>/takeScreenshot, L256)
   find "$OUT/flows" -maxdepth 1 \( -name 'UC*.png' -o -name 'ATTT_*.png' \) -exec cp {} "$shots/" \;
+  [ -d "$HOME/.maestro/tests" ] && find "$HOME/.maestro/tests" -path '*/takeScreenshot/*' \( -name 'UC*.png' -o -name 'ATTT_*.png' \) -exec cp {} "$shots/" \;
   (cd "$ROOT/mobile" && node scripts/screenshots.mjs index)
   echo "::endgroup::"
 fi

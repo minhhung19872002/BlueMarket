@@ -3,8 +3,9 @@
 //   npm run screenshots:ios       (iOS Simulator đang mở, app đã cài)
 // Dữ liệu seed qua biến môi trường: SHOT_PHONE, SHOT_PASSWORD, SHOT_PRODUCT_ID, SHOT_SHOP_SLUG, SHOT_ORDER_CODE, SHOT_POST_SLUG.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,9 +50,24 @@ if (platform !== 'index') {
     ...env('SHOP_SLUG', 'SHOT_SHOP_SLUG'), ...env('ORDER_CODE', 'SHOT_ORDER_CODE'), ...env('POST_SLUG', 'SHOT_POST_SLUG'),
     join(here, '..', 'e2e', 'screenshots', 'buyer.yaml'),
   ];
-  // takeScreenshot writes next to the working directory
+  const started = Date.now();
   const run = spawnSync('maestro', args, { cwd: out, stdio: 'inherit', shell: process.platform === 'win32' });
-  if (run.status !== 0) console.error(`maestro exited with ${run.status}; INDEX is still written from the shots taken`);
+  // L256: Maestro now saves takeScreenshot under ~/.maestro/tests/<run>/<flow>/takeScreenshot, not in the working
+  // directory: bring this run's shots into the set
+  for (const shot of maestroShots(started)) copyFileSync(shot, join(out, basename(shot)));
+  if (run.status !== 0) {
+    console.error(`maestro exited with ${run.status}; INDEX is still written from the shots taken`);
+    process.exitCode = 1;
+  }
+}
+
+// The takeScreenshot files of the Maestro runs that started after `since`
+function maestroShots(since, base = join(homedir(), '.maestro', 'tests')) {
+  if (!existsSync(base)) return [];
+  return readdirSync(base).map((d) => join(base, d)).filter((d) => statSync(d).mtimeMs >= since - 1000)
+    .flatMap((run) => readdirSync(run).map((flow) => join(run, flow, 'takeScreenshot')))
+    .filter((d) => existsSync(d))
+    .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.png')).map((f) => join(d, f)));
 }
 
 // INDEX.md: Mã UC | Tên chức năng | Ảnh Android | Ảnh iOS
