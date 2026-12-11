@@ -23,7 +23,8 @@ const STATUSES = Object.keys(SHOP_STATUS) as ShopStatus[]
 const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const { message } = AntApp.useApp()
   const queryClient = useQueryClient()
-  const [status, setStatus] = useState<ShopStatus | undefined>('PendingReview')
+  // UC04 Xem danh sách: every shop at first; "Chờ duyệt" is one choice of the filter (Phase 17 item 4)
+  const [status, setStatus] = useState<ShopStatus | undefined>()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)

@@ -55,14 +55,14 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC03 | Phân quyền | "Gán vai trò", "Quyền riêng" | IT `Per_user_grant_and_deny…` | ✅ |
 | UC03 | Chỉnh sửa trạng thái | "Khoá tài khoản" / "Mở khoá" (cắt phiên ngay); `POST /api/admin/users/{id}/lock`, `/unlock` | IT `IdentityTests.Locking_a_signed_in_user_rejects_their_very_next_request` | ✅ |
 | UC03 | Lấy lại mật khẩu | "Đặt lại mật khẩu" trong drawer → mật khẩu tạm, bắt đổi lần đầu; `POST /api/admin/users/{id}/reset-password` | IT `AdminReportTests.Cms_help_templates_password_reset_and_gateway_switch_work_end_to_end` | ✅ |
-| UC04 | Xem danh sách | `/shop` `a/ShopsPage.tsx`; `GET /api/admin/shops` `C/Admin/CatalogAdminController.cs` | IT `ShopAdminTests.Created_shop_is_approved_and_its_new_owner_gets_a_temporary_password_by_email`; ảnh `UC04_admin-shop_desktop.png` | ✅ |
+| UC04 | Xem danh sách | `/shop` `a/ShopsPage.tsx`; `GET /api/admin/shops` `C/Admin/CatalogAdminController.cs`; mở ra là mọi trạng thái (trước Phase 17 mục 4 mặc định "Chờ duyệt") | e2e `p17-admin.spec.cjs` › "UC04 Xem danh sách"; IT `ShopAdminTests.Created_shop_is_approved_and_its_new_owner_gets_a_temporary_password_by_email`; ảnh `UC04_admin-shop_desktop.png` | ✅ |
 | UC04 | Thêm mới | "Tạo cửa hàng" (tự tạo / gắn tài khoản chủ shop); `POST /api/admin/shops` | IT `ShopAdminTests` | ✅ |
 | UC04 | Xem chi tiết | "Chi tiết" → drawer (hồ sơ pháp lý, chi nhánh, nhân viên); `GET /api/admin/shops/{id}` | Ảnh như trên | ✅ |
 | UC04 | Sửa | "Sửa" (tên, mô tả, tên pháp lý, MST không trùng); `PUT /api/admin/shops/{id}` | IT `StaffShopEditDeleteTests.Shop_is_edited_and_deleted_while_it_never_traded` | ✅ |
 | UC04 | Xoá | "Xoá" chỉ khi chưa có đơn / phiếu kho / thu chi; `DELETE /api/admin/shops/{id}` | IT như trên + `A_shop_with_books_cannot_be_deleted_and_the_permission_is_checked` | ✅ |
 | UC04 | Tìm kiếm | Ô tìm (tên / MST / chủ shop / SĐT) + lọc trạng thái, tỉnh | IT `ShopAdminTests` (tìm theo MST) | ✅ |
 | UC04 | Chọn số bản ghi / trang | `sizeChanger` 10/20/50/100 (`admin/src/components/DataTable.tsx`) | Ảnh `UC04_admin-shop_desktop.png` | ✅ |
-| UC04 | Thêm shop chi nhánh | `admin/src/components/ShopBranchesStaff.tsx` "Thêm chi nhánh"; `POST /api/admin/shops/{id}/branches` | IT `ShopAdminTests.Created_shop_is_approved…` | ✅ |
+| UC04 | Thêm shop chi nhánh | `admin/src/components/ShopBranchesStaff.tsx` "Thêm chi nhánh"; `POST /api/admin/shops/{id}/branches`. Cách hiểu: chi nhánh là địa điểm / kho phụ của cùng shop (tồn kho, kệ, phiếu kho theo chi nhánh); shop con có trang riêng đi theo UC05 "Shop liên kết" — chờ chủ đầu tư xác nhận (**Q56**) | IT `ShopAdminTests.Created_shop_is_approved…` | 🟡 chờ Q56 |
 | UC04 | Xem danh sách nhân viên của cửa hàng | Cùng component, bảng nhân viên; `GET /api/admin/shops/{id}/staff` | IT như trên | ✅ |
 | UC05 | Xem danh sách | `/shop-lien-ket` `a/ShopLinksPage.tsx`; `GET /api/admin/shop-links` | IT `ShopLinkTests.Linked_shops_list_each_other_in_order_until_the_group_is_turned_off`; ảnh `UC05_admin-shop-lien-ket_desktop.png` | ✅ |
 | UC05 | Tìm kiếm | Ô tìm; `GET /api/admin/shop-links?q=` | Ảnh như trên | ✅ |
