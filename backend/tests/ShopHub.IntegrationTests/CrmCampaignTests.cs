@@ -68,6 +68,58 @@ public class CrmCampaignTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_campaign_aimed_at_a_tier_notifies_that_tiers_members_in_the_app_and_nobody_else()
+    {
+        // UC63 → UC62 (Phase 17 item 31): a tier no nightly ranking reaches; two members in it, one in no tier
+        var crm = await CrmAsync();
+        var tierId = await factory.WithDbAsync(async db =>
+        {
+            var t = new ShopHub.Domain.Crm.CustomerTier("T" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), "Hạng chiến dịch",
+                8_000_000_000_000 + Random.Shared.Next(1_000_000), 0, null, null, "blue", 0, true);
+            db.CustomerTiers.Add(t);
+            await db.SaveChangesAsync();
+            return t.Id;
+        });
+        var members = new List<TestUser>();
+        for (var i = 0; i < 3; i++)
+        {
+            var user = await factory.CreateUserAsync();
+            var inTier = i < 2;
+            await factory.WithDbAsync(async db =>
+            {
+                db.MemberProfiles.Add(new MemberProfile(user.Id, MemberSource.SelfRegistered));
+                var p = new ShopHub.Domain.Crm.CustomerProfile(user.Id, ShopHub.Domain.Crm.CustomerSource.Manual, DateTimeOffset.UtcNow);
+                if (inTier) p.Rank(0, 0, null, tierId, DateTimeOffset.UtcNow);
+                db.CustomerProfiles.Add(p);
+                return await db.SaveChangesAsync();
+            });
+            members.Add(user);
+        }
+        var audience = new { tierId };
+        (await (await crm.Client.PostAsJsonAsync("/api/admin/crm/campaigns/audience-count", audience)).ReadEnvelopeAsync<int>()).Data.Should().Be(2);
+        var body = new
+        {
+            name = $"Chiến dịch hạng {Guid.NewGuid():N}"[..30], goal = "Tri ân", startAt = DateTimeOffset.UtcNow.AddHours(-1), endAt = DateTimeOffset.UtcNow.AddDays(7),
+            audience, channels = "InApp", title = "Ưu đãi riêng cho hạng của bạn", message = "Voucher hạng đã có trong kho", landingPageId = (Guid?)null,
+        };
+        var created = await crm.Client.PostAsJsonAsync("/api/admin/crm/campaigns", body);
+        created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
+        var id = (await created.ReadEnvelopeAsync<Guid>()).Data;
+        (await crm.Client.PostAsJsonAsync($"/api/admin/crm/campaigns/{id}/send", new { at = (DateTimeOffset?)null })).EnsureSuccessStatusCode();
+        await factory.DispatchOutboxAsync();
+        await factory.DispatchOutboxAsync();
+
+        // Each member reads their own bell: the tier's members have the campaign, the third has not
+        foreach (var (m, expected) in members.Select((m, i) => (m, i < 2)))
+        {
+            var bell = (await (await m.Client.GetAsync("/api/notifications?page=1&pageSize=20")).ReadEnvelopeAsync()).Data.GetProperty("items");
+            bell.EnumerateArray().Any(n => n.Str("title") == "Ưu đãi riêng cho hạng của bạn").Should().Be(expected);
+        }
+        var stats = (await (await crm.Client.GetAsync($"/api/admin/crm/campaigns/{id}")).ReadEnvelopeAsync()).Data.GetProperty("stats");
+        stats.GetProperty("recipients").GetInt32().Should().Be(2);
+    }
+
+    [Fact]
     public async Task A_campaign_reaches_its_target_set_and_counts_opens_and_clicks()
     {
         var crm = await CrmAsync();
