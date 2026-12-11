@@ -11,7 +11,7 @@ test.describe('Phase 17 — quản trị', () => {
     await page.goto(`${new URL(page.url()).origin}/admin/shop`);
     const url = new URL((await listed).url());
     expect(url.searchParams.get('status'), 'không lọc trạng thái khi mới mở').toBeNull();
-    await expect(page.getByLabel('Lọc theo trạng thái')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Lọc theo trạng thái' })).toBeVisible();
     // A shop that is selling (not waiting for review) is in the first page
     await expect(page.locator('.ant-table-row').filter({ hasText: 'Hoạt động' }).first()).toBeVisible();
   });
