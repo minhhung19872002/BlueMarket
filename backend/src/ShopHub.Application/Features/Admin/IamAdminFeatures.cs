@@ -149,7 +149,7 @@ public sealed class ListUsersHandler(IApplicationDbContext db, ICurrentUser curr
         {
             var q = request.Q.Trim().ToLower();
             var phone = Identifiers.NormalisePhone(request.Q);
-            users = users.Where(u => u.FullName.ToLower().Contains(q) || (u.Email != null && u.Email.Contains(q))
+            users = users.Where(u => DbText.Unaccent(u.FullName.ToLower()).Contains(DbText.Unaccent(q)) || (u.Email != null && u.Email.Contains(q))
                                      || (u.Username != null && u.Username.Contains(q)) || (phone != null && u.Phone == phone));
         }
 

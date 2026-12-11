@@ -69,7 +69,7 @@ internal static class ShopOrderQueries
             var lower = term.ToLower();
             q = q.Where(o => o.Code == upper
                              || db.Shipments.Any(s => s.OrderId == o.Id && s.TrackingNo == upper)
-                             || db.Users.Any(u => u.Id == o.BuyerId && u.FullName.ToLower().Contains(lower))
+                             || db.Users.Any(u => u.Id == o.BuyerId && DbText.Unaccent(u.FullName.ToLower()).Contains(DbText.Unaccent(lower)))
                              || o.Items.Any(i => i.NameSnapshot.ToLower().Contains(lower)));
         }
         return q;

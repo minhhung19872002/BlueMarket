@@ -467,7 +467,7 @@ public sealed class ShopSkusHandler(IApplicationDbContext db, SellerAccess acces
         var ids = await (from s in db.Skus.AsNoTracking()
                          join p in db.Products.AsNoTracking() on s.ProductId equals p.Id
                          where p.ShopId == request.ShopId && p.Status == ProductStatus.Active && s.IsActive
-                               && (q == "" || p.Name.ToLower().Contains(q) || (s.SellerSku != null && s.SellerSku.ToLower().Contains(q)))
+                               && (q == "" || DbText.Unaccent(p.Name.ToLower()).Contains(DbText.Unaccent(q)) || (s.SellerSku != null && s.SellerSku.ToLower().Contains(q)))
                          orderby p.Name, s.Price, s.Id
                          select new { s.Id, Available = s.Stock - s.Reserved }).Take(100).ToListAsync(ct);
         var skus = await MarketingViews.SkusAsync(db, ids.Select(i => i.Id).ToList(), ct);

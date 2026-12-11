@@ -90,7 +90,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC09 | Xem chi tiết | `/san-pham/:id` | IT `CatalogTests.Editing_keeps_sku_identity_and_sensitive_edits_need_re_review` | ✅ |
 | UC09 | Sửa | Như trên; `PUT …/products/{id}` | IT như trên | ✅ |
 | UC09 | Xoá | Menu dòng + thao tác hàng loạt; `POST …/products/{id}/actions/delete` | Mã `ProductsPage.tsx` | ✅ |
-| UC09 | Tìm kiếm | Ô tìm + bộ lọc trạng thái / danh mục | Ảnh như trên | ✅ |
+| UC09 | Tìm kiếm | Ô tìm + bộ lọc trạng thái / danh mục; `GET /api/seller/shops/{id}/products?q=` tìm tên không dấu (`unaccent`, **L260**) hoặc đúng mã SKU của shop | IT `SellerProductSearchTests.The_seller_finds_goods_by_name_without_diacritics_and_by_sku_in_their_shop_only`; luật quét `DiacriticFreeSearchTests` | ✅ |
 | UC09 | Tải QRcode hàng hoá | "Tải mã QR" (PNG), chọn nhiều → "In mã QR" (PDF A4); `GET …/products/{id}/qr`, `POST …/products/qr-sheet` | IT `ProductTradeTests.Trade_fields_auto_codes_and_qr_codes` | ✅ |
 | UC10 | Xem danh sách | `/doi-tac` `s/PartnersPage.tsx`; `C/SellerPartnersController.cs` | IT `PartnerTests.Partners_get_codes_addresses_and_are_found_without_accents`; ảnh `UC10_seller-doi-tac_desktop.png` | ✅ |
 | UC10 | Thêm mới | "Thêm đối tác" | IT như trên | ✅ |

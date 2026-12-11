@@ -206,7 +206,7 @@ public sealed class ListMyOrdersHandler(IApplicationDbContext db, ICurrentUser c
         {
             var term = request.Q.Trim();
             q = q.Where(o => o.Code == term.ToUpper()
-                             || db.Shops.Any(s => s.Id == o.ShopId && s.Name.ToLower().Contains(term.ToLower()))
+                             || db.Shops.Any(s => s.Id == o.ShopId && DbText.Unaccent(s.Name.ToLower()).Contains(DbText.Unaccent(term.ToLower())))
                              || o.Items.Any(i => i.NameSnapshot.ToLower().Contains(term.ToLower())));
         }
 

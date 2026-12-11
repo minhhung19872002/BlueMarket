@@ -48,7 +48,7 @@ public sealed class ListProductsForReviewHandler(IApplicationDbContext db)
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var q = request.Q.Trim().ToLower();
-            products = products.Where(p => p.Name.ToLower().Contains(q));
+            products = products.Where(p => DbText.Unaccent(p.Name.ToLower()).Contains(DbText.Unaccent(q)));
         }
 
         // Oldest submission first: first come, first reviewed
@@ -175,9 +175,9 @@ public sealed class ListShopsHandler(IApplicationDbContext db, ICurrentUser curr
         {
             var q = request.Q.Trim().ToLower();
             var phone = Identifiers.NormalisePhone(request.Q);
-            shops = shops.Where(s => s.Name.ToLower().Contains(q)
+            shops = shops.Where(s => DbText.Unaccent(s.Name.ToLower()).Contains(DbText.Unaccent(q))
                 || db.ShopKycs.Any(k => k.ShopId == s.Id && k.DeletedAt == null && k.TaxCode != null && k.TaxCode.StartsWith(q))
-                || db.Users.IgnoreQueryFilters().Any(u => u.Id == s.OwnerId && (u.FullName.ToLower().Contains(q) || (phone != null && u.Phone == phone))));
+                || db.Users.IgnoreQueryFilters().Any(u => u.Id == s.OwnerId && (DbText.Unaccent(u.FullName.ToLower()).Contains(DbText.Unaccent(q)) || (phone != null && u.Phone == phone))));
         }
         var page = await shops
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)

@@ -36,7 +36,7 @@ public sealed class ListShopMasterItemsHandler(IApplicationDbContext db, SellerA
         if (!string.IsNullOrWhiteSpace(request.Keyword))
         {
             var k = request.Keyword.Trim().ToLower();
-            query = query.Where(x => x.Name.ToLower().Contains(k) || (x.Code != null && x.Code.ToLower().Contains(k)));
+            query = query.Where(x => DbText.Unaccent(x.Name.ToLower()).Contains(DbText.Unaccent(k)) || (x.Code != null && x.Code.ToLower().Contains(k)));
         }
         if (request.IsActive is { } active) query = query.Where(x => x.IsActive == active);
         return await query.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ThenBy(x => x.Id).ToPagedResultAsync(x => new MasterItemDto(
@@ -170,7 +170,7 @@ public sealed class ListSystemMasterItemsForShopHandler(IApplicationDbContext db
         if (!string.IsNullOrWhiteSpace(request.Keyword))
         {
             var k = request.Keyword.Trim().ToLower();
-            query = query.Where(x => x.Name.ToLower().Contains(k));
+            query = query.Where(x => DbText.Unaccent(x.Name.ToLower()).Contains(DbText.Unaccent(k)));
         }
         var mine = db.ShopMasterItems.Where(m => m.ShopId == request.ShopId && m.Kind == request.Kind);
         return await query.OrderBy(x => x.Group).ThenBy(x => x.SortOrder).ThenBy(x => x.Name).Take(500)

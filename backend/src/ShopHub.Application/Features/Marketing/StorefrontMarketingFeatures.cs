@@ -296,7 +296,7 @@ public sealed class CampaignPageHandler(IApplicationDbContext db, ISender sender
                     if (!string.IsNullOrWhiteSpace(b.Keyword))
                     {
                         var word = b.Keyword.Trim().ToLower();
-                        query = query.Where(p => p.Name.ToLower().Contains(word));
+                        query = query.Where(p => DbText.Unaccent(p.Name.ToLower()).Contains(DbText.Unaccent(word)));
                     }
                     var cards = await query.OrderByDescending(p => p.SoldCount).ThenBy(p => p.Id).Take(Math.Clamp(b.Limit ?? 12, 1, 48))
                         .Select(ProductCards.Row(db)).ToListAsync(ct);

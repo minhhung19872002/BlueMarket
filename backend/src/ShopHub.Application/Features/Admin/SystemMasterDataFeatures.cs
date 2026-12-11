@@ -20,7 +20,7 @@ public sealed class ListSystemMasterItemsHandler(IApplicationDbContext db) : IRe
         if (!string.IsNullOrWhiteSpace(request.Keyword))
         {
             var k = request.Keyword.Trim().ToLower();
-            query = query.Where(x => x.Name.ToLower().Contains(k));
+            query = query.Where(x => DbText.Unaccent(x.Name.ToLower()).Contains(DbText.Unaccent(k)));
         }
         return await query.OrderBy(x => x.Group).ThenBy(x => x.SortOrder).ThenBy(x => x.Name)
             .Select(x => new SystemMasterItemDto(x.Id, x.Kind, x.Code, x.Name, x.Hex, x.Group, x.BaseUnit, x.ConversionFactor, x.Location,

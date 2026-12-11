@@ -158,7 +158,7 @@ public sealed class MyConversationsHandler(IApplicationDbContext db, ICurrentUse
         var userId = UserGuard.Require(currentUser);
         var q = request.Q?.Trim().ToLower() ?? "";
         var query = db.Conversations.AsNoTracking().Where(c => c.BuyerId == userId
-            && (q == "" || db.Shops.Any(s => s.Id == c.ShopId && s.Name.ToLower().Contains(q))))
+            && (q == "" || db.Shops.Any(s => s.Id == c.ShopId && DbText.Unaccent(s.Name.ToLower()).Contains(DbText.Unaccent(q)))))
             .OrderByDescending(c => c.LastMessageAt).ThenBy(c => c.Id);
         var rows = await query.Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(ct);
         return new PagedResult<ConversationDto>(await ChatViews.ConversationsAsync(db, rows, ChatRole.Buyer, ct), await query.CountAsync(ct),
@@ -470,7 +470,7 @@ public sealed class ShopConversationsHandler(IApplicationDbContext db, SellerAcc
             && (request.Filter != ShopInboxFilter.Unread || c.ShopUnread > 0)
             && (request.Filter != ShopInboxFilter.Mine || c.AssignedTo == staff.UserId)
             && (request.Filter != ShopInboxFilter.Unassigned || c.AssignedTo == null)
-            && (q == "" || db.Users.Any(u => u.Id == c.BuyerId && u.FullName.ToLower().Contains(q))))
+            && (q == "" || db.Users.Any(u => u.Id == c.BuyerId && DbText.Unaccent(u.FullName.ToLower()).Contains(DbText.Unaccent(q)))))
             .OrderByDescending(c => c.LastMessageAt).ThenBy(c => c.Id);
         var rows = await query.Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(ct);
         return new PagedResult<ConversationDto>(await ChatViews.ConversationsAsync(db, rows, ChatRole.Shop, ct), await query.CountAsync(ct),

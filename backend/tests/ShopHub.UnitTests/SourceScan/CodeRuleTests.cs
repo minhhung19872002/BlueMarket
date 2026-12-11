@@ -581,3 +581,21 @@ internal static class TextExtensions
 {
     public static string Truncate(this string s, int max) => s.Length <= max ? s : s[..max];
 }
+
+public class DiacriticFreeSearchTests
+{
+    // L260 (Phase 17 item 7): spec 4 — every search box finds text without diacritics ("ao thun" finds "Áo thun"). A name or a title
+    // searched with ToLower().Contains(...) alone is accent-sensitive in PostgreSQL; wrap both sides in DbText.Unaccent.
+    private static readonly System.Text.RegularExpressions.Regex AccentSensitive =
+        new(@"(?<![\w.])(?<!Unaccent\()\w+\.\w*(?:Name|Title)\.ToLower\(\)\.Contains\(");
+
+    [Fact]
+    public void Names_and_titles_are_searched_without_diacritics()
+    {
+        var offenders = RepoFiles.SourceFiles("ShopHub.Application", "ShopHub.Infrastructure")
+            .SelectMany(f => AccentSensitive.Matches(RepoFiles.WithoutComments(File.ReadAllText(f))).Select(m => $"{RepoFiles.Relative(f)}: {m.Value}"))
+            .ToList();
+
+        offenders.Should().BeEmpty("tìm kiếm không dấu (SPEC mục 4): bọc cả hai vế bằng DbText.Unaccent");
+    }
+}

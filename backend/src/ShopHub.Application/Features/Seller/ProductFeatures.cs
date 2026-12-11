@@ -459,7 +459,9 @@ public sealed class ListSellerProductsHandler(IApplicationDbContext db, SellerAc
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var q = request.Q.Trim().ToLower();
-            products = products.Where(p => p.Name.ToLower().Contains(q) || p.Skus.Any(s => s.SellerSku != null && s.SellerSku.ToLower() == q));
+            // UC09 Tìm kiếm: the name without diacritics (spec 4, Phase 17 item 7), or the seller's own SKU code
+            products = products.Where(p => DbText.Unaccent(p.Name.ToLower()).Contains(DbText.Unaccent(q))
+                                           || p.Skus.Any(s => s.SellerSku != null && s.SellerSku.ToLower() == q));
         }
 
         return await products

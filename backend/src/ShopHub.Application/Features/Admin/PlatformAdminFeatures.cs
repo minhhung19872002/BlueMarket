@@ -196,7 +196,7 @@ public sealed class AdminOrdersHandler(IApplicationDbContext db) : IRequestHandl
             var term = request.Q.Trim();
             var upper = term.ToUpperInvariant();
             var lower = term.ToLowerInvariant();
-            q = q.Where(x => x.o.Code == upper || x.Phone == term || x.FullName.ToLower().Contains(lower) || x.ShopName.ToLower().Contains(lower)
+            q = q.Where(x => x.o.Code == upper || x.Phone == term || DbText.Unaccent(x.FullName.ToLower()).Contains(DbText.Unaccent(lower)) || DbText.Unaccent(x.ShopName.ToLower()).Contains(DbText.Unaccent(lower))
                              || db.Shipments.Any(s => s.OrderId == x.o.Id && s.TrackingNo == term));
         }
         return await q.OrderByDescending(x => x.o.CreatedAt).ThenBy(x => x.Id).ToPagedResultAsync(
@@ -354,7 +354,7 @@ public sealed class AdminBrandsHandler(IApplicationDbContext db) : IRequestHandl
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var term = request.Q.Trim().ToLowerInvariant();
-            q = q.Where(b => b.Name.ToLower().Contains(term));
+            q = q.Where(b => DbText.Unaccent(b.Name.ToLower()).Contains(DbText.Unaccent(term)));
         }
         return await q.OrderBy(b => b.Name).ThenBy(b => b.Id).ToPagedResultAsync(
             b => new AdminBrandDto(b.Id, b.Name, b.Slug, b.LogoUrl, b.IsVerified, db.Products.Count(p => p.BrandId == b.Id)), request, ct);

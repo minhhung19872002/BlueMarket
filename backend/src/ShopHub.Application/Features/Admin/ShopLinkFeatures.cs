@@ -30,8 +30,8 @@ public sealed class ListShopLinkGroupsHandler(IApplicationDbContext db) : IReque
         {
             // Group name or the name of a shop in it
             var q = request.Q.Trim().ToLower();
-            groups = groups.Where(g => g.Name.ToLower().Contains(q)
-                || db.ShopLinkMembers.Any(m => m.GroupId == g.Id && db.Shops.Any(s => s.Id == m.ShopId && s.Name.ToLower().Contains(q))));
+            groups = groups.Where(g => DbText.Unaccent(g.Name.ToLower()).Contains(DbText.Unaccent(q))
+                || db.ShopLinkMembers.Any(m => m.GroupId == g.Id && db.Shops.Any(s => s.Id == m.ShopId && DbText.Unaccent(s.Name.ToLower()).Contains(DbText.Unaccent(q)))));
         }
         var page = await groups.OrderByDescending(g => g.CreatedAt).ThenBy(g => g.Id)
             .ToPagedResultAsync(g => new { g.Id, g.Name, g.IsActive, g.CreatedAt }, request, ct);
