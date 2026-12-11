@@ -36,7 +36,7 @@ fi
 
 # A flow is run again once only when Maestro could not reach the device (driver start / connection refused): that is
 # the test bench, not the app. Any failure of a step is reported as is.
-DRIVER_ERRORS='iOS driver not ready in time|Connection refused|UNAVAILABLE: io exception|XCTestDriverClient'
+DRIVER_ERRORS='iOS driver not ready in time|Connection refused|UNAVAILABLE: io exception|XCTestDriverClient|DeviceUnreachableException'
 failed=()
 maestro_flow() {
   local name="$1"
@@ -49,8 +49,15 @@ run_flow() {
   echo "::group::Maestro $name ($PLATFORM)"
   local ok=0
   if maestro_flow "$name"; then ok=1
-  elif grep -qE "$DRIVER_ERRORS" "$OUT/$name.log" && ! grep -qE '^\[Failed\] .*\(' "$OUT/$name.log"; then
+  # The JUnit report says why: a device / driver exception (not a failed step) means the bench lost the device. Maestro
+  # prints "[Failed] <flow> (time)" in both cases, so that line cannot tell them apart.
+  elif grep -qE "$DRIVER_ERRORS" "$OUT/$name.log" "$OUT/junit/$name.xml" 2>/dev/null; then
     echo "::warning title=Maestro $name ($PLATFORM)::device driver unreachable, running the flow once more"
+    # The first try may have created the account before the device was lost: register a new number
+    if [ "$name" = register ]; then
+      REG_PHONE="099$(printf '%07d' $(( (RANDOM * 32768 + RANDOM) % 10000000 )))"
+      ENV_ARGS=(); for v in "${VARS[@]}"; do ENV_ARGS+=(-e "$v=${!v:-}"); done
+    fi
     maestro_flow "$name" && ok=1
   fi
   if [ "$ok" = 1 ]; then
