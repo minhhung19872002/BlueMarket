@@ -113,9 +113,9 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC13–UC16 | Tìm kiếm | Ô tìm (lọc trên URL) | Ảnh như trên | ✅ ×4 |
 | UC17–UC19 | Xem danh sách (tin tức / hàng hoá / chân trang) | Seller `/ban-tin` `s/PostsPage.tsx`, admin `/ban-tin` `a/PostsPage.tsx` (lọc loại bài); `C/PostsControllers.cs` | IT `PostTests.Admin_publishes_and_readers_view_and_comment`, `PostTests.Footer_pages_are_listed_in_order_and_slugs_stay_unique`, `SellerPostTests.A_shop_writes_its_own_articles_shown_on_its_page`; ảnh `UC17_*` | ✅ ×3 |
 | UC17–UC19 | Thêm mới | "Thêm bài viết" (rich text, Nháp / Xuất bản / Hẹn giờ, SEO; bài hàng hoá chỉ gắn SP của shop) | IT như trên | ✅ ×3 |
-| UC17–UC19 | Sửa | "Sửa" | IT `SellerPostTests` | ✅ ×3 |
+| UC17–UC19 | Sửa | "Sửa"; ảnh đại diện bài viết của shop tải lên như ảnh shop (trước Phase 17 mục 10 là ô nhập URL) | IT `SellerPostTests.Each_kind_of_shop_article_is_edited_and_found_without_diacritics` (×3 loại) | ✅ ×3 |
 | UC17–UC19 | Xoá | "Xoá" (xác nhận) | IT `PostTests`, `SellerPostTests.Other_shops_and_staff_without_marketing_get_not_found` | ✅ ×3 |
-| UC17–UC19 | Tìm kiếm | Ô "Tìm theo tiêu đề / đường dẫn"; `?q=` | IT `PostTests` (tìm phía sàn); ảnh `UC17_*` | ✅ ×3 |
+| UC17–UC19 | Tìm kiếm | Ô "Tìm theo tiêu đề / đường dẫn"; `?q=`; phía shop `GET /api/seller/shops/{id}/posts?q=` (không dấu) | IT `SellerPostTests.Each_kind_of_shop_article_is_edited_and_found_without_diacritics` (phía shop, ×3 loại), `PostTests` (phía sàn); ảnh `UC17_*` | ✅ ×3 |
 | UC20 | Xem danh sách phiếu thu | `/thu-chi` tab "Phiếu thu" `s/CashVouchersPage.tsx`; `C/SellerBooksControllers.cs` | IT `BooksTests.Receipt_and_sale_move_stock_cost_and_debt_only_when_approved`; ảnh `UC20_seller-thu-chi_desktop.png` | ✅ |
 | UC20 | Thêm mới | "Lập phiếu thu" | IT như trên | ✅ |
 | UC20 | Duyệt phiếu | "Duyệt" (quyền `CASH.APPROVE`) → ghi công nợ | IT như trên | ✅ |

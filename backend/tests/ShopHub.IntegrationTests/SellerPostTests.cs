@@ -70,6 +70,30 @@ public class SellerPostTests(ApiFactory factory)
         (await (await anon.GetAsync($"/api/posts?shopId={store.ShopId}")).Content.ReadAsStringAsync()).Should().NotContain("Bánh chưng ngày Tết");
     }
 
+    [Theory]
+    [InlineData("News")]
+    [InlineData("ProductArticle")]
+    [InlineData("Footer")]
+    public async Task Each_kind_of_shop_article_is_edited_and_found_without_diacritics(string kind)
+    {
+        // Phase 17 item 10: UC17 / UC18 / UC19 "Sửa" and "Tìm kiếm" on the seller side
+        var (seller, store) = await SellerAsync();
+        var path = $"/api/seller/shops/{store.ShopId}/posts";
+        var products = kind == "ProductArticle" ? new[] { store.Products["Bánh Chưng Thử"] } : null;
+        var id = (await (await seller.Client.PostAsJsonAsync(path, Input(kind, $"Bài nháp {store.Marker}", products))).ReadEnvelopeAsync<Guid>()).Data;
+        await seller.Client.PostAsJsonAsync(path, Input(kind, $"Bài khác {store.Marker}", products));
+
+        var put = await seller.Client.PutAsJsonAsync($"{path}/{id}", Input(kind, $"Chương trình Tết Đoàn Viên {store.Marker}", products));
+        put.StatusCode.Should().Be(HttpStatusCode.OK, await put.Content.ReadAsStringAsync());
+        var edit = (await (await seller.Client.GetAsync($"{path}/{id}")).ReadEnvelopeAsync()).Data.GetProperty("input");
+        edit.Str("title").Should().Be($"Chương trình Tết Đoàn Viên {store.Marker}");
+
+        var found = (await (await seller.Client.GetAsync($"{path}?kind={kind}&q={Uri.EscapeDataString("chuong trinh tet doan vien")}")).ReadEnvelopeAsync()).Data;
+        found.GetProperty("items").EnumerateArray().Select(p => p.Str("id")).Should().Equal(id.ToString());
+        var all = (await (await seller.Client.GetAsync($"{path}?kind={kind}")).ReadEnvelopeAsync()).Data;
+        all.GetProperty("totalCount").GetInt32().Should().Be(2);
+    }
+
     [Fact]
     public async Task Other_shops_and_staff_without_marketing_get_not_found()
     {

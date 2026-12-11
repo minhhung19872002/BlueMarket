@@ -7,9 +7,19 @@ import { ApiError } from '../api/http'
 import { POST_KIND_LABELS, POST_STATUS_LABELS, postsApi, type PostInput, type PostKind, type PostRow, type PostStatus } from '../api/posts'
 import ProductPicker, { type PickedProduct } from '../components/ProductPicker'
 import RichTextEditor from '../components/RichTextEditor'
+import UploadBox from '../components/UploadBox'
 import { formatDateTime } from '../lib/datetime'
 
 // UC17 bài viết tin tức, UC18 bài viết hàng hoá (gắn sản phẩm của shop), UC19 bài viết chân trang (trang shop) — phía cửa hàng
+
+/** The article's picture: uploaded like every other shop image, not typed as an outside URL (Phase 17 item 10). */
+const CoverUpload = ({ value, onChange }: { value?: string | null; onChange?: (url: string | null) => void }) => (
+  <Space align="start">
+    {value && <img src={value} alt="Ảnh đại diện bài viết" className="upload-preview" />}
+    <UploadBox purpose="shop" label={value ? 'Đổi ảnh' : 'Tải ảnh'} value={null} onChange={(a) => onChange?.(a?.url ?? null)} testId="post-cover" />
+    {value && <Button onClick={() => onChange?.(null)}>Bỏ ảnh</Button>}
+  </Space>
+)
 
 const STATUS_COLOR: Record<PostStatus, string> = { Draft: 'default', Published: 'green', Scheduled: 'blue' }
 const errorOf = (e: unknown) => (e instanceof ApiError ? e.fieldErrors?.[0]?.message ?? e.message : 'Không lưu được bài viết.')
@@ -76,7 +86,7 @@ const PostEditor = ({ shopId, id, onClose }: { shopId: string; id: string | null
             <Form.Item name="category" label="Danh mục"><Input style={{ width: 240 }} /></Form.Item>
             <Form.Item name="tags" label="Thẻ"><Select mode="tags" style={{ width: 300 }} tokenSeparators={[',']} /></Form.Item>
           </Space>
-          <Form.Item name="coverUrl" label="Ảnh đại diện (URL)"><Input placeholder="https://…" /></Form.Item>
+          <Form.Item name="coverUrl" label="Ảnh đại diện"><CoverUpload /></Form.Item>
           <Form.Item name="summary" label="Tóm tắt" rules={[{ max: 500 }]}><Input.TextArea rows={2} /></Form.Item>
           <Form.Item name="contentHtml" label="Nội dung" rules={[{ required: true, message: 'Vui lòng nhập nội dung.' }]}>
             <RichTextEditor value={form.getFieldValue('contentHtml') ?? ''} onChange={(html) => form.setFieldValue('contentHtml', html)} testId="post-content" />
