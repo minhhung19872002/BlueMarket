@@ -40,15 +40,16 @@ public class CrmFlashSaleTests(ApiFactory factory)
                                                        select new { p.StartAt, p.EndAt }).ToListAsync());
         prices.Should().ContainSingle().Which.Should().Be(new { after.StartAt, after.EndAt });
 
-        // Running: refused, with why
+        // Running: refused, with why. Windows here last 2 hours and are not whole hours, so FlashAutoOpenTests (1-hour
+        // platform slots from yesterday on) never counts them
         await factory.WithDbAsync(db => db.FlashSaleSlots.Where(x => x.Id == id).ExecuteUpdateAsync(u => u
-            .SetProperty(x => x.StartAt, DateTimeOffset.UtcNow.AddMinutes(-30)).SetProperty(x => x.EndAt, DateTimeOffset.UtcNow.AddMinutes(30))));
+            .SetProperty(x => x.StartAt, DateTimeOffset.UtcNow.AddMinutes(-30)).SetProperty(x => x.EndAt, DateTimeOffset.UtcNow.AddMinutes(90))));
         var refused = await crm.Client.PutAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/time", new { date = day.AddDays(2), hour = 21 });
         refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await refused.Content.ReadAsStringAsync()).Should().Contain("đang diễn ra");
         // Ended: refused too
         await factory.WithDbAsync(db => db.FlashSaleSlots.Where(x => x.Id == id).ExecuteUpdateAsync(u => u
-            .SetProperty(x => x.StartAt, DateTimeOffset.UtcNow.AddHours(-3)).SetProperty(x => x.EndAt, DateTimeOffset.UtcNow.AddHours(-2))));
+            .SetProperty(x => x.StartAt, DateTimeOffset.UtcNow.AddHours(-4)).SetProperty(x => x.EndAt, DateTimeOffset.UtcNow.AddHours(-2))));
         var ended = await crm.Client.PutAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/time", new { date = day.AddDays(2), hour = 21 });
         ended.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await ended.Content.ReadAsStringAsync()).Should().Contain("đã kết thúc");
