@@ -173,8 +173,10 @@ public sealed class ReturnRefunder(
         var lineIds = r.Items.Select(i => i.OrderItemId).ToList();
         foreach (var review in await db.Reviews.Where(x => lineIds.Contains(x.OrderItemId) && x.Rewarded).ToListAsync(ct))
             await rewards.RevokeAsync(review, ct);
-        // UC25: goods that came back are booked as an approved customer return
-        if (r.Type == ReturnType.ReturnAndRefund && r.Restock) await books.CustomerReturnAsync(r, order, now, ct);
+        // UC25: goods that came back are booked as an approved customer return; a refund without them (chỉ hoàn tiền, trả không nhập
+        // kho) lowers the sale's revenue only — a parcel that never arrived is back in stock already (Phase 17 item 17)
+        var goodsBack = (r.Type == ReturnType.ReturnAndRefund && r.Restock) || r.Reason == ReturnReason.UndeliveredParcel;
+        await books.CustomerReturnAsync(r, order, now, ct, goodsBack);
         foreach (var item in r.Items) item.Close();
         outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.ReturnRefunded, r.Code));
         await db.SaveChangesAsync(ct);

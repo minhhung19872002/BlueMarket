@@ -38,6 +38,7 @@ public sealed class OrderCanceller(
     IEnumerable<ICarrier> carriers,
     IOutbox outbox,
     Gift.GiftWallet giftWallet,
+    Books.OnlineBookCopies books,
     IClock clock)
 {
     public async Task CancelAsync(Order order, OrderActor actor, Guid? actorId, string reason, CancellationToken ct)
@@ -47,6 +48,8 @@ public sealed class OrderCanceller(
         var now = clock.UtcNow;
         OrderStateMachine.Transition(order, OrderStatus.Cancelled, actor, actorId, reason, now);
         await releaser.ReleaseStockAsync(order, now, ct);
+        // Cancelled in "Chờ lấy hàng": the PX copy booked at confirmation is reversed (Phase 17 item 17)
+        await books.ReverseSaleAsync(order, $"Huỷ đơn: {reason}", now, ct);
 
         // A booked pickup is cancelled at the carrier too
         foreach (var shipment in await db.Shipments.Include(s => s.Events)
@@ -129,6 +132,7 @@ public sealed class ShipmentEventProcessor(
     ICounterRecomputer counters,
     ISystemParameters parameters,
     Returns.ReturnRefunder refunder,
+    Books.OnlineBookCopies books,
     IOutbox outbox,
     IClock clock,
     ILogger<ShipmentEventProcessor> logger)
@@ -180,6 +184,7 @@ public sealed class ShipmentEventProcessor(
                 case ShipmentStatus.Returned when order.Status == OrderStatus.Returning:
                     OrderStateMachine.Transition(order, OrderStatus.Returned, OrderActor.Carrier, null, "Đã hoàn hàng về shop", now);
                     await RestockAsync(order, order.Items, now, ct);
+                    await books.ReverseSaleAsync(order, "Giao không thành công, hàng hoàn về", now, ct);
                     await canceller.GiveBackPromotionsAsync(order, now, ct);
                     await canceller.RefundIfPaidAsync(order, "Giao hàng không thành công, hàng đã hoàn về", now, ct);
                     outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Returned, null));
@@ -243,6 +248,7 @@ public sealed class ShipmentEventProcessor(
                     OrderStateMachine.Transition(order, OrderStatus.DeliveryFailed, OrderActor.Carrier, null, "Không kiện nào giao được", now);
                     OrderStateMachine.Transition(order, OrderStatus.Returning, OrderActor.Carrier, null, "Các kiện đang hoàn về", now);
                     OrderStateMachine.Transition(order, OrderStatus.Returned, OrderActor.Carrier, null, "Mọi kiện đã hoàn về shop", now);
+                    await books.ReverseSaleAsync(order, "Giao không thành công, mọi kiện hoàn về", now, ct);
                     await canceller.GiveBackPromotionsAsync(order, now, ct);
                     await canceller.RefundIfPaidAsync(order, "Giao hàng không thành công, hàng đã hoàn về", now, ct);
                     outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Returned, null));
