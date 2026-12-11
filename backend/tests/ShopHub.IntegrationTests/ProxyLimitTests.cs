@@ -40,7 +40,9 @@ public class ProxyLimitTests(ApiFactory factory)
     /// <summary>Puts one unit in the payer's cart and places a COD order, for <paramref name="forMember"/> when given.</summary>
     private async Task<HttpResponseMessage> BuyAsync(TestUser payer, TestStore store, Guid? forMember)
     {
-        (await payer.Client.PostAsJsonAsync("/api/cart/items", new { skuId = store.Skus[Product], quantity = 1 })).EnsureSuccessStatusCode();
+        // The cart itself refuses a unit past the payer's own limit: that refusal is the answer
+        var added = await payer.Client.PostAsJsonAsync("/api/cart/items", new { skuId = store.Skus[Product], quantity = 1 });
+        if (added.StatusCode != HttpStatusCode.OK) return added;
         var ward = await factory.WithDbAsync(db => CommerceFixtures.FirstWardAsync(db, "01"));
         var request = new
         {
@@ -89,5 +91,37 @@ public class ProxyLimitTests(ApiFactory factory)
         }
         // ... and the officer still has their own unit to buy for themselves
         (await BuyAsync(officer, store, null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Units_refunded_on_a_completed_order_no_longer_count_against_the_purchase_limit()
+    {
+        // L251: a partial return / manual refund of a completed order kept counting the units given back
+        var store = await factory.CreateStoreAsync("01", products: [new(Product, "Bình Giữ Nhiệt", 80_000, 100, "Việt Nam")]);
+        await factory.WithDbAsync(db => db.Products.Where(p => p.Id == store.Products[Product]).ExecuteUpdateAsync(u => u.SetProperty(p => p.MaxPerBuyer, 2)));
+        var buyer = await factory.CreateUserAsync();
+        (await BuyAsync(buyer, store, null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await BuyAsync(buyer, store, null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        ((int)(await BuyAsync(buyer, store, null)).StatusCode).Should().BeOneOf(400, 409);
+
+        // One of the two orders is completed, then its unit is refunded by the platform
+        await factory.WithDbAsync(async db =>
+        {
+            var order = await db.Orders.Include(o => o.Items).Where(o => o.BuyerId == buyer.Id).OrderBy(o => o.CreatedAt).FirstAsync();
+            await db.Orders.Where(o => o.Id == order.Id).ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, Domain.Sales.OrderStatus.Completed));
+            var now = DateTimeOffset.UtcNow;
+            var r = Domain.Sales.ReturnRequest.ManualByPlatform(order.Id, buyer.Id, order.ShopId, $"TH{Random.Shared.Next(100000, 999999)}",
+                "Sàn hoàn tiền thủ công cho phép thử", true, now);
+            r.Items.Add(new Domain.Sales.ReturnItem(r.Id, order.Items[0].Id, 1, 80_000, 0));
+            r.SetAmounts(80_000, 0);
+            r.MarkRefunded(80_000, 0, now);
+            r.Move(Domain.Sales.ReturnStatus.Refunded, Domain.Sales.ReturnParty.Admin, "Hoàn tiền thủ công", now);
+            db.ReturnRequests.Add(r);
+            return await db.SaveChangesAsync();
+        });
+
+        var after = await BuyAsync(buyer, store, null);
+        after.StatusCode.Should().Be(HttpStatusCode.OK, await after.Content.ReadAsStringAsync());
+        ((int)(await BuyAsync(buyer, store, null)).StatusCode).Should().BeOneOf([400, 409], "two units are held again");
     }
 }

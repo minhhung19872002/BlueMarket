@@ -30,8 +30,13 @@ public sealed class PurchaseLimits(IApplicationDbContext db)
                      join o in db.Orders.AsNoTracking() on i.OrderId equals o.Id
                      // UC53: an order bought for a member counts for that member, not for the officer who placed it (L250)
                      where (o.ProxyForUserId ?? o.BuyerId) == uid && limited.Contains(i.ProductId) && !NotCounted.Contains(o.Status)
-                     group i by i.ProductId into g
-                     select new { ProductId = g.Key, Quantity = g.Sum(x => x.Quantity) }).ToDictionaryAsync(x => x.ProductId, x => x.Quantity, ct)
+                     // Units given back (a partial return, a manual refund — return requests refunded) no longer count (L251)
+                     let back = (from ri in db.ReturnItems
+                                 join r in db.ReturnRequests on ri.ReturnId equals r.Id
+                                 where ri.OrderItemId == i.Id && r.Status == ReturnStatus.Refunded
+                                 select (int?)ri.Quantity).Sum() ?? 0
+                     group new { i.Quantity, Back = back } by i.ProductId into g
+                     select new { ProductId = g.Key, Quantity = g.Sum(x => x.Quantity - x.Back) }).ToDictionaryAsync(x => x.ProductId, x => Math.Max(0, x.Quantity), ct)
             : [];
         return caps.ToDictionary(c => c.Id, c => new Limit(c.Max, bought.GetValueOrDefault(c.Id)));
     }
