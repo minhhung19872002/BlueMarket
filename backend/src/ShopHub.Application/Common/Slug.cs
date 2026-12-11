@@ -29,6 +29,16 @@ public static class Slug
         return slug.Length > 80 ? slug[..80].TrimEnd('-') : slug;
     }
 
+    /// <summary>"Bánh-Pía-đỏ" → "Banh-Pia-do": Vietnamese letters without their marks, everything else as it was (barcode text).</summary>
+    public static string WithoutDiacritics(string text)
+    {
+        var normalized = text.Replace('đ', 'd').Replace('Đ', 'D').Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(normalized.Length);
+        foreach (var c in normalized)
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c);
+        return sb.ToString().Normalize(NormalizationForm.FormC);
+    }
+
     /// <summary>Accent-insensitive, lower-case form used for search and keyword checks.</summary>
     public static string Fold(string text) => From(text).Replace('-', ' ');
 }

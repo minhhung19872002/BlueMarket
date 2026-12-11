@@ -7,6 +7,22 @@ using Xunit;
 
 namespace ShopHub.UnitTests;
 
+public class BarcodeLabelPdfTests
+{
+    [Theory]
+    [InlineData("GQT-01")]
+    [InlineData("Banh-Pia-do")]
+    [InlineData("HOP-QUA-TET-2027-CAO-CAP-01")]
+    [InlineData("8935049501234")]
+    public void A_label_sheet_is_a_real_pdf_whatever_the_length_of_the_code(string code)
+    {
+        // Phase 17 item 18: a code wider than the label column was a QuestPDF layout error (500)
+        var pdf = new BookDocuments().BarcodeLabels("Cửa hàng Bánh pía Sóc Trăng",
+            [new ShopHub.Application.Features.Books.BarcodeLabel("Bánh pía đậu xanh sầu riêng trứng muối loại đặc biệt", "Hộp 4 cái", code, 85_000)]);
+        System.Text.Encoding.ASCII.GetString(pdf[..5]).Should().Be("%PDF-");
+    }
+}
+
 public class Code128Tests
 {
     [Fact]

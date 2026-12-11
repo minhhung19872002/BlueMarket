@@ -80,13 +80,17 @@ public class MoneyTypeTests
         @"\b(decimal|double|float)\??\s+\w*(Price|Amount|Total|Fee|Discount|Balance|Cost|Money|Subtotal|Refund|Payout)\w*\b",
         RegexOptions.IgnoreCase);
 
+    // The one exception: the per-unit cost of goods (giá vốn bình quân) keeps 4 decimals — 3 units for 100.000 đ cost 33.333,3333 đ
+    // each, rounding them lost đồng of stock value (Phase 17 item 14, L263). Amounts paid, charged or refunded stay whole đồng.
+    private static readonly Regex UnitCostDecimal = new(@"\bdecimal\??\s+(AverageCost|UnitCost)\b|\bSetUnitCost\(\s*decimal\s+cost\s*\)");
+
     [Fact]
     public void No_floating_point_money_in_domain_or_application()
     {
         var offenders = RepoFiles.SourceFiles("ShopHub.Domain", "ShopHub.Application")
             .SelectMany(f => RepoFiles.WithoutComments(File.ReadAllText(f)).Split('\n')
                 .Select((line, i) => (f, line, i))
-                .Where(x => MoneyFloat.IsMatch(x.line))
+                .Where(x => MoneyFloat.IsMatch(x.line) && !UnitCostDecimal.IsMatch(x.line))
                 .Select(x => $"{RepoFiles.Relative(x.f)}:{x.i + 1}: {x.line.Trim()}"))
             .ToList();
 

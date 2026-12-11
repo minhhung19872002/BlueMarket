@@ -462,13 +462,24 @@ public sealed class StockDocumentLabelsHandler(IApplicationDbContext db, SellerA
         var doc = await StockDocumentHandler.LoadAsync(db, request.ShopId, request.Id, ct);
         var prices = await db.Skus.AsNoTracking().Where(s => doc.Lines.Select(l => l.SkuId).Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Price, ct);
         var labels = new List<BarcodeLabel>();
+        var unprintable = new List<string>();
         foreach (var l in doc.Lines)
         {
-            var code = l.Barcode ?? l.SkuCode;
-            if (string.IsNullOrEmpty(code)) continue;
+            var raw = l.Barcode ?? l.SkuCode;
+            if (string.IsNullOrEmpty(raw)) continue;
+            // Code 128 has bars for printable ASCII only: Vietnamese marks are dropped (scanning finds the SKU again, the lookup ignores
+            // them); anything else left is named instead of failing the whole file (Phase 17 item 18)
+            var code = Slug.WithoutDiacritics(raw);
+            if (code.Any(c => c is < ' ' or > '~'))
+            {
+                unprintable.Add($"\"{l.Name}\" ({raw})");
+                continue;
+            }
             for (var i = 0; i < l.Quantity && labels.Count < MaxLabels; i++)
                 labels.Add(new BarcodeLabel(l.Name, l.Variant, code, prices.GetValueOrDefault(l.SkuId)));
         }
+        if (unprintable.Count > 0)
+            throw new BusinessRuleException($"Mã của {string.Join(", ", unprintable)} có ký tự không in được mã vạch — sửa mã SKU / mã vạch (chữ, số, dấu -) rồi in lại.");
         if (labels.Count == 0) throw new BusinessRuleException("Các hàng hoá trong phiếu chưa có mã vạch hoặc mã SKU để in tem.");
         var shop = await BookShop.LoadAsync(db, request.ShopId, ct);
         return documents.BarcodeLabels(shop.Name, labels);
@@ -495,7 +506,7 @@ public sealed class SkuLookupHandler(IApplicationDbContext db, SellerAccess acce
         if (!string.IsNullOrWhiteSpace(request.Q))
         {
             var k = request.Q.Trim().ToLower();
-            q = q.Where(x => DbText.Unaccent(x.p.Name.ToLower()).Contains(DbText.Unaccent(k)) || (x.s.SellerSku != null && x.s.SellerSku.ToLower().Contains(k))
+            q = q.Where(x => DbText.Unaccent(x.p.Name.ToLower()).Contains(DbText.Unaccent(k)) || (x.s.SellerSku != null && DbText.Unaccent(x.s.SellerSku.ToLower()).Contains(DbText.Unaccent(k)))
                              || (x.s.Barcode != null && x.s.Barcode == request.Q.Trim()) || (x.p.Code != null && x.p.Code.ToLower().Contains(k)));
         }
         return await q.OrderBy(x => x.p.Name).ThenBy(x => x.s.Id).Take(Max).Select(x => new SkuLookupDto(x.s.Id, x.p.Id, x.p.Name,

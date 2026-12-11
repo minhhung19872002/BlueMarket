@@ -164,6 +164,7 @@ public class BooksTests(ApiFactory factory)
         var doc = await DocumentAsync(user.Client, b, new { kind = "Receipt", partnerId = supplier, lines = new[] { new { skuId = sku, quantity = 3, unitPrice = 1000L } } });
         var labels = await user.Client.GetAsync($"{b}/stock-documents/{doc}/labels");
         labels.StatusCode.Should().Be(HttpStatusCode.OK, await labels.Content.ReadAsStringAsync());
+        System.Text.Encoding.ASCII.GetString((await labels.Content.ReadAsByteArrayAsync())[..5]).Should().Be("%PDF-");
 
         var (other, _, otherBase) = await SellerAsync();
         (await other.Client.GetAsync($"{b}/stock-documents/{doc}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -173,6 +174,33 @@ public class BooksTests(ApiFactory factory)
         {
             kind = "SalesInvoice", lines = new[] { new { skuId = sku, quantity = 1, unitPrice = 1L } },
         })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Labels_of_a_sku_code_with_diacritics_print_it_without_them_and_a_code_that_cannot_be_printed_is_named()
+    {
+        // Phase 17 item 18: Code 128 takes ASCII only — "Bánh-Pía-đỏ" was a 500
+        var (user, store, b) = await SellerAsync();
+        var sku = store.Skus["Giỏ quà Tết"];
+        await factory.WithDbAsync(db => db.Skus.Where(x => x.Id == sku).ExecuteUpdateAsync(u => u.SetProperty(x => x.SellerSku, "Bánh-Pía-đỏ")));
+        var supplier = await PartnerAsync(user.Client, b, "NCC Bánh pía", "Supplier");
+        var doc = await DocumentAsync(user.Client, b, new { kind = "Receipt", partnerId = supplier, lines = new[] { new { skuId = sku, quantity = 2, unitPrice = 1000L } } });
+
+        var labels = await user.Client.GetAsync($"{b}/stock-documents/{doc}/labels");
+        labels.StatusCode.Should().Be(HttpStatusCode.OK, await labels.Content.ReadAsStringAsync());
+        labels.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        var pdf = await labels.Content.ReadAsByteArrayAsync();
+        System.Text.Encoding.ASCII.GetString(pdf[..5]).Should().Be("%PDF-");
+        // Scanning the printed label (the code without diacritics) finds the goods again
+        var found = (await (await user.Client.GetAsync($"{b}/stock-documents/skus?q=Banh-Pia-do")).ReadEnvelopeAsync()).Data;
+        found.EnumerateArray().Select(x => x.GetProperty("skuId").GetGuid()).Should().Contain(sku);
+
+        // Left with a character Code 128 has no bars for: refused by name, not a server error
+        await factory.WithDbAsync(db => db.Skus.Where(x => x.Id == sku).ExecuteUpdateAsync(u => u.SetProperty(x => x.SellerSku, "QUÀ★01")));
+        var odd = await DocumentAsync(user.Client, b, new { kind = "Receipt", partnerId = supplier, lines = new[] { new { skuId = sku, quantity = 1, unitPrice = 1000L } } });
+        var refused = await user.Client.GetAsync($"{b}/stock-documents/{odd}/labels");
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("Giỏ quà Tết");
     }
 
     [Fact]

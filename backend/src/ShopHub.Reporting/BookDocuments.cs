@@ -185,7 +185,8 @@ public sealed class BookDocuments : IBookDocuments
                         col.Item().AlignCenter().Text(shopName.Length > 30 ? shopName[..29] + "…" : shopName).FontSize(6.5f);
                         var name = l.Variant is { } v ? $"{l.Name} - {v}" : l.Name;
                         col.Item().AlignCenter().Text(name.Length > 48 ? name[..47] + "…" : name).SemiBold();
-                        col.Item().Height(11, Unit.Millimetre).Svg(Code128.Svg(l.Code));
+                        // Stretched to the label: a long code (EAN-13, long SKU) was wider than the column (Phase 17 item 18)
+                        col.Item().Height(11, Unit.Millimetre).Svg(Code128.Svg(l.Code)).FitArea();
                         col.Item().AlignCenter().Text(l.Code).FontSize(7);
                         col.Item().AlignCenter().Text($"{N(l.Price)} ₫").Bold().FontSize(9);
                     });
