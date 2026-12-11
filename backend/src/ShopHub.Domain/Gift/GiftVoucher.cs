@@ -170,6 +170,16 @@ public class GiftVoucher : Entity
         UpdatedAt = now;
     }
 
+    /// <summary>The balance recomputed from the voucher's transactions (GiftBalanceCheckService, L248).</summary>
+    public void CorrectBalance(long balance, DateTimeOffset now)
+    {
+        if (balance < 0 || balance > FaceValue) throw new BusinessRuleException("Số dư phiếu quà tặng không hợp lệ.");
+        Balance = balance;
+        if (Status == GiftVoucherStatus.Used && Balance > 0) Status = GiftVoucherStatus.Active;
+        else if (Status == GiftVoucherStatus.Active && Balance == 0) Status = GiftVoucherStatus.Used;
+        UpdatedAt = now;
+    }
+
     public void Revoke(DateTimeOffset now)
     {
         if (Status == GiftVoucherStatus.Revoked) return;

@@ -298,4 +298,26 @@ public class GiftConcurrencyTests(ApiFactory factory)
         await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().RefundAsync(order, 30_000, owner, "Trả nốt", DateTimeOffset.UtcNow, CancellationToken.None));
         (await ReadVoucherAsync(voucherId)).Balance.Should().Be(500_000);
     }
+
+    [Fact]
+    public async Task The_nightly_check_puts_a_drifted_voucher_balance_back_to_what_its_transactions_say_and_alerts()
+    {
+        // L248: a balance edited in place (bug, manual SQL) stayed wrong for ever: nothing compared it with the transactions
+        var admin = await factory.CreateUserAsync(Permissions.GiftManage);
+        var (owner, voucherId) = await SingleUseVoucherAsync(500_000);
+        var order = PaidOrder(Guid.NewGuid(), 50_000);
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().SpendAsync(owner, [voucherId], [order], owner, null, DateTimeOffset.UtcNow, CancellationToken.None));
+        await InTransactionAsync(sp => sp.GetRequiredService<GiftWallet>().RefundAsync(order, 50_000, owner, "Hoàn do huỷ đơn", DateTimeOffset.UtcNow, CancellationToken.None));
+        await factory.WithDbAsync(db => db.GiftVouchers.Where(v => v.Id == voucherId).ExecuteUpdateAsync(u => u.SetProperty(v => v.Balance, 123_000L)));
+
+        using var scope = factory.Services.CreateScope();
+        var check = scope.ServiceProvider.GetRequiredService<GiftBalanceCheckService>();
+        (await check.RunAsync(CancellationToken.None)).Mismatches.Should().Contain(m => m.VoucherId == voucherId && m.Balance == 123_000 && m.FromTransactions == 500_000);
+        var repaired = await check.RepairAsync(CancellationToken.None);
+        repaired.Repaired.Should().BeGreaterThanOrEqualTo(1);
+
+        (await ReadVoucherAsync(voucherId)).Balance.Should().Be(500_000);
+        (await check.RunAsync(CancellationToken.None)).Mismatches.Should().NotContain(m => m.VoucherId == voucherId);
+        (await factory.WithDbAsync(db => db.Notifications.CountAsync(n => n.UserId == admin.Id && n.Title.Contains("phiếu quà tặng")))).Should().Be(1);
+    }
 }

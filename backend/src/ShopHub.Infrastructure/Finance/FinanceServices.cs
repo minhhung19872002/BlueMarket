@@ -63,10 +63,15 @@ public sealed class SettlementJob(SettlementService service)
 }
 
 /// <summary>Hangfire entry for <see cref="LedgerCheckService"/>.</summary>
-public sealed class LedgerCheckJob(LedgerCheckService service)
+public sealed class LedgerCheckJob(LedgerCheckService service, Application.Features.Gift.GiftBalanceCheckService gifts)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 1800)]
-    public Task RunJobAsync() => service.RepairAsync(CancellationToken.None);
+    public async Task RunJobAsync()
+    {
+        await service.RepairAsync(CancellationToken.None);
+        // The nightly money check also covers the union gift vouchers (L248)
+        await gifts.RepairAsync(CancellationToken.None);
+    }
 }
 
 /// <summary>

@@ -146,6 +146,7 @@ public static class TemplateCatalog
     public const string ChatToBuyer = "CHAT.TO_BUYER";
     public const string StaffInvitation = "STAFF.INVITATION";
     public const string AdminLedgerMismatch = "ADMIN.LEDGER_MISMATCH";
+    public const string AdminGiftMismatch = "ADMIN.GIFT_MISMATCH";
     public const string AdminBackupFailed = "ADMIN.BACKUP_FAILED";
     public const string ShopEventPlaceholders = "platform,shop,reason";
 
@@ -188,6 +189,9 @@ public static class TemplateCatalog
         new(AdminLedgerMismatch, TemplateChannel.InApp, "Cảnh báo quản trị: sổ cái chênh lệch", "Kiểm tra sổ cái phát hiện chênh lệch",
             "{{mismatches}} tài khoản có số dư chép sẵn lệch tổng bút toán (đã tính lại {{repaired}}); {{unbalanced}} giao dịch không cân; "
             + "tổng nợ {{debits}}, tổng có {{credits}}.", "mismatches,repaired,unbalanced,debits,credits"),
+        new(AdminGiftMismatch, TemplateChannel.InApp, "Cảnh báo quản trị: số dư phiếu quà tặng chênh lệch", "Kiểm tra phiếu quà tặng phát hiện chênh lệch",
+            "{{mismatches}} phiếu quà tặng có số dư lệch nhật ký giao dịch (đã tính lại {{repaired}}); tổng chênh {{difference}}.",
+            "mismatches,repaired,difference"),
         new(ShopEventKey("SUBMITTED"), TemplateChannel.Sms, "Hồ sơ shop: đã gửi", null,
             "{{platform}}: Ho so shop \"{{shop}}\" da duoc gui, san se duyet trong 1-2 ngay lam viec.", ShopEventPlaceholders),
         new(ShopEventKey("APPROVE"), TemplateChannel.Sms, "Hồ sơ shop: được duyệt", null,
