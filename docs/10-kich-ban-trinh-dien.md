@@ -1,7 +1,7 @@
 # 10 — Kịch bản trình diễn "Chợ Tết Công đoàn 2027" (30 phút)
 
 Đi một vòng trọn theo Chương V HSMT trên môi trường demo **https://bluemarket.bluestar.com.vn** (`SITE.MODE = demo`:
-góc mỗi màn hình hiện mã UC, cổng thanh toán và hãng vận chuyển giả lập, SMS gửi qua nhà cung cấp đang cấu hình).
+cổng thanh toán và hãng vận chuyển giả lập, SMS gửi qua nhà cung cấp đang cấu hình).
 Thứ tự: **TLĐ phát hành phiếu quà tặng → đoàn viên kích hoạt và mua bằng phiếu + OTP → cửa hàng xử lý → cán bộ công
 đoàn mua hộ → quản trị: import, an toàn thông tin cấp độ 2, nhật ký → app di động**. Mỗi bước ghi đường dẫn, việc
 bấm và điều cần chỉ cho người xem.
