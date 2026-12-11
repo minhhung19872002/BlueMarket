@@ -89,4 +89,65 @@ public class CashVoucherPostingTests(ApiFactory factory)
         results.Should().OnlyContain(r => (int)r.StatusCode < 500);
         (await DebtsAsync(partner)).Should().Equal((-250_000L, "CashVoucher"));
     }
+
+    [Fact]
+    public async Task Cancelling_an_approved_voucher_reverses_the_debt_keeps_the_voucher_and_needs_its_own_permission()
+    {
+        var (user, b, partner) = await ShopAsync();
+        var id = (await (await user.Client.PostAsJsonAsync(b, Body(partner, 400_000))).ReadEnvelopeAsync<Guid>()).Data;
+        var shopId = Guid.Parse(b.Split('/')[4]);
+
+        // Pending: delete it instead; a reason is required
+        ((int)(await user.Client.PostAsJsonAsync($"{b}/{id}/cancel", new { reason = "Thu nhầm" })).StatusCode).Should().Be(409);
+        (await user.Client.PostAsync($"{b}/{id}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await user.Client.PostAsJsonAsync($"{b}/{id}/cancel", new { reason = "" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // A manager by default may approve nothing and cancel nothing; CASH.CANCEL is its own grant
+        var manager = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            db.ShopStaff.Add(new ShopStaff(shopId, manager.Id, ShopStaffRole.Manager, ShopPermissions.DefaultsFor(ShopStaffRole.Manager)));
+            return await db.SaveChangesAsync();
+        });
+        ShopPermissions.DefaultsFor(ShopStaffRole.Manager).Should().NotContain(ShopPermissions.CashCancel);
+        (await manager.Client.PostAsJsonAsync($"{b}/{id}/cancel", new { reason = "Thu nhầm" })).StatusCode
+            .Should().BeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound);
+
+        var cancelled = await user.Client.PostAsJsonAsync($"{b}/{id}/cancel", new { reason = "Thu nhầm khách" });
+        cancelled.StatusCode.Should().Be(HttpStatusCode.OK, await cancelled.Content.ReadAsStringAsync());
+
+        // The voucher stays on file as cancelled, with who and why
+        var read = (await (await user.Client.GetAsync($"{b}/{id}")).ReadEnvelopeAsync()).Data;
+        read.Str("status").Should().Be("Cancelled");
+        read.Str("cancelReason").Should().Be("Thu nhầm khách");
+        read.Str("cancelledByName").Should().NotBeNullOrEmpty();
+        // The debt is back where it was: the posting stays, a reversing entry cancels it
+        (await DebtsAsync(partner)).Should().Equal((-400_000L, "CashVoucher"), (400_000L, "CashVoucherCancel"));
+        var detail = (await (await user.Client.GetAsync(
+            $"/api/seller/shops/{shopId}/books/debts/{partner}?from=2020-01-01&to={DateTime.UtcNow.AddDays(2):yyyy-MM-dd}")).ReadEnvelopeAsync()).Data;
+        detail.GetProperty("entries").GetArrayLength().Should().Be(2);
+        // Logged, and a cancelled voucher is neither cancelled again, edited, deleted nor approved
+        (await factory.WithDbAsync(db => db.AuditLogs.Where(a => a.EntityId == id.ToString()).Select(a => a.NewValue).ToListAsync()))
+            .Should().Contain(v => v != null && v.Contains("Thu nhầm khách"));
+        ((int)(await user.Client.PostAsJsonAsync($"{b}/{id}/cancel", new { reason = "Lần nữa" })).StatusCode).Should().Be(409);
+        ((int)(await user.Client.PutAsJsonAsync($"{b}/{id}", Body(partner, 1_000))).StatusCode).Should().Be(409);
+        ((int)(await user.Client.DeleteAsync($"{b}/{id}")).StatusCode).Should().Be(409);
+        ((int)(await user.Client.PostAsync($"{b}/{id}/approve", null)).StatusCode).Should().Be(409);
+        (await DebtsAsync(partner)).Sum(d => d.Amount).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Three_cancels_at_once_reverse_the_voucher_once()
+    {
+        var (user, b, partner) = await ShopAsync();
+        var id = (await (await user.Client.PostAsJsonAsync(b, new { kind = "Payment", partnerId = partner, reason = "Trả tiền hàng", amount = 90_000, method = "Cash" }))
+            .ReadEnvelopeAsync<Guid>()).Data;
+        (await user.Client.PostAsync($"{b}/{id}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 3).Select(i => user.Client.PostAsJsonAsync($"{b}/{id}/cancel", new { reason = $"Huỷ {i}" })));
+
+        results.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1);
+        results.Should().OnlyContain(r => (int)r.StatusCode < 500);
+        (await DebtsAsync(partner)).Should().Equal((90_000L, "CashVoucher"), (-90_000L, "CashVoucherCancel"));
+    }
 }

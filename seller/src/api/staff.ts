@@ -69,6 +69,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'STOCK.APPROVE': 'Duyệt phiếu nhập / xuất / trả hàng',
   'CASH.MANAGE': 'Lập phiếu thu / phiếu chi',
   'CASH.APPROVE': 'Duyệt phiếu thu / phiếu chi',
+  'CASH.CANCEL': 'Huỷ phiếu thu / phiếu chi đã duyệt',
 }
 
 const base = (shopId: string) => `/seller/shops/${shopId}/staff-accounts`

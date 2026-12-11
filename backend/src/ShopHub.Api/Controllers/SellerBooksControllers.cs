@@ -132,6 +132,15 @@ public sealed class SellerCashVouchersController : ApiControllerBase
         return OkData<object?>(null, "Đã duyệt phiếu.");
     }
 
+    /// <summary>Huỷ phiếu thu / chi đã duyệt (quyền CASH.CANCEL): ghi bút toán đảo công nợ, giữ phiếu ở trạng thái "Đã huỷ" kèm lý do.</summary>
+    [HttpPost("{id:guid}/cancel")]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Cancel(Guid shopId, Guid id, [FromBody] CancelCashVoucherRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new CancelCashVoucherCommand(shopId, id, body.Reason), ct);
+        return OkData<object?>(null, "Đã huỷ phiếu.");
+    }
+
     [HttpGet("{id:guid}/print")]
     public async Task<IActionResult> Print(Guid shopId, Guid id, CancellationToken ct) =>
         File(await Sender.Send(new PrintCashVoucherQuery(shopId, id), ct), BookFiles.Pdf, "phieu-thu-chi.pdf");
@@ -188,3 +197,5 @@ public sealed class SellerBookReportsController : ApiControllerBase
     public async Task<IActionResult> OrderWarnings(Guid shopId, [FromQuery] OrderWarningKind? kind, CancellationToken ct) =>
         OkData(await Sender.Send(new OrderWarningsQuery(shopId, kind), ct));
 }
+
+public record CancelCashVoucherRequest(string Reason);

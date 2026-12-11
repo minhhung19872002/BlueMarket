@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  Alert, App, Button, Card, Col, DatePicker, Drawer, Form, Input, InputNumber, Popconfirm, Row, Select, Space, Statistic, Table, Tabs, Tag,
+  Alert, App, Button, Card, Col, DatePicker, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Statistic, Table, Tabs, Tag, Tooltip as AntTooltip,
 } from 'antd'
 import { DeleteOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -39,6 +39,8 @@ const CashVouchersPage = ({ shopId }: { shopId: string }) => {
     method: (params.get('method') as CashMethod | null) ?? undefined,
   }
   const [editing, setEditing] = useState<CashVoucher | 'new' | null>(null)
+  const [cancelling, setCancelling] = useState<CashVoucher | null>(null)
+  const [cancelReason, setCancelReason] = useState('')
   const setParam = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params)
     for (const [k, v] of Object.entries(patch)) if (v) next.set(k, v); else next.delete(k)
@@ -54,6 +56,11 @@ const CashVouchersPage = ({ shopId }: { shopId: string }) => {
   const done = (r: { message: string }) => { void message.success(r.message); refresh() }
   const approve = useMutation({ mutationFn: (id: string) => cashApi.approve(shopId, id), onSuccess: done, onError: (e) => void message.error(errorOf(e)) })
   const remove = useMutation({ mutationFn: (id: string) => cashApi.remove(shopId, id), onSuccess: done, onError: (e) => void message.error(errorOf(e)) })
+  const cancel = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => cashApi.cancel(shopId, id, reason),
+    onSuccess: (r) => { setCancelling(null); setCancelReason(''); done(r) },
+    onError: (e) => void message.error(errorOf(e)),
+  })
   const print = async (v: CashVoucher) => {
     try { saveBlob(await cashApi.print(shopId, v.id), `${v.number}.pdf`, true) } catch (e) { void message.error(errorOf(e)) }
   }
@@ -64,7 +71,7 @@ const CashVouchersPage = ({ shopId }: { shopId: string }) => {
         <Input.Search allowClear placeholder="Số phiếu, lý do, đối tác" defaultValue={filter.q} style={{ width: 260 }}
           onSearch={(v) => setParam({ q: v.trim() || undefined })} />
         <Select allowClear placeholder="Trạng thái" style={{ width: 140 }} value={filter.status}
-          options={(Object.keys(DOC_STATUS_LABELS) as DocStatus[]).filter((s) => s !== 'Cancelled').map((s) => ({ value: s, label: DOC_STATUS_LABELS[s] }))}
+          options={(Object.keys(DOC_STATUS_LABELS) as DocStatus[]).map((s) => ({ value: s, label: DOC_STATUS_LABELS[s] }))}
           onChange={(v?: string) => setParam({ status: v })} />
         <Select allowClear placeholder="Hình thức" style={{ width: 150 }} value={filter.method}
           options={(Object.keys(CASH_METHOD_LABELS) as CashMethod[]).map((m) => ({ value: m, label: CASH_METHOD_LABELS[m] }))}
@@ -86,7 +93,13 @@ const CashVouchersPage = ({ shopId }: { shopId: string }) => {
           { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatPrice },
           { title: 'Hình thức', dataIndex: 'method', render: (v: CashMethod) => CASH_METHOD_LABELS[v] },
           { title: 'Chứng từ gốc', dataIndex: 'sourceRef', render: (v: string | null) => v ?? '—' },
-          { title: 'Trạng thái', dataIndex: 'status', render: (v: DocStatus) => <Tag color={STATUS_COLORS[v]}>{DOC_STATUS_LABELS[v]}</Tag> },
+          {
+            title: 'Trạng thái', dataIndex: 'status',
+            render: (v: DocStatus, r) => {
+              const tag = <Tag color={STATUS_COLORS[v]}>{DOC_STATUS_LABELS[v]}</Tag>
+              return r.cancelReason ? <AntTooltip title={`Lý do huỷ: ${r.cancelReason}${r.cancelledByName ? ` — ${r.cancelledByName}` : ''}`}>{tag}</AntTooltip> : tag
+            },
+          },
           { title: 'Người lập / duyệt', key: 'by', render: (_, r) => [r.createdByName, r.approvedByName].filter(Boolean).join(' / ') || '—' },
           {
             title: 'Thao tác', key: 'actions', fixed: 'right',
@@ -103,6 +116,9 @@ const CashVouchersPage = ({ shopId }: { shopId: string }) => {
                       <Button type="link" danger icon={<DeleteOutlined aria-hidden />} aria-label="Xoá phiếu" />
                     </Popconfirm>
                   </>
+                )}
+                {r.status === 'Approved' && (
+                  <Button type="link" danger data-confirm="dialog" onClick={() => { setCancelReason(''); setCancelling(r) }}>Huỷ phiếu</Button>
                 )}
               </Space>
             ),
@@ -126,6 +142,16 @@ const CashVouchersPage = ({ shopId }: { shopId: string }) => {
       {editing && (
         <CashEditor shopId={shopId} kind={editing === 'new' ? (tab as CashKind) : editing.kind} voucher={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />
+      )}
+      {cancelling && (
+        <Modal open title={`Huỷ ${KIND_LABEL[cancelling.kind].toLowerCase()} ${cancelling.number}`} okText="Huỷ phiếu" cancelText="Đóng"
+          okButtonProps={{ danger: true, disabled: cancelReason.trim().length === 0, loading: cancel.isPending }}
+          onOk={() => cancel.mutate({ id: cancelling.id, reason: cancelReason.trim() })} onCancel={() => setCancelling(null)}>
+          <Alert type="warning" showIcon style={{ marginBottom: 12 }}
+            message="Phiếu được giữ lại ở trạng thái Đã huỷ; công nợ của đối tác được ghi bút toán đảo vào ngày hôm nay." />
+          <Input.TextArea rows={3} maxLength={300} showCount placeholder="Lý do huỷ (bắt buộc)" aria-label="Lý do huỷ phiếu"
+            value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} data-testid="cash-cancel-reason" />
+        </Modal>
       )}
     </Card>
   )

@@ -17,7 +17,8 @@ public record CashVoucherInput(CashVoucherKind Kind, DateOnly? VoucherDate, Guid
 
 public record CashVoucherDto(Guid Id, CashVoucherKind Kind, string Number, DateOnly VoucherDate, Guid? PartnerId, string? PartnerName, string? PersonName,
     string Reason, long Amount, CashMethod Method, string? SourceRef, string? AttachmentUrl, string? Note, DocumentStatus Status, string? CreatedByName,
-    DateTimeOffset CreatedAt, string? ApprovedByName, DateTimeOffset? ApprovedAt);
+    DateTimeOffset CreatedAt, string? ApprovedByName, DateTimeOffset? ApprovedAt, string? CancelledByName = null, DateTimeOffset? CancelledAt = null,
+    string? CancelReason = null);
 
 public sealed class CashVoucherInputValidator : AbstractValidator<CashVoucherInput>
 {
@@ -70,7 +71,8 @@ public sealed class CashVouchersHandler(IApplicationDbContext db, SellerAccess a
         new CashVoucherDto(v.Id, v.Kind, v.Number, v.VoucherDate, v.PartnerId,
             db.Partners.IgnoreQueryFilters().Where(p => p.Id == v.PartnerId).Select(p => p.Name).FirstOrDefault(), v.PersonName, v.Reason, v.Amount,
             v.Method, v.SourceRef, v.AttachmentUrl, v.Note, v.Status, db.Users.IgnoreQueryFilters().Where(u => u.Id == v.CreatedBy).Select(u => u.FullName).FirstOrDefault(),
-            v.CreatedAt, db.Users.IgnoreQueryFilters().Where(u => u.Id == v.ApprovedBy).Select(u => u.FullName).FirstOrDefault(), v.ApprovedAt);
+            v.CreatedAt, db.Users.IgnoreQueryFilters().Where(u => u.Id == v.ApprovedBy).Select(u => u.FullName).FirstOrDefault(), v.ApprovedAt,
+            db.Users.IgnoreQueryFilters().Where(u => u.Id == v.CancelledBy).Select(u => u.FullName).FirstOrDefault(), v.CancelledAt, v.CancelReason);
 
     public async Task<PagedResult<CashVoucherDto>> Handle(CashVouchersQuery request, CancellationToken ct)
     {
@@ -148,6 +150,8 @@ public sealed class DeleteCashVoucherHandler(IApplicationDbContext db, SellerAcc
         await access.RequireAsync(request.ShopId, ShopPermissions.CashManage, ct);
         var v = await db.CashVouchers.FirstOrDefaultAsync(x => x.Id == request.Id && x.ShopId == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy phiếu.");
         if (v.Status == DocumentStatus.Approved) throw new BusinessRuleException("Phiếu đã duyệt (đã ghi công nợ) không xoá được.");
+        // A cancelled voucher stays on file with its reversing entry
+        if (v.Status != DocumentStatus.Pending) throw new BusinessRuleException("Phiếu đã huỷ được giữ lại để đối chiếu, không xoá được.");
         v.DeletedAt = clock.UtcNow;
         await db.SaveChangesAsync(ct);
         return Unit.Value;
@@ -167,6 +171,42 @@ public sealed class ApproveCashVoucherHandler(IApplicationDbContext db, SellerAc
         if (v.PartnerId is { } partnerId)
             db.DebtEntries.Add(new DebtEntry(v.ShopId, partnerId, v.VoucherDate, nameof(CashVoucher), v.Id, v.Number,
                 (v.Kind == CashVoucherKind.Receipt ? "Phiếu thu: " : "Phiếu chi: ") + v.Reason, v.DebtAmount, now));
+        await db.SaveChangesAsync(ct);
+        return Unit.Value;
+    }
+}
+
+/// <summary>
+/// Phase 17 item 12: an approved voucher is cancelled, not edited — the voucher stays on file as "Đã huỷ" with the reason, and the
+/// partner's debt gets a reversing entry dated the day of the cancellation, so earlier periods keep what was posted then.
+/// </summary>
+public record CancelCashVoucherCommand(Guid ShopId, Guid Id, string Reason) : IRequest<Unit>;
+
+public sealed class CancelCashVoucherValidator : AbstractValidator<CancelCashVoucherCommand>
+{
+    public CancelCashVoucherValidator()
+    {
+        RuleFor(x => x.Reason).NotEmpty().WithMessage("Vui lòng nhập lý do huỷ phiếu.")
+            .MaximumLength(CashVoucher.MaxCancelReasonLength).WithMessage($"Lý do huỷ tối đa {CashVoucher.MaxCancelReasonLength} ký tự.");
+    }
+}
+
+public sealed class CancelCashVoucherHandler(IApplicationDbContext db, SellerAccess access, IClock clock) : IRequestHandler<CancelCashVoucherCommand, Unit>
+{
+    public const string ReversalSource = "CashVoucherCancel";
+
+    public async Task<Unit> Handle(CancelCashVoucherCommand request, CancellationToken ct)
+    {
+        await access.RequireAsync(request.ShopId, ShopPermissions.CashCancel, ct);
+        var v = await db.CashVouchers.FirstOrDefaultAsync(x => x.Id == request.Id && x.ShopId == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy phiếu.");
+        var now = clock.UtcNow;
+        v.CancelApproved(access.UserId, request.Reason, now);
+        // Reverse exactly what approval posted (ux_debt_entries_source keeps it to one reversal; xmin keeps two cancels from both winning)
+        var posted = await db.DebtEntries.Where(d => d.SourceType == nameof(CashVoucher) && d.SourceId == v.Id)
+            .Select(d => new { d.PartnerId, d.Amount }).FirstOrDefaultAsync(ct);
+        if (posted is not null)
+            db.DebtEntries.Add(new DebtEntry(v.ShopId, posted.PartnerId, VietnamTime.Today(now), ReversalSource, v.Id, v.Number,
+                (v.Kind == CashVoucherKind.Receipt ? "Huỷ phiếu thu: " : "Huỷ phiếu chi: ") + v.CancelReason, -posted.Amount, now));
         await db.SaveChangesAsync(ct);
         return Unit.Value;
     }

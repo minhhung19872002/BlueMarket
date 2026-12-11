@@ -212,8 +212,14 @@ public class CashVoucher : AuditableEntity
     public DateTimeOffset? ApprovedAt { get; private set; }
     public Guid? ApprovedBy { get; private set; }
 
+    public DateTimeOffset? CancelledAt { get; private set; }
+    public Guid? CancelledBy { get; private set; }
+    public string? CancelReason { get; private set; }
+
     /// <summary>xmin: an approval and an edit at the same moment cannot both win (L262).</summary>
     public uint Version { get; private set; }
+
+    public const int MaxCancelReasonLength = 300;
 
     /// <summary>Thu from a partner lowers what they owe the shop; chi to a partner raises it.</summary>
     public long DebtAmount => Kind == CashVoucherKind.Receipt ? -Amount : Amount;
@@ -241,6 +247,19 @@ public class CashVoucher : AuditableEntity
         Status = DocumentStatus.Approved;
         ApprovedAt = now;
         ApprovedBy = by;
+    }
+
+    /// <summary>Huỷ phiếu đã duyệt: the voucher stays on file as cancelled; the caller posts the reversing debt entry.</summary>
+    public void CancelApproved(Guid? by, string reason, DateTimeOffset now)
+    {
+        if (Status != DocumentStatus.Approved) throw new BusinessRuleException("Chỉ huỷ được phiếu đã duyệt; phiếu chờ duyệt thì xoá.");
+        reason = reason?.Trim() ?? string.Empty;
+        if (reason.Length == 0) throw new BusinessRuleException("Vui lòng nhập lý do huỷ phiếu.");
+        if (reason.Length > MaxCancelReasonLength) throw new BusinessRuleException($"Lý do huỷ tối đa {MaxCancelReasonLength} ký tự.");
+        Status = DocumentStatus.Cancelled;
+        CancelledAt = now;
+        CancelledBy = by;
+        CancelReason = reason;
     }
 }
 

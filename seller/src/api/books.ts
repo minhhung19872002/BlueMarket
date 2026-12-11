@@ -147,6 +147,9 @@ export interface CashVoucher {
   createdAt: string
   approvedByName: string | null
   approvedAt: string | null
+  cancelledByName: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
 }
 
 export interface CashVoucherInput {
@@ -313,6 +316,9 @@ export const cashApi = {
   update: (shopId: string, id: string, body: CashVoucherInput) => apiCommand<string>(`${shop(shopId)}/cash-vouchers/${id}`, { method: 'PUT', body }),
   remove: (shopId: string, id: string) => apiCommand(`${shop(shopId)}/cash-vouchers/${id}`, { method: 'DELETE' }),
   approve: (shopId: string, id: string) => apiCommand(`${shop(shopId)}/cash-vouchers/${id}/approve`, { method: 'POST', body: {} }),
+  /** Huỷ phiếu đã duyệt (CASH.CANCEL): reversing debt entry, the voucher stays as "Đã huỷ". */
+  cancel: (shopId: string, id: string, reason: string) =>
+    apiCommand(`${shop(shopId)}/cash-vouchers/${id}/cancel`, { method: 'POST', body: { reason } }),
   print: (shopId: string, id: string) => download(`${shop(shopId)}/cash-vouchers/${id}/print`),
 }
 

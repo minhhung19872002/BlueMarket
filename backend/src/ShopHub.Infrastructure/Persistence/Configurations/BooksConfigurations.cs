@@ -61,6 +61,7 @@ internal sealed class CashVoucherConfiguration : IEntityTypeConfiguration<CashVo
         b.Property(x => x.SourceRef).HasMaxLength(50);
         b.Property(x => x.AttachmentUrl).HasMaxLength(1000);
         b.Property(x => x.Note).HasMaxLength(500);
+        b.Property(x => x.CancelReason).HasMaxLength(CashVoucher.MaxCancelReasonLength);
         b.Ignore(x => x.DebtAmount);
         b.HasOne<Shop>().WithMany().HasForeignKey(x => x.ShopId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.ShopId, x.Number }).IsUnique().HasDatabaseName("ux_cash_vouchers_number");

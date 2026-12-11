@@ -22,16 +22,18 @@ public static class ShopPermissions
     // UC20–UC21: lập / duyệt phiếu thu, phiếu chi
     public const string CashManage = "CASH.MANAGE";
     public const string CashApprove = "CASH.APPROVE";
+    // Huỷ phiếu thu / chi đã duyệt (reversing debt entry) — Phase 17 item 12
+    public const string CashCancel = "CASH.CANCEL";
 
     public static readonly IReadOnlyList<string> All =
         [ProductView, ProductManage, InventoryManage, SettingsManage, StaffManage, MarketingManage, OrderView, OrderManage, ReviewManage,
-         FinanceView, FinanceWithdraw, ChatManage, PartnerManage, StockApprove, CashManage, CashApprove];
+         FinanceView, FinanceWithdraw, ChatManage, PartnerManage, StockApprove, CashManage, CashApprove, CashCancel];
 
     /// <summary>What a newly added staff member of each role gets unless the shop picks the grants by hand.</summary>
     public static IReadOnlyList<string> DefaultsFor(Domain.Shops.ShopStaffRole role) => role switch
     {
         Domain.Shops.ShopStaffRole.Owner => All,
-        Domain.Shops.ShopStaffRole.Manager => All.Where(p => p is not StaffManage and not FinanceWithdraw and not CashApprove).ToList(),
+        Domain.Shops.ShopStaffRole.Manager => All.Where(p => p is not StaffManage and not FinanceWithdraw and not CashApprove and not CashCancel).ToList(),
         Domain.Shops.ShopStaffRole.CustomerService => [ProductView, OrderView, ReviewManage, ChatManage],
         Domain.Shops.ShopStaffRole.Warehouse => [ProductView, InventoryManage, OrderView, OrderManage, PartnerManage],
         _ => [],
