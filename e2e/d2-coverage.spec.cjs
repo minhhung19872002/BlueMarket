@@ -40,7 +40,8 @@ test.describe('D2 — màn hình chưa có phép thử', () => {
 
     // UC23–27: each book opens on its data (no error)
     for (const [path, ready] of [
-      ['/kho-hang', page.getByTestId('stock-new')],
+      ['/nhap-hang', page.getByTestId('stock-new')],
+      ['/xuat-ban', page.getByTestId('stock-export')],
       ['/phieu-tra-hang', page.locator('.ant-table')],
       ['/xuat-nhap-ton', page.getByTestId('xnt-excel')],
       ['/cong-no', page.locator('.ant-table')],
@@ -88,7 +89,7 @@ test.describe('D2 — màn hình chưa có phép thử', () => {
     await loginInBrowser(page, member);
     await page.goto(`${BASE}${href}`);
     const text = `Bài viết hữu ích, cảm ơn ban tổ chức ${Date.now() % 100000}`;
-    await page.getByTestId('post-comment').fill(text);
+    await page.getByRole('textbox', { name: 'Bình luận' }).fill(text);
     await page.getByTestId('post-comment-send').click();
     await expect(page.getByTestId('post-comments').getByText(text)).toBeVisible();
   });
