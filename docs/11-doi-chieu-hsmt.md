@@ -106,9 +106,9 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC11 | Tìm kiếm | Ô tìm không dấu | Ảnh như trên | ✅ |
 | UC13–UC16 | Xem danh sách (màu / đơn vị tính / kệ / size) | `/danh-muc/{mau,don-vi-tinh,ke-hang,size}` → `s/MasterDataPage.tsx`; `C/SellerMasterDataController.cs` | IT `MasterDataTests.A_shop_keeps_its_own_colours_and_copies_from_the_platform_list_skipping_what_it_has`, `…Units_convert_shelves_sit_in_a_branch…`; ảnh `UC13…UC16_seller-danh-muc-*` | ✅ ×4 |
 | UC13–UC16 | Thêm mới thủ công | "Thêm mới" | IT như trên | ✅ ×4 |
-| UC13–UC16 | Thêm mới từ dữ liệu có sẵn của hệ thống | "Thêm từ dữ liệu hệ thống" → chọn nhiều, bỏ qua mục đã có; `POST …/master/{kind}/from-system` | IT `…copies_from_the_platform_list_skipping_what_it_has` | ✅ ×4 |
+| UC13–UC16 | Thêm mới từ dữ liệu có sẵn của hệ thống | "Thêm từ dữ liệu hệ thống" → chọn nhiều, bỏ qua mục đã có; `POST …/master/{kind}/from-system`; kệ (UC15) phải chọn chi nhánh / kho của shop (**L261**) | IT `ShopMasterDataKindsTests.Items_copied_from_the_system_list_skip_those_already_there` (4 loại), `…Shelves_copied_from_the_system_need_a_branch_of_the_shop`; `MasterDataTests` (màu) | ✅ ×4 |
 | UC13–UC16 | Xem chi tiết | "Xem / sửa" | Ảnh như trên | ✅ ×4 |
-| UC13–UC16 | Sửa | Như trên + công tắc trạng thái | IT `MasterDataTests` | ✅ ×4 |
+| UC13–UC16 | Sửa | Như trên + công tắc trạng thái; `PUT …/master/{kind}/{id}` | IT `ShopMasterDataKindsTests.An_item_is_edited_a_taken_name_is_refused_and_another_shops_item_is_not_found` (4 loại: sửa, trùng tên 409, mục của shop khác 404) | ✅ ×4 |
 | UC13–UC16 | Xoá | "Xoá" từng dòng / hàng loạt | Mã `MasterDataPage.tsx` | ✅ ×4 |
 | UC13–UC16 | Tìm kiếm | Ô tìm (lọc trên URL) | Ảnh như trên | ✅ ×4 |
 | UC17–UC19 | Xem danh sách (tin tức / hàng hoá / chân trang) | Seller `/ban-tin` `s/PostsPage.tsx`, admin `/ban-tin` `a/PostsPage.tsx` (lọc loại bài); `C/PostsControllers.cs` | IT `PostTests.Admin_publishes_and_readers_view_and_comment`, `PostTests.Footer_pages_are_listed_in_order_and_slugs_stay_unique`, `SellerPostTests.A_shop_writes_its_own_articles_shown_on_its_page`; ảnh `UC17_*` | ✅ ×3 |

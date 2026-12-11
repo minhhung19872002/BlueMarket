@@ -70,6 +70,7 @@ export const masterDataApi = {
   remove: (shopId: string, kind: MasterKind, ids: string[]) => apiCommand<number>(`${base(shopId, kind)}/delete`, { method: 'POST', body: { ids } }),
   system: (shopId: string, kind: MasterKind, keyword?: string) =>
     apiRequest<SystemMasterItem[]>(`${base(shopId, kind)}/system${keyword ? `?keyword=${encodeURIComponent(keyword)}` : ''}`),
-  fromSystem: (shopId: string, kind: MasterKind, ids: string[]) =>
-    apiCommand<{ added: number; skipped: number }>(`${base(shopId, kind)}/from-system`, { method: 'POST', body: { ids } }),
+  /** Shelves go into the shop's branch `warehouseId` (UC15, L261). */
+  fromSystem: (shopId: string, kind: MasterKind, ids: string[], warehouseId?: string) =>
+    apiCommand<{ added: number; skipped: number }>(`${base(shopId, kind)}/from-system`, { method: 'POST', body: { ids, warehouseId: warehouseId ?? null } }),
 }

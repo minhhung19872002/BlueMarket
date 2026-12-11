@@ -182,7 +182,15 @@ public sealed class ListSystemMasterItemsForShopHandler(IApplicationDbContext db
 
 public record ImportSystemMasterItemsResult(int Added, int Skipped);
 
-public record ImportSystemMasterItemsCommand(Guid ShopId, MasterDataKind Kind, IReadOnlyList<Guid> SystemItemIds) : IRequest<ImportSystemMasterItemsResult>;
+public record ImportSystemMasterItemsCommand(Guid ShopId, MasterDataKind Kind, IReadOnlyList<Guid> SystemItemIds, Guid? WarehouseId = null)
+    : IRequest<ImportSystemMasterItemsResult>;
+
+public sealed class ImportSystemMasterItemsValidator : AbstractValidator<ImportSystemMasterItemsCommand>
+{
+    // L261: a shelf belongs to a branch of the shop; copies of system shelves had none
+    public ImportSystemMasterItemsValidator() =>
+        RuleFor(x => x.WarehouseId).NotEmpty().When(x => x.Kind == MasterDataKind.Shelf).WithMessage("Vui lòng chọn chi nhánh / kho đặt các kệ.");
+}
 
 public sealed class ImportSystemMasterItemsHandler(IApplicationDbContext db, SellerAccess access)
     : IRequestHandler<ImportSystemMasterItemsCommand, ImportSystemMasterItemsResult>
@@ -190,6 +198,9 @@ public sealed class ImportSystemMasterItemsHandler(IApplicationDbContext db, Sel
     public async Task<ImportSystemMasterItemsResult> Handle(ImportSystemMasterItemsCommand request, CancellationToken ct)
     {
         await access.RequireAsync(request.ShopId, ShopPermissions.ProductManage, ct);
+        var warehouseId = request.Kind == MasterDataKind.Shelf ? request.WarehouseId : null;
+        if (warehouseId is { } wid && !await db.ShopWarehouses.AnyAsync(w => w.Id == wid && w.ShopId == request.ShopId, ct))
+            throw new NotFoundException("Không tìm thấy chi nhánh / kho.");
         var picked = await db.SystemMasterItems.AsNoTracking()
             .Where(x => x.Kind == request.Kind && x.IsActive && request.SystemItemIds.Contains(x.Id)).ToListAsync(ct);
         var existing = await db.ShopMasterItems.Where(m => m.ShopId == request.ShopId && m.Kind == request.Kind)
@@ -203,9 +214,9 @@ public sealed class ImportSystemMasterItemsHandler(IApplicationDbContext db, Sel
         foreach (var source in picked)
         {
             if (sources.Contains(source.Id) || !names.Add(source.Name.ToLowerInvariant())) continue;
-            var copy = ShopMasterItem.CopyOf(request.ShopId, source);
+            var copy = ShopMasterItem.CopyOf(request.ShopId, source, warehouseId);
             if (copy.Code is { } c && !codes.Add(c)) copy.Update(null, copy.Name, copy.Hex, copy.Group, copy.BaseUnit, copy.ConversionFactor,
-                null, copy.Location, true, copy.SortOrder);
+                warehouseId, copy.Location, true, copy.SortOrder);
             db.ShopMasterItems.Add(copy);
             added++;
         }

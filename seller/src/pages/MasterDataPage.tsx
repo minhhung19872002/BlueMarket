@@ -222,15 +222,24 @@ const SystemPickerModal = ({ shopId, kind, onClose, onAdded }: { shopId: string;
   const { message } = App.useApp()
   const [keyword, setKeyword] = useState('')
   const [picked, setPicked] = useState<string[]>([])
+  const [warehouseId, setWarehouseId] = useState<string>()
   const system = useQuery({ queryKey: ['master-system', shopId, kind, keyword], queryFn: () => masterDataApi.system(shopId, kind, keyword || undefined) })
+  // UC15: shelves copied from the system list are put in one branch of the shop (L261)
+  const warehouses = useQuery({ queryKey: ['logistics', shopId], queryFn: () => logisticsApi.get(shopId), enabled: kind === 'shelf' })
   const add = useMutation({
-    mutationFn: () => masterDataApi.fromSystem(shopId, kind, picked),
+    mutationFn: () => masterDataApi.fromSystem(shopId, kind, picked, warehouseId),
     onSuccess: (r) => { void message.success(r.message); onAdded() },
     onError: (e) => void message.error(errorOf(e)),
   })
   return (
     <Modal open width={720} title="Thêm từ dữ liệu có sẵn của hệ thống" onCancel={onClose} cancelText="Huỷ"
-      okText={`Thêm ${picked.length || ''} mục`} okButtonProps={{ disabled: picked.length === 0, loading: add.isPending }} onOk={() => add.mutate()}>
+      okText={`Thêm ${picked.length || ''} mục`} okButtonProps={{ disabled: picked.length === 0 || (kind === 'shelf' && !warehouseId), loading: add.isPending }}
+      onOk={() => add.mutate()}>
+      {kind === 'shelf' && (
+        <Select placeholder="Chọn chi nhánh / kho đặt các kệ" style={{ width: '100%', marginBottom: 12 }} value={warehouseId} onChange={setWarehouseId}
+          loading={warehouses.isLoading} aria-label="Chi nhánh / kho" data-testid="master-system-warehouse"
+          options={(warehouses.data?.warehouses ?? []).map((w) => ({ value: w.id, label: w.name }))} />
+      )}
       <Input.Search allowClear placeholder="Tìm" onSearch={(v) => setKeyword(v.trim())} style={{ marginBottom: 12 }} />
       <Table<SystemMasterItem>
         rowKey="id" size="small" loading={system.isLoading} dataSource={system.data ?? []} pagination={{ pageSize: 10 }}

@@ -29,6 +29,9 @@ public sealed class SellerMasterDataController : ApiControllerBase
         OkData(await Sender.Send(new SaveShopMasterItemCommand(shopId, kind, id, body), ct), "Đã lưu.");
 
     public record IdsRequest(IReadOnlyList<Guid> Ids);
+
+    /// <summary>Shelves (UC15) are copied into the shop's branch <c>WarehouseId</c>.</summary>
+    public record FromSystemRequest(IReadOnlyList<Guid> Ids, Guid? WarehouseId = null);
     public record StatusRequest(IReadOnlyList<Guid> Ids, bool IsActive);
 
     [HttpPost("status")]
@@ -49,9 +52,9 @@ public sealed class SellerMasterDataController : ApiControllerBase
 
     [HttpPost("from-system")]
     [ProducesResponseType<ApiResponse<ImportSystemMasterItemsResult>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> FromSystem(Guid shopId, MasterDataKind kind, [FromBody] IdsRequest body, CancellationToken ct)
+    public async Task<IActionResult> FromSystem(Guid shopId, MasterDataKind kind, [FromBody] FromSystemRequest body, CancellationToken ct)
     {
-        var result = await Sender.Send(new ImportSystemMasterItemsCommand(shopId, kind, body.Ids), ct);
+        var result = await Sender.Send(new ImportSystemMasterItemsCommand(shopId, kind, body.Ids, body.WarehouseId), ct);
         return OkData(result, result.Skipped > 0 ? $"Đã thêm {result.Added} mục, bỏ qua {result.Skipped} mục đã có." : $"Đã thêm {result.Added} mục.");
     }
 }

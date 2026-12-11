@@ -95,10 +95,11 @@ public class ShopMasterItem : MasterDataFields
         WarehouseId = Kind == MasterDataKind.Shelf ? warehouseId : null;
     }
 
-    public static ShopMasterItem CopyOf(Guid shopId, SystemMasterItem source)
+    /// <summary>A shop's copy of a system item; a shelf goes to <paramref name="warehouseId"/>, the shop's branch (Phase 17 item 9).</summary>
+    public static ShopMasterItem CopyOf(Guid shopId, SystemMasterItem source, Guid? warehouseId = null)
     {
         var item = new ShopMasterItem(shopId, source.Kind, source.Id);
-        item.Update(source.Code, source.Name, source.Hex, source.Group, source.BaseUnit, source.ConversionFactor, null, source.Location, true,
+        item.Update(source.Code, source.Name, source.Hex, source.Group, source.BaseUnit, source.ConversionFactor, warehouseId, source.Location, true,
             source.SortOrder);
         return item;
     }
