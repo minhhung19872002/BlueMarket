@@ -143,8 +143,8 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC26 | Chọn thời gian báo cáo | `/xuat-nhap-ton` `s/XntReportPage.tsx`: hôm nay / tuần / tháng / quý / tuỳ chọn | IT `BooksTests` (XNT) | ✅ |
 | UC26 | Báo cáo tổng hợp XNT | Tab "Tổng hợp"; giá trị theo giá vốn ghi trên từng dòng sổ kho lúc biến động, không theo giá vốn hôm nay (**L267**) | IT `BooksTests`, `XntValueTests.Two_months_bought_at_different_prices_keep_each_months_own_values` (đối chiếu SQL độc lập trên chứng từ) | ✅ |
 | UC26 | XNT theo nhà cung cấp | Tab "Theo NCC": phiếu nhập / trả NCC tính đúng NCC của phiếu; bán, đơn sàn, tồn đầu chia theo tỷ lệ đã nhập từ mỗi NCC (**L267**) | IT `XntValueTests.A_sku_bought_from_two_suppliers_is_split_between_them_by_their_own_documents` | ✅ |
-| UC26 | XNT theo loại hàng | Tab "Theo loại hàng" | Mã `XntReportPage.tsx` (grouping `Category`) | ✅ |
-| UC26 | XNT theo hàng hoá | Tab "Theo hàng hoá" + xuất Excel / PDF | IT `BooksTests` (PDF) | ✅ |
+| UC26 | XNT theo loại hàng | Tab "Theo loại hàng" + xuất Excel (Phase 17 mục 21: không tái hiện lỗi — tệp đã đúng, thiếu phép thử mở tệp) | IT `XntValueTests.The_excel_file_by_category_and_by_product_holds_the_rows_and_the_totals_of_the_screen` (đọc tệp xlsx: tiêu đề, từng dòng khớp màn hình, dòng Tổng cộng) | ✅ |
+| UC26 | XNT theo hàng hoá | Tab "Theo hàng hoá" + xuất Excel / PDF | IT `BooksTests` (PDF), `XntValueTests.The_excel_file_by_category_and_by_product_holds_the_rows_and_the_totals_of_the_screen` (xlsx) | ✅ |
 | UC27 | Thống kê doanh số theo biểu đồ | `/phan-tich` `s/AnalyticsPage.tsx` (Doanh số, Lượt xem) | IT `AdminReportTests.Funnel_and_seller_analytics_follow_views_cart_adds_and_orders` | ✅ |
 | UC27 | Thống kê doanh thu theo biểu đồ | `/thong-ke` tab "Doanh thu": biểu đồ "Doanh thu thuần của cửa hàng" (**L227**, `StaffRevenuePointDto.Total`) | IT `BooksTests.Receipt_and_sale…` (kiểm `series[].total`) | ✅ |
 | UC27 | Thống kê doanh thu nhân viên theo biểu đồ | Cùng tab, cột chồng top 5 nhân viên `s/SalesStatsPage.tsx` | IT `BooksTests` (staff-revenue) | ✅ |

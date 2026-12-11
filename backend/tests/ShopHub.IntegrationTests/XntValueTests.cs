@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClosedXML.Excel;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Common;
@@ -123,5 +124,62 @@ public class XntValueTests(ApiFactory factory)
         foreach (var k in new[] { "inQty", "inValue", "outQty", "outValue", "closingQty", "closingValue" })
             total.GetProperty(k).GetInt64().Should().Be(plain.GetProperty(k).GetInt64(), k);
         plain.GetProperty("outValue").GetInt64().Should().Be(320_000);
+    }
+
+    [Fact]
+    public async Task The_excel_file_by_category_and_by_product_holds_the_rows_and_the_totals_of_the_screen()
+    {
+        // Phase 17 item 21: the export was only checked for a 200, never opened
+        var store = await factory.CreateStoreAsync("79", products:
+        [
+            new("Đèn lồng đỏ", "Đèn Bàn", 120_000, 0, "Việt Nam"),
+            new("Bình trà men lam", "Bình Giữ Nhiệt", 250_000, 0, "Việt Nam"),
+        ]);
+        var user = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            db.ShopStaff.Add(new ShopStaff(store.ShopId, user.Id, ShopStaffRole.Manager, ShopPermissions.All));
+            return await db.SaveChangesAsync();
+        });
+        var c = user.Client;
+        var b = $"/api/seller/shops/{store.ShopId}";
+        var lamp = store.Skus["Đèn lồng đỏ"];
+        var pot = store.Skus["Bình trà men lam"];
+        var supplier = (await (await c.PostAsJsonAsync($"{b}/partners", new { name = "NCC Quà Tết", type = "Supplier" })).ReadEnvelopeAsync<Guid>()).Data;
+        async Task ApproveAsync(object body)
+        {
+            var id = (await (await c.PostAsJsonAsync($"{b}/stock-documents", body)).ReadEnvelopeAsync<Guid>()).Data;
+            (await c.PostAsync($"{b}/stock-documents/{id}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        await ApproveAsync(new { kind = "Receipt", partnerId = supplier, lines = new[]
+        {
+            new { skuId = lamp, quantity = 6, unitPrice = 50_000L }, new { skuId = pot, quantity = 4, unitPrice = 150_000L },
+        } });
+        await ApproveAsync(new { kind = "SalesInvoice", lines = new[] { new { skuId = lamp, quantity = 2, unitPrice = 120_000L } } });
+        var today = VietnamTime.Today(DateTimeOffset.UtcNow);
+        var range = $"from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}";
+
+        foreach (var grouping in new[] { "Category", "Product" })
+        {
+            var screen = (await (await c.GetAsync($"{b}/books/xnt?{range}&grouping={grouping}")).ReadEnvelopeAsync()).Data;
+            var rows = screen.GetProperty("rows").GetProperty("items").EnumerateArray().ToList();
+            rows.Should().HaveCount(2, grouping);
+
+            var res = await c.GetAsync($"{b}/books/xnt/export?{range}&grouping={grouping}&format=Xlsx");
+            res.StatusCode.Should().Be(HttpStatusCode.OK);
+            res.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            using var book = new XLWorkbook(await res.Content.ReadAsStreamAsync());
+            var sheet = book.Worksheet(1);
+            sheet.Cell(1, 1).GetString().Should().Contain(grouping == "Category" ? "loại hàng" : "hàng hoá", "the title names the grouping");
+            var cells = sheet.RowsUsed().Select(r => Enumerable.Range(1, 10).Select(i => r.Cell(i).GetString()).ToArray()).ToList();
+            foreach (var row in rows)
+            {
+                var line = cells.Single(x => x[1] == row.Str("name"));
+                new[] { "openingQty", "openingValue", "inQty", "inValue", "outQty", "outValue", "closingQty", "closingValue" }
+                    .Select(k => row.GetProperty(k).GetInt64().ToString()).Should().Equal(line.Skip(2), $"{grouping} {row.Str("name")}");
+            }
+            var total = cells.Single(x => x[1] == "Tổng cộng");
+            total.Skip(2).Should().Equal("0", "0", "10", "900000", "2", "100000", "8", "800000");
+        }
     }
 }
