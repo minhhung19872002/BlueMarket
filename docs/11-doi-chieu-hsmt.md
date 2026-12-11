@@ -127,7 +127,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC20 | In | PDF mẫu 01-TT (TT 133), số tiền bằng chữ; `GET …/cash-vouchers/{id}/print` | IT `BooksTests` (in phiếu) | ✅ |
 | UC20 | Thống kê | Tab "Thống kê": tổng thu / chi theo ngày / tháng, theo hình thức; `GET …/cash-vouchers/stats` | IT `BooksTests` | ✅ |
 | UC21 | Xem danh sách / Thêm mới / Duyệt phiếu / Sửa / Xoá / Tìm kiếm / In / Thống kê | Cùng màn, tab "Phiếu chi" (mẫu 02-TT) | IT `BooksTests` (lập, duyệt, in phiếu chi) | ✅ ×8 |
-| UC22 | Xem danh sách | `/cong-no` `s/DebtsPage.tsx` (đầu kỳ, tăng, giảm, cuối kỳ) | IT `BooksTests`; ảnh `UC22_seller-cong-no_desktop.png` | ✅ |
+| UC22 | Xem danh sách | `/cong-no` `s/DebtsPage.tsx` (đầu kỳ, tăng, giảm, cuối kỳ). **Quy ước (Phase 17 mục 13):** công nợ chỉ theo khách hàng / nhà cung cấp của shop (UC10) — đơn sàn (người mua là đoàn viên, đã thanh toán / COD qua sàn, đối soát ở mục đối soát shop) và phiếu bán lẻ không chọn đối tác chỉ trừ tồn, **không** sinh công nợ; bán sỉ cho đối tác và phiếu thu / chi có đối tác mới ghi | IT `BooksTests.A_retail_sale_writes_no_debt_a_sale_to_a_partner_does`, `BooksTests.Confirmed_market_order_becomes_an_approved_online_sales_invoice` (không dòng công nợ); ảnh `UC22_seller-cong-no_desktop.png` | ✅ |
 | UC22 | Xem chi tiết công nợ theo khách hàng | Tên đối tác → sổ chi tiết có số dư luỹ kế; `GET …/books/debts/{partnerId}` | IT `BooksTests` | ✅ |
 | UC22 | Tìm kiếm | Ô tìm + kỳ + phía (phải thu / phải trả) | Ảnh như trên | ✅ |
 | UC22 | Chọn số bản ghi / trang | `showSizeChanger` | Ảnh như trên | ✅ |

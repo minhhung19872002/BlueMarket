@@ -217,5 +217,33 @@ public class BooksTests(ApiFactory factory)
 
         var warnings = (await (await user.Client.GetAsync($"{b}/books/order-warnings")).ReadEnvelopeAsync()).Data;
         warnings.GetProperty("counts").ValueKind.Should().Be(JsonValueKind.Object);
+
+        // Phase 17 item 13 (UC22 vs UC24): a market buyer is not a partner — the online copy writes no debt
+        (await factory.WithDbAsync(db => db.DebtEntries.CountAsync(d => d.ShopId == store.ShopId))).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_retail_sale_writes_no_debt_a_sale_to_a_partner_does()
+    {
+        // Phase 17 item 13: UC22 công nợ follows partners only — bán lẻ (no partner) moves stock but no debt; bán sỉ for a customer does
+        var (user, store, b) = await SellerAsync(stock: 10);
+        var c = user.Client;
+        var sku = store.Skus["Giỏ quà Tết"];
+        var customer = await PartnerAsync(c, b, "Công đoàn cơ sở Nhà máy B", "Customer");
+
+        var retail = await DocumentAsync(c, b, new { kind = "SalesInvoice", lines = new[] { new { skuId = sku, quantity = 2, unitPrice = 300_000L } } });
+        var wholesale = await DocumentAsync(c, b, new { kind = "SalesInvoice", partnerId = customer, lines = new[] { new { skuId = sku, quantity = 3, unitPrice = 280_000L } } });
+        foreach (var id in new[] { retail, wholesale })
+            (await c.PostAsync($"{b}/stock-documents/{id}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await SkuAsync(sku)).Stock.Should().Be(5);
+        var debts = await factory.WithDbAsync(db => db.DebtEntries.Where(d => d.ShopId == store.ShopId).Select(d => new { d.SourceId, d.PartnerId, d.Amount }).ToListAsync());
+        debts.Should().ContainSingle();
+        debts[0].SourceId.Should().Be(wholesale);
+        debts[0].PartnerId.Should().Be(customer);
+        debts[0].Amount.Should().Be(840_000);
+        var summary = (await (await c.GetAsync($"{b}/books/debts?from={MonthAgo}&to={Today}")).ReadEnvelopeAsync()).Data.GetProperty("rows").GetProperty("items");
+        summary.GetArrayLength().Should().Be(1);
+        summary[0].GetProperty("id").GetGuid().Should().Be(customer);
     }
 }
