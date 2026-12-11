@@ -131,6 +131,9 @@ public sealed class GiftWallet(IApplicationDbContext db, ISystemParameters param
     public async Task<long> RefundAsync(Order order, long amount, Guid actorUserId, string note, DateTimeOffset now, CancellationToken ct)
     {
         if (amount <= 0) return 0;
+        // Serialised per order BEFORE reading what is still open: two returns of one order refunded at the same time each
+        // read the same open amounts and gave one voucher back more than it paid (L246)
+        await db.LockAsync($"gift-refund:{order.Id}", ct);
         var moves = await db.GiftVoucherTransactions.AsNoTracking().Where(t => t.OrderId == order.Id).ToListAsync(ct);
         var open = moves.GroupBy(t => t.VoucherId)
             .Select(g => (VoucherId: g.Key, Last: g.Where(t => t.Kind == GiftTransactionKind.Spend).Select(t => t.CreatedAt).DefaultIfEmpty().Max(),

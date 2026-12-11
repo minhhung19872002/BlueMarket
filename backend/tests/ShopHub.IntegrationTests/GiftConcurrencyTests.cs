@@ -180,4 +180,57 @@ public class GiftConcurrencyTests(ApiFactory factory)
         var save = () => db.SaveChangesAsync();
         await save.Should().ThrowAsync<DbUpdateConcurrencyException>();
     }
+
+    /// <summary>An order known only by id and shop: all GiftWallet.RefundAsync reads of it.</summary>
+    private static Domain.Sales.Order FakeOrder(Guid id, Guid shopId)
+    {
+        var order = (Domain.Sales.Order)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Domain.Sales.Order));
+        typeof(Domain.Common.Entity).GetProperty(nameof(Domain.Common.Entity.Id))!.SetValue(order, id);
+        typeof(Domain.Sales.Order).GetProperty(nameof(Domain.Sales.Order.ShopId))!.SetValue(order, shopId);
+        return order;
+    }
+
+    [Fact]
+    public async Task Refunds_of_one_order_made_at_the_same_time_give_each_voucher_back_at_most_what_it_paid()
+    {
+        // V1 paid 70.000 and V2 paid 30.000 of one order; three returns refund 40.000 + 30.000 + 30.000 at once (L246)
+        var (_, v1) = await VoucherAsync();
+        var (_, v2) = await VoucherAsync();
+        var orderId = Guid.NewGuid();
+        var shopId = Guid.NewGuid();
+        await factory.WithDbAsync(async db =>
+        {
+            var at = DateTimeOffset.UtcNow.AddMinutes(-10);
+            foreach (var (id, paid) in new[] { (v1, 70_000L), (v2, 30_000L) })
+            {
+                var v = await db.GiftVouchers.SingleAsync(x => x.Id == id);
+                v.Spend(paid, true, at);
+                db.GiftVoucherTransactions.Add(new GiftVoucherTransaction(id, GiftTransactionKind.Spend, paid, orderId, shopId, Guid.NewGuid(), null, "Thanh toán thử", at));
+                at = at.AddMinutes(1);
+            }
+            return await db.SaveChangesAsync();
+        });
+
+        var refunded = await Task.WhenAll(new[] { 40_000L, 30_000L, 30_000L }.Select(amount => Task.Run(async () =>
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            await using var tx = await db.BeginTransactionAsync(CancellationToken.None);
+            var given = await scope.ServiceProvider.GetRequiredService<GiftWallet>()
+                .RefundAsync(FakeOrder(orderId, shopId), amount, Guid.NewGuid(), "Hoàn trả hàng thử", DateTimeOffset.UtcNow, CancellationToken.None);
+            await db.SaveChangesAsync(CancellationToken.None);
+            await tx.CommitAsync(CancellationToken.None);
+            return given;
+        })));
+        refunded.Sum().Should().Be(100_000);
+
+        var back = await factory.WithDbAsync(db => db.GiftVoucherTransactions.AsNoTracking()
+            .Where(t => t.OrderId == orderId && t.Kind == GiftTransactionKind.Refund)
+            .GroupBy(t => t.VoucherId).Select(g => new { g.Key, Sum = g.Sum(t => t.Amount) }).ToDictionaryAsync(x => x.Key, x => x.Sum));
+        back.GetValueOrDefault(v1).Should().Be(70_000);
+        back.GetValueOrDefault(v2).Should().Be(30_000);
+        var balances = await factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().Where(v => v.Id == v1 || v.Id == v2).ToDictionaryAsync(v => v.Id, v => v.Balance));
+        balances[v1].Should().Be(100_000);
+        balances[v2].Should().Be(100_000);
+    }
 }
