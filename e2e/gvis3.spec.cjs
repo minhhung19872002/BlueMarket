@@ -1,7 +1,7 @@
 // UI upgrade G-VIS round 3: what the review of the live site at ~800 px found (docs/plans/G-VIS-3.md).
 //   SH_E2E_BASE_URL=http://localhost:18300 npx playwright test gvis3.spec.cjs
 const { test, expect } = require('@playwright/test');
-const { BASE, api, registerViaApi, addAddressViaApi, apiLogin, apiAs, loginInBrowser } = require('./helpers.cjs');
+const { BASE, api, registerViaApi, addAddressViaApi, apiLogin, apiAs, loginInBrowser, nextFrames } = require('./helpers.cjs');
 
 const guest = { storageState: { cookies: [], origins: [] } };
 const WIDTHS = [390, 768, 800, 1024, 1270, 1440];
@@ -34,7 +34,7 @@ test.describe('G-VIS vòng 3', () => {
         if (!signedIn) await page.goto(BASE);
         await page.locator('.header-top').waitFor();
         if (signedIn) await expect(page.getByTestId('user-menu')).toBeVisible();
-        await page.waitForTimeout(100);
+        await nextFrames(page);
         const wrapped = await wrappedTopBar(page);
         if (wrapped.length) problems.push(`${signedIn ? 'đăng nhập' : 'khách'} ${width}px: ${wrapped.join(' | ')}`);
       }

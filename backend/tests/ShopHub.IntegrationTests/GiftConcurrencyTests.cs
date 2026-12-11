@@ -56,17 +56,7 @@ public class GiftConcurrencyTests(ApiFactory factory)
         });
     }
 
-    /// <summary>Polls a condition until it holds (bounded): no fixed sleeps in these tests.</summary>
-    private static async Task<bool> WaitUntilAsync(Func<Task<bool>> condition, TimeSpan timeout)
-    {
-        var until = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < until)
-        {
-            if (await condition()) return true;
-            await Task.Delay(50);
-        }
-        return await condition();
-    }
+    private static Task<bool> WaitUntilAsync(Func<Task<bool>> condition, TimeSpan timeout) => Eventually.TrueAsync(condition, timeout);
 
     [Fact]
     public async Task An_advisory_lock_outside_a_transaction_is_refused()

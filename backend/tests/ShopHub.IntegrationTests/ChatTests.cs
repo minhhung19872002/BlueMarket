@@ -52,13 +52,14 @@ public class ChatTests(ApiFactory factory)
 
     private static async Task<JsonElement> WaitForAsync(ConcurrentQueue<(string Event, JsonElement Data)> events, string name, Func<JsonElement, bool>? match = null)
     {
-        for (var i = 0; i < 100; i++)
+        JsonElement data = default;
+        var received = await Eventually.TrueAsync(() =>
         {
             var hit = events.FirstOrDefault(e => e.Event == name && (match is null || match(e.Data)));
-            if (hit.Event is not null) return hit.Data;
-            await Task.Delay(100);
-        }
-        throw new TimeoutException($"No \"{name}\" event received");
+            data = hit.Data;
+            return hit.Event is not null;
+        }, TimeSpan.FromSeconds(10));
+        return received ? data : throw new TimeoutException($"No \"{name}\" event received");
     }
 
     private static async Task<JsonElement> SendAsync(HttpClient client, string url, object body)

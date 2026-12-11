@@ -198,7 +198,9 @@ test.describe('F.2-5 — ATTT: hết phiên khi không thao tác', () => {
     await page.goto(`${BASE}/tai-khoan/ho-so`);
     await expect(page.getByTestId('user-menu')).toBeVisible();
     await meLoaded;
-    await page.waitForTimeout(500);
+    // The name filled in from the account comes from an effect of the same render as the idle timer's: once it shows, the
+    // timer is running (L254)
+    await expect(page.getByLabel('Họ và tên')).not.toHaveValue('');
     // One minute before the end: the warning with "Tiếp tục"
     await page.clock.fastForward((minutes * 60 - 55) * 1000);
     await expect(page.getByTestId('confirm-dialog')).toBeVisible({ timeout: 10_000 });

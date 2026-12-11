@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ShopHub.Application.Abstractions;
 using ShopHub.Domain.Promo;
@@ -41,8 +42,10 @@ public class SearchPriceIndexTests(ApiFactory factory)
             (await engine(cheap)).Items.Select(i => i.Id).Should().Equal([promoted], "khoảng giá lọc theo giá đang bán");
         }
 
-        // The programme ends on the clock — no write happens; the minute job re-indexes it
-        await Task.Delay(TimeSpan.FromSeconds(9));
+        // The programme ends on the clock — no write the app would notice (a raw UPDATE, no outbox); the minute job re-indexes it.
+        // Moving its end into the past stands for the clock passing it, without waiting for it (L254)
+        await factory.WithDbAsync(db => db.PricePrograms.Where(p => p.SkuId == store.Skus["Ấm Siêu Tốc Giảm"])
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.EndAt, DateTimeOffset.UtcNow.AddSeconds(-1))));
         using (var scope = factory.Services.CreateScope())
             (await scope.ServiceProvider.GetRequiredService<PriceIndexJob>().RunAsync(CancellationToken.None)).Should().BeGreaterThan(0);
         for (var i = 0; i < 50 && (await factory.DispatchOutboxAsync()).Processed > 0; i++) { }

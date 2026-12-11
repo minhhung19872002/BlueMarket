@@ -17,13 +17,14 @@ public class VoucherHubTests(ApiFactory factory)
         var shopVoucher = await factory.CreateVoucherAsync(VoucherOwner.Shop, store.ShopId, VoucherType.Amount, value: 5_000);
         var client = factory.CreateClient();
 
-        var all = (await (await client.GetAsync("/api/vouchers?all=true")).ReadEnvelopeAsync()).Data.EnumerateArray()
-            .Select(w => w.GetProperty("voucher").GetProperty("id").GetGuid()).ToList();
-        all.Should().Contain([platform.Id, shopVoucher.Id]);
+        // Each voucher looked up by its own code: the hub keeps 100 rows, and vouchers of other tests may fill them (L254)
+        async Task<List<Guid>> IdsAsync(string query) => (await (await client.GetAsync($"/api/vouchers?{query}")).ReadEnvelopeAsync()).Data
+            .EnumerateArray().Select(w => w.GetProperty("voucher").GetProperty("id").GetGuid()).ToList();
+        (await IdsAsync($"all=true&q={platform.Code}")).Should().Contain(platform.Id);
+        (await IdsAsync($"all=true&q={shopVoucher.Code}")).Should().Contain(shopVoucher.Id);
         // Without all=true the list stays the platform's only (ShopHub behaviour)
-        var platformOnly = (await (await client.GetAsync("/api/vouchers")).ReadEnvelopeAsync()).Data.EnumerateArray()
-            .Select(w => w.GetProperty("voucher").GetProperty("id").GetGuid()).ToList();
-        platformOnly.Should().NotContain(shopVoucher.Id);
+        (await IdsAsync($"q={platform.Code}")).Should().Contain(platform.Id);
+        (await IdsAsync($"q={shopVoucher.Code}")).Should().NotContain(shopVoucher.Id);
 
         var shopName = await factory.WithDbAsync(db => Task.FromResult(db.Shops.Single(s => s.Id == store.ShopId).Name));
         var found = (await (await client.GetAsync($"/api/vouchers?all=true&q={Uri.EscapeDataString(ShopHub.Application.Common.Slug.Fold(shopName))}"))

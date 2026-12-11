@@ -1,7 +1,7 @@
 // UI upgrade G-VIS round 2: what the review of the deployed G-VIS site found (docs/plans/G-VIS-2.md).
 //   SH_E2E_BASE_URL=http://localhost:18300 npx playwright test gvis2.spec.cjs
 const { test, expect } = require('@playwright/test');
-const { BASE, api } = require('./helpers.cjs');
+const { BASE, api, nextFrames } = require('./helpers.cjs');
 
 const guest = { storageState: { cookies: [], origins: [] } };
 // The page writes a plain "đ" after the digits (L207); the screen-reader label keeps "₫"
@@ -24,12 +24,10 @@ test.describe('G-VIS vòng 2', () => {
     for (const id of [...ids].slice(0, 50)) {
       const box = page.locator('.product-detail-price-box').first();
       // The gateway may answer 429 to a fast scan: one more try after a pause before calling the page broken
-      let loaded = false;
-      for (let attempt = 0; attempt < 2 && !loaded; attempt++) {
+      const loaded = await expect(async () => {
         await page.goto(`${BASE}/san-pham/${id}`);
-        loaded = await box.getByTestId('pd-price').waitFor({ timeout: 15_000 }).then(() => true, () => false);
-        if (!loaded) await page.waitForTimeout(3000);
-      }
+        await box.getByTestId('pd-price').waitFor({ timeout: 15_000 });
+      }).toPass({ timeout: 40_000, intervals: [3_000] }).then(() => true, () => false);
       if (!loaded) { bad.push(`${id}: trang không hiện giá`); continue; }
       const struck = box.locator('.price-original');
       if ((await struck.count()) === 0) continue;
@@ -57,11 +55,11 @@ test.describe('G-VIS vòng 2', () => {
       expect(await page.evaluate(() => document.querySelector('.home-daily-bar').parentElement.contains(document.querySelector('[data-testid="load-more"]')))).toBe(false);
       // "Xem thêm" brought to the top of the screen, where the stuck bar would sit
       await page.evaluate(() => { const b = document.querySelector('[data-testid="load-more"]'); window.scrollTo(0, window.scrollY + b.getBoundingClientRect().top - 90); });
-      await page.waitForTimeout(200);
+      await nextFrames(page);
       expect(await overlap('[data-testid="load-more"]')).toBe(false);
     }
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(200);
+    await nextFrames(page);
     expect(await overlap('footer')).toBe(false);
   });
 

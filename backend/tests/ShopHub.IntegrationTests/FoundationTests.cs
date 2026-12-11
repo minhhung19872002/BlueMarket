@@ -371,12 +371,7 @@ public class FoundationTests(ApiFactory factory)
         try
         {
             await GatedOutboxHandler.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            var visible = false;
-            for (var i = 0; i < 20 && !visible; i++)
-            {
-                visible = await factory.WithDbAsync(db => db.SimulatedSms.AnyAsync(s => s.To == phone));
-                if (!visible) await Task.Delay(100);
-            }
+            var visible = await Eventually.TrueAsync(() => factory.WithDbAsync(db => db.SimulatedSms.AnyAsync(s => s.To == phone)), TimeSpan.FromSeconds(2));
             visible.Should().BeTrue("tin OTP phải được ghi nhận ngay, không chờ tin chậm cùng lượt xử lý");
         }
         finally
@@ -406,7 +401,9 @@ public class FoundationTests(ApiFactory factory)
 
         // Five workers at once; FOR UPDATE SKIP LOCKED must split the rows between them
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(DispatchAsync)));
-        await Task.Delay(500);
+        // Redis delivers the published messages on its own thread: wait for the 30, then a duplicate would show as a 31st
+        await Eventually.TrueAsync(() => delivered.Count >= 30, TimeSpan.FromSeconds(10));
+        await Eventually.TrueAsync(() => delivered.Count > 30, TimeSpan.FromMilliseconds(300));
 
         delivered.Should().HaveCount(30).And.OnlyHaveUniqueItems();
         var pending = await factory.WithDbAsync(db => db.OutboxMessages.Where(m => m.ProcessedAt == null).ToListAsync());

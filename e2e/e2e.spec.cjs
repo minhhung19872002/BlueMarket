@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const {
   BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones, addAddressViaApi, pickAddress,
-  apiLogin, apiAs, chooseVariant,
+  apiLogin, apiAs, chooseVariant, elapse,
 } = require('./helpers.cjs');
 
 const filterRealErrors = (errors) =>
@@ -15,6 +15,8 @@ test.describe('ShopHub Marketplace', () => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
+    // The board the home page itself got: a second read could fall in another slot at a 3-hour mark (L254)
+    const boardResponse = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/flash-sale' && r.ok());
     await page.goto(BASE);
     await page.waitForLoadState('networkidle');
 
@@ -28,7 +30,7 @@ test.describe('ShopHub Marketplace', () => {
     await expect(page.locator('.home-daily [data-testid="daily-grid"]')).toBeVisible();
     // Flash Sale of the platform: shown exactly when a slot runs now (the seeded one lasts until the next 3-hour mark,
     // a long-lived stack may be between slots), real items, countdown on the server's clock
-    const board = (await (await page.request.get(`${BASE}/api/flash-sale`)).json()).data;
+    const board = (await (await boardResponse).json()).data;
     if (board.slot && board.items.length > 0) {
       await expect(page.getByTestId('flash-sale')).toBeVisible();
       await expect(page.getByTestId('flash-item').first()).toBeVisible();
@@ -457,7 +459,7 @@ test.describe('ShopHub Marketplace', () => {
       await page.goto(BASE);
       // Not on arrival (G3 A5): only once the visitor scrolls (or after 8 s)
       await expect(page.getByTestId('home-banners')).toBeVisible();
-      await page.waitForTimeout(1_500);
+      await elapse(page, 1_500, 'the popup must not come on arrival');
       await expect(page.getByTestId('home-popup')).toHaveCount(0);
       await page.mouse.wheel(0, 900);
       await expect(page.getByTestId('home-popup')).toBeVisible();

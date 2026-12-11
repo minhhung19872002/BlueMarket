@@ -1,7 +1,7 @@
 // G8 A (L212): a reload right after signing in must keep the session — in web, seller and admin (docs/plans/G8.md).
 //   SH_E2E_BASE_URL=http://localhost:18300 [SH_E2E_ADMIN_USER=… SH_E2E_ADMIN_PASSWORD=…] npx playwright test g8-session.spec.cjs
 const { test, expect } = require('@playwright/test');
-const { BASE, registerViaApi, apiLogin } = require('./helpers.cjs');
+const { BASE, registerViaApi, apiLogin, elapse } = require('./helpers.cjs');
 
 const ADMIN_USER = process.env.SH_E2E_ADMIN_USER;
 const ADMIN_PASSWORD = process.env.SH_E2E_ADMIN_PASSWORD;
@@ -49,10 +49,10 @@ async function expectServerSession(page) {
 async function survivesReloads(page, signedIn) {
   await reloadMidRefresh(page);
   await expect(signedIn, 'tải lại ngay khi đang làm mới phiên').toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(1000);
+  await elapse(page, 1000, 'a reload one second later');
   await page.reload();
   await expect(signedIn, 'tải lại sau 1 giây').toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(60_000);
+  await elapse(page, 60_000, 'a reload one minute later');
   await page.reload();
   await expect(signedIn, 'tải lại sau 1 phút').toBeVisible({ timeout: 15_000 });
   await expectServerSession(page);

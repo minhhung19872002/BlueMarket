@@ -203,7 +203,22 @@ async function pickVoucher(scope, testId, code) {
   await scope.getByTestId(`${testId}-value`).filter({ hasText: code }).waitFor();
 }
 
+/**
+ * Lets real time pass when the passing of time is what the test checks (a session still valid a minute later, a popup
+ * that must not show on arrival). The only fixed wait the source scan E2e_specs_wait_for_the_page_not_for_a_fixed_time
+ * allows, outside the specs (L254); anything else waits for a locator, a response or expect.poll.
+ */
+async function elapse(page, ms, why) {
+  if (!why) throw new Error('elapse(): say why time itself has to pass');
+  await page.waitForTimeout(ms);
+}
+
+/** Two painted frames: layout and scroll handlers have run (after a resize or a scroll). */
+async function nextFrames(page) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
 module.exports = {
-  BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones,
+  elapse, nextFrames, BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones,
   addAddressViaApi, apiLogin, apiAs, shopWithProduct, pickOption, pickAddress, pickVoucher, chooseVariant,
 };

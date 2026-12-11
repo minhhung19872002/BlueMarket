@@ -1,7 +1,7 @@
 // Phase 13 — spec section 9, scenarios 12 and 13. Needs the stack (and an admin for 12):
 //   SH_E2E_BASE_URL=http://localhost:18000 SH_E2E_ADMIN_USER=... SH_E2E_ADMIN_PASSWORD=... npx playwright test hardening.spec.cjs
 const { test, expect } = require('@playwright/test');
-const { BASE, addAddressViaApi, api, apiAs, apiLogin, findProduct, loginInBrowser, registerViaApi, shopWithProduct, withoutTiers } = require('./helpers.cjs');
+const { BASE, addAddressViaApi, api, apiAs, apiLogin, findProduct, loginInBrowser, registerViaApi, shopWithProduct, withoutTiers, nextFrames } = require('./helpers.cjs');
 
 const ADMIN_USER = process.env.SH_E2E_ADMIN_USER;
 const ADMIN_PASSWORD = process.env.SH_E2E_ADMIN_PASSWORD;
@@ -107,8 +107,9 @@ test.describe('Giao diện ở 375 px và 1366 × 768', () => {
     for (const path of ['/', '/bao-cao', '/don-hang', '/duyet-san-pham', '/shop', '/nganh-hang', '/voucher', '/marketing', '/tai-chinh',
       '/nguoi-dung', '/vai-tro', '/tham-so', '/nhat-ky', '/noi-dung', '/nha-cung-cap', '/bao-cao-san-pham', '/khieu-nai']) {
       await page.goto(`${BASE}/admin${path}`);
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForTimeout(1_200);
+      // The page has drawn once its requests are done (L254); a page that keeps polling is measured after 10 s
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+      await nextFrames(page);
       const px = await overflow(page);
       if (px > 0) problems.push(`admin${path}: ${px}px`);
     }
@@ -125,8 +126,8 @@ test.describe('Giao diện ở 375 px và 1366 × 768', () => {
     for (const path of ['/tong-quan', '/don-hang', '/tra-hang', '/danh-gia', '/chat', '/tai-chinh', '/phan-tich', '/san-pham', '/san-pham/moi',
       '/ma-giam-gia', '/marketing', '/thiet-lap']) {
       await seller.goto(`${BASE}/seller${path}`);
-      await seller.waitForLoadState('domcontentloaded');
-      await seller.waitForTimeout(1_200);
+      await seller.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+      await nextFrames(seller);
       const px = await overflow(seller);
       if (px > 0) problems.push(`seller${path}: ${px}px`);
     }

@@ -424,19 +424,20 @@ public class ProviderTests(ApiFactory factory)
             (await pdf.Content.ReadAsByteArrayAsync()).Take(4).Should().Equal("%PDF"u8.ToArray());
 
             var client = factory.CreateClient();
+            // Each status a second later than the one before (action_time has second resolution) — no waiting for the clock (L254)
+            var at = DateTimeOffset.UtcNow.AddSeconds(-10);
             HttpRequestMessage Hook(string token, int status) =>
                 new(HttpMethod.Post, $"/api/logistics/webhooks/GHTK?token={token}")
                 {
                     Content = new FormUrlEncodedContent(new Dictionary<string, string>
                     {
-                        ["label_id"] = label, ["partner_id"] = p.Code, ["status_id"] = status.ToString(), ["action_time"] = DateTimeOffset.UtcNow.ToString("O"),
+                        ["label_id"] = label, ["partner_id"] = p.Code, ["status_id"] = status.ToString(), ["action_time"] = (at = at.AddSeconds(2)).ToString("O"),
                         ["reason_code"] = "", ["reason"] = "", ["weight"] = "0.3", ["fee"] = "26000",
                     }),
                 };
             (await client.SendAsync(Hook("khong-dung", 3))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
             var picked = await client.SendAsync(Hook(FakeProviders.GhtkWebhookToken, 3));
             picked.StatusCode.Should().Be(HttpStatusCode.OK, await picked.Content.ReadAsStringAsync());
-            await Task.Delay(1_100); // a later action_time (second resolution) for the next status
             (await client.SendAsync(Hook(FakeProviders.GhtkWebhookToken, 5))).StatusCode.Should().Be(HttpStatusCode.OK);
             (await factory.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == p.OrderId))).Status.Should().Be(OrderStatus.Delivered);
         }

@@ -25,11 +25,11 @@ public class ShopSettingsConcurrencyTests(ApiFactory factory)
         using var stop = new CancellationTokenSource();
         var churn = Task.Run(async () =>
         {
-            while (!stop.IsCancellationRequested)
+            using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(25));
+            while (!stop.IsCancellationRequested && await tick.WaitForNextTickAsync(CancellationToken.None))
             {
                 await factory.WithDbAsync(db => db.Database.ExecuteSqlInterpolatedAsync(
                     $"UPDATE shop.shops SET follower_count = follower_count WHERE id = {store.ShopId}"));
-                await Task.Delay(25);
             }
         });
         var statuses = new List<HttpStatusCode>();

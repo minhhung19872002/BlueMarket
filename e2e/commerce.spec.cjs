@@ -194,14 +194,13 @@ test.describe('Giỏ hàng & thanh toán', () => {
     await expect(page.locator('[data-testid="payment-state"]')).toHaveText('Đang chờ thanh toán');
     expect((await api(request, `/products/${product.id}`)).skus[0].available).toBe(before - 1);
 
-    // Past the 1-minute window: run the expiry job now instead of waiting for its schedule
-    await page.waitForTimeout(62_000);
-    // Hangfire picks the run up at its next queue poll, behind whatever the parallel specs queued: ask again while waiting
+    // Past the 1-minute window the expiry job cancels the order: run it now and again (instead of waiting for its schedule)
+    // until it has — Hangfire picks a run up at its next queue poll, behind whatever the parallel specs queued (L254)
     await expect(async () => {
       await apiAs(request, admin.accessToken, 'POST', '/admin/job-runs/sales.payment-expiry');
       await page.reload();
       await expect(page.locator('[data-testid="payment-state"]')).toHaveText('Đơn hàng đã huỷ do quá hạn thanh toán', { timeout: 10_000 });
-    }).toPass({ timeout: 120_000, intervals: [5_000] });
+    }).toPass({ timeout: 180_000, intervals: [5_000] });
     expect((await api(request, `/products/${product.id}`)).skus[0].available).toBe(before);
     const orders = (await apiAs(request, buyer.token, 'GET', '/orders?tab=Cancelled&page=1&pageSize=10')).items;
     expect(orders).toHaveLength(1);

@@ -702,12 +702,12 @@ public class IdentityTests(ApiFactory factory)
             return (long)(await cmd.ExecuteScalarAsync())!;
         });
 
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (await CountAsync($"properties::text LIKE '%{marker}%'") == 0 && DateTime.UtcNow < deadline)
-            await Task.Delay(500);
+        await Eventually.TrueAsync(async () => await CountAsync($"properties::text LIKE '%{marker}%'") > 0, TimeSpan.FromSeconds(30));
 
         (await CountAsync($"properties::text LIKE '%{marker}%'")).Should().BeGreaterThan(0, "sink PostgreSQL phải đang ghi");
-        (await CountAsync("message ILIKE '%mật khẩu%' OR message ILIKE '%password%'"))
+        // A credential, not any warning that names a password ("sai mật khẩu" of another test): the seeder's own lines, or text
+        // shaped like "mật khẩu 'xyz'" / "password: xyz" (L254 — counting every line of the shared table was flaky)
+        (await CountAsync("message ~* '(mật khẩu|password)' AND (properties->>'SourceContext' LIKE '%Seed%' OR message ~* '(mật khẩu|password)\\s*[:=''\"]')"))
             .Should().Be(0, "mật khẩu sinh ra khi gieo dữ liệu chỉ in ra stdout, không qua Serilog");
     }
 

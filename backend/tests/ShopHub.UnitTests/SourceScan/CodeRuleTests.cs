@@ -497,3 +497,37 @@ public class ProxyBeneficiaryTests
         offenders.Should().BeEmpty("hạn mức theo người của đơn mua hộ (UC53) tính cho đoàn viên được mua hộ, không cho cán bộ đặt đơn");
     }
 }
+
+public class TestWaitingTests
+{
+    // L254: a fixed wait in a test is either too short on a busy runner (flaky) or longer than it needs (slow). Integration
+    // tests poll a condition through Infrastructure/Eventually.cs; Playwright specs wait for a locator, a response or expect.poll.
+    // A Task.Delay as the timeout of a Task.WhenAny is not a wait for time to pass and is allowed.
+    private static readonly System.Text.RegularExpressions.Regex FixedDelay = new(@"await\s+Task\.Delay\(|Thread\.Sleep\(");
+    private static readonly System.Text.RegularExpressions.Regex WaitForTimeout = new(@"\.waitForTimeout\(");
+
+    [Fact]
+    public void Integration_tests_wait_for_a_condition_not_for_a_fixed_time()
+    {
+        var root = Path.Combine(RepoFiles.BackendRoot, "tests", "ShopHub.IntegrationTests");
+        var offenders = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => !f.EndsWith("Eventually.cs", StringComparison.Ordinal))
+            .Where(f => FixedDelay.IsMatch(RepoFiles.WithoutComments(File.ReadAllText(f))))
+            .Select(RepoFiles.Relative)
+            .ToList();
+
+        offenders.Should().BeEmpty("phép thử tích hợp chờ một điều kiện qua Eventually, không chờ một khoảng thời gian cố định");
+    }
+
+    [Fact]
+    public void E2e_specs_wait_for_the_page_not_for_a_fixed_time()
+    {
+        var offenders = Directory.EnumerateFiles(Path.Combine(RepoFiles.RepoRoot, "e2e"), "*.spec.cjs", SearchOption.TopDirectoryOnly)
+            .Where(f => WaitForTimeout.IsMatch(RepoFiles.WithoutComments(File.ReadAllText(f))))
+            .Select(RepoFiles.Relative)
+            .ToList();
+
+        offenders.Should().BeEmpty("phép thử e2e chờ phần tử / phản hồi / expect.poll, không chờ waitForTimeout");
+    }
+}

@@ -1,7 +1,7 @@
 // G8 D: the buyer pages synced with the G-VIS look (docs/plans/G8.md), and what they must never do.
 //   SH_E2E_BASE_URL=http://localhost:18300 npx playwright test g8-pages.spec.cjs
 const { test, expect } = require('@playwright/test');
-const { BASE, registerViaApi, loginInBrowser } = require('./helpers.cjs');
+const { BASE, registerViaApi, loginInBrowser, nextFrames } = require('./helpers.cjs');
 
 const guest = { storageState: { cookies: [], origins: [] } };
 const SOME_CHECKOUT = '00000000-0000-4000-8000-000000000000';
@@ -44,7 +44,8 @@ test.describe('G8 D — trang người mua', () => {
     await expect(fab).not.toHaveClass(/is-tucked/);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.mouse.wheel(0, 900);
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => window.scrollY > 0);
+    await nextFrames(page);
     await expect(fab).not.toHaveClass(/is-tucked/);
     await context.close();
   });
