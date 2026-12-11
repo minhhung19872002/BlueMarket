@@ -165,7 +165,7 @@ Mở *Tài khoản của tôi* → *Đơn mua* (`/tai-khoan/don-mua`). Các tab:
 
 | Tab | Trạng thái (UC) | Làm được |
 |---|---|---|
-| *Vận chuyển* | Chờ xác nhận, chờ lấy hàng (UC44, UC45) | Xem chi tiết, xem shop, *Huỷ đơn hàng* (chọn lý do; nếu shop đã chuẩn bị hàng thì shop phải chấp thuận) |
+| *Vận chuyển* | Chờ xác nhận, chờ lấy hàng (UC44, UC45) | Xem chi tiết, xem shop. *Chờ xác nhận*: nút **Huỷ đơn hàng** — chọn lý do, đơn huỷ ngay. *Chờ lấy hàng*: shop đã chuẩn bị hàng nên nút là **Gửi yêu cầu huỷ** — chọn lý do, shop đồng ý thì đơn huỷ, shop từ chối (kèm lý do) thì đơn vẫn giao; quá hạn shop chưa trả lời thì hệ thống tự đồng ý |
 | *Chờ giao hàng* | Đang giao (UC46) | Xem hành trình vận chuyển, *Đã nhận được hàng* |
 | *Hoàn thành* | Đã giao (UC47) | *Đánh giá*, *Trả hàng/Hoàn tiền* (trong thời hạn), *Mua lại* |
 | *Đã huỷ* | UC48 | Xem lý do, *Mua lại* |

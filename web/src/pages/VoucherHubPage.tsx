@@ -9,7 +9,7 @@ import QueryState from '../components/QueryState';
 import { Ticket, VoucherStub } from '../components/ui/Ticket';
 import { formatDate } from '../lib/datetime';
 import { usePageTitle } from '../lib/pageTitle';
-import { describeVoucher, voucherBuyNowPath as buyNowPath } from '../lib/vouchers';
+import { carryVoucherToCheckout, describeVoucher, voucherBuyNowPath as buyNowPath } from '../lib/vouchers';
 import './VoucherHubPage.css';
 
 // UC35 Voucher: every running public voucher of the platform and the shops — search, time left, "Lấy mã", "Mua ngay"
@@ -92,7 +92,7 @@ const VoucherHubPage = () => {
                     <button type="button" disabled={w.claimed} onClick={() => void claim(w.voucher.id)} data-testid="vh-claim">
                       {w.claimed ? 'Đã lưu' : 'Lấy mã'}
                     </button>
-                    <Link to={buyNowPath(w)} className="vh-buy" data-testid="vh-buy">Mua ngay</Link>
+                    <Link to={buyNowPath(w)} onClick={() => carryVoucherToCheckout(w.voucher)} className="vh-buy" data-testid="vh-buy">Mua ngay</Link>
                   </div>
                 )}>
                 <strong>{w.voucher.name}</strong>

@@ -156,6 +156,20 @@ async function prepare() {
   const posts = await call('GET', '/posts?page=1&pageSize=1');
   log(`products: ${single.id} (single), ${variant.id} (variants)`);
 
+  // UC43 "Mua ngay với voucher" (Phase 17 item 25): a platform voucher of the single product, saved in the buyer's wallet
+  const voucherCode = `KHO${Date.now().toString(36).toUpperCase().slice(-6)}`;
+  const voucher = await call('POST', '/admin/vouchers', {
+    token: admin,
+    body: {
+      code: voucherCode, name: 'Voucher kho E2E', type: 'Amount', discountValue: 1_000, discountPercentBp: 0, maxDiscount: null, minOrder: 0,
+      audience: 'Everyone', categoryIds: [], productIds: [single.id], startAt: new Date(now - 60_000).toISOString(),
+      endAt: new Date(now + 7 * 86_400_000).toISOString(), totalQuota: 50, perUserLimit: 1, isPublic: false, channel: 'All',
+    },
+  });
+  const buyer = await login('0970000000', LOAD_PASSWORD);
+  await call('POST', `/account/vouchers/${voucher.id}/claim`, { token: buyer.accessToken });
+  log(`voucher ${voucherCode} in the buyer's wallet`);
+
   out('PHONE', '0970000000');
   out('PASSWORD', LOAD_PASSWORD);
   out('GIFT_PHONE', users.GIFT.phone);
@@ -171,6 +185,7 @@ async function prepare() {
   out('MUST_CHANGE_PASSWORD', reset.temporaryPassword);
   out('NEW_PASSWORD', `Doi${randomInt(100000, 999999)}mk`);
   out('PRODUCT_ID', single.id);
+  out('VOUCHER_CODE', voucherCode);
   out('VARIANT_PRODUCT_ID', variant.id);
   // Typed in the search box: Maestro types ASCII only on Android, and the search ignores tones (unaccent)
   const ascii = variant.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');

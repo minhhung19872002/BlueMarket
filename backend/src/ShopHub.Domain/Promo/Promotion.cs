@@ -296,6 +296,22 @@ public class FlashSaleSlot : Entity
 
     public void Rename(string? name) => Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim()[..Math.Min(name.Trim().Length, 200)];
 
+    /// <summary>
+    /// UC59 Sửa khung giờ (Phase 17 item 28): only before it starts — once running, buyers have seen and bought at the flash price.
+    /// </summary>
+    public void MoveProgram(DateTimeOffset startAt, DateTimeOffset endAt, DateTimeOffset now)
+    {
+        if (Status == FlashSlotStatus.Cancelled) throw new BusinessRuleException("Flash Sale đã huỷ — mở lại trước khi đổi khung giờ.");
+        if (StartAt <= now)
+            throw new BusinessRuleException(EndAt <= now
+                ? "Flash Sale đã kết thúc, không đổi được khung giờ."
+                : "Flash Sale đang diễn ra — người mua đã thấy và mua theo giá Flash, không đổi được khung giờ. Có thể huỷ chương trình.");
+        if (startAt <= now) throw new BusinessRuleException("Khung giờ mới phải ở sau thời điểm hiện tại.");
+        if (endAt <= startAt) throw new BusinessRuleException("Giờ kết thúc phải sau giờ bắt đầu.");
+        StartAt = startAt.ToUniversalTime();
+        EndAt = endAt.ToUniversalTime();
+    }
+
     /// <summary>UC59 Thay đổi trạng thái: a cancelled slot runs again while it has not ended.</summary>
     public void Reopen(DateTimeOffset now)
     {

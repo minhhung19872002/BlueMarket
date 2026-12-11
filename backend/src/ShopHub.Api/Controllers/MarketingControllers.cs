@@ -231,6 +231,14 @@ public sealed class MarketingAdminController : ApiControllerBase
     public async Task<IActionResult> CopyProgram(Guid id, [FromBody] CopyBody body, CancellationToken ct) =>
         OkData(await Sender.Send(new CopyFlashProgramCommand(id, body.Date, body.Hour), ct), "Đã sao chép Flash Sale (sản phẩm chờ duyệt).");
 
+    [HttpPut("flash-programs/{id:guid}/time")]
+    [RequirePermission(Permissions.MarketingManage)]
+    public async Task<IActionResult> RescheduleProgram(Guid id, [FromBody] CopyBody body, CancellationToken ct)
+    {
+        await Sender.Send(new RescheduleFlashProgramCommand(id, body.Date, body.Hour), ct);
+        return OkData<object?>(null, "Đã đổi khung giờ Flash Sale.");
+    }
+
     public record StatusBody(bool Open);
 
     [HttpPut("flash-programs/{id:guid}/status")]

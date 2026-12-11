@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { App, Button, DatePicker, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag } from 'antd'
+import { App, Button, DatePicker, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag, Tooltip } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Dayjs } from 'dayjs'
+import dayjs, { type Dayjs } from 'dayjs'
 import { ApiError } from '../api/http'
 import { FLASH_STATE_LABEL, flashApi, type FlashItemInput, type FlashProgramRow, type FlashProgramState, type PlatformSku } from '../api/flash'
 import { marketingApi, type FlashItem } from '../api/marketing'
@@ -131,6 +131,8 @@ const FlashProgramsPage = () => {
   const [copying, setCopying] = useState<FlashProgramRow | null>(null)
   const [form] = Form.useForm<{ name: string; date: Dayjs; hour: number; minDiscount: number; minRating: number }>()
   const [copyForm] = Form.useForm<{ date: Dayjs; hour: number }>()
+  const [moving, setMoving] = useState<FlashProgramRow | null>(null)
+  const [moveForm] = Form.useForm<{ date: Dayjs; hour: number }>()
   const list = useQuery({ queryKey: ['flash-programs', q, state, page, pageSize], queryFn: () => flashApi.programs({ q, state, page, pageSize }) })
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['flash-programs'] })
   const run = useMutation({
@@ -143,6 +145,11 @@ const FlashProgramsPage = () => {
       name: v.name, date: v.date.format('YYYY-MM-DD'), hour: v.hour, minDiscountBp: Math.round((v.minDiscount ?? 0) * 100), minRating: v.minRating ?? 0, categoryIds: [],
     }),
     onSuccess: (r) => { void message.success(r.message); setCreating(false); refresh(); setOpened(r.data) },
+    onError: (e) => void message.error(errorText(e)),
+  })
+  const move = useMutation({
+    mutationFn: (v: { date: Dayjs; hour: number }) => flashApi.reschedule(moving!.id, v.date.format('YYYY-MM-DD'), v.hour),
+    onSuccess: (r) => { void message.success(r.message); setMoving(null); refresh() },
     onError: (e) => void message.error(errorText(e)),
   })
   const copy = useMutation({
@@ -179,6 +186,14 @@ const FlashProgramsPage = () => {
             render: (_, r) => (
               <Space>
                 <Button size="small" onClick={() => setOpened(r.id)}>Chi tiết</Button>
+                {r.status === 'Open' && r.state !== 'Đã kết thúc' && (r.state === 'Sắp diễn ra'
+                  ? <Button size="small" data-testid="flash-move" onClick={() => {
+                    setMoving(r)
+                    moveForm.setFieldsValue({ date: dayjs(r.startAt), hour: dayjs(r.startAt).hour() })
+                  }}>Đổi khung giờ</Button>
+                  : <Tooltip title="Flash Sale đang diễn ra — người mua đã thấy và mua theo giá Flash, không đổi được khung giờ. Có thể huỷ chương trình.">
+                    <Button size="small" disabled data-testid="flash-move">Đổi khung giờ</Button>
+                  </Tooltip>)}
                 <Button size="small" onClick={() => { setCopying(r); copyForm.resetFields() }}>Sao chép</Button>
                 {r.status === 'Open' ? (
                   <Popconfirm title="Huỷ Flash Sale này? Giá Flash ngừng áp dụng ngay." okText="Huỷ chương trình" cancelText="Không"
@@ -208,6 +223,16 @@ const FlashProgramsPage = () => {
           <Space>
             <Form.Item name="minDiscount" label="Shop đăng ký: giảm tối thiểu (%)"><InputNumber min={0} max={90} /></Form.Item>
             <Form.Item name="minRating" label="Đánh giá tối thiểu"><InputNumber min={0} max={5} step={0.5} /></Form.Item>
+          </Space>
+        </Form>
+      </Modal>
+      <Modal open={!!moving} title={`Đổi khung giờ ${moving?.name ?? 'Flash Sale'}`} okText="Lưu" cancelText="Đóng" onCancel={() => setMoving(null)}
+        onOk={() => moveForm.submit()} okButtonProps={{ loading: move.isPending }}>
+        <p className="cell-sub">Chỉ đổi được trước giờ bắt đầu; độ dài khung giữ nguyên, giá Flash của sản phẩm đi theo khung mới.</p>
+        <Form form={moveForm} layout="vertical" onFinish={(v) => move.mutate(v)}>
+          <Space>
+            <Form.Item name="date" label="Ngày" rules={[{ required: true, message: 'Chọn ngày.' }]}><DatePicker format="DD/MM/YYYY" data-testid="flash-move-date" /></Form.Item>
+            <Form.Item name="hour" label="Giờ bắt đầu"><Select style={{ width: 120 }} options={HOURS} data-testid="flash-move-hour" /></Form.Item>
           </Space>
         </Form>
       </Modal>

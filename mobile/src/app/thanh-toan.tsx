@@ -15,6 +15,7 @@ import { Button, ErrorView, Loading, errorMessage, styles as ui } from '@/compon
 import { VoucherPicker } from '@/components/VoucherPicker';
 import { checkoutApi, newIdempotencyKey, type FullCheckoutRequest, type FullQuote, type PlacedResult } from '@/features/orders/api';
 import { loadReceiver, receiverBody, typedReceiver, type TypedReceiver } from '@/features/orders/proxyReceiver';
+import { carriedVoucher } from '@/features/orders/carriedVoucher';
 import { ReceiverForm } from '@/features/orders/ReceiverForm';
 import type { AuthUser, PaymentMethod } from '@/lib/types';
 import i18n, { useTranslation } from '@/i18n';
@@ -38,8 +39,10 @@ export default function CheckoutScreen() {
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [shopVouchers, setShopVouchers] = useState<Record<string, string | null>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [platformCode, setPlatformCode] = useState<string | null>(null);
-  const [freeshipCode, setFreeshipCode] = useState<string | null>(null);
+  // UC43: a code brought by "Mua ngay" from the voucher wallet starts applied
+  const [market] = useState(() => carriedVoucher.takeMarket());
+  const [platformCode, setPlatformCode] = useState<string | null>(market.platform);
+  const [freeshipCode, setFreeshipCode] = useState<string | null>(market.freeship);
   const [giftIds, setGiftIds] = useState<string[] | null>(null);
   const [otp, setOtp] = useState('');
   const [otpPhone, setOtpPhone] = useState<string | null>(null);
@@ -87,6 +90,15 @@ export default function CheckoutScreen() {
     proxyForUserId: forMemberId,
   }), [addressId, shopVouchers, platformCode, freeshipCode, method, giftIds, forMemberId, typed]);
   const quote = useQuery({ queryKey: ['checkout-quote', request], queryFn: () => checkoutApi.quote(request), placeholderData: (prev) => prev, staleTime: 0 });
+  // UC43: a shop voucher brought from the wallet goes on its shop once that shop is in the order
+  useEffect(() => {
+    const carried = (quote.data?.shops ?? []).flatMap((sh) => {
+      if (shopVouchers[sh.shopId] !== undefined) return [];
+      const code = carriedVoucher.takeShop(sh.shopId);
+      return code ? [[sh.shopId, code] as const] : [];
+    });
+    if (carried.length > 0) setShopVouchers((prev) => ({ ...prev, ...Object.fromEntries(carried) }));
+  }, [quote.data, shopVouchers]);
 
   // D11: no screenshots while the gift voucher OTP is on screen
   useSecureScreen(!!otpPhone);

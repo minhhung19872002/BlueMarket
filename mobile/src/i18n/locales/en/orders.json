@@ -319,7 +319,7 @@
     "placedAt": "Order time",
     "journey": "Order journey",
     "cancel": "Cancel order",
-    "requestCancel": "Request cancellation",
+    "requestCancel": "Send a cancel request",
     "requestReturn": "Request return / refund"
   },
   "returnForm": {

@@ -281,6 +281,8 @@ export interface OrderWarnings {
   counts: Record<OrderWarningKind, number>
   items: { kind: OrderWarningKind; orderId: string; code: string; status: string; since: string; detail: string }[]
   cancelHotspots: { productId: string; name: string; cancelled: number; orders: number; cancelRateBp: number }[]
+  // Orders of the chosen kind (or all) — each order once, under its most urgent warning
+  total: number
 }
 
 const shop = (shopId: string) => `/seller/shops/${shopId}`
@@ -339,5 +341,6 @@ export const booksApi = {
     download(`${shop(shopId)}/books/xnt/export?${qs({ from, to, grouping, q, format })}`),
   staffRevenue: (shopId: string, from: string, to: string, granularity: Granularity) =>
     apiRequest<StaffRevenue>(`${shop(shopId)}/books/staff-revenue?${qs({ from, to, granularity })}`),
-  warnings: (shopId: string, kind?: OrderWarningKind) => apiRequest<OrderWarnings>(`${shop(shopId)}/books/order-warnings?${qs({ kind })}`),
+  warnings: (shopId: string, kind: OrderWarningKind | undefined, page: number, pageSize: number) =>
+    apiRequest<OrderWarnings>(`${shop(shopId)}/books/order-warnings?${qs({ kind, page, pageSize })}`),
 }

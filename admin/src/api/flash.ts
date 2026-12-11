@@ -56,6 +56,8 @@ export const flashApi = {
   addItems: (id: string, items: FlashItemInput[]) => apiCommand<number>(`/admin/marketing/flash-programs/${id}/items`, { method: 'POST', body: { items } }),
   removeItem: (id: string, itemId: string) => apiCommand(`/admin/marketing/flash-programs/${id}/items/${itemId}`, { method: 'DELETE' }),
   copy: (id: string, date: string, hour: number) => apiCommand<string>(`/admin/marketing/flash-programs/${id}/copy`, { method: 'POST', body: { date, hour } }),
+  // UC59 Sửa khung giờ (Phase 17 item 28): only before the programme starts
+  reschedule: (id: string, date: string, hour: number) => apiCommand(`/admin/marketing/flash-programs/${id}/time`, { method: 'PUT', body: { date, hour } }),
   setStatus: (id: string, open: boolean) => apiCommand(`/admin/marketing/flash-programs/${id}/status`, { method: 'PUT', body: { open } }),
   remove: (id: string) => apiCommand(`/admin/marketing/flash-programs/${id}`, { method: 'DELETE' }),
   skus: (q: string) => apiRequest<PlatformSku[]>(`/admin/marketing/skus?${qs({ q })}`),

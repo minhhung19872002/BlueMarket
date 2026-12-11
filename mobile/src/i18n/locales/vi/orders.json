@@ -319,7 +319,7 @@
     "placedAt": "Thời gian đặt",
     "journey": "Hành trình đơn hàng",
     "cancel": "Huỷ đơn hàng",
-    "requestCancel": "Yêu cầu huỷ đơn",
+    "requestCancel": "Gửi yêu cầu huỷ",
     "requestReturn": "Yêu cầu trả hàng / hoàn tiền"
   },
   "returnForm": {

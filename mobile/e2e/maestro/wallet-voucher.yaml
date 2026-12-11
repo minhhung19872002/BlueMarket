@@ -1,0 +1,42 @@
+# UC43 "Mua ngay với voucher" (Phase 17 item 25): the voucher wallet's "Dùng ngay" leads to the voucher's product, and the
+# checkout opens with the code already applied — the buyer does not pick it again.
+# maestro test -e API_URL=… -e PHONE=… -e PASSWORD=… -e PRODUCT_ID=… -e VOUCHER_CODE=… wallet-voucher.yaml
+# (prepare.mjs saves a platform voucher of PRODUCT_ID in PHONE's wallet; nothing is ordered)
+appId: vn.com.bluestar.chotetcongdoan
+---
+- runFlow: common/launch.yaml
+- runFlow: common/login.yaml
+- runFlow:
+    file: common/open-screen.yaml
+    env:
+      LINK: chotetcongdoan://kho-voucher
+      EXPECT_ID: "wallet-hub"
+- scrollUntilVisible:
+    element:
+      id: "wallet-use-${VOUCHER_CODE}"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: UC43_kho-voucher_e2e
+- tapOn:
+    id: "wallet-use-${VOUCHER_CODE}"
+- extendedWaitUntil:
+    visible:
+      id: "buy-now"
+    timeout: 30000
+- tapOn:
+    id: "buy-now"
+- extendedWaitUntil:
+    visible:
+      id: "cart-checkout"
+    timeout: 30000
+- tapOn:
+    id: "cart-checkout"
+- extendedWaitUntil:
+    visible:
+      id: "place-order"
+    timeout: 30000
+# The platform voucher line shows the carried code and its discount
+- extendedWaitUntil:
+    visible: ".*${VOUCHER_CODE}.*"
+    timeout: 30000
+- takeScreenshot: UC43_mua-ngay-voi-voucher_e2e

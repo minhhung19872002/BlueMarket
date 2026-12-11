@@ -13,7 +13,7 @@ import { usePageTitle } from '../../lib/pageTitle';
 import QueryState from '../../components/QueryState';
 import { Timeline, type TimelineItem } from '../../components/ui/Timeline';
 import { GiftVoucherSection, timeLeft } from './GiftPages';
-import { voucherBuyNowPath } from '../../lib/vouchers';
+import { carryVoucherToCheckout, voucherBuyNowPath } from '../../lib/vouchers';
 
 // UC44 / UC45 each have their own tab (Phase 15)
 export const ORDER_TABS: { key: OrderTab; label: string }[] = [
@@ -152,7 +152,7 @@ const OrderActions = ({ order }: { order: OrderDetail }) => {
       {a.review && <Link to={`/tai-khoan/don-mua/${order.code}/danh-gia`} className="account-btn" data-testid="review-order">Đánh giá</Link>}
       {a.return && <Link to={`/tai-khoan/don-mua/${order.code}/tra-hang`} className="account-btn-outline" data-testid="return-order">Trả hàng/Hoàn tiền</Link>}
       {a.cancel && <button className="account-btn-outline" onClick={() => setAsking('cancel')} data-testid="cancel-order" data-confirm="dialog">Huỷ đơn hàng</button>}
-      {a.requestCancel && <button className="account-btn-outline" onClick={() => setAsking('request')} data-testid="request-cancel">Yêu cầu huỷ</button>}
+      {a.requestCancel && <button className="account-btn-outline" onClick={() => setAsking('request')} data-testid="request-cancel">Gửi yêu cầu huỷ</button>}
       {a.buyAgain && (
         <button className="account-btn-outline" disabled={busy} data-testid="buy-again"
           onClick={() => run(() => ordersApi.buyAgain(order.code), () => {
@@ -411,7 +411,7 @@ export const VouchersPage = () => {
               {w.problem && <span className="voucher-problem">{w.problem}</span>}
             </div>
             {(tab === 'Valid' || tab === 'ExpiringSoon') && (
-              <Link to={voucherBuyNowPath(w)} className="account-btn" data-testid="my-voucher-buy">Mua ngay</Link>
+              <Link to={voucherBuyNowPath(w)} onClick={() => carryVoucherToCheckout(w.voucher)} className="account-btn" data-testid="my-voucher-buy">Mua ngay</Link>
             )}
           </div>
         ))}

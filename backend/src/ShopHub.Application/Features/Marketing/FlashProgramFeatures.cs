@@ -202,6 +202,39 @@ public sealed class CopyFlashProgramHandler(IApplicationDbContext db, ISystemPar
     }
 }
 
+public record RescheduleFlashProgramCommand(Guid Id, DateOnly Date, int Hour) : IRequest<Unit>;
+
+/// <summary>
+/// UC59 Sửa khung giờ (Phase 17 item 28): an upcoming programme moves to another opening hour, same length; the flash prices of
+/// its live products move with it. A running or ended one is refused with the reason (FlashSaleSlot.MoveProgram).
+/// </summary>
+public sealed class RescheduleFlashProgramHandler(IApplicationDbContext db, ISystemParameters parameters, IClock clock)
+    : IRequestHandler<RescheduleFlashProgramCommand, Unit>
+{
+    public async Task<Unit> Handle(RescheduleFlashProgramCommand r, CancellationToken ct)
+    {
+        var hours = (await parameters.GetStringAsync(ParameterKeys.FlashSlotHours, ct))
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList();
+        if (!hours.Contains(r.Hour)) throw new BusinessRuleException($"Khung Flash Sale chỉ mở lúc {string.Join(", ", hours.Select(h => $"{h:00}:00"))}.");
+        var start = FlashPrograms.StartOf(r.Date, r.Hour);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        // One move at a time across the platform's slots (two programmes moved to the same hour at once)
+        await db.LockAsync("flash-platform-slots", ct);
+        var slot = await db.FlashSaleSlots.FirstOrDefaultAsync(s => s.Id == r.Id && s.Owner == FlashSaleOwner.Platform, ct)
+                   ?? throw new NotFoundException("Không tìm thấy Flash Sale.");
+        if (start == slot.StartAt) return Unit.Value;
+        slot.MoveProgram(start, start + (slot.EndAt - slot.StartAt), clock.UtcNow);
+        if (await db.FlashSaleSlots.AnyAsync(s => s.Id != slot.Id && s.Owner == FlashSaleOwner.Platform && s.Status == FlashSlotStatus.Open && s.StartAt == start, ct))
+            throw new ConflictException("Đã có khung Flash Sale của sàn ở giờ này.", "SLOT_EXISTS");
+        var itemIds = await db.FlashSaleItems.Where(i => i.SlotId == slot.Id).Select(i => i.Id).ToListAsync(ct);
+        foreach (var p in await db.PricePrograms.Where(p => p.Kind == PriceProgramKind.PlatformFlash && p.IsActive && itemIds.Contains(p.RefId)).ToListAsync(ct))
+            p.Reset(p.Price, slot.StartAt, slot.EndAt);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Unit.Value;
+    }
+}
+
 public record SetFlashProgramStatusCommand(Guid Id, bool Open) : IRequest<Unit>;
 
 /// <summary>UC59 Thay đổi trạng thái: cancelling ends the flash prices at once; reopening (before the end) brings the approved ones back.</summary>

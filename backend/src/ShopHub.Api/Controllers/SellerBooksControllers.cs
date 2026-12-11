@@ -198,8 +198,9 @@ public sealed class SellerBookReportsController : ApiControllerBase
 
     [HttpGet("order-warnings")]
     [ProducesResponseType<ApiResponse<OrderWarningsDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> OrderWarnings(Guid shopId, [FromQuery] OrderWarningKind? kind, CancellationToken ct) =>
-        OkData(await Sender.Send(new OrderWarningsQuery(shopId, kind), ct));
+    public async Task<IActionResult> OrderWarnings(Guid shopId, [FromQuery] OrderWarningKind? kind, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = PagingLimits.DefaultPageSize, CancellationToken ct = default) =>
+        OkData(await Sender.Send(new OrderWarningsQuery(shopId, kind, page, pageSize), ct));
 }
 
 public record CancelCashVoucherRequest(string Reason);

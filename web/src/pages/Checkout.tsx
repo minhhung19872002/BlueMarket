@@ -22,6 +22,7 @@ import '../components/VoucherPicker.css';
 import { usePageTitle } from '../lib/pageTitle';
 import { useCoinChoice } from '../stores/coinChoice';
 import { usePlatformVoucher } from '../stores/platformVoucher';
+import { useFreeshipVoucher } from '../stores/freeshipVoucher';
 import { useProxyMember } from '../stores/proxyMember';
 import { giftApi, unionApi } from '../api/gift';
 import { ProxyReceiverForm, type TypedReceiver } from '../components/ProxyReceiverForm';
@@ -51,7 +52,9 @@ const Checkout = () => {
   // Shared with the cart's total bar (G8 C)
   const platformCode = usePlatformVoucher((st) => st.code);
   const setPlatformCode = usePlatformVoucher((st) => st.setCode);
-  const [freeshipCode, setFreeshipCode] = useState<string | null>(null);
+  // Session-wide so "Mua ngay" from the voucher wallet can bring a freeship code here (UC43)
+  const freeshipCode = useFreeshipVoucher((st) => st.code);
+  const setFreeshipCode = useFreeshipVoucher((st) => st.setCode);
   // The cart's total bar sets it too (#221)
   const useCoins = useCoinChoice((st) => st.useCoins);
   const setUseCoins = useCoinChoice((st) => st.setUseCoins);

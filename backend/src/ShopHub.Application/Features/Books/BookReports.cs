@@ -347,15 +347,26 @@ public record OrderWarningDto(OrderWarningKind Kind, Guid OrderId, string Code, 
 
 public record CancelHotspotDto(Guid ProductId, string Name, long Cancelled, long Orders, long CancelRateBp);
 
-public record OrderWarningsDto(IReadOnlyDictionary<OrderWarningKind, int> Counts, IReadOnlyList<OrderWarningDto> Items, IReadOnlyList<CancelHotspotDto> CancelHotspots);
+// Total: the orders of the chosen kind (or all), Items: the page of them
+public record OrderWarningsDto(IReadOnlyDictionary<OrderWarningKind, int> Counts, IReadOnlyList<OrderWarningDto> Items, IReadOnlyList<CancelHotspotDto> CancelHotspots,
+    int Total = 0);
 
-/// <summary>UC27 thống kê đơn hàng cảnh báo: what needs the shop now, and products cancelled often in the last 30 days.</summary>
-public record OrderWarningsQuery(Guid ShopId, OrderWarningKind? Kind = null) : IRequest<OrderWarningsDto>;
+/// <summary>
+/// UC27 thống kê đơn hàng cảnh báo: what needs the shop now, and products cancelled often in the last 30 days. Each order counts once,
+/// under its most urgent warning (Phase 17 item 24): khiếu nại / trả hàng → yêu cầu huỷ → quá hạn giao → quá hạn gửi → quá hạn xác nhận;
+/// counts are over every order (no silent cap) and the list is paged.
+/// </summary>
+public record OrderWarningsQuery(Guid ShopId, OrderWarningKind? Kind = null, int Page = 1, int PageSize = 20) : IRequest<OrderWarningsDto>;
 
 public sealed class OrderWarningsHandler(IApplicationDbContext db, SellerAccess access, ISystemParameters parameters, IWorkingCalendar calendar, IClock clock)
     : IRequestHandler<OrderWarningsQuery, OrderWarningsDto>
 {
-    public const int MaxItems = 200;
+    // Most urgent first: an order under several warnings is shown under the first of them
+    public static readonly OrderWarningKind[] Priority =
+    [
+        OrderWarningKind.Complaint, OrderWarningKind.CancelRequested, OrderWarningKind.DeliveryOverdue, OrderWarningKind.ShipOverdue,
+        OrderWarningKind.ConfirmOverdue,
+    ];
 
     public async Task<OrderWarningsDto> Handle(OrderWarningsQuery request, CancellationToken ct)
     {
@@ -366,7 +377,7 @@ public sealed class OrderWarningsHandler(IApplicationDbContext db, SellerAccess 
         var items = new List<OrderWarningDto>();
 
         var pending = await orders.Where(o => o.Status == OrderStatus.PendingConfirmation || o.Status == OrderStatus.ReadyToShip)
-            .Select(o => new { o.Id, o.Code, o.Status, o.CreatedAt, o.PaidAt }).Take(5000).ToListAsync(ct);
+            .Select(o => new { o.Id, o.Code, o.Status, o.CreatedAt, o.PaidAt }).ToListAsync(ct);
         foreach (var o in pending.Where(o => o.Status == OrderStatus.PendingConfirmation && (o.PaidAt ?? o.CreatedAt) < now.AddHours(-24)))
             items.Add(new(OrderWarningKind.ConfirmOverdue, o.Id, o.Code, o.Status, o.PaidAt ?? o.CreatedAt, "Chờ xác nhận quá 24 giờ"));
         var days = (int)await parameters.GetIntAsync(ParameterKeys.OrderShipDeadlineDays, ct);
@@ -382,21 +393,21 @@ public sealed class OrderWarningsHandler(IApplicationDbContext db, SellerAccess 
         var late = await (from o in orders.Where(o => o.Status == OrderStatus.Shipping)
                           join s in db.Shipments.AsNoTracking() on o.Id equals s.OrderId
                           where s.Direction == ShipmentDirection.Outbound && s.ExpectedDeliveryAt < now
-                          select new { o.Id, o.Code, o.Status, s.ExpectedDeliveryAt }).Take(MaxItems).ToListAsync(ct);
+                          select new { o.Id, o.Code, o.Status, s.ExpectedDeliveryAt }).ToListAsync(ct);
         items.AddRange(late.DistinctBy(x => x.Id).Select(x => new OrderWarningDto(OrderWarningKind.DeliveryOverdue, x.Id, x.Code, x.Status, x.ExpectedDeliveryAt,
             $"Dự kiến giao {VietnamTime.Format(x.ExpectedDeliveryAt)}")));
 
         var complaints = await (from r in db.ReturnRequests.AsNoTracking()
                                 join o in orders on r.OrderId equals o.Id
                                 where r.Status == ReturnStatus.Requested || r.Status == ReturnStatus.Disputed || r.Status == ReturnStatus.AwaitingShopCheck
-                                select new { o.Id, o.Code, o.Status, r.CreatedAt, RStatus = r.Status, RCode = r.Code }).Take(MaxItems).ToListAsync(ct);
+                                select new { o.Id, o.Code, o.Status, r.CreatedAt, RStatus = r.Status, RCode = r.Code }).ToListAsync(ct);
         items.AddRange(complaints.Select(x => new OrderWarningDto(OrderWarningKind.Complaint, x.Id, x.Code, x.Status, x.CreatedAt,
             x.RStatus == ReturnStatus.Disputed ? $"Khiếu nại {x.RCode} chờ sàn phân xử" : $"Yêu cầu trả hàng {x.RCode} chờ shop xử lý")));
 
         var cancels = await (from c in db.OrderCancelRequests.AsNoTracking()
                              join o in orders on c.OrderId equals o.Id
                              where c.Status == CancelRequestStatus.Pending
-                             select new { o.Id, o.Code, o.Status, c.CreatedAt }).Take(MaxItems).ToListAsync(ct);
+                             select new { o.Id, o.Code, o.Status, c.CreatedAt }).ToListAsync(ct);
         items.AddRange(cancels.Select(x => new OrderWarningDto(OrderWarningKind.CancelRequested, x.Id, x.Code, x.Status, x.CreatedAt, "Người mua yêu cầu huỷ")));
 
         var since = now.AddDays(-30);
@@ -408,10 +419,13 @@ public sealed class OrderWarningsHandler(IApplicationDbContext db, SellerAccess 
         var ids = hotspots.Select(h => h.ProductId).ToList();
         var names = await db.Products.IgnoreQueryFilters().AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
 
-        var counts = Enum.GetValues<OrderWarningKind>().ToDictionary(k => k, k => items.Count(i => i.Kind == k));
-        var shown = items.Where(i => request.Kind is null || i.Kind == request.Kind).OrderBy(i => i.Since).Take(MaxItems).ToList();
+        var one = items.GroupBy(i => i.OrderId).Select(g => g.OrderBy(i => Array.IndexOf(Priority, i.Kind)).ThenBy(i => i.Since).First()).ToList();
+        var counts = Enum.GetValues<OrderWarningKind>().ToDictionary(k => k, k => one.Count(i => i.Kind == k));
+        var chosen = one.Where(i => request.Kind is null || i.Kind == request.Kind).OrderBy(i => i.Since).ThenBy(i => i.OrderId).ToList();
+        var size = Math.Clamp(request.PageSize, 1, PagingLimits.MaxPageSize);
+        var shown = chosen.Skip((Math.Max(request.Page, 1) - 1) * size).Take(size).ToList();
         return new OrderWarningsDto(counts, shown,
             hotspots.Select(h => new CancelHotspotDto(h.ProductId, names.GetValueOrDefault(h.ProductId) ?? "", h.Cancelled, h.Orders,
-                ReportOrders.Bp(h.Cancelled, h.Orders))).ToList());
+                ReportOrders.Bp(h.Cancelled, h.Orders))).ToList(), chosen.Count);
     }
 }

@@ -101,7 +101,9 @@ const StaffRevenueView = ({ shopId }: { shopId: string }) => {
 const WarningsView = ({ shopId }: { shopId: string }) => {
   const navigate = useNavigate()
   const [kind, setKind] = useState<OrderWarningKind | undefined>()
-  const data = useQuery({ queryKey: ['order-warnings', shopId, kind], queryFn: () => booksApi.warnings(shopId, kind) })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const data = useQuery({ queryKey: ['order-warnings', shopId, kind, page, pageSize], queryFn: () => booksApi.warnings(shopId, kind, page, pageSize) })
   const d: OrderWarnings | undefined = data.data
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -111,13 +113,15 @@ const WarningsView = ({ shopId }: { shopId: string }) => {
           <Row gutter={[12, 12]}>
             {(Object.keys(WARNING_LABELS) as OrderWarningKind[]).map((k) => (
               <Col key={k} xs={12} md={8} xl={4}>
-                <Card size="small" hoverable onClick={() => setKind(kind === k ? undefined : k)} data-testid={`warning-${k}`}>
+                <Card size="small" hoverable onClick={() => { setKind(kind === k ? undefined : k); setPage(1) }} data-testid={`warning-${k}`}>
                   <Statistic title={<Space>{WARNING_LABELS[k]}{kind === k && <Badge status="processing" />}</Space>} value={d.counts[k] ?? 0} />
                 </Card>
               </Col>
             ))}
           </Row>
-          <Table rowKey={(r) => `${r.kind}-${r.orderId}`} size="small" dataSource={d.items} pagination={{ pageSize: 20 }}
+          <Table rowKey="orderId" size="small" dataSource={d.items}
+            pagination={{ current: page, pageSize, total: d.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100],
+              onChange: (p, s) => { setPage(s !== pageSize ? 1 : p); setPageSize(s) } }}
             columns={[
               { title: 'Mã đơn', dataIndex: 'code', render: (v: string) => <a onClick={() => navigate(`/don-hang?ma=${encodeURIComponent(v)}`)}>{v}</a> },
               { title: 'Cảnh báo', dataIndex: 'kind', render: (v: OrderWarningKind) => <Tag color="orange">{WARNING_LABELS[v]}</Tag> },

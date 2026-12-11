@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { ORDER_TABS, COUNTED, tabFromParam } from '../src/features/orders/tabs.ts';
 import { bannerPostSlides } from '../src/features/discovery/bannerPosts.ts';
 import { t } from './i18n-stub.mjs';
+import { carriedVoucher } from '../src/features/orders/carriedVoucher.ts';
 
 const locales = new URL('../src/i18n/locales/', import.meta.url);
 const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
@@ -69,4 +70,16 @@ test('L235: iOS blanks secret screens in the app switcher, not with the secure l
   const { captureProtection } = await import('../src/lib/captureProtection.ts');
   assert.equal(captureProtection('android'), 'block');
   assert.equal(captureProtection('ios'), 'switcher');
+});
+
+// Phase 17 item 25 (UC43 "Mua ngay với voucher"): the wallet's code waits for the checkout, which takes it once
+test('UC43: a voucher carried from the wallet is handed to the checkout once', () => {
+  carriedVoucher.carry({ owner: 'Shop', shopId: 's1', type: 'Amount', code: 'SHOP25' });
+  carriedVoucher.carry({ owner: 'Platform', shopId: null, type: 'FreeShipping', code: 'FREESHIP' });
+  carriedVoucher.carry({ owner: 'Platform', shopId: null, type: 'Percent', code: 'TET10' });
+  assert.equal(carriedVoucher.takeShop('s2'), null);
+  assert.equal(carriedVoucher.takeShop('s1'), 'SHOP25');
+  assert.equal(carriedVoucher.takeShop('s1'), null);
+  assert.deepEqual(carriedVoucher.takeMarket(), { platform: 'TET10', freeship: 'FREESHIP' });
+  assert.deepEqual(carriedVoucher.takeMarket(), { platform: null, freeship: null });
 });

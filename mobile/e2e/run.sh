@@ -23,7 +23,7 @@ fi
 
 # Every variable a flow may use (flows ignore the others)
 VARS=(API_URL PHONE PASSWORD GIFT_PHONE GIFT_ID GIFT_FACE OFFICER_PHONE MEMBER_PHONE MEMBER_NAME CHAT_PHONE REG_PHONE ACT_PHONE
-  MUST_CHANGE_PHONE MUST_CHANGE_PASSWORD NEW_PASSWORD PRODUCT_ID VARIANT_PRODUCT_ID VARIANT_SEARCH SHOP_SLUG POST_SLUG E2E_OTP_KEY)
+  MUST_CHANGE_PHONE MUST_CHANGE_PASSWORD NEW_PASSWORD PRODUCT_ID VOUCHER_CODE VARIANT_PRODUCT_ID VARIANT_SEARCH SHOP_SLUG POST_SLUG E2E_OTP_KEY)
 ENV_ARGS=()
 for v in "${VARS[@]}"; do ENV_ARGS+=(-e "$v=${!v:-}"); done
 
@@ -71,7 +71,7 @@ run_flow() {
 
 prepare() { node "$ROOT/mobile/e2e/prepare.mjs" "$@"; }
 
-for flow in ${FLOWS:-purchase register activate gift-voucher cancel-refund proxy chat session}; do
+for flow in ${FLOWS:-purchase register activate gift-voucher cancel-refund proxy chat session wallet-voucher}; do
   if [ "$flow" = session ]; then
     # ATTT 2.1 with a 1-minute idle timeout, read by the app when it starts; back to the default afterwards
     prepare idle 1 && sleep 61   # the server caches parameters for 60 s

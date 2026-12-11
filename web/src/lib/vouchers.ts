@@ -1,6 +1,9 @@
 import type { VoucherInfo, WalletVoucher } from '../api/commerce';
 import { removeTones } from './text';
 import { formatCount, formatPrice } from './money';
+import { useFreeshipVoucher } from '../stores/freeshipVoucher';
+import { usePlatformVoucher } from '../stores/platformVoucher';
+import { useShopVouchers } from '../stores/shopVouchers';
 
 /** One line saying what a voucher gives: "Giảm ₫20.000 · Đơn từ ₫99.000". */
 export const describeVoucher = (v: Pick<VoucherInfo, 'type' | 'discountValue' | 'discountPercentBp' | 'maxDiscount' | 'minOrder'>) => {
@@ -9,6 +12,16 @@ export const describeVoucher = (v: Pick<VoucherInfo, 'type' | 'discountValue' | 
     : v.type === 'CoinCashback' ? `Hoàn ${v.discountPercentBp / 100}% xu, tối đa ${formatCount(v.maxDiscount ?? 0)} xu`
     : `Giảm ${v.discountPercentBp / 100}% tối đa ${formatPrice(v.maxDiscount ?? 0)}`;
   return `${value}${v.minOrder > 0 ? ` · Đơn từ ${formatPrice(v.minOrder)}` : ''}`;
+};
+
+/**
+ * UC43 "Mua ngay với voucher" (Phase 17 item 25): the code goes where the cart and the checkout read their choice — the shop's
+ * voucher, the free-shipping code or the platform voucher — so the checkout opens with it applied (the server re-checks it).
+ */
+export const carryVoucherToCheckout = (v: Pick<VoucherInfo, 'owner' | 'shopId' | 'type' | 'code'>) => {
+  if (v.owner === 'Shop' && v.shopId) useShopVouchers.getState().set(v.shopId, v.code);
+  else if (v.type === 'FreeShipping') useFreeshipVoucher.getState().setCode(v.code);
+  else usePlatformVoucher.getState().setCode(v.code);
 };
 
 /** Where "Mua ngay" leads (UC35, UC43): the one product it covers, the shop, or the whole market. */

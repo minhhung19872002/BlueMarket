@@ -13,6 +13,69 @@ namespace ShopHub.IntegrationTests;
 public class CrmFlashSaleTests(ApiFactory factory)
 {
     [Fact]
+    public async Task An_upcoming_programme_moves_to_another_hour_with_its_prices_a_running_one_is_refused_with_the_reason()
+    {
+        // Phase 17 item 28 (UC59 Sửa): there was no way to change the hour of a programme
+        var store = await factory.CreateStoreAsync("79", products: [new("Hộp Trà Flash Dời Giờ", "Đèn Bàn", 100_000, 50, "Việt Nam")]);
+        var sku = store.Skus["Hộp Trà Flash Dời Giờ"];
+        var crm = await factory.CreateUserAsync(Permissions.MarketingManage);
+        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(Random.Shared.Next(400, 3000));
+        var created = await crm.Client.PostAsJsonAsync("/api/admin/marketing/flash-slots",
+            new { date = day, hour = 15, minDiscountBp = 0, minRating = 0.0, name = $"Flash dời giờ {store.Marker}" });
+        created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
+        var id = Guid.Parse((await created.ReadEnvelopeAsync()).Data.GetString()!);
+        (await crm.Client.PostAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/items",
+            new { items = new[] { new { skuId = sku, flashPrice = 59_000, quota = 20, perUserLimit = 2 } } })).EnsureSuccessStatusCode();
+        var before = await factory.WithDbAsync(db => db.FlashSaleSlots.AsNoTracking().SingleAsync(x => x.Id == id));
+
+        // Upcoming: moved a day later at 21:00, same length; the flash price of its product moves with it
+        var moved = await crm.Client.PutAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/time", new { date = day.AddDays(1), hour = 21 });
+        moved.StatusCode.Should().Be(HttpStatusCode.OK, await moved.Content.ReadAsStringAsync());
+        var after = await factory.WithDbAsync(db => db.FlashSaleSlots.AsNoTracking().SingleAsync(x => x.Id == id));
+        after.StartAt.Should().Be(new DateTimeOffset(day.AddDays(1).ToDateTime(new TimeOnly(21, 0)), TimeSpan.FromHours(7)));
+        (after.EndAt - after.StartAt).Should().Be(before.EndAt - before.StartAt);
+        var prices = await factory.WithDbAsync(db => (from p in db.PricePrograms.AsNoTracking()
+                                                       join i in db.FlashSaleItems.AsNoTracking() on p.RefId equals i.Id
+                                                       where i.SlotId == id && p.IsActive
+                                                       select new { p.StartAt, p.EndAt }).ToListAsync());
+        prices.Should().ContainSingle().Which.Should().Be(new { after.StartAt, after.EndAt });
+
+        // Running: refused, with why
+        await factory.WithDbAsync(db => db.FlashSaleSlots.Where(x => x.Id == id).ExecuteUpdateAsync(u => u
+            .SetProperty(x => x.StartAt, DateTimeOffset.UtcNow.AddMinutes(-30)).SetProperty(x => x.EndAt, DateTimeOffset.UtcNow.AddMinutes(30))));
+        var refused = await crm.Client.PutAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/time", new { date = day.AddDays(2), hour = 21 });
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("đang diễn ra");
+        // Ended: refused too
+        await factory.WithDbAsync(db => db.FlashSaleSlots.Where(x => x.Id == id).ExecuteUpdateAsync(u => u
+            .SetProperty(x => x.StartAt, DateTimeOffset.UtcNow.AddHours(-3)).SetProperty(x => x.EndAt, DateTimeOffset.UtcNow.AddHours(-2))));
+        var ended = await crm.Client.PutAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/time", new { date = day.AddDays(2), hour = 21 });
+        ended.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ended.Content.ReadAsStringAsync()).Should().Contain("đã kết thúc");
+    }
+
+    [Fact]
+    public async Task Three_programmes_moved_to_the_same_hour_at_once_leave_one_programme_there()
+    {
+        var crm = await factory.CreateUserAsync(Permissions.MarketingManage);
+        var day = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(Random.Shared.Next(400, 3000));
+        var ids = new List<Guid>();
+        foreach (var hour in new[] { 9, 12, 15 })
+        {
+            var created = await crm.Client.PostAsJsonAsync("/api/admin/marketing/flash-slots",
+                new { date = day, hour, minDiscountBp = 0, minRating = 0.0, name = $"Flash cùng giờ {hour}" });
+            created.StatusCode.Should().Be(HttpStatusCode.OK, await created.Content.ReadAsStringAsync());
+            ids.Add(Guid.Parse((await created.ReadEnvelopeAsync()).Data.GetString()!));
+        }
+        var target = day.AddDays(1);
+        var results = await Task.WhenAll(ids.Select(id => crm.Client.PutAsJsonAsync($"/api/admin/marketing/flash-programs/{id}/time", new { date = target, hour = 21 })));
+        results.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1);
+        results.Count(r => r.StatusCode == HttpStatusCode.Conflict).Should().Be(2);
+        var start = new DateTimeOffset(target.ToDateTime(new TimeOnly(21, 0)), TimeSpan.FromHours(7)).ToUniversalTime();
+        (await factory.WithDbAsync(db => db.FlashSaleSlots.CountAsync(x => ids.Contains(x.Id) && x.StartAt == start))).Should().Be(1);
+    }
+
+    [Fact]
     public async Task The_crm_runs_a_flash_sale_programme_end_to_end()
     {
         var store = await factory.CreateStoreAsync("79", products: [new("Hộp Mứt Tết Flash", "Đèn Bàn", 100_000, 50, "Việt Nam")]);
