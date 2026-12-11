@@ -46,7 +46,8 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
     private async Task<bool> HasOrderedAsync(Guid userId, CancellationToken ct)
     {
         if (_for != userId) (_for, _uses, _hasOrdered, _target) = (userId, null, null, null);
-        return _hasOrdered ??= await db.Orders.AnyAsync(o => o.BuyerId == userId && o.Status != OrderStatus.Cancelled, ct);
+        // An order bought for a member is the member's (UC53, L259)
+        return _hasOrdered ??= await db.Orders.AnyAsync(o => (o.ProxyForUserId ?? o.BuyerId) == userId && o.Status != OrderStatus.Cancelled, ct);
     }
 
     /// <summary>Why this user cannot use the voucher now, or null when they can.</summary>

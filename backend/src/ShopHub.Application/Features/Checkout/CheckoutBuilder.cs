@@ -329,7 +329,7 @@ public sealed class CheckoutBuilder(
         var dbProblems = new Dictionary<Guid, string?>();
         async Task<string?> DbProblem(Voucher v)
         {
-            if (!dbProblems.TryGetValue(v.Id, out var p)) dbProblems[v.Id] = p = await vouchers.ProblemAsync(v, userId, ct);
+            if (!dbProblems.TryGetValue(v.Id, out var p)) dbProblems[v.Id] = p = await vouchers.ProblemAsync(v, proxy?.UserId ?? userId, ct); // the member's own uses (L259)
             return p;
         }
 

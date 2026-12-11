@@ -8,7 +8,7 @@ const LIVE = process.env.SH_E2E_LIVE === '1' || /bluemarket\.bluestar\.com\.vn/.
 module.exports = defineConfig({
   testDir: '.',
   testMatch: ['*.spec.cjs', '*.spec.ts'],
-  testIgnore: LIVE ? [] : ['**/smoke-live.spec.ts'],
+  testIgnore: LIVE ? [] : ['**/smoke-live.spec.ts', '**/live-ab.spec.cjs'],
   globalSetup: require.resolve('./global-setup.cjs'),
   use: {
     baseURL: BASE_URL,

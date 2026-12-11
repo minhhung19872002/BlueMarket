@@ -216,13 +216,13 @@ public sealed class PlaceOrderHandler(
             foreach (var (shopId, v) in plan.ShopVouchers.OrderBy(kv => kv.Value.Id))
             {
                 var order = orders.Single(o => o.ShopId == shopId);
-                await voucherLedger.ConsumeAsync(v, userId, checkout.Id, order.Id, pricing.Shops.Single(s => s.ShopId == shopId).ShopDiscount, ct);
+                await voucherLedger.ConsumeAsync(v, beneficiary, checkout.Id, order.Id, pricing.Shops.Single(s => s.ShopId == shopId).ShopDiscount, ct);
             }
             foreach (var v in new[] { plan.PlatformVoucher, plan.FreeshipVoucher }.Where(v => v is not null).OrderBy(v => v!.Id))
             {
                 var amount = v!.Type == VoucherType.FreeShipping ? pricing.ShippingDiscount
                     : v.Type == VoucherType.CoinCashback ? pricing.CoinCashback : pricing.PlatformDiscount;
-                await voucherLedger.ConsumeAsync(v, userId, checkout.Id, null, amount, ct);
+                await voucherLedger.ConsumeAsync(v, beneficiary, checkout.Id, null, amount, ct);
             }
 
             var expiresAt = method is PaymentMethod.Cod or PaymentMethod.Wallet or PaymentMethod.GiftVoucher ? (DateTimeOffset?)null : now.AddMinutes(timeout);

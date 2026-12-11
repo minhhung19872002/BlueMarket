@@ -483,7 +483,9 @@ public class ProxyBeneficiaryTests
     // payer's own (CartFeatures). Passing the payer (`userId`, `order.BuyerId`) to one of them brings the bug back.
     private static readonly Regex PayerAsPerson = new(
         @"purchaseLimits\.ForAsync\(\s*userId\b|TakeInRedisAsync\([^;()]*,\s*userId\s*,|discountQuota\.TakeAsync\([^;()]*,\s*userId\s*,"
-        + @"|purchase-limit:\{userId\}|\.ReleaseAsync\(\s*order\.BuyerId\b|\bo\.BuyerId\s*==\s*uid\b");
+        + @"|purchase-limit:\{userId\}|\.ReleaseAsync\(\s*order\.BuyerId\b|\bo\.BuyerId\s*==\s*uid\b"
+        // L259: a once-per-person voucher too, at the quote and when its use is taken
+        + @"|voucherLedger\.ConsumeAsync\(\s*\w+\s*,\s*userId\b|\bvouchers\.ProblemAsync\(\s*\w+\s*,\s*userId\b");
 
     [Fact]
     public void Per_person_limits_count_for_the_member_a_proxy_order_was_placed_for()
