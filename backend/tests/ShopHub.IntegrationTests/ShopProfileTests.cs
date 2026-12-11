@@ -29,6 +29,35 @@ public class ShopProfileTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task The_cover_image_a_shop_chooses_is_the_one_its_public_page_shows()
+    {
+        // Phase 17 item 6 (UC08 "Chọn ảnh đầu trang")
+        var store = await factory.CreateStoreAsync("79");
+        var user = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            db.ShopStaff.Add(new ShopStaff(store.ShopId, user.Id, ShopStaffRole.Manager, ShopPermissions.All));
+            return await db.SaveChangesAsync();
+        });
+        var cover = await UploadShopImageAsync(user.Client);
+        (await user.Client.PutAsJsonAsync($"/api/seller/shops/{store.ShopId}/profile", new { description = "Có ảnh bìa", coverAssetId = cover }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var (slug, stored) = await factory.WithDbAsync(async db =>
+        {
+            var s = await db.Shops.SingleAsync(x => x.Id == store.ShopId);
+            return (s.Slug, s.CoverUrl);
+        });
+        stored.Should().NotBeNullOrEmpty().And.EndWith("_1200.webp", "ảnh bìa dùng bản lớn 1200 px");
+        var page = (await (await factory.CreateClient().GetAsync($"/api/shops/{slug}")).ReadEnvelopeAsync()).Data;
+        page.Str("coverUrl").Should().Be(stored);
+
+        // Saving without a new cover keeps it
+        (await user.Client.PutAsJsonAsync($"/api/seller/shops/{store.ShopId}/profile", new { description = "Sửa mô tả" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await factory.WithDbAsync(db => db.Shops.Where(s => s.Id == store.ShopId).Select(s => s.CoverUrl).SingleAsync())).Should().Be(stored);
+    }
+
+    [Fact]
     public async Task Introduction_is_sanitised_and_the_footer_image_shows_on_the_shop_page()
     {
         var store = await factory.CreateStoreAsync("79", products: [new("Mứt Tết", "Đèn Bàn", 50_000, 5, "Việt Nam")]);
