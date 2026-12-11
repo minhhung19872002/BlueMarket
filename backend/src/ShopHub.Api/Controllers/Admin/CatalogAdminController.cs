@@ -160,6 +160,16 @@ public sealed class CatalogAdminController : ApiControllerBase
         return OkData<object?>(null, body.Approve ? "Đã duyệt giấy tờ." : "Đã từ chối giấy tờ.");
     }
 
+    /// <summary>UC08: approve or reject the legal name / tax code a shop asked to change to (Phase 17 item 5).</summary>
+    [HttpPost("shops/{id:guid}/legal-identity/review")]
+    [RequirePermission(Permissions.ShopReview)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviewLegalIdentity(Guid id, [FromBody] LegalReviewRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new ReviewLegalIdentityChangeCommand(id, body.Approve, body.Reason), ct);
+        return OkData<object?>(null, body.Approve ? "Đã duyệt thông tin pháp lý mới." : "Đã từ chối yêu cầu đổi thông tin pháp lý.");
+    }
+
     // ---------- UC05: shop liên kết ----------
 
     [HttpGet("shop-links")]

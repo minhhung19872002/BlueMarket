@@ -200,7 +200,10 @@ public record ShopKycDto(
     string? IdCardBackUrl,
     string? BusinessLicenseUrl,
     string? RejectReason,
-    DateTimeOffset? ReviewedAt);
+    DateTimeOffset? ReviewedAt,
+    string? PendingLegalName = null,
+    string? PendingTaxCode = null,
+    DateTimeOffset? IdentityChangeRequestedAt = null);
 
 public record WarehouseDto(string ContactName, string Phone, string Address);
 
@@ -252,7 +255,8 @@ public sealed class GetShopForAdminHandler(IApplicationDbContext db, IObjectStor
                 masked = plain.Length > 4 ? $"{new string('*', plain.Length - 4)}{plain[^4..]}" : "****";
             }
             kycDto = new ShopKycDto(kyc.LegalName, kyc.TaxCode, masked, kyc.Status, await Sign(kyc.IdCardFrontKey),
-                await Sign(kyc.IdCardBackKey), await Sign(kyc.BusinessLicenseKey), kyc.RejectReason, kyc.ReviewedAt);
+                await Sign(kyc.IdCardBackKey), await Sign(kyc.BusinessLicenseKey), kyc.RejectReason, kyc.ReviewedAt, kyc.PendingLegalName, kyc.PendingTaxCode,
+                kyc.IdentityChangeRequestedAt);
         }
 
         WarehouseDto? warehouseDto = null;

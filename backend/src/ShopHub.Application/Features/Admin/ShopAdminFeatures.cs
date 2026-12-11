@@ -326,3 +326,33 @@ public sealed class ReviewLegalDocumentHandler(IApplicationDbContext db, ICurren
         return Unit.Value;
     }
 }
+
+/// <summary>UC08 (Phase 17 item 5): an operator approves or rejects the legal name / tax code a shop asked to change to.</summary>
+public record ReviewLegalIdentityChangeCommand(Guid ShopId, bool Approved, string? Reason) : IRequest<Unit>;
+
+public sealed class ReviewLegalIdentityChangeValidator : AbstractValidator<ReviewLegalIdentityChangeCommand>
+{
+    public ReviewLegalIdentityChangeValidator() =>
+        RuleFor(x => x.Reason).NotEmpty().When(x => !x.Approved).WithMessage("Vui lòng nhập lý do từ chối.").MaximumLength(500);
+}
+
+public sealed class ReviewLegalIdentityChangeHandler(IApplicationDbContext db) : IRequestHandler<ReviewLegalIdentityChangeCommand, Unit>
+{
+    public async Task<Unit> Handle(ReviewLegalIdentityChangeCommand request, CancellationToken ct)
+    {
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var kyc = await db.ShopKycs.FirstOrDefaultAsync(k => k.ShopId == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy hồ sơ pháp lý.");
+        if (!kyc.HasIdentityChange) throw new ConflictException("Cửa hàng không có yêu cầu đổi thông tin pháp lý đang chờ.", "NO_IDENTITY_CHANGE");
+        if (request.Approved && kyc.PendingTaxCode is { } taxCode)
+        {
+            // Two shops asking for the same tax code: one approval at a time per code, then the check (Phase 17 item 5)
+            await db.LockAsync($"tax-code:{taxCode}", ct);
+            if (await db.ShopKycs.AnyAsync(k => k.ShopId != request.ShopId && k.TaxCode == taxCode, ct))
+                throw new ConflictException("Mã số thuế đã được đăng ký cho cửa hàng khác.", "TAX_CODE_TAKEN");
+        }
+        kyc.ReviewIdentityChange(request.Approved, request.Reason?.Trim());
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return Unit.Value;
+    }
+}

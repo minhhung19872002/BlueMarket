@@ -32,7 +32,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const [creating, setCreating] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
-  const [pending, setPending] = useState<{ action: 'reject' | 'lock'; id: string } | null>(null)
+  const [pending, setPending] = useState<{ action: 'reject' | 'lock' | 'identity'; id: string } | null>(null)
   const [reason, setReason] = useState('')
 
   const shops = useQuery({
@@ -57,6 +57,11 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const fail = (e: unknown) => void message.error(e instanceof ApiError ? e.fieldErrors[0]?.message ?? e.message : 'Thao tác thất bại.')
   const act = useMutation({
     mutationFn: (v: { id: string; action: 'approve' | 'reject' | 'lock' | 'unlock'; reason?: string }) => catalogApi.moderateShop(v.id, v.action, v.reason),
+    onSuccess: (r) => refresh(r.message),
+    onError: fail,
+  })
+  const identity = useMutation({
+    mutationFn: (v: { id: string; approve: boolean; reason?: string }) => catalogApi.reviewLegalIdentity(v.id, v.approve, v.reason),
     onSuccess: (r) => refresh(r.message),
     onError: fail,
   })
@@ -164,6 +169,17 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                   {d.kyc.idCardNumberMasked && <Descriptions.Item label="Số CCCD">{d.kyc.idCardNumberMasked}</Descriptions.Item>}
                   {d.kyc.taxCode && <Descriptions.Item label="Mã số thuế">{d.kyc.taxCode}</Descriptions.Item>}
                 </Descriptions>
+                {d.kyc.identityChangeRequestedAt && (
+                  <Alert type="warning" showIcon data-testid="identity-change"
+                    message={`Shop xin đổi thông tin pháp lý: ${d.kyc.pendingLegalName}${d.kyc.pendingTaxCode ? ` · MST ${d.kyc.pendingTaxCode}` : ''}`}
+                    description={`Gửi lúc ${formatDateTime(d.kyc.identityChangeRequestedAt)}. Đối chiếu với giấy chứng nhận đăng ký kinh doanh trước khi duyệt.`}
+                    action={canReview && (
+                      <Space direction="vertical">
+                        <Button size="small" type="primary" loading={identity.isPending} onClick={() => identity.mutate({ id: d.id, approve: true })}>Duyệt</Button>
+                        <Button size="small" danger onClick={() => setPending({ action: 'identity', id: d.id })}>Từ chối</Button>
+                      </Space>
+                    )} />
+                )}
                 <Typography.Text type="secondary">Ảnh giấy tờ mở qua liên kết ký có hạn 5 phút.</Typography.Text>
                 <Image.PreviewGroup>
                   <Space wrap>
@@ -204,9 +220,14 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
       <EditShopModal shopId={editing} onClose={() => setEditing(null)} />
       <CreateShopModal open={creating} onClose={() => setCreating(false)} onCreated={() => void queryClient.invalidateQueries({ queryKey: ['shops'] })} />
 
-      <Modal title={pending?.action === 'lock' ? 'Khoá shop' : 'Từ chối hồ sơ'} open={!!pending} onCancel={() => setPending(null)}
-        okText="Xác nhận" cancelText="Huỷ" okButtonProps={{ danger: true, disabled: !reason.trim(), loading: act.isPending }}
-        onOk={() => pending && act.mutate({ id: pending.id, action: pending.action, reason })}>
+      <Modal title={pending?.action === 'lock' ? 'Khoá shop' : pending?.action === 'identity' ? 'Từ chối đổi thông tin pháp lý' : 'Từ chối hồ sơ'}
+        open={!!pending} onCancel={() => setPending(null)}
+        okText="Xác nhận" cancelText="Huỷ" okButtonProps={{ danger: true, disabled: !reason.trim(), loading: act.isPending || identity.isPending }}
+        onOk={() => {
+          if (!pending) return
+          if (pending.action === 'identity') identity.mutate({ id: pending.id, approve: false, reason })
+          else act.mutate({ id: pending.id, action: pending.action, reason })
+        }}>
         <Input.TextArea rows={3} placeholder="Lý do (chủ shop sẽ nhận được)" value={reason} onChange={(e) => setReason(e.target.value)} />
       </Modal>
     </>

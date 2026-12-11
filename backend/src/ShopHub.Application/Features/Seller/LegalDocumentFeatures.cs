@@ -106,3 +106,54 @@ public sealed class DeleteLegalDocumentHandler(IApplicationDbContext db, SellerA
         return Unit.Value;
     }
 }
+
+// ---------- UC08 (Phase 17 item 5): the shop's legal name / tax code change only after an operator approves ----------
+
+public record LegalIdentityDto(string LegalName, string? TaxCode, string? PendingLegalName, string? PendingTaxCode, DateTimeOffset? RequestedAt,
+    string? RejectReason);
+
+public record GetLegalIdentityQuery(Guid ShopId) : IRequest<LegalIdentityDto>;
+
+public sealed class GetLegalIdentityHandler(IApplicationDbContext db, SellerAccess access) : IRequestHandler<GetLegalIdentityQuery, LegalIdentityDto>
+{
+    public async Task<LegalIdentityDto> Handle(GetLegalIdentityQuery request, CancellationToken ct)
+    {
+        await access.RequireAsync(request.ShopId, ShopPermissions.SettingsManage, ct);
+        var k = await db.ShopKycs.AsNoTracking().FirstOrDefaultAsync(x => x.ShopId == request.ShopId, ct);
+        return k is null
+            ? new LegalIdentityDto("", null, null, null, null, null)
+            : new LegalIdentityDto(k.LegalName, k.TaxCode, k.PendingLegalName, k.PendingTaxCode, k.IdentityChangeRequestedAt, k.IdentityChangeRejectReason);
+    }
+}
+
+public record RequestLegalIdentityChangeCommand(Guid ShopId, string LegalName, string? TaxCode) : IRequest<Unit>;
+
+public sealed class RequestLegalIdentityChangeValidator : AbstractValidator<RequestLegalIdentityChangeCommand>
+{
+    public RequestLegalIdentityChangeValidator()
+    {
+        RuleFor(x => x.LegalName).NotEmpty().WithMessage("Vui lòng nhập tên pháp lý (tên doanh nghiệp / hộ kinh doanh).").MaximumLength(200)
+            .WithMessage("Tên pháp lý tối đa 200 ký tự.");
+        RuleFor(x => x.TaxCode).Must(t => System.Text.RegularExpressions.Regex.IsMatch(t!.Trim(), @"^\d{10}(-\d{3})?$"))
+            .When(x => !string.IsNullOrWhiteSpace(x.TaxCode)).WithMessage("Mã số thuế gồm 10 số hoặc 10 số + \"-\" + 3 số.");
+    }
+}
+
+public sealed class RequestLegalIdentityChangeHandler(IApplicationDbContext db, SellerAccess access, IClock clock)
+    : IRequestHandler<RequestLegalIdentityChangeCommand, Unit>
+{
+    public async Task<Unit> Handle(RequestLegalIdentityChangeCommand request, CancellationToken ct)
+    {
+        await access.RequireAsync(request.ShopId, ShopPermissions.SettingsManage, ct);
+        var kyc = await db.ShopKycs.FirstOrDefaultAsync(k => k.ShopId == request.ShopId, ct)
+                  ?? throw new BusinessRuleException("Cửa hàng chưa có hồ sơ pháp lý để thay đổi.");
+        var taxCode = string.IsNullOrWhiteSpace(request.TaxCode) ? null : request.TaxCode.Trim();
+        if (kyc.LegalName == request.LegalName.Trim() && kyc.TaxCode == taxCode)
+            throw new BusinessRuleException("Thông tin pháp lý không thay đổi.");
+        if (taxCode is not null && await db.ShopKycs.AnyAsync(k => k.ShopId != request.ShopId && k.TaxCode == taxCode, ct))
+            throw new ConflictException("Mã số thuế đã được đăng ký cho cửa hàng khác.", "TAX_CODE_TAKEN");
+        kyc.RequestIdentityChange(request.LegalName, taxCode, clock.UtcNow);
+        await db.SaveChangesAsync(ct);
+        return Unit.Value;
+    }
+}

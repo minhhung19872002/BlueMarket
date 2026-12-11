@@ -8596,11 +8596,30 @@ namespace ShopHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("id_card_number_encrypted");
 
+                    b.Property<string>("IdentityChangeRejectReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("identity_change_reject_reason");
+
+                    b.Property<DateTimeOffset?>("IdentityChangeRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("identity_change_requested_at");
+
                     b.Property<string>("LegalName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("legal_name");
+
+                    b.Property<string>("PendingLegalName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("pending_legal_name");
+
+                    b.Property<string>("PendingTaxCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("pending_tax_code");
 
                     b.Property<string>("RejectReason")
                         .HasMaxLength(500)

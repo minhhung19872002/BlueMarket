@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { App, Button, Card, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, DatePicker, Descriptions, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -13,6 +13,57 @@ const STATUS = {
   Pending: <Tag color="gold">Chờ duyệt</Tag>,
   Approved: <Tag color="green">Đã duyệt</Tag>,
   Rejected: <Tag color="red">Bị từ chối</Tag>,
+}
+
+/** UC08: the shop's legal name and tax code change only after the operator approves the request (Phase 17 item 5). */
+const LegalIdentityCard = ({ shopId }: { shopId: string }) => {
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  const [form] = Form.useForm<{ legalName: string; taxCode?: string }>()
+  const [open, setOpen] = useState(false)
+  const identity = useQuery({ queryKey: ['legal-identity', shopId], queryFn: () => legalApi.identity(shopId), staleTime: 0 })
+  const ask = useMutation({
+    mutationFn: (v: { legalName: string; taxCode?: string }) =>
+      legalApi.requestIdentityChange(shopId, { legalName: v.legalName.trim(), taxCode: v.taxCode?.trim() || null }),
+    onSuccess: (r) => {
+      void message.success(r.message)
+      setOpen(false)
+      void queryClient.invalidateQueries({ queryKey: ['legal-identity', shopId] })
+    },
+    onError: (e: unknown) => void message.error(e instanceof ApiError ? e.fieldErrors[0]?.message ?? e.message : 'Không gửi được yêu cầu.'),
+  })
+  const d = identity.data
+  return (
+    <Card title="Thông tin pháp lý" loading={identity.isLoading} data-testid="legal-identity"
+      extra={<Button onClick={() => { form.setFieldsValue({ legalName: d?.legalName ?? '', taxCode: d?.taxCode ?? '' }); setOpen(true) }}
+        data-testid="legal-identity-edit">Đổi thông tin pháp lý</Button>}>
+      <Descriptions column={1} size="small">
+        <Descriptions.Item label="Tên pháp lý">{d?.legalName || '—'}</Descriptions.Item>
+        <Descriptions.Item label="Mã số thuế">{d?.taxCode ?? '—'}</Descriptions.Item>
+      </Descriptions>
+      {d?.requestedAt && (
+        <Alert type="warning" showIcon data-testid="legal-identity-pending"
+          message={`Chờ duyệt: ${d.pendingLegalName}${d.pendingTaxCode ? ` · MST ${d.pendingTaxCode}` : ''}`}
+          description={`Gửi lúc ${formatDateTime(d.requestedAt)}. Thông tin hiện tại vẫn được dùng cho tới khi Ban tổ chức duyệt.`} />
+      )}
+      {!d?.requestedAt && d?.rejectReason && <Alert type="error" showIcon message="Yêu cầu đổi thông tin pháp lý bị từ chối" description={d.rejectReason} />}
+      <Modal open={open} title="Đổi thông tin pháp lý (chờ duyệt)" okText="Gửi duyệt" cancelText="Huỷ" onCancel={() => setOpen(false)}
+        onOk={() => form.submit()} okButtonProps={{ loading: ask.isPending }} forceRender>
+        <Typography.Paragraph type="secondary">
+          Tên pháp lý và mã số thuế phải khớp giấy chứng nhận đăng ký kinh doanh. Thông tin mới chỉ áp dụng sau khi Ban tổ chức duyệt; mô tả, ảnh
+          và giới thiệu shop thì sửa ở "Thiết lập shop", có hiệu lực ngay.
+        </Typography.Paragraph>
+        <Form form={form} layout="vertical" onFinish={(v) => ask.mutate(v)}>
+          <Form.Item name="legalName" label="Tên pháp lý" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên pháp lý' }, { max: 200 }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="taxCode" label="Mã số thuế" rules={[{ pattern: /^\d{10}(-\d{3})?$/, message: 'Mã số thuế gồm 10 số hoặc 10 số + "-" + 3 số' }]}>
+            <Input maxLength={14} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Card>
+  )
 }
 
 type Editing = { doc: LegalDocument | null }
@@ -51,6 +102,8 @@ const LegalDocumentsPage = ({ shopId }: { shopId: string }) => {
   }
 
   return (
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+    <LegalIdentityCard shopId={shopId} />
     <Card title="Hồ sơ pháp lý" extra={<Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => open(null)} data-testid="legal-add">Thêm giấy tờ</Button>}>
       <Typography.Paragraph type="secondary">
         Giấy chứng nhận đăng ký kinh doanh, giấy chứng nhận an toàn thực phẩm… Mỗi giấy tờ mới hoặc bản thay thế sẽ được Ban tổ chức duyệt lại.
@@ -97,6 +150,7 @@ const LegalDocumentsPage = ({ shopId }: { shopId: string }) => {
         </Form>
       </Modal>
     </Card>
+    </Space>
   )
 }
 

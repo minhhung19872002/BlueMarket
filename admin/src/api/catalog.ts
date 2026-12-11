@@ -172,6 +172,10 @@ export interface ShopDetail {
     idCardFrontUrl: string | null
     idCardBackUrl: string | null
     businessLicenseUrl: string | null
+    /** UC08: a new legal name / tax code the shop asked for, waiting for review (Phase 17 item 5) */
+    pendingLegalName: string | null
+    pendingTaxCode: string | null
+    identityChangeRequestedAt: string | null
   } | null
   warehouse: { contactName: string; phone: string; address: string } | null
   bankName: string | null
@@ -211,6 +215,8 @@ export const catalogApi = {
   addShopBranch: (id: string, body: { name: string; address: ShopAddressInput }) =>
     apiCommand<string>(`/admin/shops/${id}/branches`, { method: 'POST', body }),
   shopLegalDocuments: (id: string) => apiRequest<LegalDocument[]>(`/admin/shops/${id}/legal-documents`),
+  reviewLegalIdentity: (shopId: string, approve: boolean, reason?: string) =>
+    apiCommand(`/admin/shops/${shopId}/legal-identity/review`, { method: 'POST', body: { approve, reason } }),
   reviewLegalDocument: (shopId: string, documentId: string, approve: boolean, reason?: string) =>
     apiCommand(`/admin/shops/${shopId}/legal-documents/${documentId}/review`, { method: 'POST', body: { approve, reason } }),
   shopStaff: (id: string) => apiRequest<ShopStaffMember[]>(`/admin/shops/${id}/staff`),

@@ -185,6 +185,22 @@ public sealed class SellerController : ApiControllerBase
         OkData(await Sender.Send(new SaveLegalDocumentCommand(shopId, id, body.Type, body.Title, body.Number, body.ExpiresOn, body.AssetId), ct),
             "Đã cập nhật giấy tờ, chờ duyệt lại.");
 
+    /// <summary>UC08: the shop's legal name / tax code, and a change it asked for that waits for an operator.</summary>
+    [HttpGet("shops/{shopId:guid}/legal-identity")]
+    [ProducesResponseType<ApiResponse<LegalIdentityDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> LegalIdentity(Guid shopId, CancellationToken ct) => OkData(await Sender.Send(new GetLegalIdentityQuery(shopId), ct));
+
+    public record LegalIdentityRequest(string LegalName, string? TaxCode);
+
+    /// <summary>UC08: ask to change the legal name / tax code; the current ones stay until an operator approves (Phase 17 item 5).</summary>
+    [HttpPut("shops/{shopId:guid}/legal-identity")]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RequestLegalIdentityChange(Guid shopId, [FromBody] LegalIdentityRequest body, CancellationToken ct)
+    {
+        await Sender.Send(new RequestLegalIdentityChangeCommand(shopId, body.LegalName, body.TaxCode), ct);
+        return OkData<object?>(null, "Đã gửi yêu cầu đổi thông tin pháp lý, chờ quản trị duyệt.");
+    }
+
     [HttpDelete("shops/{shopId:guid}/legal-documents/{id:guid}")]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteLegalDocument(Guid shopId, Guid id, CancellationToken ct)

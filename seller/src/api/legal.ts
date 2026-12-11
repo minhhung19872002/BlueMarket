@@ -34,6 +34,16 @@ export interface LegalDocumentInput {
   assetId: string
 }
 
+/** UC08: the legal name / tax code, and a change the shop asked for that waits for the operator (Phase 17 item 5). */
+export interface LegalIdentity {
+  legalName: string
+  taxCode: string | null
+  pendingLegalName: string | null
+  pendingTaxCode: string | null
+  requestedAt: string | null
+  rejectReason: string | null
+}
+
 const base = (shopId: string) => `/seller/shops/${shopId}/legal-documents`
 
 export const legalApi = {
@@ -41,4 +51,7 @@ export const legalApi = {
   add: (shopId: string, body: LegalDocumentInput) => apiCommand<string>(base(shopId), { method: 'POST', body }),
   replace: (shopId: string, id: string, body: LegalDocumentInput) => apiCommand<string>(`${base(shopId)}/${id}`, { method: 'PUT', body }),
   remove: (shopId: string, id: string) => apiCommand(`${base(shopId)}/${id}`, { method: 'DELETE' }),
+  identity: (shopId: string) => apiRequest<LegalIdentity>(`/seller/shops/${shopId}/legal-identity`),
+  requestIdentityChange: (shopId: string, body: { legalName: string; taxCode: string | null }) =>
+    apiCommand(`/seller/shops/${shopId}/legal-identity`, { method: 'PUT', body }),
 }

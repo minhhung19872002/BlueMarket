@@ -245,6 +245,30 @@ public class ShopKyc : AuditableEntity
         TaxCode = string.IsNullOrWhiteSpace(taxCode) ? null : taxCode.Trim();
     }
 
+    // UC08 (Phase 17 item 5): the shop asks to change its legal name / tax code; the current ones stay until an operator approves
+    public string? PendingLegalName { get; private set; }
+    public string? PendingTaxCode { get; private set; }
+    public DateTimeOffset? IdentityChangeRequestedAt { get; private set; }
+    public string? IdentityChangeRejectReason { get; private set; }
+
+    public bool HasIdentityChange => IdentityChangeRequestedAt is not null;
+
+    public void RequestIdentityChange(string legalName, string? taxCode, DateTimeOffset now)
+    {
+        PendingLegalName = legalName.Trim();
+        PendingTaxCode = string.IsNullOrWhiteSpace(taxCode) ? null : taxCode.Trim();
+        IdentityChangeRequestedAt = now;
+        IdentityChangeRejectReason = null;
+    }
+
+    /// <summary>Applies (approved) or drops (rejected, with the reason kept for the shop) the requested legal identity.</summary>
+    public void ReviewIdentityChange(bool approved, string? reason)
+    {
+        if (approved) (LegalName, TaxCode) = (PendingLegalName!, PendingTaxCode);
+        IdentityChangeRejectReason = approved ? null : reason;
+        (PendingLegalName, PendingTaxCode, IdentityChangeRequestedAt) = (null, null, null);
+    }
+
     public void Review(bool approved, Guid reviewerId, string? reason, DateTimeOffset now)
     {
         Status = approved ? KycStatus.Approved : KycStatus.Rejected;

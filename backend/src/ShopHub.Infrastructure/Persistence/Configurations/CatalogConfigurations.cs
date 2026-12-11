@@ -278,6 +278,10 @@ internal sealed class ShopKycConfiguration : IEntityTypeConfiguration<ShopKyc>
         b.Property(k => k.BusinessLicenseKey).HasMaxLength(300);
         b.Property(k => k.Status).HasConversion<string>().HasMaxLength(10);
         b.Property(k => k.RejectReason).HasMaxLength(500);
+        b.Property(k => k.PendingLegalName).HasMaxLength(200);
+        b.Property(k => k.PendingTaxCode).HasMaxLength(20);
+        b.Property(k => k.IdentityChangeRejectReason).HasMaxLength(500);
+        b.Ignore(k => k.HasIdentityChange);
         b.HasOne<Shop>().WithMany().HasForeignKey(k => k.ShopId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(k => k.ShopId).IsUnique().HasDatabaseName("ux_shop_kyc_shop");
     }
