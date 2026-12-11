@@ -51,6 +51,7 @@ internal sealed class CashVoucherConfiguration : IEntityTypeConfiguration<CashVo
     {
         b.ToTable("cash_vouchers", "books");
         b.HasKey(x => x.Id);
+        b.Property(x => x.Version).IsRowVersion();
         b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
         b.Property(x => x.Method).HasConversion<string>().HasMaxLength(15);

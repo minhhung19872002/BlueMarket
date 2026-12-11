@@ -212,6 +212,9 @@ public class CashVoucher : AuditableEntity
     public DateTimeOffset? ApprovedAt { get; private set; }
     public Guid? ApprovedBy { get; private set; }
 
+    /// <summary>xmin: an approval and an edit at the same moment cannot both win (L262).</summary>
+    public uint Version { get; private set; }
+
     /// <summary>Thu from a partner lowers what they owe the shop; chi to a partner raises it.</summary>
     public long DebtAmount => Kind == CashVoucherKind.Receipt ? -Amount : Amount;
 

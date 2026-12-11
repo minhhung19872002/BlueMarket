@@ -118,9 +118,9 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC17–UC19 | Tìm kiếm | Ô "Tìm theo tiêu đề / đường dẫn"; `?q=`; phía shop `GET /api/seller/shops/{id}/posts?q=` (không dấu) | IT `SellerPostTests.Each_kind_of_shop_article_is_edited_and_found_without_diacritics` (phía shop, ×3 loại), `PostTests` (phía sàn); ảnh `UC17_*` | ✅ ×3 |
 | UC20 | Xem danh sách phiếu thu | `/thu-chi` tab "Phiếu thu" `s/CashVouchersPage.tsx`; `C/SellerBooksControllers.cs` | IT `BooksTests.Receipt_and_sale_move_stock_cost_and_debt_only_when_approved`; ảnh `UC20_seller-thu-chi_desktop.png` | ✅ |
 | UC20 | Thêm mới | "Lập phiếu thu" | IT như trên | ✅ |
-| UC20 | Duyệt phiếu | "Duyệt" (quyền `CASH.APPROVE`) → ghi công nợ | IT như trên | ✅ |
-| UC20 | Sửa | Chỉ phiếu chờ duyệt | Mã `CashVouchersPage.tsx` | ✅ |
-| UC20 | Xoá | Chỉ phiếu chờ duyệt | Mã như trên | ✅ |
+| UC20 | Duyệt phiếu | "Duyệt" (quyền `CASH.APPROVE`) → ghi công nợ; khoá phiên bản `xmin` — duyệt và sửa cùng lúc không ghi lệch (**L262**) | IT như trên; `CashVoucherPostingTests.Three_approvals_at_once_post_the_voucher_once`, `…Approving_while_two_edits_race_posts_the_amount_the_voucher_keeps` | ✅ |
+| UC20 | Sửa | Chỉ phiếu chờ duyệt; phiếu đã duyệt → 409, công nợ giữ nguyên | IT `BooksCrmEndpointTests.A_pending_cash_voucher_can_be_edited_and_deleted_an_approved_one_cannot`, `CashVoucherPostingTests.An_approved_voucher_is_neither_edited_nor_deleted_and_the_debt_stays_as_posted` | ✅ |
+| UC20 | Xoá | Chỉ phiếu chờ duyệt; phiếu đã duyệt → 409, công nợ giữ nguyên | IT như trên | ✅ |
 | UC20 | Tìm kiếm | Ô tìm + trạng thái / hình thức / khoảng ngày | Ảnh như trên | ✅ |
 | UC20 | Chọn số bản ghi / trang | `showSizeChanger` 10/20/50/100 | Ảnh như trên | ✅ |
 | UC20 | In | PDF mẫu 01-TT (TT 133), số tiền bằng chữ; `GET …/cash-vouchers/{id}/print` | IT `BooksTests` (in phiếu) | ✅ |
