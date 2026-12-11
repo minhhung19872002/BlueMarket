@@ -1,21 +1,9 @@
-# Open the "Tôi" tab and wait for ${ID} on it. Right after the intro closes, iOS can drop the first tap on the tab
-# (the home screen stayed, L243): tap it once more when ${ID} has not shown.
+# Open the "Tôi" tab and wait for ${ID} on it. One tap: the navigator stays mounted under the intro, so the first tap
+# after it closes is no longer dropped (L253 — the re-tap of L243 is gone).
 appId: vn.com.bluestar.chotetcongdoan
 ---
 - waitForAnimationToEnd
 - tapOn: "Tôi(, tab.*)?"
-- extendedWaitUntil:
-    visible:
-      id: ${ID}
-    timeout: 10000
-    optional: true
-- runFlow:
-    when:
-      notVisible:
-        id: ${ID}
-    commands:
-      - waitForAnimationToEnd
-      - tapOn: "Tôi(, tab.*)?"
 - extendedWaitUntil:
     visible:
       id: ${ID}

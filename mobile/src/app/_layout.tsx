@@ -2,7 +2,7 @@ import { useTranslation } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -81,7 +81,10 @@ function Shell() {
 
   if (config.data && compareVersions(APP_VERSION, config.data.minVersion) < 0) return <Safe><ForceUpdate config={config.data} /></Safe>;
   if (onboarded === null || status === 'checking') return null;
-  if (!onboarded) return <Safe><Onboarding onDone={() => setOnboarded(true)} /></Safe>;
+  const intro = <Safe><Onboarding onDone={() => setOnboarded(true)} /></Safe>;
+  // The lock / consent / password gates replace the app: nothing under them may call the API
+  const gated = status === 'locked' || (signedIn && consent.data && !consent.data.accepted) || (signedIn && me.data?.mustChangePassword);
+  if (!onboarded && gated) return intro;
   if (status === 'locked') return <Safe><LockScreen /></Safe>;
   if (signedIn && consent.data && !consent.data.accepted) return <Safe><ConsentGate /></Safe>;
   if (signedIn && me.data?.mustChangePassword) return (
@@ -92,6 +95,9 @@ function Shell() {
   );
   return (
     <View style={{ flex: 1 }} onTouchStart={touch}>
+      {/* The intro lies over the app instead of replacing it (L253): when it closed, the navigator mounted from scratch and
+          dropped the first tap on a tab or a checkbox while it set itself up. Hidden from accessibility until then. */}
+      <View style={{ flex: 1 }} accessibilityElementsHidden={!onboarded} importantForAccessibility={onboarded ? 'auto' : 'no-hide-descendants'}>
       {/* headerTransparent: false — with Liquid Glass (iOS 26) expo-router makes a header without a background transparent
           and lays the screen out under it: the first line of every stack screen (sign-in tabs, form labels) sat under the bar
           and could not be tapped (L240). An opaque bar keeps the content below it on every iOS version. */}
@@ -109,6 +115,8 @@ function Shell() {
       <Stack.Screen name="kho-voucher" options={{ title: t('common.nav.voucherWallet') }} />
       <Stack.Screen name="mua-ho" options={{ title: t('common.nav.proxyOrder') }} />
     </Stack>
+      </View>
+      {!onboarded && <View style={StyleSheet.absoluteFill}>{intro}</View>}
     </View>
   );
 }
