@@ -32,7 +32,7 @@ public record StockDocumentRowDto(Guid Id, StockDocumentKind Kind, string Number
     string? BranchName, long Total, int LineCount, DocumentStatus Status, bool IsOnline, string? OrderCode, string? CreatedByName, DateTimeOffset CreatedAt);
 
 public record StockLineDto(Guid Id, Guid SkuId, Guid ProductId, string Name, string? SkuCode, string? Variant, string? Barcode, int Quantity, long UnitPrice,
-    long DiscountAmount, int VatRateBp, long VatAmount, long LineTotal, long UnitCost);
+    long DiscountAmount, int VatRateBp, long VatAmount, long LineTotal, decimal UnitCost);
 
 public record StockDocumentDto(Guid Id, StockDocumentKind Kind, string Number, DateOnly DocumentDate, Guid? BranchId, string? BranchName, Guid? ShelfId,
     string? ShelfName, Guid? PartnerId, string? PartnerName, Guid? SourceDocumentId, string? SourceNumber, Guid? StaffId, string? StaffName, string? Note,
@@ -322,20 +322,21 @@ public sealed class ApproveStockDocumentHandler(IApplicationDbContext db, Seller
         };
         foreach (var line in d.Lines)
         {
-            var sku = await db.Skus.AsNoTracking().Where(s => s.Id == line.SkuId).Select(s => new { s.Stock, Available = s.Stock - s.Reserved, s.AverageCost }).FirstAsync(ct);
             if (d.Kind == StockDocumentKind.Receipt)
             {
-                // Cost excludes VAT (deductible); weighted with what is on hand
-                var unitNet = (line.Quantity * line.UnitPrice - line.DiscountAmount) / line.Quantity;
-                var onHand = Math.Max(0, sku.Stock);
-                var average = onHand == 0 ? unitNet : (onHand * sku.AverageCost + line.Quantity * unitNet) / (onHand + line.Quantity);
-                await db.Skus.Where(s => s.Id == line.SkuId).ExecuteUpdateAsync(u => u.SetProperty(s => s.AverageCost, average), ct);
+                // Cost excludes VAT (deductible); weighted with what is on hand. One UPDATE: the row lock makes a second receipt of the
+                // SKU wait and then weigh against the stock and cost the first one left (Phase 17 item 14) — never read, compute, write.
+                var unitNet = Math.Round((line.Quantity * (decimal)line.UnitPrice - line.DiscountAmount) / line.Quantity, 4);
+                var quantity = line.Quantity;
+                await db.Skus.Where(s => s.Id == line.SkuId).ExecuteUpdateAsync(u => u.SetProperty(s => s.AverageCost,
+                    s => s.Stock <= 0 ? unitNet : Math.Round((s.Stock * s.AverageCost + quantity * unitNet) / (s.Stock + quantity), 4)), ct);
                 line.SetUnitCost(unitNet);
             }
             else
             {
-                line.SetUnitCost(sku.AverageCost);
+                line.SetUnitCost(await db.Skus.Where(s => s.Id == line.SkuId).Select(s => s.AverageCost).FirstAsync(ct));
             }
+            var sku = await db.Skus.AsNoTracking().Where(s => s.Id == line.SkuId).Select(s => new { Available = s.Stock - s.Reserved }).FirstAsync(ct);
             var moved = await inventory.TryMoveAsync(new InventoryMove(line.SkuId, d.Direction * line.Quantity, 0, reason, "stock_document", d.Id,
                 access.UserId, d.Number), ct);
             if (!moved)
@@ -417,7 +418,7 @@ public sealed class StockDocumentLabelsHandler(IApplicationDbContext db, SellerA
 }
 
 public record SkuLookupDto(Guid SkuId, Guid ProductId, string Name, string? Variant, string? SkuCode, string? Barcode, long Price, int Stock, int Available,
-    long AverageCost);
+    decimal AverageCost);
 
 /// <summary>Pick goods for a document line: search by name (no accents), SKU code or barcode (scanner input).</summary>
 public record SkuLookupQuery(Guid ShopId, string? Q) : IRequest<IReadOnlyList<SkuLookupDto>>;

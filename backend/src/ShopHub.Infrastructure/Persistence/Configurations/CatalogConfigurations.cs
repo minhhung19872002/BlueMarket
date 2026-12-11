@@ -166,6 +166,7 @@ internal sealed class SkuConfiguration : IEntityTypeConfiguration<Sku>
     public void Configure(EntityTypeBuilder<Sku> b)
     {
         b.Property(x => x.Barcode).HasMaxLength(40);
+        b.Property(x => x.AverageCost).HasPrecision(18, 4);
         b.HasIndex(x => x.Barcode).HasFilter("barcode IS NOT NULL");
         // Stock can never go negative nor drop below what is reserved for orders — enforced by the database
         b.ToTable("skus", "catalog", t =>

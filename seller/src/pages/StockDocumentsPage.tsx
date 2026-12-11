@@ -206,7 +206,7 @@ const DocumentDrawer = ({ shopId, id, onClose, onChanged, onEdit }: {
               { title: 'Chiết khấu', dataIndex: 'discountAmount', align: 'right', render: formatPrice },
               { title: 'VAT', dataIndex: 'vatRateBp', align: 'right', render: (v: number) => `${v / 100}%` },
               { title: 'Thành tiền', dataIndex: 'lineTotal', align: 'right', render: formatPrice },
-              ...(d.status === 'Approved' ? [{ title: 'Giá vốn', dataIndex: 'unitCost', align: 'right' as const, render: formatPrice }] : []),
+              ...(d.status === 'Approved' ? [{ title: 'Giá vốn', dataIndex: 'unitCost', align: 'right' as const, render: (v: number) => formatPrice(Math.round(v)) }] : []),
             ]}
             summary={() => (
               <Table.Summary.Row>
@@ -352,7 +352,7 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
           {
             title: 'Hàng hoá', key: 'sku', width: 340,
             render: (_, l) => <SkuSelect shopId={shopId} value={l.sku}
-              onPick={(s) => update(l.key, { sku: s, unitPrice: kind === 'Receipt' ? s.averageCost : s.price })} />,
+              onPick={(s) => update(l.key, { sku: s, unitPrice: kind === 'Receipt' ? Math.round(s.averageCost) : s.price })} />,
           },
           { title: 'SL', key: 'q', render: (_, l) => <InputNumber min={1} max={1_000_000} value={l.quantity} onChange={(v) => update(l.key, { quantity: v ?? 1 })} /> },
           {

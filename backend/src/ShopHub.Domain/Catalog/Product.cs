@@ -483,8 +483,9 @@ public class Sku : Entity
     // UC09: EAN / UPC / internal barcode printed on labels
     public string? Barcode { get; private set; }
 
-    // UC23 / UC26: weighted average cost (VND), moved by approved stock receipts; values the XNT report
-    public long AverageCost { get; private set; }
+    // UC23 / UC26: weighted average cost (VND, 4 decimals — a receipt of 3 for 100.000 đ keeps its 1/3 đ), moved by approved stock
+    // receipts in one UPDATE (Phase 17 item 14); values the XNT report
+    public decimal AverageCost { get; private set; }
 
     /// <summary>Blank clears it; digits, letters and '-' only (Code 39 / EAN printable).</summary>
     internal void SetBarcode(string barcode)

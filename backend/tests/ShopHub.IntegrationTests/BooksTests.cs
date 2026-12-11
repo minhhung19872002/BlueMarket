@@ -73,7 +73,7 @@ public class BooksTests(ApiFactory factory)
         var s = await SkuAsync(sku);
         s.Stock.Should().Be(15);
         // (5 × 0 + 10 × 190.000) / 15 — the opening stock had no cost
-        s.AverageCost.Should().Be(126_666);
+        s.AverageCost.Should().Be(126_666.6667m, "4 decimals (Phase 17 item 14)");
         (await c.PutAsJsonAsync($"{b}/stock-documents/{receipt}", new { kind = "Receipt", partnerId = supplier, lines = new[] { new { skuId = sku, quantity = 1, unitPrice = 1L } } }))
             .StatusCode.Should().Be(HttpStatusCode.Conflict, "approved documents are frozen");
         (await c.DeleteAsync($"{b}/stock-documents/{receipt}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -88,7 +88,7 @@ public class BooksTests(ApiFactory factory)
         (await c.PostAsync($"{b}/stock-documents/{sale}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await SkuAsync(sku)).Stock.Should().Be(11);
         var saleDoc = (await (await c.GetAsync($"{b}/stock-documents/{sale}")).ReadEnvelopeAsync()).Data;
-        saleDoc.GetProperty("lines")[0].GetProperty("unitCost").GetInt64().Should().Be(126_666);
+        saleDoc.GetProperty("lines")[0].GetProperty("unitCost").GetDecimal().Should().Be(126_666.6667m);
 
         // Cash: the customer pays 500.000, the shop pays the supplier 1.000.000
         var receiptCash = (await (await c.PostAsJsonAsync($"{b}/cash-vouchers", new

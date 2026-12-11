@@ -126,12 +126,15 @@ public sealed class XntReport(IApplicationDbContext db)
             var oq = g.Sum(x => x.Opening);
             var iq = g.Sum(x => x.In);
             var xq = g.Sum(x => x.Out);
+            // Values in decimal, rounded to whole đồng once per row (the average cost keeps 4 decimals)
             var ov = g.Sum(x => x.Opening * x.AverageCost);
             var iv = g.Sum(x => x.In * x.AverageCost);
             var xv = g.Sum(x => x.Out * x.AverageCost);
-            return new XntRowDto(g.Key.Key, g.Key.Name, g.Key.Code, oq, ov, iq, iv, xq, xv, oq + iq - xq, ov + iv - xv);
+            return new XntRowDto(g.Key.Key, g.Key.Name, g.Key.Code, oq, Dong(ov), iq, Dong(iv), xq, Dong(xv), oq + iq - xq, Dong(ov + iv - xv));
         }).OrderBy(r => r.Name).ThenBy(r => r.Key).ToList();
     }
+
+    private static long Dong(decimal value) => (long)Math.Round(value, MidpointRounding.AwayFromZero);
 
     public static XntRowDto Sum(IReadOnlyCollection<XntRowDto> rows) => new("total", "Tổng cộng", null, rows.Sum(r => r.OpeningQty),
         rows.Sum(r => r.OpeningValue), rows.Sum(r => r.InQty), rows.Sum(r => r.InValue), rows.Sum(r => r.OutQty), rows.Sum(r => r.OutValue),
@@ -214,7 +217,7 @@ public sealed class StaffRevenueHandler(IApplicationDbContext db, SellerAccess a
         if (request.BranchId is { } b) q = q.Where(d => d.BranchId == b);
         var docs = await q.Select(d => new
         {
-            d.StaffId, d.Kind, d.DocumentDate, d.Total, d.VatTotal, Cost = d.Lines.Sum(l => (long)l.Quantity * l.UnitCost),
+            d.StaffId, d.Kind, d.DocumentDate, d.Total, d.VatTotal, Cost = d.Lines.Sum(l => l.Quantity * l.UnitCost),
         }).ToListAsync(ct);
         var staffIds = docs.Select(d => d.StaffId).OfType<Guid>().Distinct().ToList();
         var names = await db.Users.AsNoTracking().Where(u => staffIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName, ct);
@@ -226,7 +229,7 @@ public sealed class StaffRevenueHandler(IApplicationDbContext db, SellerAccess a
             var returns = g.Where(d => d.Kind == StockDocumentKind.CustomerReturn).ToList();
             var revenue = sales.Sum(d => d.Total - d.VatTotal);
             var back = returns.Sum(d => d.Total - d.VatTotal);
-            var cost = sales.Sum(d => d.Cost) - returns.Sum(d => d.Cost);
+            var cost = (long)Math.Round(sales.Sum(d => d.Cost) - returns.Sum(d => d.Cost), MidpointRounding.AwayFromZero);
             return new StaffRevenueRowDto(g.Key, Name(g.Key), sales.Count, revenue, back, revenue - back, cost, revenue - back - cost);
         }).OrderByDescending(r => r.Net).ThenBy(r => r.Name).ToList();
         var top = rows.Take(ChartStaff).Select(r => r.StaffId).ToList();

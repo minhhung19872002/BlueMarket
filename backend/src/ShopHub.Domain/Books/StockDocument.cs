@@ -61,6 +61,9 @@ public class StockDocument : AuditableEntity
     public DocumentStatus Status { get; private set; }
     public DateTimeOffset? ApprovedAt { get; private set; }
     public Guid? ApprovedBy { get; private set; }
+
+    /// <summary>xmin: two approvals (or an approval and an edit) of one document cannot both win (Phase 17 item 14).</summary>
+    public uint Version { get; private set; }
     public long Subtotal { get; private set; }
     public long DiscountTotal { get; private set; }
     public long VatTotal { get; private set; }
@@ -164,10 +167,10 @@ public class StockDocumentLine : Entity
     public int VatRateBp { get; private set; }
     public long VatAmount { get; private set; }
     public long LineTotal { get; private set; }
-    // Average cost of the SKU when the document was approved (cost of goods sold / returned)
-    public long UnitCost { get; private set; }
+    // Average cost of the SKU when the document was approved (cost of goods sold / returned), 4 decimals
+    public decimal UnitCost { get; private set; }
 
-    public void SetUnitCost(long cost) => UnitCost = cost;
+    public void SetUnitCost(decimal cost) => UnitCost = cost;
 }
 
 /// <summary>UC20 phiếu thu / UC21 phiếu chi.</summary>

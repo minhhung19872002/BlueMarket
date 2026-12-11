@@ -14,6 +14,7 @@ internal sealed class StockDocumentConfiguration : IEntityTypeConfiguration<Stoc
     {
         b.ToTable("stock_documents", "books");
         b.HasKey(x => x.Id);
+        b.Property(x => x.Version).IsRowVersion();
         b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
         b.Property(x => x.Number).HasMaxLength(40).IsRequired();
@@ -37,6 +38,7 @@ internal sealed class StockDocumentLineConfiguration : IEntityTypeConfiguration<
     {
         b.ToTable("stock_document_lines", "books");
         b.HasKey(x => x.Id);
+        b.Property(x => x.UnitCost).HasPrecision(18, 4);
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.SkuCode).HasMaxLength(50);
         b.Property(x => x.Variant).HasMaxLength(100);
