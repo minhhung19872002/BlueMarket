@@ -35,7 +35,7 @@ public sealed class OnlineBookCopies(IApplicationDbContext db)
             return (i.SkuId, i.ProductId, i.NameSnapshot, i.VariantSnapshot, ri.Quantity, i.UnitPrice, Paid: ri.RefundAmount);
         }).Where(l => l.Quantity > 0).ToList();
         var sale = await SaleCopyAsync(order.Id, ct);
-        await AddAsync(order.ShopId, StockDocumentKind.CustomerReturn, $"TH{r.Code}", order, r.Id, null,
+        await AddAsync(order.ShopId, StockDocumentKind.CustomerReturn, $"TH{r.Code}", order, r.Id, sale?.StaffId,
             goodsBack ? $"Trả hàng {r.Code} của đơn {order.Code}" : $"Hoàn tiền không nhận lại hàng {r.Code} của đơn {order.Code}", lines, now,
             ct, sale?.Id, goodsBack ? sale?.Costs : NoCost);
     }
@@ -49,20 +49,21 @@ public sealed class OnlineBookCopies(IApplicationDbContext db)
         if (await db.StockDocuments.IgnoreQueryFilters().AnyAsync(d => d.ShopId == order.ShopId && d.Number == number, ct)) return;
         var lines = order.Items.Where(i => i.Quantity > 0).Select(i => (i.SkuId, i.ProductId, i.NameSnapshot, i.VariantSnapshot, i.Quantity, i.UnitPrice,
             Paid: i.LineTotal)).ToList();
-        await AddAsync(order.ShopId, StockDocumentKind.CustomerReturn, number, order, null, null, $"{why} — đơn {order.Code}", lines, now, ct, sale.Id,
+        await AddAsync(order.ShopId, StockDocumentKind.CustomerReturn, number, order, null, sale.StaffId, $"{why} — đơn {order.Code}", lines, now, ct, sale.Id,
             sale.Costs);
     }
 
     private static readonly IReadOnlyDictionary<Guid, decimal> NoCost = new Dictionary<Guid, decimal>();
 
-    private sealed record SaleCopy(Guid Id, IReadOnlyDictionary<Guid, decimal> Costs);
+    // StaffId: returns count against the staff of the sale (UC27 doanh thu nhân viên, Phase 17 item 23)
+    private sealed record SaleCopy(Guid Id, Guid? StaffId, IReadOnlyDictionary<Guid, decimal> Costs);
 
     private async Task<SaleCopy?> SaleCopyAsync(Guid orderId, CancellationToken ct)
     {
         var sale = await db.StockDocuments.AsNoTracking().Where(d => d.OrderId == orderId && d.Kind == StockDocumentKind.SalesInvoice)
-            .Select(d => new { d.Id, Lines = d.Lines.Select(l => new { l.SkuId, l.UnitCost }).ToList() }).FirstOrDefaultAsync(ct);
+            .Select(d => new { d.Id, d.StaffId, Lines = d.Lines.Select(l => new { l.SkuId, l.UnitCost }).ToList() }).FirstOrDefaultAsync(ct);
         if (sale is null) return null;
-        return new SaleCopy(sale.Id, sale.Lines.GroupBy(l => l.SkuId).ToDictionary(g => g.Key, g => g.First().UnitCost));
+        return new SaleCopy(sale.Id, sale.StaffId, sale.Lines.GroupBy(l => l.SkuId).ToDictionary(g => g.Key, g => g.First().UnitCost));
     }
 
     private async Task AddAsync(Guid shopId, StockDocumentKind kind, string number, Order order, Guid? returnId, Guid? staffId, string note,

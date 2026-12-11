@@ -82,7 +82,7 @@ public class MoneyTypeTests
 
     // The one exception: the per-unit cost of goods (giá vốn bình quân) keeps 4 decimals — 3 units for 100.000 đ cost 33.333,3333 đ
     // each, rounding them lost đồng of stock value (Phase 17 item 14, L263). Amounts paid, charged or refunded stay whole đồng.
-    private static readonly Regex UnitCostDecimal = new(@"\bdecimal\??\s+(AverageCost|UnitCost)\b|\bSetUnitCost\(\s*decimal\s+cost\s*\)");
+    private static readonly Regex UnitCostDecimal = new(@"\bdecimal\??\s+(AverageCost|UnitCost|unitCost)\b|\bSetUnitCost\(\s*decimal\s+cost\s*\)");
 
     [Fact]
     public void No_floating_point_money_in_domain_or_application()

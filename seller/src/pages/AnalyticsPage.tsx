@@ -11,7 +11,7 @@ import { palette } from '../theme'
 import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons'
 
 const FIGURES: { key: keyof PeriodFigures; label: string; kind: 'money' | 'count' | 'bp' }[] = [
-  { key: 'sales', label: 'Doanh số', kind: 'money' },
+  { key: 'sales', label: 'Giá trị đơn sàn', kind: 'money' },
   { key: 'orders', label: 'Đơn hàng', kind: 'count' },
   { key: 'buyers', label: 'Người mua', kind: 'count' },
   { key: 'views', label: 'Lượt xem sản phẩm', kind: 'count' },
@@ -97,14 +97,14 @@ const AnalyticsPage = ({ shopId }: { shopId: string }) => {
           </Row>
           <Card title="Xu hướng">
             <ResponsiveContainer width="100%" height={280}>
-              <LineChart data={d.series.map((p) => ({ label: p.label, 'Doanh số': p.sales, 'Lượt xem': p.views }))}>
+              <LineChart data={d.series.map((p) => ({ label: p.label, 'Giá trị đơn sàn': p.sales, 'Lượt xem': p.views }))}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="label" />
                 <YAxis yAxisId="a" />
                 <YAxis yAxisId="b" orientation="right" />
                 <Tooltip formatter={(v: number) => formatNumber(v)} />
                 <Legend />
-                <Line yAxisId="a" type="monotone" dataKey="Doanh số" stroke={palette.primary} dot={false} />
+                <Line yAxisId="a" type="monotone" dataKey="Giá trị đơn sàn" stroke={palette.primary} dot={false} />
                 <Line yAxisId="b" type="monotone" dataKey="Lượt xem" stroke={palette.secondary} dot={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -117,7 +117,7 @@ const AnalyticsPage = ({ shopId }: { shopId: string }) => {
                   columns={[
                     { title: 'Sản phẩm', dataIndex: 'name' },
                     { title: 'Đã bán', dataIndex: 'sold', align: 'right' },
-                    { title: 'Doanh số', dataIndex: 'sales', align: 'right', render: (v: number) => formatPrice(v) },
+                    { title: 'Giá trị đơn sàn', dataIndex: 'sales', align: 'right', render: (v: number) => formatPrice(v) },
                     { title: 'Lượt xem', dataIndex: 'views', align: 'right' },
                     { title: 'Chuyển đổi', dataIndex: 'conversionBp', align: 'right', render: (v: number) => formatPercent(v / 100) },
                   ]} />

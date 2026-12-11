@@ -27,6 +27,10 @@ public sealed class SellerStockDocumentsController : ApiControllerBase
         CancellationToken ct = default) =>
         OkData(await Sender.Send(new StockDocumentsQuery(shopId, kind, status, q, from, to, branchId, partnerId, online, page, pageSize, kinds), ct));
 
+    [HttpGet("sellers")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<StockSellerDto>>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Sellers(Guid shopId, CancellationToken ct) => OkData(await Sender.Send(new StockSellersQuery(shopId), ct));
+
     [HttpGet("export")]
     public async Task<IActionResult> Export(Guid shopId, [FromQuery] StockDocumentKind? kind, [FromQuery] DocumentStatus? status, [FromQuery] string? q,
         [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] Guid? branchId, [FromQuery] Guid? partnerId, [FromQuery] bool? online,

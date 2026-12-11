@@ -262,8 +262,9 @@ export interface StaffRevenue {
   period: string
   rows: { staffId: string | null; name: string; invoices: number; revenue: number; returns: number; net: number; cost: number; grossProfit: number }[]
   seriesNames: string[]
-  // values: one per seriesNames (top staff); total: the shop's net revenue in the period, every staff included
-  series: { label: string; values: number[]; total: number }[]
+  // values: one per seriesNames (top staff); total: the shop's net revenue in the period, every staff included.
+  // doanh số = invoices (số phiếu bán) + units (bán − khách trả); doanh thu = total — same documents (Phase 17 item 22)
+  series: { label: string; values: number[]; total: number; invoices: number; units: number }[]
 }
 
 export type OrderWarningKind = 'ConfirmOverdue' | 'ShipOverdue' | 'DeliveryOverdue' | 'Complaint' | 'CancelRequested'
@@ -298,6 +299,8 @@ export const stockApi = {
     apiRequest<PagedResult<StockDocumentRow>>(`${shop(shopId)}/stock-documents?${qs({ ...f, page, pageSize })}`),
   get: (shopId: string, id: string) => apiRequest<StockDocument>(`${shop(shopId)}/stock-documents/${id}`),
   skus: (shopId: string, q: string) => apiRequest<SkuOption[]>(`${shop(shopId)}/stock-documents/skus?${qs({ q })}`),
+  // Who can be the seller on a sales invoice: the owner and the staff (UC27 doanh thu nhân viên)
+  sellers: (shopId: string) => apiRequest<{ userId: string; name: string }[]>(`${shop(shopId)}/stock-documents/sellers`),
   create: (shopId: string, body: StockDocumentInput) => apiCommand<string>(`${shop(shopId)}/stock-documents`, { method: 'POST', body }),
   update: (shopId: string, id: string, body: StockDocumentInput) => apiCommand<string>(`${shop(shopId)}/stock-documents/${id}`, { method: 'PUT', body }),
   remove: (shopId: string, id: string) => apiCommand(`${shop(shopId)}/stock-documents/${id}`, { method: 'DELETE' }),

@@ -276,8 +276,10 @@ public record StaffRevenueRowDto(Guid? StaffId, string Name, long Invoices, long
 public record StaffRevenueDto(string Period, IReadOnlyList<StaffRevenueRowDto> Rows, IReadOnlyList<string> SeriesNames,
     IReadOnlyList<StaffRevenuePointDto> Series);
 
-// Values: one per SeriesNames (top staff); Total: the shop's net revenue in the bucket, every staff included (UC27, L227)
-public record StaffRevenuePointDto(string Label, IReadOnlyList<long> Values, long Total);
+// Values: one per SeriesNames (top staff); Total: the shop's net revenue in the bucket, every staff included (UC27, L227).
+// UC27 definitions (Phase 17 item 22), one source for both — approved sales invoices (counter and market) less customer returns, by
+// document date: doanh số = Invoices (số phiếu bán) and Units (số lượng bán thuần = bán − khách trả); doanh thu = Total (tiền, chưa VAT).
+public record StaffRevenuePointDto(string Label, IReadOnlyList<long> Values, long Total, long Invoices = 0, long Units = 0);
 
 /// <summary>Doanh thu nhân viên from approved sales invoices (counter and market) less customer returns, by the staff on the document.</summary>
 public record StaffRevenueQuery(Guid ShopId, DateOnly? From, DateOnly? To, Granularity Granularity = Granularity.Day, Guid? BranchId = null)
@@ -297,7 +299,7 @@ public sealed class StaffRevenueHandler(IApplicationDbContext db, SellerAccess a
         if (request.BranchId is { } b) q = q.Where(d => d.BranchId == b);
         var docs = await q.Select(d => new
         {
-            d.StaffId, d.Kind, d.DocumentDate, d.Total, d.VatTotal, Cost = d.Lines.Sum(l => l.Quantity * l.UnitCost),
+            d.StaffId, d.Kind, d.DocumentDate, d.Total, d.VatTotal, Cost = d.Lines.Sum(l => l.Quantity * l.UnitCost), Units = d.Lines.Sum(l => (long)l.Quantity),
         }).ToListAsync(ct);
         var staffIds = docs.Select(d => d.StaffId).OfType<Guid>().Distinct().ToList();
         var names = await db.Users.AsNoTracking().Where(u => staffIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName, ct);
@@ -314,10 +316,15 @@ public sealed class StaffRevenueHandler(IApplicationDbContext db, SellerAccess a
         }).OrderByDescending(r => r.Net).ThenBy(r => r.Name).ToList();
         var top = rows.Take(ChartStaff).Select(r => r.StaffId).ToList();
         long Signed(StockDocumentKind kind, long total, long vat) => (kind == StockDocumentKind.SalesInvoice ? 1 : -1) * (total - vat);
-        var series = range.Buckets().Select(bucket => new StaffRevenuePointDto(range.Label(bucket), top.Select(s => docs
-            .Where(d => d.StaffId == s && range.BucketOf(d.DocumentDate) == bucket)
-            .Sum(d => Signed(d.Kind, d.Total, d.VatTotal))).ToList(),
-            docs.Where(d => range.BucketOf(d.DocumentDate) == bucket).Sum(d => Signed(d.Kind, d.Total, d.VatTotal)))).ToList();
+        var series = range.Buckets().Select(bucket =>
+        {
+            var inBucket = docs.Where(d => range.BucketOf(d.DocumentDate) == bucket).ToList();
+            return new StaffRevenuePointDto(range.Label(bucket), top.Select(s => inBucket.Where(d => d.StaffId == s)
+                    .Sum(d => Signed(d.Kind, d.Total, d.VatTotal))).ToList(),
+                inBucket.Sum(d => Signed(d.Kind, d.Total, d.VatTotal)),
+                inBucket.LongCount(d => d.Kind == StockDocumentKind.SalesInvoice),
+                inBucket.Sum(d => (d.Kind == StockDocumentKind.SalesInvoice ? 1 : -1) * d.Units));
+        }).ToList();
         return new StaffRevenueDto(range.Describe(), rows, top.Select(Name).ToList(), series);
     }
 }

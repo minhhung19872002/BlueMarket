@@ -272,7 +272,7 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
       setKind(d.kind)
       form.setFieldsValue({
         documentDate: dayjs(d.documentDate), partnerId: d.partnerId ?? undefined, branchId: d.branchId ?? undefined, shelfId: d.shelfId ?? undefined,
-        note: d.note ?? undefined, sourceDocumentId: d.sourceDocumentId ?? undefined,
+        note: d.note ?? undefined, sourceDocumentId: d.sourceDocumentId ?? undefined, staffId: d.staffId ?? undefined,
       })
       setLines(d.lines.map((l) => ({
         key: l.id,
@@ -308,6 +308,7 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
   }
   const logistics = useQuery({ queryKey: ['logistics', shopId], queryFn: () => logisticsApi.get(shopId) })
   const shelves = useQuery({ queryKey: ['shelves', shopId], queryFn: () => masterDataApi.list(shopId, 'shelf', { page: 1, pageSize: 100, isActive: true }) })
+  const sellers = useQuery({ queryKey: ['stock-sellers', shopId], enabled: kind === 'SalesInvoice', queryFn: () => stockApi.sellers(shopId) })
 
   const update = (key: string, patch: Partial<LineRow>) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...patch } : l)))
   const lineTotal = (l: LineRow) => {
@@ -325,6 +326,8 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
       documentDate: v.documentDate ? (v.documentDate as dayjs.Dayjs).format('YYYY-MM-DD') : null,
       partnerId: v.partnerId ?? null,
       sourceDocumentId: sourceKind ? v.sourceDocumentId ?? null : null,
+      // Sales: the staff chosen (empty = whoever saves it); a customer return takes the staff of its sale on the server
+      staffId: kind === 'SalesInvoice' ? v.staffId ?? null : null,
       branchId: v.branchId ?? null,
       shelfId: v.shelfId ?? null,
       note: v.note ?? null,
@@ -375,6 +378,13 @@ const DocumentEditor = ({ shopId, kinds, id, onClose, onSaved }: {
             <Select showSearch allowClear filterOption={false} style={{ width: 280 }} onSearch={setPartnerQ} placeholder={supplierSide(kind) ? 'Chọn nhà cung cấp' : 'Khách lẻ'}
               options={(partners.data?.items ?? []).map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))} />
           </Form.Item>
+          {kind === 'SalesInvoice' && (
+            <Form.Item name="staffId" label="Nhân viên bán" tooltip="Doanh thu của phiếu tính cho nhân viên này; để trống là người lập phiếu.">
+              <Select allowClear showSearch optionFilterProp="label" style={{ width: 220 }} placeholder="Người lập phiếu" data-testid="stock-staff"
+                options={(sellers.data ?? []).map((s) => ({ value: s.userId, label: s.name }))} />
+            </Form.Item>
+          )}
+          {kind === 'CustomerReturn' && <Form.Item label="Nhân viên bán"><span>Theo phiếu xuất bán gốc</span></Form.Item>}
           <Form.Item name="branchId" label="Chi nhánh / kho">
             <Select allowClear style={{ width: 200 }} placeholder="Kho mặc định"
               options={(logistics.data?.warehouses ?? []).map((w) => ({ value: w.id, label: w.name }))} />

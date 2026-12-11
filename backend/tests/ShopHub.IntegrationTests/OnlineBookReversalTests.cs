@@ -92,6 +92,9 @@ public class OnlineBookReversalTests(ApiFactory factory)
         back.Status.Should().Be(DocumentStatus.Approved);
         back.IsOnline.Should().BeTrue();
         back.SourceDocumentId.Should().Be(sale.Id);
+        // UC27 doanh thu nhân viên (Phase 17 item 23): the reversal counts against the staff of the sale, not "Không xác định"
+        sale.StaffId.Should().NotBeNull();
+        back.StaffId.Should().Be(sale.StaffId);
         return back;
     }
 

@@ -29,10 +29,10 @@ public sealed class InventoryWriter(IApplicationDbContext db, IClock clock)
         if (changed == 0) return false;
         // The cost the stock moved at (XNT values by what really happened, not by today's average): given on receipts, else the
         // average of this moment — the row is locked by the UPDATE above, so it cannot change before the commit
-        decimal? cost = ds == 0 ? null
+        decimal? unitCost = ds == 0 ? null
             : move.UnitCost ?? await db.Skus.Where(s => s.Id == move.SkuId).Select(s => s.AverageCost).FirstAsync(ct);
         db.InventoryMovements.Add(new InventoryMovement(move.SkuId, ds, dr, move.Reason, move.RefType, move.RefId, move.ActorId, move.Note, clock.UtcNow,
-            cost));
+            unitCost));
         return true;
     }
 }

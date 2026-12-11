@@ -19,7 +19,7 @@ const SalesStatsPage = ({ shopId }: { shopId: string }) => {
   return (
     <Card title="Thống kê bán hàng">
       <Tabs activeKey={tab} onChange={setTab} items={[
-        { key: 'staff', label: 'Doanh thu', children: tab === 'staff' && <StaffRevenueView shopId={shopId} /> },
+        { key: 'staff', label: 'Doanh số & doanh thu', children: tab === 'staff' && <StaffRevenueView shopId={shopId} /> },
         { key: 'warnings', label: 'Đơn hàng cảnh báo', children: tab === 'warnings' && <WarningsView shopId={shopId} /> },
       ]} />
     </Card>
@@ -43,6 +43,20 @@ const StaffRevenueView = ({ shopId }: { shopId: string }) => {
       {data.isError && <Alert type="error" showIcon message={errorOf(data.error)} />}
       {d && (
         <>
+          {/* UC27 "Thống kê doanh số theo biểu đồ": invoices and net units of the same documents as the revenue (Phase 17 item 22) */}
+          <Card size="small" title="Doanh số của cửa hàng (số phiếu bán, số lượng bán thuần)" data-testid="shop-sales-chart">
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={d.series.map((p) => ({ label: p.label, 'Số phiếu bán': p.invoices, 'Số lượng bán thuần': p.units }))}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" />
+                <YAxis tickFormatter={(v: number) => formatNumber(v)} width={60} />
+                <Tooltip formatter={(v: number) => formatNumber(v)} />
+                <Legend />
+                <Bar dataKey="Số phiếu bán" fill={SERIES_COLORS[0]} />
+                <Bar dataKey="Số lượng bán thuần" fill={SERIES_COLORS[1]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
           {/* UC27 "Thống kê doanh thu theo biểu đồ": the whole shop, every staff included (L227) */}
           <Card size="small" title="Doanh thu thuần của cửa hàng" data-testid="shop-revenue-chart">
             <ResponsiveContainer width="100%" height={240}>

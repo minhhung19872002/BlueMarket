@@ -91,8 +91,12 @@ public sealed class StockDocumentWriter(IApplicationDbContext db, IClock clock)
         await CheckReferencesAsync(shopId, input, ct);
         var partnerId = await CheckReturnAsync(shopId, id, input, ct);
         var lines = await LinesAsync(shopId, input.Lines, ct);
+        // UC27 doanh thu nhân viên (Phase 17 item 23): a customer return counts against the staff of the sale it undoes, whoever enters it
+        var staffId = input.Kind == StockDocumentKind.CustomerReturn && input.SourceDocumentId is { } sale
+            ? await db.StockDocuments.Where(d => d.Id == sale).Select(d => d.StaffId).SingleAsync(ct)
+            : input.StaffId ?? (id is null ? userId : doc.StaffId);
         doc.Edit(input.DocumentDate ?? VietnamTime.Today(clock.UtcNow), input.BranchId, input.ShelfId, partnerId, input.SourceDocumentId,
-            input.StaffId ?? (id is null ? userId : doc.StaffId), input.Note, lines);
+            staffId, input.Note, lines);
         return doc;
     }
 
@@ -112,7 +116,8 @@ public sealed class StockDocumentWriter(IApplicationDbContext db, IClock clock)
         }
         if (input.SourceDocumentId is { } src && !await db.StockDocuments.AnyAsync(d => d.Id == src && d.ShopId == shopId, ct))
             throw new NotFoundException("Không tìm thấy phiếu gốc.");
-        if (input.StaffId is { } staff && !await db.ShopStaff.AnyAsync(x => x.ShopId == shopId && x.UserId == staff, ct))
+        if (input.StaffId is { } staff && !await db.ShopStaff.AnyAsync(x => x.ShopId == shopId && x.UserId == staff, ct)
+            && !await db.Shops.AnyAsync(x => x.Id == shopId && x.OwnerId == staff, ct))
             throw new NotFoundException("Không tìm thấy nhân viên.");
     }
 
@@ -283,6 +288,24 @@ public sealed class StockDocumentHandler(IApplicationDbContext db, SellerAccess 
     {
         await access.RequireAsync(request.ShopId, ShopPermissions.InventoryManage, ct);
         return await LoadAsync(db, request.ShopId, request.Id, ct);
+    }
+}
+
+public record StockSellerDto(Guid UserId, string Name);
+
+/// <summary>Who can be the seller on a document (UC27 doanh thu nhân viên): the shop's owner and its staff.</summary>
+public record StockSellersQuery(Guid ShopId) : IRequest<IReadOnlyList<StockSellerDto>>;
+
+public sealed class StockSellersHandler(IApplicationDbContext db, SellerAccess access) : IRequestHandler<StockSellersQuery, IReadOnlyList<StockSellerDto>>
+{
+    public async Task<IReadOnlyList<StockSellerDto>> Handle(StockSellersQuery request, CancellationToken ct)
+    {
+        await access.RequireAsync(request.ShopId, ShopPermissions.InventoryManage, ct);
+        var owner = await db.Shops.Where(s => s.Id == request.ShopId).Select(s => s.OwnerId).SingleAsync(ct);
+        var ids = await db.ShopStaff.Where(x => x.ShopId == request.ShopId).Select(x => x.UserId).ToListAsync(ct);
+        ids.Add(owner);
+        return await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).OrderBy(u => u.FullName).ThenBy(u => u.Id)
+            .Select(u => new StockSellerDto(u.Id, u.FullName)).ToListAsync(ct);
     }
 }
 
