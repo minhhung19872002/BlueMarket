@@ -99,3 +99,10 @@
   margin-bottom: 12px;
   font-size: 14px;
 }
+
+/* UC62: voucher kept for some CRM tiers */
+.vh-tier {
+  font-size: 12px;
+  color: #b8860b;
+  font-weight: 600;
+}

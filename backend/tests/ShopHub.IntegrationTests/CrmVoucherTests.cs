@@ -14,12 +14,12 @@ namespace ShopHub.IntegrationTests;
 [Collection(ApiCollection.Name)]
 public class CrmVoucherTests(ApiFactory factory)
 {
-    private static object Input(string code, long value, string[]? provinces = null, Guid[]? unions = null) => new
+    private static object Input(string code, long value, string[]? provinces = null, Guid[]? unions = null, Guid[]? tiers = null) => new
     {
         code, name = "Ưu đãi Chợ Tết", type = "Amount", discountValue = value, discountPercentBp = 0, maxDiscount = (long?)null, minOrder = 0,
         audience = "Everyone", categoryIds = Array.Empty<Guid>(), productIds = Array.Empty<Guid>(),
         startAt = DateTimeOffset.UtcNow.AddMinutes(-5), endAt = DateTimeOffset.UtcNow.AddDays(5), totalQuota = 100, perUserLimit = 1, isPublic = true,
-        channel = "All", targetProvinceCodes = provinces ?? [], targetUnionIds = unions ?? [], targetTierIds = Array.Empty<Guid>(),
+        channel = "All", targetProvinceCodes = provinces ?? [], targetUnionIds = unions ?? [], targetTierIds = tiers ?? [],
     };
 
     private async Task<TestUser> MemberAsync(string province, Guid? union = null)
@@ -40,6 +40,56 @@ public class CrmVoucherTests(ApiFactory factory)
         var list = (await (await user.Client.GetAsync($"/api/vouchers?all=true&q={code}")).ReadEnvelopeAsync()).Data;
         var row = list.EnumerateArray().Single(x => x.GetProperty("voucher").Str("code") == code);
         return row.GetProperty("problem").ValueKind == JsonValueKind.Null ? null : row.Str("problem");
+    }
+
+    [Fact]
+    public async Task A_tier_voucher_names_its_tier_to_other_buyers_and_the_tier_card_lists_it_with_the_benefits()
+    {
+        // UC62 quyền lợi (Phase 17 item 30): a tier no nightly ranking reaches; one buyer is placed in it
+        var name = $"Hạng Bạch Kim {Guid.NewGuid().ToString("N")[..4]}";
+        var tierId = await factory.WithDbAsync(async db =>
+        {
+            var t = new ShopHub.Domain.Crm.CustomerTier("T" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), name,
+                9_000_000_000_000 + Random.Shared.Next(1_000_000), 0, "Miễn phí đổi trả 30 ngày", null, "gold", 0, true);
+            db.CustomerTiers.Add(t);
+            await db.SaveChangesAsync();
+            return t.Id;
+        });
+        var vip = await MemberAsync("79");
+        var other = await MemberAsync("79");
+        await factory.WithDbAsync(async db =>
+        {
+            var p = new ShopHub.Domain.Crm.CustomerProfile(vip.Id, ShopHub.Domain.Crm.CustomerSource.Manual, DateTimeOffset.UtcNow);
+            p.Rank(0, 0, null, tierId, DateTimeOffset.UtcNow);
+            db.CustomerProfiles.Add(p);
+            return await db.SaveChangesAsync();
+        });
+        var admin = await factory.CreateUserAsync(Permissions.VoucherManage);
+        var code = $"HANG{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+        (await admin.Client.PostAsJsonAsync("/api/admin/vouchers", Input(code, 20_000, tiers: [tierId]))).EnsureSuccessStatusCode();
+
+        // Another buyer is told which tier the voucher is for, on the voucher itself and as the reason it cannot be used
+        var row = (await (await other.Client.GetAsync($"/api/vouchers?all=true&q={code}")).ReadEnvelopeAsync()).Data.EnumerateArray()
+            .Single(x => x.GetProperty("voucher").Str("code") == code);
+        row.GetProperty("tierNames").EnumerateArray().Select(x => x.GetString()).Should().Equal(name);
+        row.Str("problem").Should().Be($"Mã chỉ dành cho khách hàng hạng {name}.");
+        (await ProblemAsync(vip, code)).Should().BeNull();
+        var none = await other.Client.GetAsync("/api/account/customer-tier");
+        none.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await none.ReadEnvelopeAsync()).Data.ValueKind.Should().Be(JsonValueKind.Null);
+
+        // The buyer's tier card: its benefits and the vouchers kept for it
+        var card = (await (await vip.Client.GetAsync("/api/account/customer-tier")).ReadEnvelopeAsync()).Data;
+        card.Str("name").Should().Be(name);
+        card.Str("benefits").Should().Be("Miễn phí đổi trả 30 ngày");
+        var kept = card.GetProperty("vouchers").EnumerateArray().Single(x => x.GetProperty("voucher").Str("code") == code);
+        kept.GetProperty("claimed").GetBoolean().Should().BeFalse();
+        kept.GetProperty("problem").ValueKind.Should().Be(JsonValueKind.Null);
+
+        // The CRM tier list counts the vouchers that name the tier
+        var crm = await factory.CreateUserAsync(Permissions.CrmCustomerView);
+        var tiers = (await (await crm.Client.GetAsync($"/api/admin/crm/tiers?q={Uri.EscapeDataString(name)}")).ReadEnvelopeAsync()).Data.GetProperty("items");
+        tiers[0].GetProperty("voucherCount").GetInt32().Should().Be(1);
     }
 
     [Fact]

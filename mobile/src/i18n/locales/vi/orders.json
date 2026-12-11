@@ -113,7 +113,8 @@
     "minOrder": "Đơn tối thiểu {{amount}}",
     "useNow": "Dùng ngay",
     "claim": "Lấy mã",
-    "buyNow": "Mua ngay"
+    "buyNow": "Mua ngay",
+    "forTiers": "Dành cho hạng {{tiers}}"
   },
   "wallet": {
     "title": "Kho voucher",
@@ -140,7 +141,8 @@
     "revoked": "Đã bị thu hồi",
     "details": "Xem chi tiết",
     "used": "Đã dùng",
-    "expired": "Đã hết hạn"
+    "expired": "Đã hết hạn",
+    "tier": "Hạng {{name}} — quyền lợi của bạn"
   },
   "hub": {
     "title": "Trung tâm voucher",

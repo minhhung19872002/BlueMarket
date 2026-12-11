@@ -4,6 +4,7 @@ using ShopHub.Api.Common;
 using ShopHub.Api.Security;
 using ShopHub.Application.Common;
 using ShopHub.Application.Features.Marketing;
+using ShopHub.Application.Features.Promo;
 using ShopHub.Application.Security;
 using ShopHub.Domain.Promo;
 
@@ -49,6 +50,11 @@ public sealed class LoyaltyController : ApiControllerBase
     [HttpGet("membership")]
     [ProducesResponseType<ApiResponse<MembershipDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Membership(CancellationToken ct) => OkData(await Sender.Send(new MembershipQuery(), ct));
+
+    /// <summary>UC62: hạng khách hàng (CRM) của người gọi, quyền lợi và voucher dành riêng cho hạng; null khi chưa được xếp hạng.</summary>
+    [HttpGet("customer-tier")]
+    [ProducesResponseType<ApiResponse<MyCustomerTierDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CustomerTier(CancellationToken ct) => OkData(await Sender.Send(new MyCustomerTierQuery(), ct));
 
     [HttpGet("check-in")]
     [ProducesResponseType<ApiResponse<CheckInStatusDto>>(StatusCodes.Status200OK)]

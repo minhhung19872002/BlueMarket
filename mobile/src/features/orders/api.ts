@@ -41,6 +41,18 @@ export interface FullWalletVoucher {
   usedByMe: number;
   problem: string | null;
   shopSlug?: string | null;
+  // UC62: the CRM tiers the voucher is kept for (empty = everyone)
+  tierNames?: string[] | null;
+}
+
+/** UC62: the buyer's CRM tier, its benefits and the vouchers kept for it (null = not ranked yet) */
+export interface MyCustomerTier {
+  id: string;
+  name: string;
+  color: string;
+  iconUrl: string | null;
+  benefits: string | null;
+  vouchers: FullWalletVoucher[];
 }
 
 export type WalletTab = 'Valid' | 'ExpiringSoon' | 'Used' | 'Expired';
@@ -61,6 +73,7 @@ export const vouchersApi = {
   hub: (q: string) => api<FullWalletVoucher[]>(`/vouchers?all=true${q ? `&q=${enc(q)}` : ''}`),
   claim: (voucherId: string) => command(`/account/vouchers/${voucherId}/claim`, { body: {} }),
   mine: (tab: WalletTab) => api<FullWalletVoucher[]>(`/account/vouchers?tab=${tab}`),
+  customerTier: () => api<MyCustomerTier | null>('/account/customer-tier'),
 };
 
 // ---------- e-gift vouchers Công đoàn (spec 7.1) ----------

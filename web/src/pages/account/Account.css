@@ -1391,3 +1391,28 @@ img.header-user-avatar {
   color: var(--sh-primary);
   margin: 4px 0;
 }
+
+/* UC62 quyền lợi theo hạng (Phase 17 item 30) */
+.customer-tier {
+  border: 1px solid #f0d58c;
+  background: #fffbea;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+.customer-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.customer-tier-benefits {
+  margin: 6px 0 8px;
+  white-space: pre-line;
+  color: #555;
+}
+.voucher-tier {
+  font-size: 12px;
+  color: #b8860b;
+  font-weight: 600;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ordersApi, proxyLabel, walletApi, type OrderDetail, type OrderStatus, type OrderTab, type ShipmentEvent, type VoucherInfo, type WalletTab } from '../../api/commerce';
+import { ordersApi, proxyLabel, tierNote, walletApi, type OrderDetail, type OrderStatus, type OrderTab, type ShipmentEvent, type VoucherInfo, type WalletTab } from '../../api/commerce';
 import { CART_KEY } from '../../context/CartContext';
 import { marketingApi } from '../../api/marketing';
 import { ApiError } from '../../api/http';
@@ -368,6 +368,38 @@ const WALLET_TABS: { key: WalletTab; label: string }[] = [
   { key: 'Expired', label: 'Hết hạn' },
 ];
 
+/** UC62 quyền lợi (Phase 17 item 30): the buyer's CRM tier, its benefits and the vouchers only that tier may use. */
+const CustomerTierSection = ({ onClaim }: { onClaim: (id: string) => void }) => {
+  const tier = useQuery({ queryKey: ['wallet', 'customer-tier'], queryFn: walletApi.customerTier });
+  const t = tier.data;
+  if (!t) return null;
+  return (
+    <section className="customer-tier" data-testid="customer-tier">
+      <div className="customer-tier-head">
+        {t.iconUrl && <img src={t.iconUrl} alt="" width={28} height={28} />}
+        <strong>Hạng {t.name}</strong>
+      </div>
+      {t.benefits && <p className="customer-tier-benefits" data-testid="customer-tier-benefits">{t.benefits}</p>}
+      {t.vouchers.length > 0 && (
+        <div className="voucher-list">
+          {t.vouchers.map((w) => (
+            <div key={w.voucher.id} className="voucher-ticket" data-testid="tier-voucher">
+              <div className="voucher-ticket-side">Ưu đãi hạng {t.name}</div>
+              <div className="voucher-ticket-body">
+                <strong>{describe(w.voucher)}</strong>
+                <span>Mã {w.voucher.code} · HSD {formatDate(w.voucher.endAt)}</span>
+              </div>
+              {w.claimed
+                ? <Link to={voucherBuyNowPath(w)} onClick={() => carryVoucherToCheckout(w.voucher)} className="account-btn">Mua ngay</Link>
+                : <button className="account-btn" onClick={() => onClaim(w.voucher.id)} data-testid="tier-voucher-claim">Lưu</button>}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
 /** /tai-khoan/voucher — saved vouchers plus the platform's public ones to save. */
 export const VouchersPage = () => {
   usePageTitle('Ví voucher');
@@ -391,6 +423,7 @@ export const VouchersPage = () => {
       <h2 className="account-title">Ví voucher</h2>
       {message && <div className="account-message" role="status">{message}</div>}
       <GiftVoucherSection />
+      <CustomerTierSection onClaim={claim} />
       {/* One row at any width, scrolled sideways on phones like the order tabs (G8 D) */}
       <div className="account-tabs account-tabs--scroll">
         {WALLET_TABS.map((t) => (
@@ -408,6 +441,7 @@ export const VouchersPage = () => {
               <span>Mã {w.voucher.code} · HSD {formatDate(w.voucher.endAt)}</span>
               {/* UC43: thời gian còn lại + mua ngay với voucher (L229) */}
               {(tab === 'Valid' || tab === 'ExpiringSoon') && <span className="voucher-time-left" data-testid="my-voucher-left">{timeLeft(w.voucher.endAt)}</span>}
+              {tierNote(w) && <span className="voucher-tier">{tierNote(w)}</span>}
               {w.problem && <span className="voucher-problem">{w.problem}</span>}
             </div>
             {(tab === 'Valid' || tab === 'ExpiringSoon') && (
@@ -427,6 +461,8 @@ export const VouchersPage = () => {
             <div className="voucher-ticket-body">
               <strong>{describe(w.voucher)}</strong>
               <span>Mã {w.voucher.code} · HSD {formatDate(w.voucher.endAt)}</span>
+              {tierNote(w) && <span className="voucher-tier">{tierNote(w)}</span>}
+              {w.problem && <span className="voucher-problem">{w.problem}</span>}
             </div>
             <button className="account-btn" onClick={() => claim(w.voucher.id)} data-testid="claim-voucher">Lưu</button>
           </div>

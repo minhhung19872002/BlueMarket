@@ -86,6 +86,7 @@ function VoucherRow({ w, signedIn, claiming, onClaim }: { w: FullWalletVoucher; 
       <Text>{v.name}</Text>
       <Text style={s.cond}>{t('orders.voucher.minOrder', { amount: formatPrice(v.minOrder) })}{left !== null ? t('orders.hub.usesLeft', { count: left }) : ''}</Text>
       <Countdown endAt={v.endAt} style={{ fontSize: 13 }} />
+      {!!w.tierNames?.length && <Text style={{ color: '#b8860b', fontSize: 13, fontWeight: '600' }} testID={`voucher-tier-${w.voucher.code}`}>{t('orders.voucher.forTiers', { tiers: w.tierNames.join(', ') })}</Text>}
       {!!w.problem && signedIn && <Text style={{ color: colors.warning, fontSize: 13 }}>{w.problem}</Text>}
       <View style={s.actions}>
         {w.claimed

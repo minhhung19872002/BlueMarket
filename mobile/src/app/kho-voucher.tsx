@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { Stack, router } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatPrice } from '@/lib/format';
 import { colors, space } from '@/lib/theme';
 import { Button, Empty, ErrorView, Loading, styles as ui } from '@/components/ui';
@@ -88,6 +88,7 @@ export default function VoucherWallet() {
         <Pressable style={s.hub} onPress={() => router.push('/trung-tam-voucher')} accessibilityRole="link" testID="wallet-hub">
           <Text style={{ color: colors.primary, fontWeight: '600' }}>{t('orders.wallet.hubLink')}</Text>
         </Pressable>
+        <TierCard />
         {body()}
       </ScrollView>
     </View>
@@ -113,6 +114,40 @@ function GiftRow({ g }: { g: GiftVoucherFull }) {
   );
 }
 
+/** UC62 quyền lợi (Phase 17 item 30): the buyer's CRM tier, its benefits and the vouchers kept for it */
+function TierCard() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const tier = useQuery({ queryKey: ['customer-tier'], queryFn: vouchersApi.customerTier });
+  const claim = useMutation({
+    mutationFn: (id: string) => vouchersApi.claim(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['customer-tier'] });
+      void queryClient.invalidateQueries({ queryKey: ['my-vouchers'] });
+    },
+  });
+  const d = tier.data;
+  if (!d) return null;
+  return (
+    <View style={[ui.card, s.tier]} testID="customer-tier">
+      <Text style={{ fontWeight: '700', fontSize: 16 }}>{t('orders.wallet.tier', { name: d.name })}</Text>
+      {!!d.benefits && <Text style={{ color: colors.muted, marginTop: space.xs }} testID="customer-tier-benefits">{d.benefits}</Text>}
+      {d.vouchers.map((w) => (
+        <View key={w.voucher.id} style={s.tierRow} testID={`tier-voucher-${w.voucher.code}`}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '600' }}>{voucherValue(w.voucher, formatPrice)}</Text>
+            <Text style={s.cond}>{w.voucher.code}</Text>
+          </View>
+          {w.claimed
+            ? <Button title={t('orders.voucher.useNow')} variant="outline" onPress={() => openVoucherTarget(w.voucher)} style={s.btn} />
+            : <Button title={t('orders.voucher.claim')} onPress={() => claim.mutate(w.voucher.id)} loading={claim.isPending && claim.variables === w.voucher.id}
+                style={s.btn} testID={`tier-voucher-claim-${w.voucher.code}`} />}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function CodeRow({ w, past }: { w: FullWalletVoucher; past?: boolean }) {
   const { t } = useTranslation();
   const v = w.voucher;
@@ -123,6 +158,7 @@ function CodeRow({ w, past }: { w: FullWalletVoucher; past?: boolean }) {
       <Text>{v.name}</Text>
       <Text style={s.cond}>{t('orders.voucher.minOrder', { amount: formatPrice(v.minOrder) })}</Text>
       {past ? <Text style={s.cond}>{w.usedByMe > 0 ? t('orders.wallet.used') : t('orders.wallet.expired')}</Text> : <Countdown endAt={v.endAt} style={{ fontSize: 13 }} />}
+      {!!w.tierNames?.length && <Text style={{ color: '#b8860b', fontSize: 13, fontWeight: '600' }}>{t('orders.voucher.forTiers', { tiers: w.tierNames.join(', ') })}</Text>}
       {!past && !!w.problem && <Text style={{ color: colors.warning, fontSize: 13 }}>{w.problem}</Text>}
       {!past && <Button title={t('orders.voucher.useNow')} onPress={() => openVoucherTarget(v)} style={{ ...s.btn, marginTop: space.sm }} testID={`wallet-use-${v.code}`} />}
     </View>
@@ -130,6 +166,8 @@ function CodeRow({ w, past }: { w: FullWalletVoucher; past?: boolean }) {
 }
 
 const s = StyleSheet.create({
+  tier: { borderColor: '#f0d58c', borderWidth: 1, backgroundColor: '#fffbea' },
+  tierRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   tabs: { flexGrow: 0, backgroundColor: colors.surface },
   tab: { paddingHorizontal: space.md, minHeight: 48, justifyContent: 'center' },
   tabOn: { borderBottomWidth: 2, borderBottomColor: colors.primary },

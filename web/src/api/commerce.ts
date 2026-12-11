@@ -472,7 +472,23 @@ export interface WalletVoucher {
   problem: string | null;
   // Shop vouchers: where "Mua ngay" leads
   shopSlug?: string | null;
+  // UC62: the CRM tiers the voucher is kept for (empty = everyone)
+  tierNames?: string[] | null;
 }
+
+/** UC62: the buyer's CRM tier, its benefits and the vouchers kept for it */
+export interface MyCustomerTier {
+  id: string;
+  name: string;
+  color: string;
+  iconUrl: string | null;
+  benefits: string | null;
+  vouchers: WalletVoucher[];
+}
+
+/** "Dành cho hạng Vàng, Kim cương", or null when every buyer may use it */
+export const tierNote = (w: Pick<WalletVoucher, 'tierNames'>): string | null =>
+  w.tierNames && w.tierNames.length > 0 ? `Dành cho hạng ${w.tierNames.join(', ')}` : null;
 
 export type WalletTab = 'Valid' | 'ExpiringSoon' | 'Used' | 'Expired';
 
@@ -488,5 +504,6 @@ export const walletApi = {
   hub: (q?: string) => apiRequest<WalletVoucher[]>(`/vouchers?all=true${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   claim: (voucherId: string) => apiCommand(`/account/vouchers/${voucherId}/claim`, { method: 'POST' }),
   mine: (tab: WalletTab) => apiRequest<WalletVoucher[]>(`/account/vouchers?tab=${tab}`),
+  customerTier: () => apiRequest<MyCustomerTier | null>('/account/customer-tier'),
   coins: (page: number) => apiRequest<CoinWallet>(`/account/coins?page=${page}&pageSize=20`),
 };

@@ -32,8 +32,10 @@ export interface CustomerTier {
   sortOrder: number
   isActive: boolean
   customerCount: number
+  // UC62: vouchers kept for this tier (Phase 17 item 30)
+  voucherCount: number
 }
-export type CustomerTierInput = Omit<CustomerTier, 'id' | 'customerCount'>
+export type CustomerTierInput = Omit<CustomerTier, 'id' | 'customerCount' | 'voucherCount'>
 
 export type CustomerSort = 'Newest' | 'SpendDesc' | 'OrdersDesc' | 'LastOrderDesc' | 'NameAsc'
 

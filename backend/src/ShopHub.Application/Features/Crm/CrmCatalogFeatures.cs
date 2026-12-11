@@ -92,7 +92,7 @@ public sealed class DeleteCustomerStatusHandler(IApplicationDbContext db, IClock
 }
 
 public record CustomerTierDto(Guid Id, string Code, string Name, long MinSpend, int MinOrders, string? Benefits, string? IconUrl, string Color,
-    int SortOrder, bool IsActive, int CustomerCount);
+    int SortOrder, bool IsActive, int CustomerCount, int VoucherCount = 0);
 
 public record CustomerTiersQuery(string? Q, bool? IsActive, int Page = 1, int PageSize = PagingLimits.DefaultPageSize)
     : IRequest<PagedResult<CustomerTierDto>>, IPagedRequest;
@@ -115,7 +115,7 @@ public sealed class CustomerTiersHandler(IApplicationDbContext db) : IRequestHan
         if (r.IsActive is { } active) q = q.Where(t => t.IsActive == active);
         return await q.OrderBy(t => t.MinSpend).ThenBy(t => t.MinOrders).ThenBy(t => t.Id).ToPagedResultAsync(t => new CustomerTierDto(
             t.Id, t.Code, t.Name, t.MinSpend, t.MinOrders, t.Benefits, t.IconUrl, t.Color, t.SortOrder, t.IsActive,
-            db.CustomerProfiles.Count(p => p.TierId == t.Id)), r, ct);
+            db.CustomerProfiles.Count(p => p.TierId == t.Id), db.Vouchers.Count(v => v.TargetTierIds.Contains(t.Id))), r, ct);
     }
 }
 

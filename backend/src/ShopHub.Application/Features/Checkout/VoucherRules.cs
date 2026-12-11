@@ -79,7 +79,12 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
             if (v.TargetUnionIds.Count > 0 && !v.TargetUnionIds.Any(t.Unions.Contains)) return "Mã chỉ dành cho đoàn viên của một số đơn vị công đoàn.";
             if (v.TargetProvinceCodes.Count > 0 && (t.Province is null || !v.TargetProvinceCodes.Contains(t.Province)))
                 return "Mã chỉ dành cho đoàn viên ở một số tỉnh, thành phố.";
-            if (v.TargetTierIds.Count > 0 && (t.Tier is null || !v.TargetTierIds.Contains(t.Tier.Value))) return "Mã chỉ dành cho một số hạng khách hàng.";
+            if (v.TargetTierIds.Count > 0 && (t.Tier is null || !v.TargetTierIds.Contains(t.Tier.Value)))
+            {
+                // UC62: say which tiers (Phase 17 item 30)
+                var names = await db.CustomerTiers.AsNoTracking().Where(x => v.TargetTierIds.Contains(x.Id)).OrderBy(x => x.MinSpend).Select(x => x.Name).ToListAsync(ct);
+                return names.Count == 0 ? "Mã chỉ dành cho một số hạng khách hàng." : $"Mã chỉ dành cho khách hàng hạng {string.Join(", ", names)}.";
+            }
         }
         return null;
     }

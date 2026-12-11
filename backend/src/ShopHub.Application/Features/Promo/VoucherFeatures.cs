@@ -279,7 +279,22 @@ public sealed class StopShopVoucherHandler(IApplicationDbContext db, SellerAcces
 
 // ---------- buyer: discover, save, wallet ----------
 
-public record WalletVoucherDto(VoucherDto Voucher, bool Claimed, int UsedByMe, string? Problem, string? ShopSlug = null);
+/// <param name="TierNames">UC62: the CRM tiers the voucher is kept for (empty = every tier)</param>
+public record WalletVoucherDto(VoucherDto Voucher, bool Claimed, int UsedByMe, string? Problem, string? ShopSlug = null,
+    IReadOnlyList<string>? TierNames = null);
+
+public static class VoucherTiers
+{
+    /// <summary>Names of the CRM tiers the vouchers are kept for, by tier id.</summary>
+    public static async Task<Dictionary<Guid, string>> NamesAsync(IApplicationDbContext db, IEnumerable<Voucher> vouchers, CancellationToken ct)
+    {
+        var ids = vouchers.SelectMany(v => v.TargetTierIds).Distinct().ToList();
+        return ids.Count == 0 ? [] : await db.CustomerTiers.AsNoTracking().Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Name, ct);
+    }
+
+    public static IReadOnlyList<string> Of(Voucher v, Dictionary<Guid, string> names) =>
+        v.TargetTierIds.Select(id => names.GetValueOrDefault(id)).OfType<string>().ToList();
+}
 
 /// <summary>Public vouchers still running — of the platform, or of one shop (shop page / cart block).</summary>
 // UC35: All = the voucher hub (platform and every shop's public vouchers), Q searches name / code / shop name without accents
@@ -318,13 +333,14 @@ public sealed class AvailableVouchersHandler(IApplicationDbContext db, VoucherEv
         var shops = await db.Shops.AsNoTracking().Where(s => shopIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => new { s.Name, s.Slug }, ct);
         var userId = currentUser.UserId;
         var claimed = userId is null ? [] : await db.VoucherClaims.AsNoTracking().Where(c => c.UserId == userId).Select(c => c.VoucherId).ToListAsync(ct);
+        var tiers = await VoucherTiers.NamesAsync(db, list, ct);
         var result = new List<WalletVoucherDto>();
         foreach (var v in list)
         {
             var used = userId is null ? 0 : await db.VoucherUserCounters.Where(c => c.VoucherId == v.Id && c.UserId == userId).Select(c => c.UsedCount).FirstOrDefaultAsync(ct);
             var shop = v.ShopId is { } sid ? shops.GetValueOrDefault(sid) : null;
             result.Add(new WalletVoucherDto(VoucherMapping.ToDto(v, shop?.Name, now), claimed.Contains(v.Id), used,
-                userId is { } uid ? await evaluator.ProblemAsync(v, uid, ct) : null, shop?.Slug));
+                userId is { } uid ? await evaluator.ProblemAsync(v, uid, ct) : null, shop?.Slug, VoucherTiers.Of(v, tiers)));
         }
         return result;
     }
@@ -388,11 +404,51 @@ public sealed class MyVouchersHandler(IApplicationDbContext db, VoucherEvaluator
             WalletTab.ExpiringSoon => rows.Where(r => r.Used < r.Voucher.PerUserLimit && r.Voucher.IsActive && r.Voucher.EndAt > now && r.Voucher.EndAt <= soon),
             _ => rows.Where(r => r.Used < r.Voucher.PerUserLimit && r.Voucher.IsActive && r.Voucher.EndAt > now),
         };
+        var shown = filtered.OrderBy(r => r.Voucher.EndAt).ThenBy(r => r.Voucher.Id).ToList();
+        var tiers = await VoucherTiers.NamesAsync(db, shown.Select(r => r.Voucher), ct);
         var result = new List<WalletVoucherDto>();
-        foreach (var r in filtered.OrderBy(r => r.Voucher.EndAt).ThenBy(r => r.Voucher.Id))
+        foreach (var r in shown)
             result.Add(new WalletVoucherDto(VoucherMapping.ToDto(r.Voucher, r.ShopName, now), true, r.Used,
-                request.Tab is WalletTab.Valid or WalletTab.ExpiringSoon ? await evaluator.ProblemAsync(r.Voucher, userId, ct) : null));
+                request.Tab is WalletTab.Valid or WalletTab.ExpiringSoon ? await evaluator.ProblemAsync(r.Voucher, userId, ct) : null,
+                TierNames: VoucherTiers.Of(r.Voucher, tiers)));
         return result;
+    }
+}
+
+/// <summary>UC62 quyền lợi (Phase 17 item 30): the buyer's CRM tier, its declared benefits and the vouchers kept for that tier.</summary>
+public record MyCustomerTierDto(Guid Id, string Name, string Color, string? IconUrl, string? Benefits, IReadOnlyList<WalletVoucherDto> Vouchers);
+
+public record MyCustomerTierQuery : IRequest<MyCustomerTierDto?>;
+
+public sealed class MyCustomerTierHandler(IApplicationDbContext db, VoucherEvaluator evaluator, ICurrentUser currentUser, IClock clock)
+    : IRequestHandler<MyCustomerTierQuery, MyCustomerTierDto?>
+{
+    public async Task<MyCustomerTierDto?> Handle(MyCustomerTierQuery request, CancellationToken ct)
+    {
+        var userId = UserGuard.Require(currentUser);
+        var now = clock.UtcNow;
+        var tier = await (from p in db.CustomerProfiles.AsNoTracking()
+                          join t in db.CustomerTiers.AsNoTracking() on p.TierId equals t.Id
+                          where p.UserId == userId && t.IsActive
+                          select t).FirstOrDefaultAsync(ct);
+        if (tier is null) return null;
+        var vouchers = await db.Vouchers.AsNoTracking().Where(v => v.IsActive && v.IsPublic && v.EndAt > now && v.TargetTierIds.Contains(tier.Id))
+            .OrderBy(v => v.EndAt).ThenBy(v => v.Id).Take(50).ToListAsync(ct);
+        var ids = vouchers.Select(v => v.Id).ToList();
+        var shopIds = vouchers.Where(v => v.ShopId != null).Select(v => v.ShopId!.Value).Distinct().ToList();
+        var shops = await db.Shops.AsNoTracking().Where(s => shopIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => new { s.Name, s.Slug }, ct);
+        var claimed = await db.VoucherClaims.AsNoTracking().Where(c => c.UserId == userId && ids.Contains(c.VoucherId)).Select(c => c.VoucherId).ToListAsync(ct);
+        var used = await db.VoucherUserCounters.AsNoTracking().Where(c => c.UserId == userId && ids.Contains(c.VoucherId))
+            .ToDictionaryAsync(c => c.VoucherId, c => c.UsedCount, ct);
+        var names = await VoucherTiers.NamesAsync(db, vouchers, ct);
+        var rows = new List<WalletVoucherDto>();
+        foreach (var v in vouchers)
+        {
+            var shop = v.ShopId is { } sid ? shops.GetValueOrDefault(sid) : null;
+            rows.Add(new WalletVoucherDto(VoucherMapping.ToDto(v, shop?.Name, now), claimed.Contains(v.Id), used.GetValueOrDefault(v.Id),
+                await evaluator.ProblemAsync(v, userId, ct), shop?.Slug, VoucherTiers.Of(v, names)));
+        }
+        return new MyCustomerTierDto(tier.Id, tier.Name, tier.Color, tier.IconUrl, tier.Benefits, rows);
     }
 }
 

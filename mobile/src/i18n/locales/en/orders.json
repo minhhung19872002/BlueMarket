@@ -113,7 +113,8 @@
     "minOrder": "Minimum order {{amount}}",
     "useNow": "Use now",
     "claim": "Get code",
-    "buyNow": "Buy now"
+    "buyNow": "Buy now",
+    "forTiers": "For the {{tiers}} tier"
   },
   "wallet": {
     "title": "My vouchers",
@@ -140,7 +141,8 @@
     "revoked": "Revoked",
     "details": "View details",
     "used": "Used",
-    "expired": "Expired"
+    "expired": "Expired",
+    "tier": "{{name}} tier — your benefits"
   },
   "hub": {
     "title": "Voucher center",

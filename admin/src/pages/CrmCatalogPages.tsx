@@ -192,6 +192,7 @@ export const CustomerTiersPage = ({ canManage }: { canManage: boolean }) => {
           { title: 'Đơn tối thiểu', dataIndex: 'minOrders', align: 'right' },
           { title: 'Quyền lợi', dataIndex: 'benefits', render: (v: string | null) => v ?? '—' },
           { title: 'Số khách hàng', dataIndex: 'customerCount', align: 'right', render: (v: number) => formatNumber(v) },
+          { title: 'Voucher theo hạng', dataIndex: 'voucherCount', align: 'right', render: (v: number) => formatNumber(v ?? 0) },
           { title: 'Đang dùng', dataIndex: 'isActive', render: (v: boolean) => (v ? 'Có' : 'Không') },
           ...(canManage ? [{
             title: '', key: 'actions', align: 'right' as const,

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { walletApi } from '../api/commerce';
+import { tierNote, walletApi } from '../api/commerce';
 import { ApiError } from '../api/http';
 import { useAuth } from '../context/AuthContext';
 import Countdown from '../components/Countdown';
@@ -102,6 +102,7 @@ const VoucherHubPage = () => {
                   <span className="vh-quota">Đã dùng {Math.min(100, Math.round((w.voucher.usedCount / Math.max(1, w.voucher.totalQuota)) * 100))}%</span>
                 )}
                 <TimeLeft endAt={w.voucher.endAt} />
+                {tierNote(w) && <span className="vh-tier" data-testid="vh-tier">{tierNote(w)}</span>}
                 {w.problem && <span className="vh-problem">{w.problem}</span>}
               </Ticket>
             ))}
