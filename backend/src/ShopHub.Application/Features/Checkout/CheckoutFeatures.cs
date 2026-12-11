@@ -108,6 +108,9 @@ public sealed class PlaceOrderHandler(
                         ?? throw new ConflictException("Chủ phiếu quà tặng chưa có số điện thoại để nhận OTP.", "GIFT_NO_PHONE");
         }
         var proxy = plan.Quote.ProxyFor;
+        // UC53: every per-person limit (purchase limit, Flash Sale and discount per buyer) counts for the member bought
+        // for, not for the union officer placing the order (L250)
+        var beneficiary = proxy?.UserId ?? userId;
 
         var now = clock.UtcNow;
         var timeout = await parameters.GetIntAsync(ParameterKeys.PaymentTimeoutMinutes, ct);
@@ -146,11 +149,11 @@ public sealed class PlaceOrderHandler(
             }
 
             // ----- giới hạn mua mỗi người: re-counted under a per-buyer lock, so two checkouts at once cannot both pass -----
-            var limited = await purchaseLimits.ForAsync(userId, plan.Lines.Values.Select(l => l.ProductId).Distinct().ToList(), ct);
+            var limited = await purchaseLimits.ForAsync(beneficiary, plan.Lines.Values.Select(l => l.ProductId).Distinct().ToList(), ct);
             if (limited.Count > 0)
             {
-                await db.LockAsync($"purchase-limit:{userId}", ct);
-                limited = await purchaseLimits.ForAsync(userId, limited.Keys, ct);
+                await db.LockAsync($"purchase-limit:{beneficiary}", ct);
+                limited = await purchaseLimits.ForAsync(beneficiary, limited.Keys, ct);
                 foreach (var g in plan.Lines.Values.Where(l => limited.ContainsKey(l.ProductId)).GroupBy(l => l.ProductId))
                     if (g.Sum(l => l.Quantity) + limited[g.Key].Bought > limited[g.Key].Max)
                         throw new ConflictException(Cart.PurchaseLimits.Message(g.First().Name, limited[g.Key]), "PURCHASE_LIMIT");
@@ -159,7 +162,7 @@ public sealed class PlaceOrderHandler(
             // ----- Flash Sale in Redis first: the crowd is turned away here, before anything is written (L123) -----
             var flashLines = plan.Lines.Values.Where(l => l.Price?.Flash is not null).OrderBy(l => l.Price!.Flash!.ItemId).ToList();
             foreach (var line in flashLines)
-                flashTaken.Add(await flashQuota.TakeInRedisAsync(line.Price!.Flash!, userId, line.Quantity, line.Name, ct));
+                flashTaken.Add(await flashQuota.TakeInRedisAsync(line.Price!.Flash!, beneficiary, line.Quantity, line.Name, ct));
 
             // ----- orders (one per shop) -----
             var shopIds = pricing.Shops.Select(s => s.ShopId).ToList();
@@ -240,7 +243,7 @@ public sealed class PlaceOrderHandler(
                 await flashQuota.TakeInDatabaseAsync(line.Price!.Flash!, taken, line.Name, ct);
             // ----- discount programme quota and per-buyer limit (L139) -----
             foreach (var line in plan.Lines.Values.Where(l => l.Price?.Discount is not null).OrderBy(l => l.Price!.Discount!.PromotionSkuId))
-                await discountQuota.TakeAsync(line.Price!.Discount!, userId, line.Quantity, line.Name, ct);
+                await discountQuota.TakeAsync(line.Price!.Discount!, beneficiary, line.Quantity, line.Name, ct);
 
             // ----- stock holds (cart lines and free gifts, in SKU order) -----
             var holds = plan.Lines.Values.Select(l => (l.SkuId, l.Quantity, l.Name))

@@ -28,7 +28,8 @@ public sealed class PurchaseLimits(IApplicationDbContext db)
         var bought = userId is { } uid
             ? await (from i in db.OrderItems.AsNoTracking()
                      join o in db.Orders.AsNoTracking() on i.OrderId equals o.Id
-                     where o.BuyerId == uid && limited.Contains(i.ProductId) && !NotCounted.Contains(o.Status)
+                     // UC53: an order bought for a member counts for that member, not for the officer who placed it (L250)
+                     where (o.ProxyForUserId ?? o.BuyerId) == uid && limited.Contains(i.ProductId) && !NotCounted.Contains(o.Status)
                      group i by i.ProductId into g
                      select new { ProductId = g.Key, Quantity = g.Sum(x => x.Quantity) }).ToDictionaryAsync(x => x.ProductId, x => x.Quantity, ct)
             : [];

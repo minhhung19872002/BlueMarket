@@ -162,11 +162,13 @@ public sealed class CheckoutReleaser(IApplicationDbContext db, VoucherLedger vou
         var flashLines = order.Items.Where(i => i.PriceSource is Domain.Promo.PriceProgramKind.ShopFlash or Domain.Promo.PriceProgramKind.PlatformFlash
                                                 && i.PriceRefId is not null)
             .GroupBy(i => i.PriceRefId!.Value).Select(g => (g.Key, g.Sum(i => i.Quantity))).ToList();
-        if (flashLines.Count > 0) await flash.ReleaseAsync(order.BuyerId, flashLines, ct);
+        // Given back to whoever the units were counted for: the member of a UC53 order (L250)
+        var counted = order.ProxyForUserId ?? order.BuyerId;
+        if (flashLines.Count > 0) await flash.ReleaseAsync(counted, flashLines, ct);
         // ... and units bought at a discount programme price (L139)
         var discountLines = order.Items.Where(i => i.PriceSource == Domain.Promo.PriceProgramKind.Discount && i.PriceRefId is not null)
             .GroupBy(i => (i.PriceRefId!.Value, i.SkuId)).Select(g => (g.Key.Value, g.Key.SkuId, g.Sum(i => i.Quantity))).ToList();
-        if (discountLines.Count > 0) await discounts.ReleaseAsync(order.BuyerId, discountLines, ct);
+        if (discountLines.Count > 0) await discounts.ReleaseAsync(counted, discountLines, ct);
     }
 }
 

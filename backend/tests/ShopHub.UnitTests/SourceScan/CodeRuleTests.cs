@@ -475,3 +475,25 @@ public class NotificationTextTests
         offenders.Should().BeEmpty("tin SMS dùng tên sàn từ tham số SITE.PLATFORM_NAME");
     }
 }
+
+public class ProxyBeneficiaryTests
+{
+    // L250: a UC53 order (bought for a member by a union officer) counts for the member in every per-person limit. At checkout
+    // the limits take `beneficiary` (ProxyFor ?? buyer), a release takes `ProxyForUserId ?? BuyerId`; the cart alone is the
+    // payer's own (CartFeatures). Passing the payer (`userId`, `order.BuyerId`) to one of them brings the bug back.
+    private static readonly Regex PayerAsPerson = new(
+        @"purchaseLimits\.ForAsync\(\s*userId\b|TakeInRedisAsync\([^;()]*,\s*userId\s*,|discountQuota\.TakeAsync\([^;()]*,\s*userId\s*,"
+        + @"|purchase-limit:\{userId\}|\.ReleaseAsync\(\s*order\.BuyerId\b|\bo\.BuyerId\s*==\s*uid\b");
+
+    [Fact]
+    public void Per_person_limits_count_for_the_member_a_proxy_order_was_placed_for()
+    {
+        var offenders = RepoFiles.AllSourceFiles()
+            .Where(f => !f.EndsWith("CartFeatures.cs", StringComparison.Ordinal))
+            .Where(f => PayerAsPerson.IsMatch(RepoFiles.WithoutComments(File.ReadAllText(f))))
+            .Select(RepoFiles.Relative)
+            .ToList();
+
+        offenders.Should().BeEmpty("hạn mức theo người của đơn mua hộ (UC53) tính cho đoàn viên được mua hộ, không cho cán bộ đặt đơn");
+    }
+}

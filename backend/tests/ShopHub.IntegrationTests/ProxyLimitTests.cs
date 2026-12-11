@@ -1,0 +1,93 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using ShopHub.Domain.Iam;
+using ShopHub.Domain.Shops;
+using ShopHub.IntegrationTests.Infrastructure;
+
+namespace ShopHub.IntegrationTests;
+
+/// <summary>Phase 16 B: per-person limits of UC53 orders (bought for a member by a union officer) count for the member (L250).</summary>
+[Collection(ApiCollection.Name)]
+public class ProxyLimitTests(ApiFactory factory)
+{
+    private const string Product = "Hộp Bánh Giới Hạn Mua Hộ";
+
+    private async Task<Guid> OrgAsync() => await factory.WithDbAsync(async db =>
+    {
+        var org = new UnionOrganization($"CD{Guid.NewGuid():N}"[..12].ToUpperInvariant(), $"Công đoàn mua hộ {Guid.NewGuid():N}"[..30],
+            UnionLevel.Grassroots, null, "01");
+        db.UnionOrganizations.Add(org);
+        await db.SaveChangesAsync();
+        return org.Id;
+    });
+
+    private async Task<TestUser> MemberAsync(Guid orgId, bool officer = false)
+    {
+        var user = await factory.CreateUserAsync();
+        await factory.WithDbAsync(async db =>
+        {
+            var p = new MemberProfile(user.Id, MemberSource.Imported);
+            p.SetUnion(orgId, "01", null);
+            p.SetUnionOfficer(officer);
+            db.MemberProfiles.Add(p);
+            return await db.SaveChangesAsync();
+        });
+        return user;
+    }
+
+    /// <summary>Puts one unit in the payer's cart and places a COD order, for <paramref name="forMember"/> when given.</summary>
+    private async Task<HttpResponseMessage> BuyAsync(TestUser payer, TestStore store, Guid? forMember)
+    {
+        (await payer.Client.PostAsJsonAsync("/api/cart/items", new { skuId = store.Skus[Product], quantity = 1 })).EnsureSuccessStatusCode();
+        var ward = await factory.WithDbAsync(db => CommerceFixtures.FirstWardAsync(db, "01"));
+        var request = new
+        {
+            addressId = (Guid?)null,
+            shops = new[] { new { shopId = store.ShopId, voucherCode = (string?)null, carrierCode = (string?)null, note = (string?)null } },
+            platformVoucherCode = (string?)null, freeshipVoucherCode = (string?)null, useCoins = false, paymentMethod = "Cod",
+            proxyForUserId = forMember,
+            receiver = new { receiverName = "Người nhận thử", phone = "0912 345 678", provinceCode = "01", wardCode = ward, street = "Nhà văn hoá thôn 3" },
+        };
+        var quote = await payer.Client.PostAsJsonAsync("/api/checkout/quote", request);
+        quote.StatusCode.Should().Be(HttpStatusCode.OK, await quote.Content.ReadAsStringAsync());
+        var q = (await quote.ReadEnvelopeAsync()).Data;
+        var msg = new HttpRequestMessage(HttpMethod.Post, "/api/checkout")
+        {
+            Content = JsonContent.Create(new { checkout = request, expectedGrandTotal = q.GetProperty("grandTotal").GetInt64(), giftTicket = (string?)null }),
+        };
+        msg.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        var placed = await payer.Client.SendAsync(msg);
+        // A refused order leaves the unit in the cart: empty it so the next purchase starts clean
+        if (placed.StatusCode != HttpStatusCode.OK)
+            await factory.WithDbAsync(db => db.CartItems.Where(i => db.Carts.Any(c => c.Id == i.CartId && c.UserId == payer.Id)).ExecuteDeleteAsync());
+        return placed;
+    }
+
+    [Fact]
+    public async Task A_purchase_limit_counts_for_the_member_bought_for_not_for_the_officer()
+    {
+        var store = await factory.CreateStoreAsync("01", products: [new(Product, "Bình Giữ Nhiệt", 80_000, 100, "Việt Nam")]);
+        await factory.WithDbAsync(db => db.Products.Where(p => p.Id == store.Products[Product]).ExecuteUpdateAsync(u => u.SetProperty(p => p.MaxPerBuyer, 1)));
+        var org = await OrgAsync();
+        var officer = await MemberAsync(org, officer: true);
+        var members = new List<TestUser>();
+        for (var i = 0; i < 3; i++) members.Add(await MemberAsync(org));
+
+        // The first member already bought their one unit themselves: the officer cannot buy them another
+        (await BuyAsync(members[0], store, null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var again = await BuyAsync(officer, store, members[0].Id);
+        ((int)again.StatusCode).Should().BeOneOf(400, 409);
+        (await again.Content.ReadAsStringAsync()).Should().Contain("Mỗi người mua tối đa 1");
+
+        // One unit for each of two other members: each is their own one unit, the officer is not capped at one in all
+        foreach (var m in members.Skip(1))
+        {
+            var placed = await BuyAsync(officer, store, m.Id);
+            placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync());
+        }
+        // ... and the officer still has their own unit to buy for themselves
+        (await BuyAsync(officer, store, null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+}

@@ -234,7 +234,8 @@ public sealed class CheckoutBuilder(
             else problems.Add(problem);
         }
         // Giới hạn mua mỗi người: the ticked units of a product plus what the buyer already bought
-        var limits = await purchaseLimits.ForAsync(userId, buyable.Select(l => l.Product.Id).Distinct().ToList(), ct);
+        // UC53: the member bought for is the one whose limit counts (L250)
+        var limits = await purchaseLimits.ForAsync(proxy?.UserId ?? userId, buyable.Select(l => l.Product.Id).Distinct().ToList(), ct);
         foreach (var g in buyable.Where(l => limits.ContainsKey(l.Product.Id)).GroupBy(l => l.Product.Id).ToList())
         {
             var limit = limits[g.Key];
