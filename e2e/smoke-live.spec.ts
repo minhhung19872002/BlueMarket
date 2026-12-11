@@ -232,26 +232,35 @@ test.describe('F.3 — một đơn thử COD rồi huỷ', () => {
     }
     expect(product, 'có sản phẩm COD mua được').not.toBeNull();
 
-    // Only this one line is checked out (the account's cart may hold other things)
+    // Checkout takes every selected cart line, whatever shops the request lists: deselect what the account already
+    // had (put back at the end) so that only the test line is ordered
+    const before = await call('GET', '/cart');
+    const wasSelected: string[] = before.shops.flatMap((sh: any) => sh.lines).filter((l: any) => l.isSelected).map((l: any) => l.skuId);
+    await call('PUT', '/cart/selection', { shopId: null, selected: false });
     await call('POST', '/cart/items', { skuId: product.skus[0].id, quantity: 1 });
-    const checkout = {
-      addressId: null, shops: [{ shopId: product.shop.id, voucherCode: null, carrierCode: null, note: 'SMOKE-TEST' }],
-      platformVoucherCode: null, freeshipVoucherCode: null, useCoins: false, paymentMethod: 'Cod',
-    };
-    const quote = await call('POST', '/checkout/quote', checkout);
-    const placed = await call('POST', '/checkout', { checkout, expectedGrandTotal: quote.grandTotal },
-      { 'Idempotency-Key': `smoke-live-${Date.now()}` });
-    const codes: string[] = placed.orders.map((o: any) => o.code);
-    expect(codes.length).toBe(1);
     try {
-      const order = await call('GET', `/orders/${codes[0]}`);
-      expect(order.status).toBe('PendingConfirmation');
+      const checkout = {
+        addressId: null, shops: [{ shopId: product.shop.id, voucherCode: null, carrierCode: null, note: 'SMOKE-TEST' }],
+        platformVoucherCode: null, freeshipVoucherCode: null, useCoins: false, paymentMethod: 'Cod',
+      };
+      const quote = await call('POST', '/checkout/quote', checkout);
+      expect(quote.shops.length, 'chỉ đơn thử được thanh toán').toBe(1);
+      const placed = await call('POST', '/checkout', { checkout, expectedGrandTotal: quote.grandTotal },
+        { 'Idempotency-Key': `smoke-live-${Date.now()}` });
+      const codes: string[] = placed.orders.map((o: any) => o.code);
+      try {
+        expect(codes.length).toBe(1);
+        const order = await call('GET', `/orders/${codes[0]}`);
+        expect(order.status).toBe('PendingConfirmation');
+      } finally {
+        // Cancel every order placed, whatever happens above: the live site must not keep a test order
+        const reasons: string[] = await call('GET', '/orders/cancel-reasons');
+        for (const code of codes) await call('POST', `/orders/${code}/cancel`, { reason: reasons[0] ?? 'Đơn kiểm thử SMOKE-TEST' });
+      }
+      const after = await call('GET', `/orders/${codes[0]}`);
+      expect(after.status).toBe('Cancelled');
     } finally {
-      // Cancel whatever happens above: the live site must not keep the test order
-      const reasons: string[] = await call('GET', '/orders/cancel-reasons');
-      for (const code of codes) await call('POST', `/orders/${code}/cancel`, { reason: reasons[0] ?? 'Đơn kiểm thử SMOKE-TEST' });
+      for (const skuId of wasSelected) await call('PUT', `/cart/items/${skuId}`, { selected: true });
     }
-    const after = await call('GET', `/orders/${codes[0]}`);
-    expect(after.status).toBe('Cancelled');
   });
 });
