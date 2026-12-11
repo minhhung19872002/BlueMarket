@@ -67,6 +67,8 @@ public class UnionDemoSeedTests(ApiFactory factory)
         await factory.WithDbAsync(async db =>
         {
             var user = await db.Users.SingleAsync(u => u.Id == officer.Id);
+            // ATTT 1.3a (Phase 17 item 32): the printed password is changed at the first sign-in
+            user.MustChangePassword.Should().BeTrue();
             user.ChangePassword(factory.Services.GetRequiredService<IPasswordHasher>().Hash(ApiFactory.DefaultPassword), DateTimeOffset.UtcNow);
             return await db.SaveChangesAsync();
         });

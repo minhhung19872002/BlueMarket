@@ -168,7 +168,10 @@ public sealed class IdentitySeeder(ShopHubDbContext db, IPasswordHasher hasher, 
         {
             if (existing.Contains(phones[i])) continue;
             var password = NewPassword();
-            db.Users.Add(User.Register(phones[i], null, hasher.Hash(password), names[i], clock.UtcNow));
+            var user = User.Register(phones[i], null, hasher.Hash(password), names[i], clock.UtcNow);
+            // ATTT 1.3a (Phase 17 item 32): a password the system chose is changed at the first sign-in
+            user.RequirePasswordChange();
+            db.Users.Add(user);
             created.Add((phones[i], password));
         }
         if (created.Count == 0) return;

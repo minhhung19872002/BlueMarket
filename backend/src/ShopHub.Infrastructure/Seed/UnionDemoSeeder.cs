@@ -85,6 +85,8 @@ public sealed class UnionDemoSeeder(ShopHubDbContext db, IPasswordHasher hasher,
         if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Phone == OfficerPhone, ct)) return;
         var password = IdentitySeeder.NewPassword();
         var officer = User.Register(OfficerPhone, null, hasher.Hash(password), OfficerName, now);
+        // ATTT 1.3a: the printed password is changed at the first sign-in
+        officer.RequirePasswordChange();
         db.Users.Add(officer);
         var profile = new MemberProfile(officer.Id, MemberSource.Imported);
         profile.SetUnion(grassroots, "01", null);
