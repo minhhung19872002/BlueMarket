@@ -76,6 +76,10 @@ public static class DependencyInjection
         }), settings.SmsProvider, settings.SmsProvider == "simulated"));
         services.AddHostedService<SessionsChangedSubscriber>();
         services.AddScoped<IOutboxHandler, ShopEventHandler>();
+        // HSMT 3.2.6 (Phase 17 item 40): live events for the admin console
+        services.TryAddSingleton<IAdminFeed, NullAdminFeed>();
+        services.AddScoped<IOutboxHandler, AdminOrderFeedHandler>();
+        services.AddScoped<IOutboxHandler, AdminShopFeedHandler>();
         services.AddScoped<IOutboxHandler, ProductEventHandler>();
 
         // Media & catalog

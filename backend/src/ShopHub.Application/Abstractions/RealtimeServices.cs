@@ -9,6 +9,18 @@ public static class RealtimeEvents
     public const string Notification = "notification";
     // To the SMS monitor screens: the figures changed ({ abuse: true } when an OTP was refused as abuse)
     public const string SmsChanged = "sms.changed";
+    // To the admin screens of whoever may see them (HSMT 3.2.6, Phase 17 item 40): new orders ({ count }, coalesced) and a shop
+    // registration waiting for review ({ shopId, name })
+    public const string AdminOrdersPlaced = "admin.orders.placed";
+    public const string AdminShopSubmitted = "admin.shop.submitted";
+}
+
+/// <summary>Live events for the admin console: new orders (coalesced) and shops waiting for review. Best effort.</summary>
+public interface IAdminFeed
+{
+    void OrderPlaced();
+
+    Task ShopSubmittedAsync(Guid shopId, string name, CancellationToken ct);
 }
 
 /// <summary>Tells open SMS monitor screens that the figures changed; coalesced, so a burst of messages is one push.</summary>

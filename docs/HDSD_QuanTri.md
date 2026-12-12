@@ -158,6 +158,12 @@ không có mật khẩu; đoàn viên tự kích hoạt bằng OTP. Thời gian 
 5. Bảng *Yêu cầu OTP bất thường bị từ chối* (24 giờ qua): thời gian, SĐT / email đã che, lý do (vượt hạn mức, IP / khu vực bị
    chặn), địa chỉ IP. Mỗi dòng cũng nằm trong nhật ký an ninh với hành động `OTP_ABUSE`.
 
+**Thông báo tức thời** (ở mọi màn hình quản trị, góc dưới phải; chỉ hiện với người có quyền tương ứng):
+
+- *Có đơn hàng mới* (quyền xem đơn toàn sàn) — danh sách *Đơn hàng* và số liệu tổng quan tự làm mới; nút *Xem đơn hàng*.
+- *Cửa hàng chờ duyệt* (quyền duyệt shop) — giữ tới khi đóng; nút *Xem hồ sơ* mở thẳng hồ sơ shop để *Duyệt* / *Từ chối*.
+- *Yêu cầu OTP bất thường bị chặn* (quyền giám sát SMS) — nút *Mở Giám sát SMS*.
+
 Hạn mức OTP (mỗi SĐT / ngày, mỗi IP / giờ, toàn hệ thống / phút) chỉnh ở `/admin/tham-so`, nhóm `AUTH`. Captcha trước khi gửi
 OTP: tham số *Hỏi captcha trước khi gửi OTP, từ mã thứ* (nhóm `SECURITY`, mặc định 10 mã / IP / giờ, 0 = luôn hỏi; cần cấu hình
 captcha). Cảnh báo tự động khi OTP bất thường, SMS lỗi hoặc chậm do Prometheus / Alertmanager gửi cho đội vận hành — xem

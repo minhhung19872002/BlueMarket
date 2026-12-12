@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Alert, App as AntApp, Button, Checkbox, Descriptions, Drawer, Image, Input, Modal, Select, Space, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, ProfileOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,6 +32,14 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
   const [province, setProvince] = useState<string | undefined>()
   const [creating, setCreating] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
+  // ?xem={id}: opened from the "Cửa hàng chờ duyệt" notice (Phase 17 item 40)
+  const [params, setParams] = useSearchParams()
+  const linked = params.get('xem')
+  useEffect(() => {
+    if (!linked) return
+    setViewing(linked)
+    setParams((p) => { p.delete('xem'); return p }, { replace: true })
+  }, [linked, setParams])
   const [editing, setEditing] = useState<string | null>(null)
   const [pending, setPending] = useState<{ action: 'reject' | 'lock' | 'identity'; id: string } | null>(null)
   const [reason, setReason] = useState('')

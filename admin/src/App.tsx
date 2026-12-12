@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from './api/admin'
 import { refreshSession } from './api/http'
 import { stopRealtime } from './lib/realtime'
+import { LiveAlerts } from './components/LiveAlerts'
 import { P, can } from './permissions'
 import { useAuthStore } from './stores/auth'
 import LoginPage from './pages/LoginPage'
@@ -178,6 +179,7 @@ const Shell = () => {
   const roles = me.data?.permissions.includes('*') ? 'Toàn quyền' : me.data?.roles.join(', ')
   return (
     <Layout style={{ minHeight: '100vh' }}>
+      <LiveAlerts permissions={perms} />
       <Sider width={232} theme="light" breakpoint="lg" collapsedWidth={0} className="app-sider">
         <div className="brand"><BrandMark /></div>
         <Menu

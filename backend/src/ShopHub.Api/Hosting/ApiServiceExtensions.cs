@@ -81,6 +81,7 @@ public static class ApiServiceExtensions
             .AddStackExchangeRedis(config["SH_REDIS_URL"] ?? "localhost:18379", o => o.Configuration.ChannelPrefix = RedisChannel.Literal("shophub:signalr"));
         services.AddSingleton<ShopHub.Application.Abstractions.IRealtime, Hubs.SignalRRealtime>();
         services.AddSingleton<ShopHub.Application.Abstractions.ISmsMonitorFeed, Hubs.SmsMonitorFeed>();
+        services.AddSingleton<ShopHub.Application.Abstractions.IAdminFeed, Hubs.AdminFeed>();
         services.AddSingleton<Hubs.HubConnections>();
         services.AddSingleton<ShopHub.Application.Abstractions.ISessionEndListener>(sp => sp.GetRequiredService<Hubs.HubConnections>());
     }

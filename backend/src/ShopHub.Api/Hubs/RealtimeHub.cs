@@ -19,6 +19,9 @@ public sealed class RealtimeHub(ChatTyping typing, HubConnections connections) :
     public static string UserGroup(Guid userId) => $"user:{userId:N}";
     // Connections whose token may read the SMS monitor (HSMT 3.2.5 d)
     public const string SmsMonitorGroup = "sms-monitor";
+    // Admin consoles told about new orders / shops waiting for review (HSMT 3.2.6, Phase 17 item 40)
+    public const string AdminOrdersGroup = "admin-orders";
+    public const string AdminShopsGroup = "admin-shops";
 
     public override async Task OnConnectedAsync()
     {
@@ -26,8 +29,11 @@ public sealed class RealtimeHub(ChatTyping typing, HubConnections connections) :
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId));
             if (Guid.TryParse(Context.User?.FindFirst("sid")?.Value, out var sessionId)) connections.Add(Context, userId, sessionId);
-            if (Context.User!.FindAll(Permissions.ClaimType).Any(c => c.Value is Permissions.SmsStats or Permissions.SmsMonitor or Permissions.All))
-                await Groups.AddToGroupAsync(Context.ConnectionId, SmsMonitorGroup);
+            var granted = Context.User!.FindAll(Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+            bool Has(string permission) => granted.Contains(permission) || granted.Contains(Permissions.All);
+            if (Has(Permissions.SmsStats) || Has(Permissions.SmsMonitor)) await Groups.AddToGroupAsync(Context.ConnectionId, SmsMonitorGroup);
+            if (Has(Permissions.OrderView)) await Groups.AddToGroupAsync(Context.ConnectionId, AdminOrdersGroup);
+            if (Has(Permissions.ShopReview)) await Groups.AddToGroupAsync(Context.ConnectionId, AdminShopsGroup);
         }
         await base.OnConnectedAsync();
     }
@@ -128,5 +134,41 @@ public sealed class SmsMonitorFeed(IHubContext<RealtimeHub> hub, ILogger<SmsMoni
                 logger.LogWarning(ex, "Realtime {Event} could not be sent", RealtimeEvents.SmsChanged);
             }
         });
+    }
+}
+
+/// <summary>
+/// HSMT 3.2.6 (Phase 17 item 40): new orders and shop registrations to the admin consoles allowed to see them. Orders are
+/// coalesced over a short window (peak 5 orders a second is one push with the count); the console re-reads its lists.
+/// </summary>
+public sealed class AdminFeed(IHubContext<RealtimeHub> hub, ILogger<AdminFeed> logger) : IAdminFeed
+{
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
+    private int _orders;
+
+    public void OrderPlaced()
+    {
+        if (Interlocked.Increment(ref _orders) != 1) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(Window);
+            var count = Interlocked.Exchange(ref _orders, 0);
+            await SendAsync(RealtimeHub.AdminOrdersGroup, RealtimeEvents.AdminOrdersPlaced, new { count }, CancellationToken.None);
+        });
+    }
+
+    public Task ShopSubmittedAsync(Guid shopId, string name, CancellationToken ct) =>
+        SendAsync(RealtimeHub.AdminShopsGroup, RealtimeEvents.AdminShopSubmitted, new { shopId, name }, ct);
+
+    private async Task SendAsync(string group, string eventName, object payload, CancellationToken ct)
+    {
+        try
+        {
+            await hub.Clients.Group(group).SendAsync(eventName, payload, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Realtime {Event} could not be sent", eventName);
+        }
     }
 }
