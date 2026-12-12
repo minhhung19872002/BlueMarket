@@ -27,6 +27,7 @@ mục đầu tiên của danh sách.
 | `payment` | Thanh toán & vận chuyển | Có ít nhất một cổng online thật (VNPay / MoMo / ZaloPay) | Không (bán COD vẫn được) |
 | `carrier` | Thanh toán & vận chuyển | Có hãng vận chuyển thật đang bật (GHN / GHTK) | Có |
 | `carrier-sim` | Thanh toán & vận chuyển | Đã tắt kênh vận chuyển giả lập | Có |
+| `captcha` | An toàn thông tin | Captcha bật (Khoá bí mật → Captcha: nhà cung cấp, site key, secret key) — HSMT 3.2.5 d, ATTT 1.4 | Có |
 | `sms` | Thông báo | `SH_SMS_PROVIDER` không phải `simulated` (OTP thật) | Có |
 | `smtp` | Thông báo | `SH_SMTP_HOST` không phải hộp thư thử (mailpit / localhost) | Có |
 | `admin-password` | Tài khoản & dữ liệu | Đã đổi mật khẩu `admin` ban đầu | Có |

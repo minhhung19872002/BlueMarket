@@ -27,6 +27,12 @@ public sealed class AppConfigHandler(ISystemParameters parameters, ICaptchaVerif
         value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(v => v.ToLowerInvariant()).Distinct().ToList();
 
+    private async Task<CaptchaConfigDto> CaptchaAsync(CancellationToken ct)
+    {
+        var config = await captcha.GetConfigAsync(ct);
+        return new CaptchaConfigDto(config.Provider, config.SiteKey);
+    }
+
     private async Task<string?> HttpsAsync(string key, CancellationToken ct)
     {
         var url = (await parameters.GetStringAsync(key, ct)).Trim();
@@ -56,7 +62,7 @@ public sealed class AppConfigHandler(ISystemParameters parameters, ICaptchaVerif
             await HttpsAsync(ParameterKeys.SiteGooglePlayUrl, ct),
             (int)await parameters.GetIntAsync(ParameterKeys.SecurityIdleTimeoutMinutes, ct),
             rules,
-            new CaptchaConfigDto(captcha.Enabled ? captcha.Provider : "none", captcha.Enabled ? captcha.SiteKey : null),
+            await CaptchaAsync(ct),
             await parameters.GetStringAsync(ParameterKeys.SiteHotline, ct),
             await parameters.GetStringAsync(ParameterKeys.SiteSupportEmail, ct),
             zalo.Length > 0 ? zalo : null,

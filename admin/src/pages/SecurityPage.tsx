@@ -155,7 +155,7 @@ const SecretsPanel = () => {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Alert type="info" showIcon message="Khoá của nhà cung cấp dịch vụ (SMS, email) nhập tại đây được mã hoá AES-256 trước khi lưu và không bao giờ hiển thị lại. Khoá nhập ở đây được ưu tiên hơn biến môi trường; mỗi lần thay đổi được ghi nhật ký (không ghi giá trị)." />
+      <Alert type="info" showIcon message="Khoá của nhà cung cấp dịch vụ (SMS, email, captcha) nhập tại đây được mã hoá AES-256 trước khi lưu và không bao giờ hiển thị lại. Khoá nhập ở đây được ưu tiên hơn biến môi trường; mỗi lần thay đổi được ghi nhật ký (không ghi giá trị)." />
       <Table<SecretSetting> rowKey="key" loading={secrets.isPending} dataSource={secrets.data ?? []} pagination={false}
         columns={[
           { title: 'Khoá', render: (_, s) => <><span className="cell-main">{s.label}</span><span className="cell-sub">{s.description}</span></> },

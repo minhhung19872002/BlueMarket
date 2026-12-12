@@ -57,7 +57,8 @@ public sealed class SendOtpHandler(IApplicationDbContext db, OtpService otp, ICa
     // 7.2: bots asking for codes in bulk meet a captcha; a person signing up asks for one or two and never sees it
     private async Task RequireCaptchaAsync(string? token, CancellationToken ct)
     {
-        if (!captcha.Enabled) return;
+        var config = await captcha.GetConfigAsync(ct);
+        if (!config.Enabled) return;
         var after = (int)await parameters.GetIntAsync(ParameterKeys.SecurityOtpCaptchaAfter, ct);
         if (after > 0)
         {
@@ -70,7 +71,7 @@ public sealed class SendOtpHandler(IApplicationDbContext db, OtpService otp, ICa
         throw new AuthenticationFailedException(string.IsNullOrEmpty(token)
             ? "Vui lòng xác nhận bạn không phải là máy trước khi gửi mã."
             : "Xác nhận captcha không thành công. Vui lòng thử lại.", "CAPTCHA_REQUIRED")
-        { Details = new { captchaRequired = true, captchaProvider = captcha.Provider, captchaSiteKey = captcha.SiteKey } };
+        { Details = new { captchaRequired = true, captchaProvider = config.Provider, captchaSiteKey = config.SiteKey } };
     }
 }
 
@@ -186,7 +187,8 @@ public sealed class LoginHandler(
         var key = Identifiers.Classify(request.Identifier)?.Value ?? request.Identifier;
 
         // ATTT 1.4: after N failures in the window a captcha answer is required — for unknown identifiers too
-        if (captcha.Enabled)
+        var captchaConfig = await captcha.GetConfigAsync(ct);
+        if (captchaConfig.Enabled)
         {
             var failures = user is null
                 ? await unknownLogins.FailuresAsync(key, ct)
@@ -196,7 +198,7 @@ public sealed class LoginHandler(
                     string.IsNullOrEmpty(request.CaptchaToken)
                         ? "Vui lòng xác nhận bạn không phải là máy trước khi đăng nhập."
                         : "Xác nhận captcha không thành công. Vui lòng thử lại.", "CAPTCHA_REQUIRED")
-                { Details = CaptchaDetails() };
+                { Details = CaptchaDetails(captchaConfig) };
         }
 
         if (user is null)
@@ -259,7 +261,8 @@ public sealed class LoginHandler(
         if (lockedUntil is { } until && until > now) return TemporarilyLocked(until, now);
         // Tell the form to show the captcha for the next try once the threshold is reached
         var max = (int)await parameters.GetIntAsync(ParameterKeys.AuthMaxFailedLogin, ct);
-        var details = captcha.Enabled && max - remaining >= await CaptchaThresholdAsync(ct) ? CaptchaDetails() : null;
+        var captchaConfig = await captcha.GetConfigAsync(ct);
+        var details = captchaConfig.Enabled && max - remaining >= await CaptchaThresholdAsync(ct) ? CaptchaDetails(captchaConfig) : null;
         if (remaining > 0 && await parameters.GetBoolAsync(ParameterKeys.SecurityShowRemainingAttempts, ct))
             return new AuthenticationFailedException(
                 $"Thông tin đăng nhập không đúng. Bạn còn {remaining} lần thử trước khi tài khoản bị khoá tạm.", "WRONG_PASSWORD")
@@ -267,7 +270,8 @@ public sealed class LoginHandler(
         return new AuthenticationFailedException { Details = details };
     }
 
-    private object CaptchaDetails() => new { captchaRequired = true, captchaProvider = captcha.Provider, captchaSiteKey = captcha.SiteKey };
+    private static object CaptchaDetails(CaptchaConfig config) =>
+        new { captchaRequired = true, captchaProvider = config.Provider, captchaSiteKey = config.SiteKey };
 
     private async Task<int> CaptchaThresholdAsync(CancellationToken ct) =>
         (int)await parameters.GetIntAsync(ParameterKeys.SecurityCaptchaAfterFailures, ct);

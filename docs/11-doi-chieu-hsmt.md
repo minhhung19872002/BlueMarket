@@ -357,7 +357,7 @@ của họ trong HSDT.
 | d | Whitelist IP của sàn TMĐT | Cấu hình phía tài khoản nhà cung cấp SMS; phía ta: IP callback `SMS.CALLBACK_IPS` | — | 🟡 Đăng ký IP sàn ở portal nhà cung cấp — nhóm E |
 | d | Chặn request từ IP / region không hợp lệ | `SECURITY.OTP_BLOCKED_IPS`, `SECURITY.OTP_ALLOWED_COUNTRIES` (Q38) | UT `OtpOriginTests` | ✅ |
 | d | HTTPS / TLS cho kênh gửi OTP | Gateway TLS 1.2/1.3 + HSTS; gọi nhà cung cấp qua HTTPS | UT `CodeRuleTests` | ✅ |
-| d | Captcha khi gửi OTP | `SECURITY.OTP_CAPTCHA_AFTER` (Turnstile / reCAPTCHA) | IT `Sending_an_otp_needs_a_captcha_when_the_policy_asks_for_it` | ✅ |
+| d | Captcha khi gửi OTP | `SECURITY.OTP_CAPTCHA_AFTER` (Turnstile / reCAPTCHA). Nhà cung cấp, site key, secret key nhập ở Chính sách bảo mật → **Khoá bí mật** (`CAPTCHA.*`, mã hoá AES-256, không cần triển khai lại; biến `SH_CAPTCHA_*` là dự phòng). Kiểm tra trước mở bán có mục `captcha` (chặn) đỏ khi captcha tắt (Phase 17 mục 36) | IT `SecurityPolicyTests.Sending_an_otp_needs_a_captcha_when_the_policy_asks_for_it`, `CaptchaSettingsTests.The_captcha_typed_on_the_secrets_screen_guards_the_otp_and_turns_the_launch_check_green` | ✅ |
 | d | Log giám sát realtime phát hiện bất thường | Cảnh báo Prometheus `OtpAbuseSuspected`, `OtpSpike`; danh sách SĐT nhận nhiều tin bất thường ở `/giam-sat-sms`; log Loki | `promtool check rules` (PROGRESS Phase 9); UT `SmsMonitorTests` | ✅ |
 | e | Hỗ trợ Zalo / Email / Hotline, tối ưu API, xử lý sự cố UAT | Cam kết dịch vụ của nhà cung cấp SMS và nhà thầu; quy trình sự cố `docs/VAN_HANH.md` §5 | — | 🟡 Cam kết hợp đồng, không phải mã — nhóm E |
 

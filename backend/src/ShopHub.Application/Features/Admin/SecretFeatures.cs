@@ -43,6 +43,9 @@ public sealed class SetSecretSettingValidator : AbstractValidator<SetSecretSetti
         RuleFor(x => x.Value).NotEmpty().WithMessage("Vui lòng nhập giá trị.")
             .MaximumLength(1000).WithMessage("Giá trị tối đa 1000 ký tự.")
             .Must(v => v == v?.Trim()).WithMessage("Giá trị không được có khoảng trắng ở đầu hoặc cuối.");
+        RuleFor(x => x.Value)
+            .Must((x, v) => SecretKeys.Find(x.Key)?.AllowedValues is not { } allowed || allowed.Contains(v, StringComparer.OrdinalIgnoreCase))
+            .WithMessage(x => $"Giá trị phải là một trong: {string.Join(", ", SecretKeys.Find(x.Key)?.AllowedValues ?? [])}.");
     }
 }
 

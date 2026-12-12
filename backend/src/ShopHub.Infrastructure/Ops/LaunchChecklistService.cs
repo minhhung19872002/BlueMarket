@@ -17,6 +17,7 @@ public sealed class LaunchChecklistService(
     ShopHubSettings settings,
     IEnumerable<ICarrier> carriers,
     IPaymentGatewayRegistry gateways,
+    ICaptchaVerifier captcha,
     IClock clock) : ILaunchChecklist
 {
     // Sample accounts of the seed (buyers 09000000xx, shop owners 09000001xx, staff 09000002xx)
@@ -66,6 +67,12 @@ public sealed class LaunchChecklistService(
             live.Count > 0 ? string.Join(", ", live) : "Chỉ có hãng giả lập — đơn sẽ \"tự giao\" mà không có kiện hàng thật.");
         Add("carrier-sim", "Thanh toán & vận chuyển", "Đã tắt các kênh vận chuyển giả lập", !simActive,
             simActive ? "Quản trị → Vận chuyển & cổng thanh toán: tắt kênh giả lập." : "Đã tắt.");
+
+        // --- An toàn thông tin: HSMT 3.2.5 d — captcha before an OTP (and ATTT 1.4 after failed sign-ins)
+        var captchaConfig = await captcha.GetConfigAsync(ct);
+        Add("captcha", "An toàn thông tin", "Bật captcha chống lạm dụng OTP và dò mật khẩu (Khoá bí mật → Captcha)", captchaConfig.Enabled,
+            captchaConfig.Enabled ? captchaConfig.Provider
+                : "Đang tắt: nhập nhà cung cấp (turnstile / recaptcha), site key và secret key ở Chính sách bảo mật → Khoá bí mật.");
 
         // --- Thông báo
         Add("sms", "Thông báo", "Gửi SMS thật cho mã OTP (SH_SMS_PROVIDER)", !string.Equals(settings.SmsProvider, "simulated", StringComparison.OrdinalIgnoreCase),

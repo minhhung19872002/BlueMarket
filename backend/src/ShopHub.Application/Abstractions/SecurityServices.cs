@@ -26,16 +26,21 @@ public interface IUnknownLoginCounter
     Task<int> FailuresAsync(string identifier, CancellationToken ct);
 }
 
+/// <summary>Provider "none" | "turnstile" | "recaptcha" and the site key the page shows.</summary>
+public sealed record CaptchaConfig(string Provider, string? SiteKey)
+{
+    public static readonly CaptchaConfig Off = new("none", null);
+    public bool Enabled => Provider != "none";
+}
+
 /// <summary>
-/// ATTT 1.4: a captcha (Cloudflare Turnstile or Google reCAPTCHA v2, chosen by SH_CAPTCHA_PROVIDER) before a sign-in
-/// that follows several failures. Off ("none") when no provider is configured.
+/// ATTT 1.4 / HSMT 3.2.5 d: a captcha (Cloudflare Turnstile or Google reCAPTCHA v2) before an OTP and before a sign-in
+/// that follows several failures. Configured on the "Khoá bí mật" screen (CAPTCHA.*), else SH_CAPTCHA_* variables;
+/// off ("none") until the provider, the site key and the secret are all set.
 /// </summary>
 public interface ICaptchaVerifier
 {
-    // "none" | "turnstile" | "recaptcha"
-    string Provider { get; }
-    string? SiteKey { get; }
-    bool Enabled { get; }
+    Task<CaptchaConfig> GetConfigAsync(CancellationToken ct = default);
     Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken ct);
 }
 

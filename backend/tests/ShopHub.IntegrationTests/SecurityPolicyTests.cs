@@ -236,9 +236,7 @@ public class SecurityPolicyTests(ApiFactory factory)
     private sealed class FakeCaptcha : ICaptchaVerifier
     {
         public const string Valid = "captcha-ok";
-        public string Provider => "turnstile";
-        public string? SiteKey => "test-site-key";
-        public bool Enabled => true;
+        public Task<CaptchaConfig> GetConfigAsync(CancellationToken ct = default) => Task.FromResult(new CaptchaConfig("turnstile", "test-site-key"));
         public Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken ct) => Task.FromResult(token == Valid);
     }
 

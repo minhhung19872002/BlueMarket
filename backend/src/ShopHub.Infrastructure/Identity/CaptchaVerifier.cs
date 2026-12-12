@@ -2,15 +2,16 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using ShopHub.Application.Abstractions;
-using ShopHub.Infrastructure.Configuration;
+using ShopHub.Application.SystemConfig;
 
 namespace ShopHub.Infrastructure.Identity;
 
 /// <summary>
 /// Server-side check of a captcha answer. Cloudflare Turnstile and Google reCAPTCHA v2 share the same "siteverify"
-/// form (secret, response, remoteip → { success }). Off unless SH_CAPTCHA_PROVIDER, the site key and the secret are set.
+/// form (secret, response, remoteip → { success }). The provider and keys come from the "Khoá bí mật" screen (CAPTCHA.*)
+/// or the SH_CAPTCHA_* variables (ISecretStore); off until all three are set.
 /// </summary>
-public sealed class CaptchaVerifier(IHttpClientFactory factory, ShopHubSettings settings, ILogger<CaptchaVerifier> logger) : ICaptchaVerifier
+public sealed class CaptchaVerifier(IHttpClientFactory factory, ISecretStore secrets, ILogger<CaptchaVerifier> logger) : ICaptchaVerifier
 {
     public const string HttpClientName = "captcha";
 
@@ -20,30 +21,37 @@ public sealed class CaptchaVerifier(IHttpClientFactory factory, ShopHubSettings 
         ["recaptcha"] = "https://www.google.com/recaptcha/api/siteverify",
     };
 
-    public string Provider => Enabled ? settings.CaptchaProvider : "none";
-    public string? SiteKey => Enabled ? settings.CaptchaSiteKey : null;
+    public async Task<CaptchaConfig> GetConfigAsync(CancellationToken ct = default) => (await ReadAsync(ct)).Config;
 
-    public bool Enabled => Endpoints.ContainsKey(settings.CaptchaProvider)
-                           && settings.CaptchaSiteKey is not null && settings.CaptchaSecret is not null;
+    private async Task<(CaptchaConfig Config, string? Secret)> ReadAsync(CancellationToken ct)
+    {
+        var provider = (await secrets.GetAsync(SecretKeys.CaptchaProvider, ct))?.Trim().ToLowerInvariant();
+        var siteKey = await secrets.GetAsync(SecretKeys.CaptchaSiteKey, ct);
+        var secret = await secrets.GetAsync(SecretKeys.CaptchaSecret, ct);
+        return provider is not null && Endpoints.ContainsKey(provider) && !string.IsNullOrWhiteSpace(siteKey) && !string.IsNullOrWhiteSpace(secret)
+            ? (new CaptchaConfig(provider, siteKey), secret)
+            : (CaptchaConfig.Off, null);
+    }
 
     public async Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken ct)
     {
-        if (!Enabled) return true;
+        var (config, secret) = await ReadAsync(ct);
+        if (!config.Enabled) return true;
         if (string.IsNullOrWhiteSpace(token) || token.Length > 4096) return false;
 
-        var form = new Dictionary<string, string> { ["secret"] = settings.CaptchaSecret!, ["response"] = token };
+        var form = new Dictionary<string, string> { ["secret"] = secret!, ["response"] = token };
         if (!string.IsNullOrEmpty(remoteIp)) form["remoteip"] = remoteIp;
         try
         {
             using var response = await factory.CreateClient(HttpClientName)
-                .PostAsync(Endpoints[settings.CaptchaProvider], new FormUrlEncodedContent(form), ct);
+                .PostAsync(Endpoints[config.Provider], new FormUrlEncodedContent(form), ct);
             var body = await response.Content.ReadFromJsonAsync<SiteVerifyResponse>(ct);
             return response.IsSuccessStatusCode && body?.Success == true;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             // The provider is unreachable: refuse (fail closed) — the account stays protected, the user can retry
-            logger.LogWarning(ex, "Captcha verification with {Provider} failed", settings.CaptchaProvider);
+            logger.LogWarning(ex, "Captcha verification with {Provider} failed", config.Provider);
             return false;
         }
     }
