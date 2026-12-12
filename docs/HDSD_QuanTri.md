@@ -229,8 +229,11 @@ Ngoài ra TLĐ có tài khoản **Grafana chỉ xem** (tên đăng nhập do đ�
 
 **Xuất dữ liệu bàn giao (HSMT 3.1)** — `/admin/ban-giao-du-lieu` (chỉ vai trò có quyền bàn giao, mặc định `TLD_ADMIN`):
 
-1. *Tạo gói bàn giao* → chạy nền, trạng thái *Đang tạo* → *Sẵn sàng*.
-2. Tải từng tệp: ZIP gồm CSV từng bảng nghiệp vụ, `SCHEMA.md` (mô tả cột, kiểu, số dòng) và `database.dump` (pg_dump).
+1. *Tạo gói bàn giao* → nhập **mật khẩu bàn giao** (≥ 12 ký tự, có chữ và số, nhập hai lần) → chạy nền, trạng thái *Đang tạo* → *Sẵn sàng*.
+   Hệ thống không lưu mật khẩu này: ghi vào biên bản, giao tách khỏi tệp. Quên mật khẩu thì tạo gói mới.
+2. Tải từng tệp: ZIP mã hoá AES-256 (mở bằng 7-Zip / WinRAR với mật khẩu bàn giao) gồm CSV từng bảng nghiệp vụ — CCCD, ngày sinh,
+   số tài khoản **đã giải mã** —, `SCHEMA.md` (mô tả cột, kiểu, số dòng), thư mục `media/` (mọi ảnh, hồ sơ pháp lý, ảnh chat,
+   bằng chứng trả hàng trên MinIO; danh sách ở `media/INDEX.csv`) và `database.dump` (pg_dump).
 3. Mật khẩu, khoá, token, OTP không được xuất. Việc tạo và tải đều ghi nhật ký.
 
 Trước khi mở bán thật: kiểm tra `/admin/kiem-tra-mo-ban` (xem [09](09-kiem-tra-truoc-mo-ban.md)).

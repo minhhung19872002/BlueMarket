@@ -1,4 +1,5 @@
-import { Alert, App, Button, Typography } from 'antd'
+import { useState } from 'react'
+import { Alert, App, Button, Form, Input, Modal, Typography } from 'antd'
 import { CloudDownloadOutlined, DatabaseOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../api/http'
@@ -28,9 +29,17 @@ const HandoverPage = () => {
     refetchInterval: (q) => (q.state.data?.some((f) => !f.ready) ? 3000 : false),
   })
   const running = files.data?.some((f) => !f.ready) ?? false
+  // Phase 17 item 42: every file of the package is encrypted with this password (never stored, handed over by protocol)
+  const [asking, setAsking] = useState(false)
+  const [form] = Form.useForm<{ password: string; confirm: string }>()
   const start = useMutation({
-    mutationFn: handoverApi.start,
-    onSuccess: (r) => { void message.success(r.message); setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['handover-files'] }), 1500) },
+    mutationFn: (password: string) => handoverApi.start(password),
+    onSuccess: (r) => {
+      void message.success(r.message)
+      setAsking(false)
+      form.resetFields()
+      setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['handover-files'] }), 1500)
+    },
     onError: (e) => void message.error(e instanceof ApiError ? e.message : 'Không bắt đầu được.'),
   })
   const download = useMutation({
@@ -39,12 +48,13 @@ const HandoverPage = () => {
   })
 
   return (
+    <>
     <DataTable<HandoverFile>
       header={{
         title: 'Xuất dữ liệu bàn giao',
         description: 'Toàn bộ dữ liệu nghiệp vụ ở định dạng đọc được khi kết thúc hợp đồng',
         actions: (
-          <Button type="primary" icon={<DatabaseOutlined aria-hidden />} disabled={running} loading={start.isPending} onClick={() => start.mutate()} data-testid="handover-start">
+          <Button type="primary" icon={<DatabaseOutlined aria-hidden />} disabled={running} loading={start.isPending} onClick={() => setAsking(true)} data-testid="handover-start">
             Tạo gói bàn giao
           </Button>
         ),
@@ -55,8 +65,10 @@ const HandoverPage = () => {
           showIcon
           message={(
             <Typography.Text>
-              Gói ZIP gồm: dữ liệu từng bảng dạng CSV (UTF-8, dòng đầu là tên cột), tệp <b>SCHEMA.md</b> mô tả cấu trúc và số dòng từng bảng,
-              và bản sao lưu đầy đủ <b>database.dump</b> (khôi phục bằng pg_restore). Không xuất mật khẩu, khoá bí mật, mã OTP. Mỗi lần tạo và tải đều được ghi nhật ký.
+              Gói ZIP được <b>mã hoá AES-256 bằng mật khẩu bàn giao</b> (mở bằng 7-Zip / WinRAR), gồm: dữ liệu từng bảng dạng CSV (UTF-8, dòng đầu là tên cột;
+              CCCD, ngày sinh, số tài khoản đã giải mã), tệp <b>SCHEMA.md</b> mô tả cấu trúc và số dòng từng bảng, toàn bộ tệp lưu trữ (ảnh, hồ sơ pháp lý) trong
+              thư mục <b>media/</b>, và bản sao lưu đầy đủ <b>database.dump</b> (khôi phục bằng pg_restore). Không xuất mật khẩu, khoá bí mật, mã OTP.
+              Hệ thống không lưu mật khẩu bàn giao: giao mật khẩu theo biên bản, tách khỏi tệp. Mỗi lần tạo và tải đều được ghi nhật ký.
             </Typography.Text>
           )}
         />
@@ -78,6 +90,28 @@ const HandoverPage = () => {
         },
       ]}
     />
+        <Modal title="Mật khẩu bàn giao" open={asking} okText="Tạo gói" cancelText="Huỷ" confirmLoading={start.isPending}
+          onCancel={() => setAsking(false)} onOk={() => void form.validateFields().then((v) => start.mutate(v.password))} destroyOnClose>
+          <Typography.Paragraph type="secondary">
+            Mọi tệp trong gói được mã hoá bằng mật khẩu này. Hệ thống không lưu lại — ghi vào biên bản bàn giao; mất mật khẩu thì phải tạo gói mới.
+          </Typography.Paragraph>
+          <Form form={form} layout="vertical" preserve={false}>
+            <Form.Item name="password" label="Mật khẩu" rules={[
+              { required: true, message: 'Vui lòng nhập mật khẩu.' },
+              { min: 12, message: 'Tối thiểu 12 ký tự.' },
+              { pattern: /(?=.*\p{L})(?=.*\d)/u, message: 'Cần có cả chữ và số.' },
+            ]}>
+              <Input.Password autoComplete="new-password" data-testid="handover-password" />
+            </Form.Item>
+            <Form.Item name="confirm" label="Nhập lại mật khẩu" dependencies={['password']} rules={[
+              { required: true, message: 'Vui lòng nhập lại mật khẩu.' },
+              ({ getFieldValue }) => ({ validator: (_, v) => (v === getFieldValue('password') ? Promise.resolve() : Promise.reject(new Error('Hai mật khẩu không khớp.'))) }),
+            ]}>
+              <Input.Password autoComplete="new-password" data-testid="handover-password-confirm" />
+            </Form.Item>
+          </Form>
+        </Modal>
+    </>
   )
 }
 

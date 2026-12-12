@@ -163,8 +163,12 @@ public sealed class BackupsAdminController(Infrastructure.Ops.BackupService back
 [Route("api/admin/handover")]
 public sealed class HandoverAdminController(
     Infrastructure.Ops.HandoverExportService exports, Hangfire.IBackgroundJobClient jobs, Application.Abstractions.IApplicationDbContext db,
-    Application.Abstractions.ICurrentUser currentUser, Application.Abstractions.IClock clock) : ApiControllerBase
+    Application.Abstractions.ICurrentUser currentUser, Application.Abstractions.IClock clock, Application.Abstractions.IDataEncryptor encryptor)
+    : ApiControllerBase
 {
+    /// <summary>The handover password every file of the package is encrypted with (AES-256), handed over by protocol (HSMT 3.1).</summary>
+    public record StartHandoverRequest(string? Password);
+
     private Task AuditAsync(string action, string? file, CancellationToken ct)
     {
         db.AuditLogs.Add(new Domain.Iam.AuditLog(currentUser.UserId, currentUser.IpAddress, currentUser.UserAgent, action, "handover", file, null,
@@ -180,10 +184,16 @@ public sealed class HandoverAdminController(
     [HttpPost]
     [RequirePermission(Permissions.DataHandover)]
     [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Start(CancellationToken ct)
+    public async Task<IActionResult> Start([FromBody] StartHandoverRequest request, CancellationToken ct)
     {
+        var password = request.Password ?? "";
+        if (password.Length < Infrastructure.Ops.HandoverExportService.MinPasswordLength || !password.Any(char.IsLetter) || !password.Any(char.IsDigit))
+            throw new FluentValidation.ValidationException([new FluentValidation.Results.ValidationFailure("Password",
+                $"Mật khẩu bàn giao tối thiểu {Infrastructure.Ops.HandoverExportService.MinPasswordLength} ký tự, có cả chữ và số.")]);
         if (exports.Files().Any(f => !f.Ready)) throw new ConflictException("Đang có một lượt xuất dữ liệu chạy, vui lòng chờ hoàn tất.");
-        jobs.Enqueue<Infrastructure.Ops.HandoverExportJob>(j => j.RunAsync());
+        // Only the encrypted form reaches the job storage
+        var protectedPassword = encryptor.Encrypt(password);
+        jobs.Enqueue<Infrastructure.Ops.HandoverExportJob>(j => j.RunAsync(protectedPassword));
         await AuditAsync("EXPORT", null, ct);
         return OkData<object?>(null, "Đã bắt đầu xuất dữ liệu bàn giao (chạy nền, có thể mất vài phút).");
     }

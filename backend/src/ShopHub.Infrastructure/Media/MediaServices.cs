@@ -71,6 +71,23 @@ public sealed class MinioObjectStorage : IObjectStorage
     public async Task DeleteAsync(string bucket, string key, CancellationToken ct) =>
         await _client.RemoveObjectAsync(new RemoveObjectArgs().WithBucket(bucket).WithObject(key), ct);
 
+    /// <summary>The buckets the platform writes (handover export, HSMT 3.1).</summary>
+    public static IReadOnlyList<string> Known => AllBuckets;
+
+    /// <summary>Every object of a bucket (key, size); nothing when the bucket does not exist.</summary>
+    public async IAsyncEnumerable<(string Key, ulong Size)> ListAsync(string bucket,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        if (!await _client.BucketExistsAsync(new BucketExistsArgs().WithBucket(bucket), ct)) yield break;
+        await foreach (var item in _client.ListObjectsEnumAsync(new ListObjectsArgs().WithBucket(bucket).WithRecursive(true), ct))
+            if (!item.IsDir) yield return (item.Key, item.Size);
+    }
+
+    /// <summary>Streams one object into <paramref name="target"/>.</summary>
+    public async Task ReadAsync(string bucket, string key, Stream target, CancellationToken ct) =>
+        await _client.GetObjectAsync(new GetObjectArgs().WithBucket(bucket).WithObject(key)
+            .WithCallbackStream(async (source, token) => await source.CopyToAsync(target, token)), ct);
+
     /// <summary>Create missing buckets; public ones allow anonymous GET, private ones (KYC, chat, return evidence) do not.</summary>
     public async Task EnsureBucketsAsync(CancellationToken ct)
     {
