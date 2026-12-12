@@ -142,6 +142,11 @@
     "doneTitle": "Đã đặt lại mật khẩu",
     "doneText": "Vui lòng đăng nhập bằng mật khẩu mới."
   },
+  "passwordExpiry": {
+    "soon": "Mật khẩu của bạn sẽ hết hạn sau {{days}} ngày. Vui lòng đổi mật khẩu.",
+    "today": "Mật khẩu của bạn hết hạn hôm nay. Vui lòng đổi mật khẩu.",
+    "action": "Đổi mật khẩu"
+  },
   "profile": {
     "title": "Thông tin tài khoản",
     "contact": "Thông tin liên hệ",

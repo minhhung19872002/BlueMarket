@@ -18,6 +18,7 @@ import { bannerPostSlides } from '@/features/discovery/bannerPosts';
 import { OfflineStrip, ProductStrip, SectionHeader, VoucherTicket } from '@/features/discovery/components';
 import { countdown, useClaimVoucher, useNow, useRequireSignIn } from '@/features/discovery/hooks';
 import { useTranslation } from '@/i18n';
+import PasswordExpiryBanner from '@/features/account/PasswordExpiryBanner';
 
 const WIDTH = Dimensions.get('window').width;
 const DEFAULT_BLOCKS: HomeBlock[] = ['banners', 'gift', 'categories', 'flash-sale', 'vouchers', 'featured', 'posts', 'recommendations'];
@@ -262,6 +263,8 @@ export default function Home() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {offline && <OfflineStrip />}
+      {/* ATTT 1.3c (Phase 17 item 34) */}
+      <PasswordExpiryBanner />
       {has('recommendations') && !feed.data && feed.isError ? <ErrorView error={feed.error} onRetry={() => void feed.refetch()} /> : (
         <ProductGrid
           products={products}

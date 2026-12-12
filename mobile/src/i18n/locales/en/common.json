@@ -142,6 +142,11 @@
     "doneTitle": "Password reset",
     "doneText": "Please sign in with your new password."
   },
+  "passwordExpiry": {
+    "soon": "Your password expires in {{days}} days. Please change it.",
+    "today": "Your password expires today. Please change it.",
+    "action": "Change password"
+  },
   "profile": {
     "title": "Account information",
     "contact": "Contact details",

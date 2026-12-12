@@ -53,6 +53,8 @@ Không thao tác một thời gian, phiên tự hết hạn và bạn phải đ�
 cho xem trạng thái xác minh, đơn vị công đoàn; đổi công đoàn cơ sở thì phải xác minh lại; mã đoàn viên bị khoá khi đã xác minh.
 Đổi mật khẩu ở `/tai-khoan/mat-khau`. Khi mật khẩu đã hết hạn theo chính sách bảo mật, hoặc là mật khẩu do hệ thống cấp, ngay sau
 đăng nhập web chỉ hiện màn **Đổi mật khẩu** (ghi rõ lý do); đặt mật khẩu mới xong là mua sắm tiếp, không phải đăng nhập lại.
+Trước ngày hết hạn (theo "Thời gian yêu cầu thay đổi mật khẩu" của chính sách bảo mật), web hiện băng vàng dưới đầu
+trang và app hiện băng ở tab Trang chủ / Tôi: "Mật khẩu của bạn sẽ hết hạn sau x ngày" kèm nút đổi mật khẩu.
 
 **Địa chỉ nhận hàng (UC42)** — `/tai-khoan/dia-chi`:
 

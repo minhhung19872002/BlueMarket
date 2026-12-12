@@ -19,7 +19,7 @@ const SecurityPage = ({ permissions }: { permissions: string[] }) => {
       label: 'Mật khẩu, đăng nhập & phiên',
       children: (
         <ParametersPage permissions={permissions} groupsOnly={['SECURITY', 'AUTH']} title="Chính sách bảo mật"
-          description="Quy tắc mật khẩu, không trùng mật khẩu cũ, hạn mật khẩu, khoá khi đăng nhập sai, hết phiên khi không thao tác, OTP. Mỗi lần sửa được ghi nhật ký." />
+          description="Quy tắc mật khẩu, không trùng mật khẩu cũ, thời gian yêu cầu thay đổi mật khẩu, thời gian mật khẩu hợp lệ, khoá khi đăng nhập sai, hết phiên khi không thao tác, OTP. Mỗi lần sửa được ghi nhật ký." />
       ),
     },
     ...(can(permissions, P.SecurityManage)

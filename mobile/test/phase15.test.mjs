@@ -83,3 +83,15 @@ test('UC43: a voucher carried from the wallet is handed to the checkout once', (
   assert.deepEqual(carriedVoucher.takeMarket(), { platform: 'TET10', freeship: 'FREESHIP' });
   assert.deepEqual(carriedVoucher.takeMarket(), { platform: null, freeship: null });
 });
+
+test('ATTT 1.3c (Phase 17 item 34): the app asks for a new password while it is about to expire', async () => {
+  const { passwordExpiryNotice } = await import('../src/features/account/passwordExpiry.ts');
+  assert.equal(passwordExpiryNotice(null, t), null);
+  assert.equal(passwordExpiryNotice({ daysLeft: 30, shouldWarn: false }, t), null);
+  assert.equal(passwordExpiryNotice({ daysLeft: 5, shouldWarn: true }, t), 'Mật khẩu của bạn sẽ hết hạn sau 5 ngày. Vui lòng đổi mật khẩu.');
+  assert.equal(passwordExpiryNotice({ daysLeft: 0, shouldWarn: true }, t), 'Mật khẩu của bạn hết hạn hôm nay. Vui lòng đổi mật khẩu.');
+  // On the home tab and on the "Tôi" tab
+  for (const screen of ['index.tsx', 'toi.tsx']) {
+    assert.match(readFileSync(new URL(`../src/app/(tabs)/${screen}`, import.meta.url), 'utf8'), /<PasswordExpiryBanner \/>/, screen);
+  }
+});

@@ -126,4 +126,37 @@ test.describe('Phase 17 — sàn thương mại', () => {
       expect(again.user.mustChangePassword).toBe(false);
     });
   });
+  // ATTT 1.3c (mục 34): a password inside its last SECURITY.PASSWORD_EXPIRY_WARN_DAYS days is asked to change on the
+  // buyer's web and in the seller centre (the admin site has had the same strip), with the days left
+  test('1.3c: mật khẩu sắp hết hạn → web người mua và kênh người bán nhắc đổi, ghi số ngày còn lại (mục 34)', async ({ browser, request }) => {
+    test.skip(!HAS_STACK_DB, 'ages the password in the database of a local Docker stack');
+    const admin = await adminLogin(request);
+    const shop = await shopWithProduct(request, admin, { price: 100_000 });
+    const buyer = await registerViaApi(request, 'Người Mua Sắp Hết Hạn');
+    for (const phone of [buyer.phone, shop.seller.phone])
+      stackSql(`UPDATE iam.users SET password_changed_at = now() - interval '87 days' WHERE phone = '${phone}'`);
+    await withParam(request, admin, 'SECURITY.PASSWORD_MAX_AGE_DAYS_MEMBER', 90, async () => {
+      await withParam(request, admin, 'SECURITY.PASSWORD_MAX_AGE_DAYS_STAFF', 90, async () => {
+        const web = await browser.newPage();
+        await loginInBrowser(web, buyer);
+        const strip = web.getByTestId('password-expiry-warning');
+        await expect(strip).toContainText(/sẽ hết hạn sau [23] ngày/);
+        await strip.getByRole('link', { name: 'Đổi mật khẩu' }).click();
+        await web.waitForURL(`${BASE}/tai-khoan/mat-khau`);
+        await expect(strip).toHaveCount(0);
+        await web.close();
+
+        const seller = await browser.newPage();
+        await seller.goto(`${BASE}/seller/`);
+        await seller.getByLabel('Tên đăng nhập').fill(shop.seller.phone);
+        await seller.getByRole('textbox', { name: 'Mật khẩu', exact: true }).fill(shop.seller.password);
+        await seller.getByTestId('login-submit').click();
+        const alert = seller.getByTestId('password-expiry-warning');
+        await expect(alert).toContainText(/sẽ hết hạn sau [23] ngày/);
+        await alert.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+        await seller.waitForURL(`${BASE}/seller/doi-mat-khau`);
+        await seller.close();
+      });
+    });
+  });
 });

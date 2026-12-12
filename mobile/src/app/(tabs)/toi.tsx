@@ -12,6 +12,7 @@ import { colors, space } from '@/lib/theme';
 import { Button, styles as ui } from '@/components/ui';
 import { useTranslation } from '@/i18n';
 import type { AuthUser, OrderTab } from '@/lib/types';
+import PasswordExpiryBanner from '@/features/account/PasswordExpiryBanner';
 
 interface Membership { tierLabel: string }
 interface UnionMembership { unionPath: string | null }
@@ -50,6 +51,8 @@ export default function Me() {
 
   return (
     <ScrollView>
+      {/* ATTT 1.3c (Phase 17 item 34) */}
+      <PasswordExpiryBanner />
       <View style={s.head}>
         {me.data?.avatarUrl
           ? <Image source={{ uri: me.data.avatarUrl }} style={s.avatar} accessibilityLabel={t('common.me.avatar')} />

@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, Select, Space, Spin, Tag, Tooltip } from 'antd'
+import { Alert, App as AntApp, Avatar, Button, Dropdown, Layout, Menu, Modal, Result, Select, Space, Spin, Tag, Tooltip } from 'antd'
 import {
   AppstoreAddOutlined, BarChartOutlined, BgColorsOutlined, DashboardOutlined, DownOutlined, FileExcelOutlined, FolderOutlined,
   LogoutOutlined, MessageOutlined, MoonOutlined, NotificationOutlined, PlusCircleOutlined, RollbackOutlined, SettingOutlined, ShopOutlined,
@@ -46,6 +46,7 @@ import AccountInfoPage from './pages/AccountInfoPage'
 import DecorationPage from './pages/DecorationPage'
 import BulkPage from './pages/BulkPage'
 import { stopRealtime } from './lib/realtime'
+import { passwordExpiryNotice, type PasswordExpiryInfo } from './lib/passwordExpiry'
 import { useThemeMode } from './stores/themeMode'
 import BrandMark from './components/BrandMark'
 import './App.css'
@@ -119,7 +120,11 @@ const Shell = () => {
 
   // ATTT 2.1: the idle limit comes with the account (SECURITY.IDLE_TIMEOUT_MINUTES)
   const { modal } = AntApp.useApp()
-  const account = useQuery({ queryKey: ['me'], queryFn: () => apiRequest<{ idleTimeoutMinutes?: number }>('/account/me') })
+  const account = useQuery({
+    queryKey: ['me'],
+    queryFn: () => apiRequest<{ idleTimeoutMinutes?: number; passwordExpiry?: PasswordExpiryInfo | null }>('/account/me'),
+  })
+  const expiryNotice = passwordExpiryNotice(account.data?.passwordExpiry)
   const idle = useIdleTimeout(account.data?.idleTimeoutMinutes, () => {
     void logout().then(() => {
       modal.info({
@@ -188,6 +193,11 @@ const Shell = () => {
           </Space>
         </Header>
         <Content className="app-content">
+          {/* ATTT 1.3c: the password has SECURITY.PASSWORD_EXPIRY_WARN_DAYS days or fewer left */}
+          {expiryNotice && location.pathname !== '/doi-mat-khau' && (
+            <Alert type="warning" showIcon style={{ marginBottom: 16 }} data-testid="password-expiry-warning" message={expiryNotice}
+              action={shop && <Button size="small" onClick={() => navigate('/doi-mat-khau')}>Đổi mật khẩu</Button>} />
+          )}
           <Modal open={idle.warning} title="Phiên làm việc sắp hết" closable={false} maskClosable={false}
             okText="Tiếp tục làm việc" cancelText="Đăng xuất" onOk={idle.stay} onCancel={() => void logout()}>
             Bạn đã không thao tác một thời gian. Phiên sẽ tự đóng sau <b>{idle.secondsLeft}</b> giây.

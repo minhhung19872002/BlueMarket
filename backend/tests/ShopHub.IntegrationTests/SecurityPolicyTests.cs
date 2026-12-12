@@ -382,6 +382,19 @@ public class SecurityPolicyTests(ApiFactory factory)
         (await admin.Client.GetAsync("/api/admin/users")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    // Phase 17 item 34: the policy screen names the two settings in the words of HSMT 3.2.3 mục 1.3 c) and d)
+    [Fact]
+    public async Task Password_age_settings_are_named_as_in_the_tender_1_3c_and_1_3d()
+    {
+        var admin = await factory.CreateUserAsync(Permissions.SystemParameterView);
+        var list = (await (await admin.Client.GetAsync("/api/admin/system-parameters")).ReadEnvelopeAsync()).Data;
+        string NameOf(string key) => list.EnumerateArray().Single(p => p.GetProperty("key").GetString() == key).GetProperty("name").GetString()!;
+
+        NameOf(ParameterKeys.SecurityPasswordExpiryWarnDays).Should().StartWith("Thời gian yêu cầu thay đổi mật khẩu");
+        NameOf(ParameterKeys.SecurityPasswordMaxAgeDaysStaff).Should().StartWith("Thời gian mật khẩu hợp lệ");
+        NameOf(ParameterKeys.SecurityPasswordMaxAgeDaysMember).Should().StartWith("Thời gian mật khẩu hợp lệ");
+    }
+
     [Fact]
     public async Task Me_reports_password_expiry_and_idle_timeout()
     {

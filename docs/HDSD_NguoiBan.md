@@ -49,7 +49,7 @@ Không thao tác quá thời gian quy định thì phiên tự hết hạn ("Phi
    *Ngày hết hạn*, *Tải tệp* (ảnh hoặc PDF) → *Gửi duyệt*.
 2. Giấy tờ có trạng thái *Chờ duyệt* / *Đã duyệt* / *Bị từ chối* / *Hết hạn*. Khi cần cập nhật: *Tải bản mới (chờ duyệt lại)*.
 
-**Đổi mật khẩu**: `/seller/doi-mat-khau`. **Nhân viên shop**: `/seller/tai-khoan-phu` (mời, cấp quyền, *Thu hồi*).
+**Đổi mật khẩu**: `/seller/doi-mat-khau`. Khi mật khẩu sắp hết hạn, đầu mỗi trang có băng vàng "Mật khẩu của bạn sẽ hết hạn sau x ngày" kèm nút *Đổi mật khẩu*. **Nhân viên shop**: `/seller/tai-khoan-phu` (mời, cấp quyền, *Thu hồi*).
 
 ## 3. Danh mục
 
