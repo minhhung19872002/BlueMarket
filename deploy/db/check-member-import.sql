@@ -41,8 +41,9 @@ WITH live_users AS (
         WHERE m.union_organization_id IS NOT NULL AND o.id IS NULL
     UNION ALL SELECT 'problems', 'Đơn vị công đoàn không phải cấp cơ sở', count(*)
         FROM members m JOIN iam.union_organizations o ON o.id = m.union_organization_id WHERE o.level <> 'Grassroots'
-    UNION ALL SELECT 'problems', 'Công đoàn cơ sở không có đơn vị cấp trên', count(*)
-        FROM iam.union_organizations o WHERE o.deleted_at IS NULL AND o.level = 'Grassroots' AND o.parent_id IS NULL
+    UNION ALL SELECT 'problems', 'Công đoàn cơ sở có đoàn viên mà không có đơn vị cấp trên', count(DISTINCT o.id)
+        FROM members m JOIN iam.union_organizations o ON o.id = m.union_organization_id
+        WHERE o.deleted_at IS NULL AND o.level = 'Grassroots' AND o.parent_id IS NULL
     UNION ALL SELECT 'problems', 'Mã tỉnh / xã không có trong danh mục hành chính', count(*)
         FROM members m
         WHERE (m.province_code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM iam.admin_divisions d WHERE d.code = m.province_code))
