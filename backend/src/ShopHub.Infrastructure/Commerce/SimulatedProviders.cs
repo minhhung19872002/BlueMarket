@@ -136,6 +136,14 @@ public sealed class PaymentGatewayRegistry(IEnumerable<IPaymentGateway> gateways
     // Real gateways first, the simulated one last
     public IReadOnlyList<IPaymentGateway> Online => gateways.OrderBy(g => g.Method == PaymentMethod.Simulated).ThenBy(g => g.Method).ToList();
 
+    public async Task<IReadOnlyList<IPaymentGateway>> ConfiguredAsync(CancellationToken ct)
+    {
+        var configured = new List<IPaymentGateway>();
+        foreach (var gateway in Online)
+            if (await gateway.IsConfiguredAsync(ct)) configured.Add(gateway);
+        return configured;
+    }
+
     public async Task<IReadOnlyList<IPaymentGateway>> EnabledAsync(CancellationToken ct)
     {
         var raw = await parameters.GetStringAsync(Application.SystemConfig.ParameterKeys.PaymentDisabledMethods, ct);
@@ -150,7 +158,7 @@ public sealed class PaymentGatewayRegistry(IEnumerable<IPaymentGateway> gateways
         }
         // Running for real (SITE.MODE = live): the simulated gateway never takes a payment (G4-D)
         var live = !await Application.SystemConfig.SiteMode.IsDemoAsync(parameters, ct);
-        return Online.Where(g => !off.Contains(g.Method.ToString(), StringComparer.OrdinalIgnoreCase))
+        return (await ConfiguredAsync(ct)).Where(g => !off.Contains(g.Method.ToString(), StringComparer.OrdinalIgnoreCase))
             .Where(g => !(live && g.Method == PaymentMethod.Simulated)).ToList();
     }
 }

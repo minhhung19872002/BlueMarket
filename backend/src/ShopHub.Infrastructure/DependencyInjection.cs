@@ -239,30 +239,20 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>VNPay / MoMo / ZaloPay / GHN / GHTK (sandbox or production endpoints), each only when its keys are configured.</summary>
+    /// <summary>VNPay / MoMo / ZaloPay / GHN / GHTK (sandbox or production endpoints), each working only when its keys are configured.</summary>
     private static void AddRealProviders(IServiceCollection services, ProviderSettings p)
     {
         services.AddSingleton(p);
         services.AddMemoryCache();
         services.AddScoped<Commerce.Providers.DivisionNameResolver>();
-        if (p.VnPay is { } vnpay)
-        {
-            services.AddSingleton(vnpay);
-            services.AddHttpClient(Commerce.Providers.VnPayGateway.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
-            services.AddScoped<IPaymentGateway, Commerce.Providers.VnPayGateway>();
-        }
-        if (p.MoMo is { } momo)
-        {
-            services.AddSingleton(momo);
-            services.AddHttpClient(Commerce.Providers.MoMoGateway.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
-            services.AddScoped<IPaymentGateway, Commerce.Providers.MoMoGateway>();
-        }
-        if (p.ZaloPay is { } zalopay)
-        {
-            services.AddSingleton(zalopay);
-            services.AddHttpClient(Commerce.Providers.ZaloPayGateway.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
-            services.AddScoped<IPaymentGateway, Commerce.Providers.ZaloPayGateway>();
-        }
+        // Payment gateways are always registered; each one takes payments only once its keys are set ("Khoá bí mật" or .env, ATTT 4.4)
+        services.AddScoped<Commerce.Providers.PaymentGatewayKeys>();
+        services.AddHttpClient(Commerce.Providers.VnPayGateway.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<IPaymentGateway, Commerce.Providers.KeyedVnPayGateway>();
+        services.AddHttpClient(Commerce.Providers.MoMoGateway.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<IPaymentGateway, Commerce.Providers.KeyedMoMoGateway>();
+        services.AddHttpClient(Commerce.Providers.ZaloPayGateway.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<IPaymentGateway, Commerce.Providers.KeyedZaloPayGateway>();
         if (p.Ghn is { } ghn)
         {
             services.AddSingleton(ghn);

@@ -155,7 +155,7 @@ const SecretsPanel = () => {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Alert type="info" showIcon message="Khoá của nhà cung cấp dịch vụ (SMS, email, captcha) nhập tại đây được mã hoá AES-256 trước khi lưu và không bao giờ hiển thị lại. Khoá nhập ở đây được ưu tiên hơn biến môi trường; mỗi lần thay đổi được ghi nhật ký (không ghi giá trị)." />
+      <Alert type="info" showIcon message="Khoá nghiệp vụ của nhà cung cấp dịch vụ (SMS, email, captcha, đăng nhập Google, cổng thanh toán VNPay / MoMo / ZaloPay) nhập tại đây được mã hoá AES-256 trước khi lưu và không bao giờ hiển thị lại; có hiệu lực trong vòng 1 phút, không cần triển khai lại. Khoá nhập ở đây được ưu tiên hơn biến môi trường; mỗi lần thay đổi được ghi nhật ký (không ghi giá trị). Khoá hạ tầng (CSDL, Redis, MinIO, khoá ký phiên) chỉ đặt bằng biến môi trường / Kubernetes Secret." />
       <Table<SecretSetting> rowKey="key" loading={secrets.isPending} dataSource={secrets.data ?? []} pagination={false}
         columns={[
           { title: 'Khoá', render: (_, s) => <><span className="cell-main">{s.label}</span><span className="cell-sub">{s.description}</span></> },

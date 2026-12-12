@@ -416,7 +416,7 @@ public record ProvidersDto(IReadOnlyList<AdminCarrierDto> Carriers, IReadOnlyLis
 
 public record ProvidersQuery : IRequest<ProvidersDto>;
 
-/// <summary>"Configured" = its keys are set in .env (spec Phase 11); an admin can switch a configured one off, never a missing one on.</summary>
+/// <summary>"Configured" = its keys are set on the "Khoá bí mật" screen or in .env (spec Phase 11, ATTT 4.4); an admin can switch a configured one off, never a missing one on.</summary>
 public sealed class ProvidersHandler(IApplicationDbContext db, IEnumerable<ICarrier> carriers, IPaymentGatewayRegistry gateways) : IRequestHandler<ProvidersQuery, ProvidersDto>
 {
     public async Task<ProvidersDto> Handle(ProvidersQuery request, CancellationToken ct)
@@ -427,7 +427,7 @@ public sealed class ProvidersHandler(IApplicationDbContext db, IEnumerable<ICarr
         return new ProvidersDto(
             rows.Select(c => new AdminCarrierDto(c.Id, c.Code, c.Name, c.Provider, providers.Contains(c.Provider), c.IsActive, c.SupportsCod, c.SameProvinceOnly,
                 c.DaysSameProvince, c.DaysSameRegion, c.DaysCrossRegion)).ToList(),
-            gateways.Online.Select(g => new AdminGatewayDto(g.Method, g.DisplayName, g.Provider, enabled.Contains(g.Method))).ToList());
+            (await gateways.ConfiguredAsync(ct)).Select(g => new AdminGatewayDto(g.Method, g.DisplayName, g.Provider, enabled.Contains(g.Method))).ToList());
     }
 }
 
@@ -464,7 +464,7 @@ public sealed class SetGatewayEnabledHandler(ISender sender, ISystemParameters p
     public async Task<Unit> Handle(SetGatewayEnabledCommand request, CancellationToken ct)
     {
         if (!request.Method.IsOnline()) throw new BusinessRuleException("Chỉ bật / tắt được cổng thanh toán online.");
-        if (!gateways.Online.Any(g => g.Method == request.Method)) throw new ConflictException("Cổng này chưa được cấu hình khoá nên không bật được.", "NOT_CONFIGURED");
+        if (!(await gateways.ConfiguredAsync(ct)).Any(g => g.Method == request.Method)) throw new ConflictException("Cổng này chưa được cấu hình khoá nên không bật được.", "NOT_CONFIGURED");
         var raw = await parameters.GetStringAsync(ParameterKeys.PaymentDisabledMethods, ct);
         var off = (System.Text.Json.JsonSerializer.Deserialize<List<string>>(raw) ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (request.Enabled) off.Remove(request.Method.ToString());

@@ -69,8 +69,11 @@ số phút không thao tác thì hết phiên.
 
 ### 3.3 Tab *Khoá bí mật*
 
-*Nhập khoá* cho nhà cung cấp SMS, SMTP, mã bí mật webhook SMS…; giá trị lưu mã hoá, màn hình chỉ hiện *Đã nhập (mã hoá)*,
-không đọc lại được.
+*Nhập khoá* cho nhà cung cấp SMS, SMTP, mã bí mật webhook SMS, captcha, **Client ID đăng nhập Google** và **khoá cổng thanh
+toán** (VNPay: TmnCode + HashSecret; MoMo: Partner code + Access key + Secret key; ZaloPay: App ID + Key1 + Key2); giá trị lưu mã
+hoá, màn hình chỉ hiện *Đã nhập (mã hoá)*, không đọc lại được. Khoá mới có hiệu lực trong vòng 1 phút, không cần triển khai lại.
+Cổng thanh toán chỉ hiện ở trang thanh toán khi đủ khoá (bật / tắt tiếp ở *Vận chuyển & cổng thanh toán*). Khoá hạ tầng (CSDL,
+Redis, MinIO, khoá ký phiên) không có ở đây — đội vận hành đặt bằng biến môi trường (xem `docs/ATTT_CAP_DO_2.md`, mục 4.4).
 
 ## 4. Cửa hàng (UC04, UC05)
 

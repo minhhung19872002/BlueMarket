@@ -2,22 +2,25 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
+using ShopHub.Application.SystemConfig;
 using ShopHub.Infrastructure.Configuration;
 
 namespace ShopHub.Infrastructure.Identity;
 
 /// <summary>Validates Google ID tokens against Google's published signing keys (kept for an hour, refreshed on an unknown key id).</summary>
-public sealed class GoogleTokenVerifier(IHttpClientFactory factory, ShopHubSettings settings) : IGoogleTokenVerifier
+public sealed class GoogleTokenVerifier(IHttpClientFactory factory, ShopHubSettings settings, ISecretStore secrets) : IGoogleTokenVerifier
 {
     public const string HttpClientName = "google-certs";
     private static readonly string[] Issuers = ["accounts.google.com", "https://accounts.google.com"];
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static (DateTimeOffset At, IReadOnlyList<SecurityKey> Keys)? _cache;
 
-    public string? ClientId => settings.GoogleClientId;
+    public async Task<string?> ClientIdAsync(CancellationToken ct = default) =>
+        await secrets.GetAsync(SecretKeys.GoogleClientId, ct) is { Length: > 0 } id ? id.Trim() : null;
 
     public async Task<ExternalIdentity> VerifyAsync(string idToken, CancellationToken ct)
     {
+        var clientId = await ClientIdAsync(ct) ?? throw Invalid();
         var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
         if (!handler.CanReadToken(idToken)) throw Invalid();
         var kid = handler.ReadJwtToken(idToken).Header.Kid;
@@ -27,7 +30,7 @@ public sealed class GoogleTokenVerifier(IHttpClientFactory factory, ShopHubSetti
             var principal = handler.ValidateToken(idToken, new TokenValidationParameters
             {
                 ValidIssuers = Issuers,
-                ValidAudience = settings.GoogleClientId,
+                ValidAudience = clientId,
                 IssuerSigningKeys = keys,
                 ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
                 RequireSignedTokens = true,

@@ -166,6 +166,12 @@ public interface IPaymentGateway
     /// <summary>Check the signature and parse the notification; null when it is not authentic.</summary>
     GatewayCallback? VerifyCallback(InboundWebhook webhook);
 
+    /// <summary>As <see cref="VerifyCallback"/>, for gateways whose keys are read at run time (ATTT 4.4, "Khoá bí mật").</summary>
+    Task<GatewayCallback?> VerifyCallbackAsync(InboundWebhook webhook, CancellationToken ct) => Task.FromResult(VerifyCallback(webhook));
+
+    /// <summary>Its keys are set (on the "Khoá bí mật" screen or in the environment); an unconfigured gateway takes no payment.</summary>
+    Task<bool> IsConfiguredAsync(CancellationToken ct) => Task.FromResult(true);
+
     /// <summary>Ask the gateway what happened to a payment (reconciling stale "initiated" payments).</summary>
     Task<GatewayQueryResult> QueryAsync(Payment payment, CancellationToken ct);
 
@@ -189,8 +195,11 @@ public interface IPaymentGatewayRegistry
 
     bool Supports(PaymentMethod method);
 
-    /// <summary>Every configured online gateway (real first, simulated last) — also the ones an admin switched off.</summary>
+    /// <summary>Every online gateway the platform knows (real first, simulated last), configured or not.</summary>
     IReadOnlyList<IPaymentGateway> Online { get; }
+
+    /// <summary>The online gateways whose keys are set — also the ones an admin switched off.</summary>
+    Task<IReadOnlyList<IPaymentGateway>> ConfiguredAsync(CancellationToken ct);
 
     /// <summary>
     /// Gateways new payments may use: configured and not switched off by an admin (PAYMENT.DISABLED_METHODS). Existing

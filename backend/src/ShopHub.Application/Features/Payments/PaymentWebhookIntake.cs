@@ -11,7 +11,7 @@ public sealed class PaymentWebhookIntake(IPaymentGatewayRegistry gateways, Payme
     public async Task<WebhookReply> HandleAsync(string provider, InboundWebhook webhook, CancellationToken ct)
     {
         var gateway = gateways.ForProvider(provider) ?? throw new NotFoundException("Không tìm thấy cổng thanh toán.");
-        var callback = gateway.VerifyCallback(webhook);
+        var callback = await gateway.VerifyCallbackAsync(webhook, ct);
         if (callback is null) return new WebhookReply(false, gateway.Acknowledge(false), "INVALID_SIGNATURE", gateway.AcknowledgeStatus(false));
         var result = await processor.ProcessAsync(gateway.Provider, callback, ct);
         return new WebhookReply(true, gateway.Acknowledge(true, result), result, gateway.AcknowledgeStatus(true));

@@ -19,6 +19,17 @@ public static class SecretKeys
     public const string CaptchaProvider = "CAPTCHA.PROVIDER";
     public const string CaptchaSiteKey = "CAPTCHA.SITE_KEY";
     public const string CaptchaSecret = "CAPTCHA.SECRET";
+    // ATTT 4.4: business keys on the screen (Phase 17 item 38) — Google sign-in, the payment gateways' merchant keys.
+    // Infrastructure (database, Redis, MinIO, JWT signing, data-protection) stays in environment variables, see docs/ATTT_CAP_DO_2.md
+    public const string GoogleClientId = "GOOGLE.CLIENT_ID";
+    public const string VnPayTmnCode = "VNPAY.TMN_CODE";
+    public const string VnPayHashSecret = "VNPAY.HASH_SECRET";
+    public const string MoMoPartnerCode = "MOMO.PARTNER_CODE";
+    public const string MoMoAccessKey = "MOMO.ACCESS_KEY";
+    public const string MoMoSecretKey = "MOMO.SECRET_KEY";
+    public const string ZaloPayAppId = "ZALOPAY.APP_ID";
+    public const string ZaloPayKey1 = "ZALOPAY.KEY1";
+    public const string ZaloPayKey2 = "ZALOPAY.KEY2";
 
     public static readonly IReadOnlyList<SecretDefinition> All =
     [
@@ -38,6 +49,19 @@ public static class SecretKeys
         new(CaptchaSiteKey, "CAPTCHA", "Captcha — site key", "Khoá công khai của trang (hiện ở trình duyệt / app), do nhà cung cấp captcha cấp.",
             "SH_CAPTCHA_SITE_KEY"),
         new(CaptchaSecret, "CAPTCHA", "Captcha — secret key", "Khoá bí mật máy chủ dùng để kiểm tra câu trả lời captcha.", "SH_CAPTCHA_SECRET"),
+        new(GoogleClientId, "GOOGLE", "Đăng nhập Google — Client ID",
+            "OAuth client ID (…apps.googleusercontent.com) do Google Cloud Console cấp. Có giá trị: hiện nút \"Đăng nhập bằng Google\" và chỉ nhận ID token cấp cho client này. Bỏ trống: tắt.",
+            "SH_GOOGLE_CLIENT_ID"),
+        new(VnPayTmnCode, "PAYMENT", "VNPay — mã website (TmnCode)", "Mã website VNPay cấp cho cửa hàng. Cần cả mã và chuỗi bí mật thì cổng VNPay mới bật.",
+            "SH_VNPAY_TMN_CODE"),
+        new(VnPayHashSecret, "PAYMENT", "VNPay — chuỗi bí mật (HashSecret)", "Khoá ký HMAC-SHA512 các giao dịch và thông báo IPN của VNPay.",
+            "SH_VNPAY_HASH_SECRET"),
+        new(MoMoPartnerCode, "PAYMENT", "MoMo — Partner code", "Mã đối tác MoMo cấp. Cần đủ ba khoá MoMo thì cổng mới bật.", "SH_MOMO_PARTNER_CODE"),
+        new(MoMoAccessKey, "PAYMENT", "MoMo — Access key", "Access key của tài khoản doanh nghiệp MoMo.", "SH_MOMO_ACCESS_KEY"),
+        new(MoMoSecretKey, "PAYMENT", "MoMo — Secret key", "Khoá ký HMAC-SHA256 yêu cầu và thông báo IPN của MoMo.", "SH_MOMO_SECRET_KEY"),
+        new(ZaloPayAppId, "PAYMENT", "ZaloPay — App ID", "Mã ứng dụng ZaloPay cấp. Cần đủ App ID, Key1, Key2 thì cổng mới bật.", "SH_ZALOPAY_APP_ID"),
+        new(ZaloPayKey1, "PAYMENT", "ZaloPay — Key1", "Khoá ký yêu cầu tạo / tra cứu / hoàn tiền gửi ZaloPay.", "SH_ZALOPAY_KEY1"),
+        new(ZaloPayKey2, "PAYMENT", "ZaloPay — Key2", "Khoá kiểm tra chữ ký thông báo (callback) của ZaloPay.", "SH_ZALOPAY_KEY2"),
         new(SmtpUsername, "EMAIL", "SMTP — tên đăng nhập", "Tài khoản gửi thư của máy chủ SMTP (bỏ trống nếu máy chủ không yêu cầu đăng nhập).", "SH_SMTP_USER"),
         new(SmtpPassword, "EMAIL", "SMTP — mật khẩu", "Mật khẩu / mã ứng dụng của tài khoản gửi thư.", "SH_SMTP_PASSWORD"),
     ];

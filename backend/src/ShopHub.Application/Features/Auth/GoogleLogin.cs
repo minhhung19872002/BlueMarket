@@ -15,7 +15,7 @@ public record AuthProvidersQuery : IRequest<AuthProvidersDto>;
 
 public sealed class AuthProvidersHandler(IGoogleTokenVerifier google) : IRequestHandler<AuthProvidersQuery, AuthProvidersDto>
 {
-    public Task<AuthProvidersDto> Handle(AuthProvidersQuery request, CancellationToken ct) => Task.FromResult(new AuthProvidersDto(google.ClientId));
+    public async Task<AuthProvidersDto> Handle(AuthProvidersQuery request, CancellationToken ct) => new(await google.ClientIdAsync(ct));
 }
 
 public record GoogleLoginCommand(string IdToken, string? Device, bool AcceptTerms) : IRequest<AuthResult>;
@@ -36,7 +36,7 @@ public sealed class GoogleLoginHandler(IApplicationDbContext db, IGoogleTokenVer
 {
     public async Task<AuthResult> Handle(GoogleLoginCommand request, CancellationToken ct)
     {
-        if (google.ClientId is null) throw new ConflictException("Đăng nhập bằng Google chưa được bật.", "GOOGLE_DISABLED");
+        if (await google.ClientIdAsync(ct) is null) throw new ConflictException("Đăng nhập bằng Google chưa được bật.", "GOOGLE_DISABLED");
         var identity = await google.VerifyAsync(request.IdToken, ct);
         if (!identity.EmailVerified) throw new AuthenticationFailedException("Email của tài khoản Google chưa được xác minh.", "GOOGLE_EMAIL_UNVERIFIED");
         var now = clock.UtcNow;

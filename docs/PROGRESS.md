@@ -27,7 +27,7 @@ Phần mềm đã có phương án tạm cho từng mục dưới đây (xem `do
 | Q54 | Apple Team ID (Universal Links iOS) | `apple-app-site-association` còn `TEAMID.` giữ chỗ |
 | Q56 (Phase 17 mục 3) | UC04 "Shop chi nhánh" là chi nhánh của cùng shop hay shop con có trang riêng | Chi nhánh = địa điểm của shop (tồn kho / kệ / phiếu kho theo chi nhánh); shop con dùng UC05 Shop liên kết |
 | Q57 (Phase 17 mục 29) | UC61 trạng thái khách hàng: chỉ phân loại hay có tác dụng (chặn đặt hàng / voucher) | Thuộc tính phân loại — lọc, xuất Excel, chọn tập chiến dịch; ghi rõ trên màn quản trị |
-| Phase 17 mục 39 | Phương án mã hoá SĐT / email / họ tên / địa chỉ (cột mã hoá + băm, hoặc TDE của FEP) — xem `docs/QUESTIONS.md` | CCCD, ngày sinh đã mã hoá cột; các trường còn lại chờ quyết định |
+| Q59 (Phase 17 mục 39) | Phương án mã hoá SĐT / email / họ tên / địa chỉ: (A) cột mã hoá + băm ~4–5 ngày, (A+) thêm họ tên / địa chỉ ~6–8 ngày nữa và mất tìm không dấu, (B) TDE của FEP ~1 ngày cấu hình, (C) B + A — chi tiết `docs/QUESTIONS.md` Q59 | Đề xuất (B) khi có môi trường FEP; CCCD, ngày sinh đã mã hoá cột; SĐT / email / họ tên / địa chỉ chưa đổi |
 | Q46 | Khi nào xoá hẳn cột ngày sinh rõ cũ | Giữ cột để `BirthDateBackfill` tự chuyển sang bản mã khi khởi động; xoá khi production đếm còn 0 |
 | Q47 | Vai trò nào được xem đầy đủ SĐT (`IAM.PII.VIEW_FULL`) | Chỉ Quản trị toàn quyền và TLĐ |
 | Cổng thanh toán (Q12) | Có cần cổng thật (VNPay…) trong đợt này; tài khoản merchant | Interface sẵn, demo dùng cổng giả lập |

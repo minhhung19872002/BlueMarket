@@ -3,14 +3,16 @@ using Microsoft.Extensions.Configuration;
 namespace ShopHub.Infrastructure.Configuration;
 
 /// <summary>
-/// Real payment gateways and carriers (spec IV, V, Phase 11). Each one is switched on only when its keys are set in
-/// .env; without keys the simulated gateway / carrier keep the whole flow working. Endpoints default to the sandboxes.
+/// Real payment gateways and carriers (spec IV, V, Phase 11). Each one is switched on only when its keys are set (payment
+/// gateways: "Khoá bí mật" screen or .env; carriers: .env); without keys the simulated gateway / carrier keep the whole flow working. Endpoints default to the sandboxes.
 /// </summary>
 public sealed class ProviderSettings
 {
-    public VnPayOptions? VnPay { get; init; }
-    public MoMoOptions? MoMo { get; init; }
-    public ZaloPayOptions? ZaloPay { get; init; }
+    // Payment gateways: endpoints and contract codes only — the merchant keys are read at run time from the "Khoá bí mật"
+    // screen or the SH_VNPAY_* / SH_MOMO_* / SH_ZALOPAY_* variables (ATTT 4.4, PaymentGatewayKeys); empty here
+    public VnPayOptions VnPay { get; init; } = new("", "", VnPayPayUrl, VnPayApiUrl);
+    public MoMoOptions MoMo { get; init; } = new("", "", "", MoMoEndpoint);
+    public ZaloPayOptions ZaloPay { get; init; } = new("", "", "", ZaloPayEndpoint);
     public GhnOptions? Ghn { get; init; }
     public GhtkOptions? Ghtk { get; init; }
     // Push (G2): Firebase Cloud Messaging HTTP v1 — on when the service-account key is set
@@ -23,25 +25,21 @@ public sealed class ProviderSettings
     // Public base URL the providers call back (IPN / webhooks), e.g. https://shophub.example.vn; null = SITE.PUBLIC_URL
     public string? CallbackBaseUrl { get; init; }
 
+    private const string VnPayPayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+    private const string VnPayApiUrl = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
+    private const string MoMoEndpoint = "https://test-payment.momo.vn";
+    private const string ZaloPayEndpoint = "https://sb-openapi.zalopay.vn";
+
     public static ProviderSettings FromConfiguration(IConfiguration c)
     {
         static string? Value(IConfiguration c, string key) => string.IsNullOrWhiteSpace(c[key]) ? null : c[key]!.Trim();
 
         return new ProviderSettings
         {
-            VnPay = Value(c, "SH_VNPAY_TMN_CODE") is { } tmn && Value(c, "SH_VNPAY_HASH_SECRET") is { } secret
-                ? new VnPayOptions(tmn, secret,
-                    Value(c, "SH_VNPAY_PAY_URL") ?? "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-                    Value(c, "SH_VNPAY_API_URL") ?? "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction")
-                : null,
-            MoMo = Value(c, "SH_MOMO_PARTNER_CODE") is { } partner && Value(c, "SH_MOMO_ACCESS_KEY") is { } access
-                   && Value(c, "SH_MOMO_SECRET_KEY") is { } momoSecret
-                ? new MoMoOptions(partner, access, momoSecret, Value(c, "SH_MOMO_ENDPOINT") ?? "https://test-payment.momo.vn")
-                : null,
-            ZaloPay = Value(c, "SH_ZALOPAY_APP_ID") is { } appId && Value(c, "SH_ZALOPAY_KEY1") is { } key1 && Value(c, "SH_ZALOPAY_KEY2") is { } key2
-                ? new ZaloPayOptions(appId, key1, key2, Value(c, "SH_ZALOPAY_ENDPOINT") ?? "https://sb-openapi.zalopay.vn",
-                    Value(c, "SH_ZALOPAY_INSTALLMENT_METHOD"), Value(c, "SH_ZALOPAY_PAYLATER_METHOD"))
-                : null,
+            VnPay = new VnPayOptions("", "", Value(c, "SH_VNPAY_PAY_URL") ?? VnPayPayUrl, Value(c, "SH_VNPAY_API_URL") ?? VnPayApiUrl),
+            MoMo = new MoMoOptions("", "", "", Value(c, "SH_MOMO_ENDPOINT") ?? MoMoEndpoint),
+            ZaloPay = new ZaloPayOptions("", "", "", Value(c, "SH_ZALOPAY_ENDPOINT") ?? ZaloPayEndpoint,
+                Value(c, "SH_ZALOPAY_INSTALLMENT_METHOD"), Value(c, "SH_ZALOPAY_PAYLATER_METHOD")),
             Ghn = Value(c, "SH_GHN_TOKEN") is { } ghnToken && int.TryParse(Value(c, "SH_GHN_SHOP_ID"), out var shopId)
                 ? new GhnOptions(ghnToken, shopId, Value(c, "SH_GHN_ENDPOINT") ?? "https://dev-online-gateway.ghn.vn/shiip/public-api",
                     Value(c, "SH_GHN_WEBHOOK_TOKEN") ?? throw new InvalidOperationException("Bật GHN cần SH_GHN_WEBHOOK_TOKEN (chuỗi bí mật trong URL webhook)."))
