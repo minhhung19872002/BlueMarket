@@ -282,6 +282,47 @@ public class SecurityPolicyTests(ApiFactory factory)
         allowed.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    // Phase 17 item 33: the buyer's web changes an expired password and goes on in the same session (refresh, no new sign-in)
+    [Fact]
+    public async Task Expired_member_password_is_gated_and_after_the_change_a_refresh_frees_the_same_session()
+    {
+        var key = ParameterKeys.SecurityPasswordMaxAgeDaysMember;
+        var parameters = factory.Services.GetRequiredService<ISystemParameters>();
+        var old = await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == key).Select(p => p.Value).SingleAsync());
+        try
+        {
+            await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == key).ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, "90")));
+            parameters.Invalidate(key);
+            var member = await factory.CreateUserAsync();
+            await factory.WithDbAsync(db => db.Users.Where(u => u.Id == member.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordChangedAt, DateTimeOffset.UtcNow.AddDays(-120))));
+
+            var expired = await factory.LoginAsync(member.Phone, ApiFactory.DefaultPassword);
+            var client = factory.Authorized(expired.AccessToken);
+            var blocked = await client.GetAsync("/api/orders");
+            var me = await client.GetAsync("/api/account/me");
+            var change = await client.PutAsJsonAsync("/api/account/password",
+                new { currentPassword = ApiFactory.DefaultPassword, newPassword = "DoiMoi2027y" });
+            var refreshed = await factory.CreateClient().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = expired.RefreshToken });
+            var session = (await refreshed.ReadEnvelopeAsync<LoginData>()).Data!;
+            var allowed = await factory.Authorized(session.AccessToken).GetAsync("/api/orders");
+
+            expired.User.MustChangePassword.Should().BeTrue();
+            blocked.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            me.StatusCode.Should().Be(HttpStatusCode.OK, "the gate screen reads /account/me to say why");
+            (await me.Content.ReadAsStringAsync()).Should().Contain("\"passwordExpiry\":{");
+            change.StatusCode.Should().Be(HttpStatusCode.OK);
+            refreshed.StatusCode.Should().Be(HttpStatusCode.OK);
+            session.User.MustChangePassword.Should().BeFalse();
+            allowed.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            await factory.WithDbAsync(db => db.SystemParameters.Where(p => p.Key == key).ExecuteUpdateAsync(u => u.SetProperty(p => p.Value, old)));
+            parameters.Invalidate(key);
+        }
+    }
+
     [Fact]
     public async Task Per_user_grant_and_deny_change_the_effective_permissions()
     {

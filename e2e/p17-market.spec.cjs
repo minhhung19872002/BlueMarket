@@ -1,7 +1,7 @@
 // Phase 17 (Chương V, đối chiếu từng dòng): the market (UC28–UC56) lines checked on the buyer's web.
 const { test, expect } = require('@playwright/test');
-const { BASE, addAddressViaApi, apiAs, apiLogin, loginInBrowser, registerViaApi, shopWithProduct } = require('./helpers.cjs');
-const { HAS_ADMIN, adminLogin } = require('./f2-helpers.cjs');
+const { BASE, HAS_STACK_DB, addAddressViaApi, apiAs, apiLogin, loginInBrowser, registerViaApi, shopWithProduct, stackSql } = require('./helpers.cjs');
+const { HAS_ADMIN, adminLogin, withParam } = require('./f2-helpers.cjs');
 
 test.describe('Phase 17 — sàn thương mại', () => {
   test.skip(!HAS_ADMIN, 'needs the admin account');
@@ -89,5 +89,41 @@ test.describe('Phase 17 — sàn thương mại', () => {
     } finally {
       await apiAs(request, admin.accessToken, 'DELETE', `/admin/marketing/campaigns/${id}`).catch(() => undefined);
     }
+  });
+  // ATTT 1.3đ-e on the buyer's web: an expired password opens only the forced change screen; once changed the buyer
+  // goes on shopping in the same session. The password is aged in the database: an account cannot be made 120 days
+  // old through the API.
+  test('1.3đ/e: mật khẩu người mua hết hạn → chỉ còn màn đổi mật khẩu; đổi xong mua tiếp (mục 33)', async ({ page, request }) => {
+    test.skip(!HAS_STACK_DB, 'ages the password in the database of a local Docker stack');
+    const admin = await adminLogin(request);
+    const buyer = await registerViaApi(request, 'Người Mua Mật Khẩu Hết Hạn');
+    stackSql(`UPDATE iam.users SET password_changed_at = now() - interval '120 days' WHERE phone = '${buyer.phone}'`);
+    await withParam(request, admin, 'SECURITY.PASSWORD_MAX_AGE_DAYS_MEMBER', 90, async () => {
+      await page.goto(`${BASE}/dang-nhap`);
+      await page.locator('input[aria-label="Tên đăng nhập"]').fill(buyer.phone);
+      await page.locator('input[aria-label="Mật khẩu"]').fill(buyer.password);
+      await page.getByTestId('login-submit').click();
+      const gate = page.getByTestId('forced-password');
+      await expect(gate).toBeVisible();
+      await expect(gate).toContainText('Mật khẩu của bạn đã hết hạn');
+      // Any other page stays behind the gate
+      await page.goto(`${BASE}/tai-khoan/don-mua`);
+      await expect(gate).toBeVisible();
+      await expect(page.getByTestId('user-menu')).toHaveCount(0);
+
+      const fresh = `Tet-${Date.now().toString(36)}-9a`;
+      await page.getByLabel('Mật khẩu hiện tại').fill(buyer.password);
+      await page.getByLabel('Mật khẩu mới', { exact: true }).fill(fresh);
+      await page.getByLabel('Xác nhận mật khẩu mới').fill(fresh);
+      await page.getByTestId('forced-password-submit').click();
+      // Same session, no sign-in again: the account pages answer
+      await expect(gate).toHaveCount(0);
+      await expect(page.getByTestId('user-menu')).toBeVisible();
+      await page.goto(`${BASE}/tai-khoan/don-mua`);
+      await expect(page.getByTestId('orders-empty')).toBeVisible();
+
+      const again = await apiLogin(request, buyer.phone, fresh);
+      expect(again.user.mustChangePassword).toBe(false);
+    });
   });
 });

@@ -165,6 +165,9 @@ jobs:
         # (AUTH.OTP_MAX_PER_IP_HOUR, default 30) would refuse the later ones. 0 = off; the other limits stay on.
         run: |
           db_user=$(grep -E '^SH_DB_USER=' .env | cut -d= -f2-); db_name=$(grep -E '^SH_DB_NAME=' .env | cut -d= -f2-)
+          # The few scenarios that need SQL on this stack (stackSql in e2e/helpers.cjs) use the same account
+          echo "SH_E2E_DB_USER=${db_user:-shophub}" >> "$GITHUB_ENV"
+          echo "SH_E2E_DB_NAME=${db_name:-shophub}" >> "$GITHUB_ENV"
           for i in $(seq 1 30); do
             updated=$(docker compose exec -T postgres psql -U "${db_user:-shophub}" -d "${db_name:-shophub}" -tAc \
               "WITH u AS (UPDATE sys.system_parameters SET value = '0' WHERE key = 'AUTH.OTP_MAX_PER_IP_HOUR' RETURNING 1) SELECT count(*) FROM u" || true)

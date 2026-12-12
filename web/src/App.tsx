@@ -6,6 +6,7 @@ import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import CampaignClickTracker from './components/CampaignClickTracker'
 import IdleSessionGuard from './components/IdleSessionGuard'
+import PasswordChangeGate from './components/PasswordChangeGate'
 import BackToTop from './components/BackToTop'
 import { ChatProvider, ChatWidget } from './components/chat/Chat'
 import Toaster from './components/Toaster'
@@ -71,10 +72,12 @@ function App() {
   return (
     <AuthProvider>
           <Router>
+          <IdleSessionGuard />
+          {/* ATTT 1.3a, 1.3đ-e: an account that must change its password sees only that screen (Phase 17 item 33) */}
+          <PasswordChangeGate>
           <ChatProvider>
             <ScrollToTop />
             <CampaignClickTracker />
-            <IdleSessionGuard />
             <div className="App">
               {/* The slim header on the sign-in pages, the full one elsewhere (G5-B) */}
               <SiteHeader />
@@ -145,6 +148,7 @@ function App() {
               </FabStack>
             </div>
           </ChatProvider>
+          </PasswordChangeGate>
           </Router>
     </AuthProvider>
   )

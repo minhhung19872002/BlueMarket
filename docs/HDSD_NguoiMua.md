@@ -51,7 +51,8 @@ Không thao tác một thời gian, phiên tự hết hạn và bạn phải đ�
 
 **Thông tin tài khoản (UC41)** — `/tai-khoan/ho-so`: sửa họ tên, giới tính, ngày sinh, ảnh đại diện. Thẻ *Thông tin đoàn viên*
 cho xem trạng thái xác minh, đơn vị công đoàn; đổi công đoàn cơ sở thì phải xác minh lại; mã đoàn viên bị khoá khi đã xác minh.
-Đổi mật khẩu ở `/tai-khoan/mat-khau`.
+Đổi mật khẩu ở `/tai-khoan/mat-khau`. Khi mật khẩu đã hết hạn theo chính sách bảo mật, hoặc là mật khẩu do hệ thống cấp, ngay sau
+đăng nhập web chỉ hiện màn **Đổi mật khẩu** (ghi rõ lý do); đặt mật khẩu mới xong là mua sắm tiếp, không phải đăng nhập lại.
 
 **Địa chỉ nhận hàng (UC42)** — `/tai-khoan/dia-chi`:
 

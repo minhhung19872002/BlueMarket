@@ -218,7 +218,18 @@ async function nextFrames(page) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
+// Only what the API cannot do (e.g. age an account by months) goes through SQL, and only on a Docker stack started from
+// this repository (CI sets SH_E2E_DB_USER / SH_E2E_DB_NAME); against any other site the scenarios using it are skipped.
+const HAS_STACK_DB = Boolean(process.env.SH_E2E_DB_USER && process.env.SH_E2E_DB_NAME);
+function stackSql(sql) {
+  if (!HAS_STACK_DB) throw new Error('stackSql needs SH_E2E_DB_USER and SH_E2E_DB_NAME (a local Docker stack)');
+  const { execFileSync } = require('child_process');
+  return execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', process.env.SH_E2E_DB_USER,
+    '-d', process.env.SH_E2E_DB_NAME, '-v', 'ON_ERROR_STOP=1', '-tAc', sql], { cwd: require('path').join(__dirname, '..'), encoding: 'utf8' }).trim();
+}
+
 module.exports = {
+  HAS_STACK_DB, stackSql,
   elapse, nextFrames, BASE, newPhone, latestOtp, registerViaApi, api, findProduct, withTiers, withoutTiers, loginInBrowser, stripTones,
   addAddressViaApi, apiLogin, apiAs, shopWithProduct, pickOption, pickAddress, pickVoucher, chooseVariant,
 };

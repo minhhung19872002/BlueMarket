@@ -21,6 +21,8 @@ export interface Me {
   hasGoogle: boolean;
   /** ATTT 2.1: sign out after this many idle minutes (0 = off) */
   idleTimeoutMinutes?: number;
+  /** ATTT 1.3c-d: when the password expires (null = never) */
+  passwordExpiry?: { expiresAt: string; daysLeft: number; shouldWarn: boolean } | null;
 }
 
 export interface Session {
