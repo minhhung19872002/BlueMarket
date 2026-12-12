@@ -13,7 +13,8 @@ test.describe('Phase 17 — sàn thương mại', () => {
     const code = `KHO${shop.seller.phone.slice(-6)}`;
     const now = Date.now();
     // One product: "Mua ngay" leads to it
-    const voucherId = await apiAs(request, shop.token, 'POST', `/seller/shops/${shop.shopId}/vouchers`, {
+    // The seller API answers with the voucher itself
+    const { id: voucherId } = await apiAs(request, shop.token, 'POST', `/seller/shops/${shop.shopId}/vouchers`, {
       code, name: 'Giảm 25k hộp quà', type: 'Amount', discountValue: 25_000, discountPercentBp: 0, maxDiscount: null, minOrder: 100_000,
       audience: 'Everyone', categoryIds: [], productIds: [shop.productId], startAt: new Date(now - 60_000).toISOString(),
       endAt: new Date(now + 86_400_000).toISOString(), totalQuota: null, perUserLimit: 1, isPublic: true, channel: 'All',

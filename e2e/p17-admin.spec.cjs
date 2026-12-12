@@ -37,8 +37,11 @@ test.describe('Phase 17 — quản trị', () => {
     const id = (await res.json()).data;
     try {
       await page.keyboard.press('Escape');
-      await page.getByLabel('Tên chương trình').fill(name);
-      await page.getByLabel('Tên chương trình').press('Enter');
+      // The dialog's own "Tên chương trình" field stays in the page until it has closed
+      await expect(create).toBeHidden();
+      const search = page.getByRole('searchbox', { name: 'Tên chương trình' });
+      await search.fill(name);
+      await search.press('Enter');
       const row = page.locator('.ant-table-row').filter({ hasText: name });
       await expect(row).toContainText(`${ddmmyyyy} 12:00`);
       await row.getByTestId('flash-move').click();
