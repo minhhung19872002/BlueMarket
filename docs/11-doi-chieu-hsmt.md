@@ -21,12 +21,16 @@ chụp lại trên môi trường demo chính thức khi nộp — xem `screensh
 
 | Nhóm | ✅ | 🟡 | ❌ |
 |---|---|---|---|
-| A. Quản trị hệ thống (UC01–UC05) | 31 | 0 | 0 |
-| B. Quản lý cửa hàng (UC06–UC27, gồm bản tin UC17–UC19) | 132 | 0 | 0 |
-| C. Sàn thương mại (UC28–UC56) | 122 | 0 | 0 |
-| D. CRM (UC57–UC64) | 48 | 0 | 0 |
-| 3.1, 3.2.2 – 3.2.7, Mục 3 | 62 | 14 | 0 |
-| **Cộng** (đếm theo hành động con; "×N" = N hành động) | **395** | **14** | **0** |
+| A. Quản trị hệ thống (UC01–UC05) | 31 | 1 | 0 |
+| B. Quản lý cửa hàng (UC06–UC27, gồm bản tin UC17–UC19) | 109 | 0 | 0 |
+| C. Sàn thương mại (UC28–UC56) | 137 | 0 | 0 |
+| D. CRM (UC57–UC64) | 52 | 0 | 0 |
+| 3.1, 3.2.2 – 3.2.7, Mục 3 | 79 | 20 | 0 |
+| **Cộng** | **408** | **21** | **0** |
+
+Đếm lại 13/12/2026 (Phase 17 F) theo một quy tắc cố định: mỗi dòng bảng tính số hành động con trong cột "Yêu cầu"
+(các mục ngăn bởi " / "; "×N" = N hành động). Bảng ở Phase 15 đếm tay nên số theo nhóm khác. 🟡 chờ chủ đầu tư:
+mục "Chờ chủ đầu tư" cuối tệp; còn lại là nhóm E.
 
 Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 
@@ -356,7 +360,7 @@ của họ trong HSDT.
 | c | Stress test 50–200 OTP/giây | k6 `e2e/load/peak.js` kịch bản `otp` (`OTP_RPS` 50 → 200) | PROGRESS Phase 9: 200 OTP/s, p95 22 ms, lỗi 0,07 % | ✅ |
 | d | Whitelist IP của sàn TMĐT | Cấu hình phía tài khoản nhà cung cấp SMS; phía ta: IP callback `SMS.CALLBACK_IPS` | — | 🟡 Đăng ký IP sàn ở portal nhà cung cấp — nhóm E |
 | d | Chặn request từ IP / region không hợp lệ | `SECURITY.OTP_BLOCKED_IPS`, `SECURITY.OTP_ALLOWED_COUNTRIES` (Q38) | UT `OtpOriginTests` | ✅ |
-| d | HTTPS / TLS cho kênh gửi OTP | Gateway TLS 1.2/1.3 + HSTS; gọi nhà cung cấp qua HTTPS | UT `CodeRuleTests` | ✅ |
+| d | HTTPS / TLS cho kênh gửi OTP | Gateway TLS 1.2/1.3 + HSTS; gọi nhà cung cấp qua HTTPS | UT `OtpTransportTests.The_public_gateway_speaks_only_tls_1_2_and_1_3_with_hsts`, `Sms_providers_are_called_over_https_by_default` | ✅ |
 | d | Captcha khi gửi OTP | `SECURITY.OTP_CAPTCHA_AFTER` (Turnstile / reCAPTCHA). Nhà cung cấp, site key, secret key nhập ở Chính sách bảo mật → **Khoá bí mật** (`CAPTCHA.*`, mã hoá AES-256, không cần triển khai lại; biến `SH_CAPTCHA_*` là dự phòng). Kiểm tra trước mở bán có mục `captcha` (chặn) đỏ khi captcha tắt (Phase 17 mục 36) | IT `SecurityPolicyTests.Sending_an_otp_needs_a_captcha_when_the_policy_asks_for_it`, `CaptchaSettingsTests.The_captcha_typed_on_the_secrets_screen_guards_the_otp_and_turns_the_launch_check_green` | ✅ |
 | d | Log giám sát realtime phát hiện bất thường | Mỗi yêu cầu OTP bị từ chối vì vượt hạn mức (số / giờ, số / ngày, IP / giờ, toàn hệ thống) hoặc IP / khu vực bị chặn ghi **nhật ký an ninh** `OTP_ABUSE` (SĐT / email đã che, lý do, IP; một dòng / số / lý do / 10 phút để bot không làm ngập nhật ký); `/giam-sat-sms` **tự cập nhật qua SignalR** (`sms.changed`, gộp 2 giây, chỉ gửi tới phiên có quyền SYS.SMS.STATS / SYS.SMS.VIEW), bảng *Yêu cầu OTP bất thường bị từ chối* 24 giờ qua và **cảnh báo vượt ngưỡng** `SMS.ALERT_OTP_ABUSE_PER_HOUR`, `SMS.ALERT_FAILED_PERCENT`, `SMS.ALERT_PACKAGE_PERCENT` (Phase 17 mục 37); cảnh báo Prometheus `OtpAbuseSuspected`, `OtpSpike`; danh sách SĐT nhận nhiều tin bất thường; log Loki | IT `OtpAbuseMonitorTests.A_refused_otp_burst_is_logged_masked_pushed_to_the_sms_monitor_and_raises_the_alert`, `OtpAbuseMonitorTests.Waiting_out_the_resend_delay_is_not_abuse`; vitest admin `sms-live.test.ts`; `promtool check rules` (PROGRESS Phase 9) | ✅ |
 | e | Hỗ trợ Zalo / Email / Hotline, tối ưu API, xử lý sự cố UAT | Cam kết dịch vụ của nhà cung cấp SMS và nhà thầu; quy trình sự cố `docs/VAN_HANH.md` §5 | — | 🟡 Cam kết hợp đồng, không phải mã — nhóm E |
@@ -368,7 +372,7 @@ của họ trong HSDT.
 | 3.2.6 | Tạo lập ≥ 300.000 tài khoản trên sàn và app | Admin `/doan-vien/import` `a/MemberImportPage.tsx`: CSV / XLSX ≤ 400.000 dòng, Hangfire, lô 5.000 dòng COPY nhị phân → bảng tạm → merge; tiến độ realtime, tải file lỗi | IT `MemberImportTests.Import_of_300k_members_finishes_within_ten_minutes` (75,6 giây, `SH_PERF_IMPORT=1`); ảnh `Muc8_admin-doan-vien-import_desktop.png` | ✅ |
 | 3.2.6 | Đồng bộ tự động, thời gian thực giữa web, app, quản trị | Một CSDL + một API dùng chung cho web, app, admin; cache Redis invalidate khi sửa; giỏ hàng / lịch sử tìm kiếm đồng bộ theo tài khoản; **admin có máy khách SignalR** (Phase 17 mục 40): đơn mới (`admin.orders.placed`, gộp 2 giây kèm số đơn), shop chờ duyệt (`admin.shop.submitted`), OTP bất thường (`sms.changed`) — tự làm mới danh sách và hiện thông báo dẫn tới màn xử lý, chỉ tới người có quyền xem | IT `MobileSupportTests`, `MobileGapsTests` (app dùng cùng API), `AdminLiveFeedTests`, `OtpAbuseMonitorTests`; vitest admin `live-alerts.test.ts` | ✅ |
 | 3.2.6 | Không trùng lặp, đủ trường, đúng định dạng và quan hệ | Chuẩn hoá SĐT, kiểm email / CCCD / ngày sinh, trùng trong tệp và với DB (CCCD qua blind index), đơn vị công đoàn phải tồn tại | IT `MemberImportTests.Members_are_imported_in_batches_with_errors_per_row_and_duplicates_rejected`, `A_second_import_waits_for_the_running_one_and_non_csv_content_is_refused`; đo 300.000 tài khoản trên CSDL riêng + kiểm SQL `deploy/db/check-member-import.sql` (trùng, đủ trường, định dạng, quan hệ — 18 mục đều 0): IT `PerfMemberSeedTests` (KB70, 100,4 s) | ✅ |
-| 3.2.6 | Bảo mật, mã hoá khi lưu trữ và truyền tải | CCCD, ngày sinh mã hoá AES-GCM; TLS toàn bộ; tài khoản import "Chờ kích hoạt", không mật khẩu, kích hoạt bằng OTP + đồng ý DLCN | IT `PersonalDataTests.A_birth_date_is_stored_encrypted_and_read_back_as_a_date`; Maestro `activate.yaml` (xanh trên Android + iOS, lượt `android-e2e` 48715698548 / `ios-e2e` 48715698672, 11/12/2026) | ✅ |
+| 3.2.6 | Bảo mật, mã hoá khi lưu trữ và truyền tải | CCCD, ngày sinh mã hoá AES-GCM; TLS toàn bộ; tài khoản import "Chờ kích hoạt", không mật khẩu, kích hoạt bằng OTP + đồng ý DLCN | IT `PersonalDataTests.A_birth_date_is_stored_encrypted_and_read_back_as_a_date`; Maestro `activate.yaml` (xanh trên Android + iOS, lượt `android-e2e` 48715698548 / `ios-e2e` 48715698672, 11/12/2026) | 🟡 CCCD / ngày sinh / số tài khoản mã hoá cột; SĐT / email / họ tên / địa chỉ chờ chủ đầu tư chọn phương án (**Q59**, mặc định đề xuất TDE của FEP) |
 
 ## 3.2.7 Quản trị, vận hành (công cụ cho đội quản trị / CSKH)
 
@@ -396,6 +400,14 @@ của họ trong HSDT.
 | Kịch bản trình diễn | `docs/10-kich-ban-trinh-dien.md` | Kịch bản Chợ Tết 30 phút trên `bluemarket.bluestar.com.vn`: TLĐ phát hành đợt phiếu quà tặng → đoàn viên mua bằng phiếu quà tặng + OTP → cửa hàng xử lý đơn (phiếu xuất tự sinh) → cán bộ công đoàn mua hộ (UC53) → import + kích hoạt tài khoản đoàn viên → ATTT cấp độ 2 → CRM → app di động | Dữ liệu mẫu `UnionDemoSeeder` (cán bộ công đoàn, đoàn viên, đợt phiếu quà tặng) | ✅ |
 
 ---
+
+## Chờ chủ đầu tư
+
+| Mục Phase 17 | HSMT | Câu hỏi | Cách đang làm (mặc định) | Việc khi có quyết định |
+|---|---|---|---|---|
+| 3 | UC04 Thêm shop chi nhánh | **Q56** | Chi nhánh = địa điểm / kho phụ của cùng shop; shop con có trang riêng đi theo UC05 "Shop liên kết" | Nếu là shop con: thêm "Tạo shop con" gắn vào nhóm liên kết |
+| 29 | UC61 Trạng thái khách hàng | **Q57** | Thuộc tính phân loại (lọc, xuất Excel, chọn tập chiến dịch); không tự chặn / cấp quyền | Nếu cần tác dụng: khai báo tác dụng cho từng trạng thái + phép thử |
+| 39 | 3.2.6 Mã hoá dữ liệu cá nhân | **Q59** | CCCD, ngày sinh, số tài khoản mã hoá cột AES-256-GCM; SĐT / email / họ tên / địa chỉ dựa vào mã hoá lưu trữ của CSDL (đề xuất B — TDE của FEP, ~1 ngày cấu hình) | A: mã hoá cột + băm tra cứu (~4–5 ngày); A+: thêm họ tên / địa chỉ (+6–8 ngày, mất tìm không dấu); C = B + A |
 
 ## Danh sách 🟡 (lý do) và việc chuyển nhóm E
 
