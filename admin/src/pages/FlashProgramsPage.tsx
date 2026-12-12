@@ -6,7 +6,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { ApiError } from '../api/http'
 import { FLASH_STATE_LABEL, flashApi, type FlashItemInput, type FlashProgramRow, type FlashProgramState, type PlatformSku } from '../api/flash'
 import { marketingApi, type FlashItem } from '../api/marketing'
-import { formatDateTime } from '../lib/datetime'
+import { formatDateTime, vnDayHour } from '../lib/datetime'
 import { formatNumber, formatPrice } from '../lib/money'
 import { SCHEDULE_STATE } from '../lib/status'
 import DataTable from '../components/DataTable'
@@ -189,7 +189,9 @@ const FlashProgramsPage = () => {
                 {r.status === 'Open' && r.state !== 'Đã kết thúc' && (r.state === 'Sắp diễn ra'
                   ? <Button size="small" data-testid="flash-move" onClick={() => {
                     setMoving(r)
-                    moveForm.setFieldsValue({ date: dayjs(r.startAt), hour: dayjs(r.startAt).hour() })
+                    // The slot's Vietnam day and hour, not the browser's (a UTC browser read 12:00 as 05)
+                    const slot = vnDayHour(r.startAt)
+                    moveForm.setFieldsValue({ date: dayjs(slot.day), hour: slot.hour })
                   }}>Đổi khung giờ</Button>
                   : <Tooltip title="Flash Sale đang diễn ra — người mua đã thấy và mua theo giá Flash, không đổi được khung giờ. Có thể huỷ chương trình.">
                     <Button size="small" disabled data-testid="flash-move">Đổi khung giờ</Button>

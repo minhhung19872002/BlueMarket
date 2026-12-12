@@ -46,7 +46,9 @@ test.describe('Phase 17 — quản trị', () => {
       await expect(row).toContainText(`12:00 ${ddmmyyyy}`);
       await row.getByTestId('flash-move').click();
       const move = page.getByRole('dialog', { name: new RegExp(`^Đổi khung giờ`) });
-      await move.getByLabel('Giờ bắt đầu').click();
+      // The current hour is shown on top of the select's input: open it from the select box
+      await expect(move.getByText('12:00', { exact: true })).toBeVisible();
+      await move.locator('.ant-select').filter({ has: move.getByLabel('Giờ bắt đầu') }).click();
       await page.getByRole('option', { name: '21:00', exact: true }).click();
       await move.getByRole('button', { name: 'Lưu' }).click();
       await expect(page.getByText('Đã đổi khung giờ Flash Sale.')).toBeVisible();
