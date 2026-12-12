@@ -28,8 +28,9 @@ type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; hea
 
 export const DEVICE = `Ứng dụng ${Platform.OS === 'ios' ? 'iOS' : 'Android'}`;
 
-let onSignedOut: (() => void) | null = null;
-export const setSignedOutHandler = (fn: () => void) => { onSignedOut = fn; };
+// idle: the server closed the session after SECURITY.IDLE_TIMEOUT_MINUTES without a request (ATTT 2.1)
+let onSignedOut: ((idle: boolean) => void) | null = null;
+export const setSignedOutHandler = (fn: (idle: boolean) => void) => { onSignedOut = fn; };
 
 async function send<T>(path: string, o: Options, retried: boolean): Promise<Envelope<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', ...o.headers };
@@ -62,13 +63,16 @@ export const command = async <T = null>(path: string, o: Options = {}) => {
 
 let refreshing: Promise<boolean> | null = null;
 
-/** Rotate the refresh token kept in SecureStore; parallel callers share one request. */
-export function refreshSession(): Promise<boolean> {
+/**
+ * Rotate the refresh token kept in SecureStore; parallel callers share one request. `reauthenticated`: the user has
+ * just passed the biometric prompt — the server lets a session idle past SECURITY.IDLE_TIMEOUT_MINUTES go on (ATTT 2.1).
+ */
+export function refreshSession(reauthenticated = false): Promise<boolean> {
   refreshing ??= (async () => {
     try {
       const token = await session.getRefresh();
       if (!token) return false;
-      const result = await api<AuthResult>('/auth/refresh', { body: { refreshToken: token, device: DEVICE }, auth: false });
+      const result = await api<AuthResult>('/auth/refresh', { body: { refreshToken: token, device: DEVICE, reauthenticated }, auth: false });
       await saveSession(result);
       return true;
     } catch (e) {
@@ -76,7 +80,7 @@ export function refreshSession(): Promise<boolean> {
       if (e instanceof ApiError && e.status > 0) {
         session.accessToken = null;
         await session.clearRefresh();
-        onSignedOut?.();
+        onSignedOut?.((e.data as { reason?: string } | null)?.reason === 'SESSION_IDLE_TIMEOUT');
       }
       return false;
     } finally {

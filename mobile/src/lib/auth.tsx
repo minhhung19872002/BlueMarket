@@ -33,7 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    setSignedOutHandler(() => setStatus('anonymous'));
+    // Closed by the server after idling: the sign-in screen says so (ATTT 2.1b)
+    setSignedOutHandler((idle) => {
+      if (idle) setExpired(true);
+      setStatus('anonymous');
+    });
     void (async () => {
       await session.forgetIfReinstalled().catch(() => false);
       if (!(await session.getRefresh())) return setStatus('anonymous');
@@ -71,7 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const unlock = useCallback(async () => {
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: t('common.lock.biometricPrompt'), cancelLabel: t('common.lock.usePassword') });
     if (!r.success) return false;
-    const ok = await refreshSession();
+    // The biometric prompt re-authenticates the user: the server's idle limit does not close this session
+    const ok = await refreshSession(true);
     setStatus(ok ? 'signedIn' : 'anonymous');
     return ok;
   }, []);

@@ -120,7 +120,7 @@ public sealed class AuthController : ApiControllerBase
     public async Task<IActionResult> LoginOtp([FromBody] LoginOtpRequest body, CancellationToken ct) =>
         await SignedInAsync(await Sender.Send(new LoginWithOtpCommand(body.Phone, body.Code, DeviceOf(body.Device)), ct), ct);
 
-    public record RefreshRequest(string? RefreshToken, string? Device);
+    public record RefreshRequest(string? RefreshToken, string? Device, bool? Reauthenticated = null);
 
     /// <summary>Rotate the refresh token (body, or the httpOnly cookie). A reused token revokes the whole session.</summary>
     [HttpPost("refresh")]
@@ -129,7 +129,7 @@ public sealed class AuthController : ApiControllerBase
     public async Task<IActionResult> Refresh([FromBody] RefreshRequest? body, CancellationToken ct)
     {
         var token = body?.RefreshToken ?? Request.Cookies[RefreshCookie] ?? string.Empty;
-        return SignedIn(await Sender.Send(new RefreshCommand(token, DeviceOf(body?.Device)), ct));
+        return SignedIn(await Sender.Send(new RefreshCommand(token, DeviceOf(body?.Device), body?.Reauthenticated == true), ct));
     }
 
     public record LogoutRequest(string? RefreshToken);

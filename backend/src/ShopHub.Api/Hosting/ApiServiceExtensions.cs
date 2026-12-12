@@ -121,7 +121,10 @@ public static class ApiServiceExtensions
                         var validator = ctx.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
                         var ok = Guid.TryParse(ctx.Principal?.FindFirst("sub")?.Value, out var userId)
                                  & Guid.TryParse(ctx.Principal?.FindFirst("sid")?.Value, out var sessionId)
-                                 && await validator.IsValidAsync(userId, sessionId, ctx.HttpContext.RequestAborted);
+                                 && await validator.IsValidAsync(userId, sessionId, ctx.HttpContext.RequestAborted)
+                                 // ATTT 2.1: the request is the session's activity; idle past the limit closes it
+                                 && await ctx.HttpContext.RequestServices.GetRequiredService<ISessionActivity>()
+                                     .TouchAsync(userId, sessionId, ctx.HttpContext.RequestAborted);
                         if (!ok) ctx.Fail("Phiên đăng nhập không còn hiệu lực.");
                     },
                 };

@@ -11,8 +11,9 @@ public class RefreshToken : Entity
     private RefreshToken() { }
 
     public RefreshToken(Guid userId, string tokenHash, Guid familyId, string? device, string? ip,
-        DateTimeOffset createdAt, DateTimeOffset expiresAt)
+        DateTimeOffset createdAt, DateTimeOffset expiresAt, DateTimeOffset? lastActivityAt = null)
     {
+        LastActivityAt = lastActivityAt ?? createdAt;
         UserId = userId;
         TokenHash = tokenHash;
         FamilyId = familyId;
@@ -32,6 +33,8 @@ public class RefreshToken : Entity
     public DateTimeOffset? RevokedAt { get; private set; }
     public string? RevokeReason { get; private set; }
     public Guid? ReplacedById { get; private set; }
+    /// <summary>ATTT 2.1: the session's last request (not its refreshes); carried to the next token of the family.</summary>
+    public DateTimeOffset? LastActivityAt { get; private set; }
 }
 
 public static class RevokeReasons
@@ -46,6 +49,8 @@ public static class RevokeReasons
     public const string RemoteLogout = "REMOTE_LOGOUT";
     public const string AccountLocked = "ACCOUNT_LOCKED";
     public const string AccountDeleted = "ACCOUNT_DELETED";
+    // ATTT 2.1: no request for SECURITY.IDLE_TIMEOUT_MINUTES
+    public const string IdleTimeout = "IDLE_TIMEOUT";
 }
 
 public enum OtpPurpose

@@ -97,6 +97,15 @@ public interface ISessionValidator
 }
 
 /// <summary>
+/// ATTT 2.1 on the server: every authenticated request is the session's activity. False (and the session closed) when
+/// it had sent no request for SECURITY.IDLE_TIMEOUT_MINUTES — whatever the page or app did, or failed to do, meanwhile.
+/// </summary>
+public interface ISessionActivity
+{
+    Task<bool> TouchAsync(Guid userId, Guid sessionId, CancellationToken ct = default);
+}
+
+/// <summary>
 /// Told whenever a user's or a session's access may have ended (lock, logout, password change…) on this instance, so
 /// long-lived connections — the realtime hub — re-check and close instead of waiting for their token to expire (L128).
 /// </summary>

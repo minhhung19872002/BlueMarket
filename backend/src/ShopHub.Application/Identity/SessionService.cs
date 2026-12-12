@@ -24,10 +24,11 @@ public sealed class SessionService(
     ISystemParameters parameters,
     IOutbox outbox,
     ICurrentUser currentUser,
+    SecurityAudit audit,
     IClock clock)
 {
     public async Task<AuthResult> StartAsync(User user, string? device, CancellationToken ct) =>
-        (await IssueCoreAsync(user, Guid.NewGuid(), device, ct)).Result;
+        (await IssueCoreAsync(user, Guid.NewGuid(), device, clock.UtcNow, ct)).Result;
 
     /// <summary>
     /// Rotate a refresh token. The old token is retired with a conditional UPDATE: if it was already retired
@@ -38,12 +39,15 @@ public sealed class SessionService(
     /// still being written the caller just gets 401, and once it is written the caller follows the chain of superseded
     /// tokens to its live head.
     /// </summary>
-    public async Task<AuthResult> RotateAsync(string refreshToken, string? device, CancellationToken ct)
+    /// <para>ATTT 2.1: a family with no request for SECURITY.IDLE_TIMEOUT_MINUTES is closed instead of rotated (a
+    /// refresh is not activity), unless <paramref name="reauthenticated"/> — the phone unlocked it with biometrics.</para>
+    public async Task<AuthResult> RotateAsync(string refreshToken, string? device, CancellationToken ct, bool reauthenticated = false)
     {
         var now = clock.UtcNow;
         var hash = secrets.Hash(refreshToken);
         var token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, ct)
             ?? throw Unauthenticated();
+        if (token.RevokedAt is null) await CloseIfIdleAsync(token, now, reauthenticated, ct);
 
         var retired = await db.RefreshTokens
             .Where(t => t.Id == token.Id && t.RevokedAt == null && t.ExpiresAt > now)
@@ -81,10 +85,38 @@ public sealed class SessionService(
             throw Unauthenticated();
         }
 
-        var (result, newId) = await IssueCoreAsync(user, token.FamilyId, device ?? token.Device, ct);
+        var lastActivity = reauthenticated ? now : token.LastActivityAt ?? token.CreatedAt;
+
+        var (result, newId) = await IssueCoreAsync(user, token.FamilyId, device ?? token.Device, lastActivity, ct);
         await db.RefreshTokens.Where(t => t.Id == token.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ReplacedById, newId), ct);
         return result;
+    }
+
+    /// <summary>ATTT 2.1: the whole family is closed (and logged) when its last request is older than the idle limit.</summary>
+    private async Task CloseIfIdleAsync(RefreshToken token, DateTimeOffset now, bool reauthenticated, CancellationToken ct)
+    {
+        var idleMinutes = (int)await parameters.GetIntAsync(ParameterKeys.SecurityIdleTimeoutMinutes, ct);
+        var lastActivity = token.LastActivityAt ?? token.CreatedAt;
+        if (idleMinutes <= 0 || now - lastActivity <= TimeSpan.FromMinutes(idleMinutes)) return;
+        if (reauthenticated)
+        {
+            await audit.RecordAsync(SecurityAuditActions.SessionReauthenticated, token.UserId,
+                new { method = "BIOMETRIC", lastActivityAt = lastActivity }, ct);
+            return;
+        }
+        await CloseIdleAsync(token.UserId, token.FamilyId, idleMinutes, lastActivity);
+        // The reason travels in the envelope's data: the page tells the user why they must sign in again (2.1b)
+        throw new AuthenticationFailedException(IdleTimeoutMessage, IdleTimeoutReason) { Details = new { reason = IdleTimeoutReason } };
+    }
+
+    /// <summary>Close a session that sent no request for <paramref name="idleMinutes"/> and log it (ATTT 2.1, 3.1).</summary>
+    public async Task CloseIdleAsync(Guid userId, Guid familyId, int idleMinutes, DateTimeOffset lastActivity)
+    {
+        // Not cancellable: the session must not stay open because the caller went away
+        await RevokeFamilyAsync(userId, familyId, RevokeReasons.IdleTimeout, CancellationToken.None);
+        await audit.RecordAsync(SecurityAuditActions.SessionIdleTimeout, userId, new { idleMinutes, lastActivityAt = lastActivity },
+            CancellationToken.None);
     }
 
     // Longest chain of superseded tokens followed from one rotated token (parallel replays within the grace)
@@ -169,7 +201,8 @@ public sealed class SessionService(
         return effective;
     }
 
-    private async Task<(AuthResult Result, Guid RefreshTokenId)> IssueCoreAsync(User user, Guid familyId, string? device, CancellationToken ct)
+    private async Task<(AuthResult Result, Guid RefreshTokenId)> IssueCoreAsync(User user, Guid familyId, string? device,
+        DateTimeOffset lastActivity, CancellationToken ct)
     {
         var now = clock.UtcNow;
         var refreshDays = await parameters.GetIntAsync(ParameterKeys.AuthRefreshTokenDays, ct);
@@ -178,7 +211,7 @@ public sealed class SessionService(
         var refresh = secrets.NewOpaqueToken();
         var refreshExpires = now.AddDays(refreshDays);
         var row = new RefreshToken(user.Id, secrets.Hash(refresh), familyId, Truncate(device, 200),
-            currentUser.IpAddress, now, refreshExpires);
+            currentUser.IpAddress, now, refreshExpires, lastActivity);
         db.RefreshTokens.Add(row);
         await db.SaveChangesAsync(ct);
 
@@ -195,6 +228,9 @@ public sealed class SessionService(
         outbox.Enqueue(OutboxTypes.SessionsChanged, new SessionsChangedPayload(userId, sessionId));
         await db.SaveChangesAsync(ct);
     }
+
+    public const string IdleTimeoutReason = "SESSION_IDLE_TIMEOUT";
+    public const string IdleTimeoutMessage = "Phiên đăng nhập đã kết thúc do không thao tác. Vui lòng đăng nhập lại.";
 
     public static AuthenticationFailedException Unauthenticated() =>
         new("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "SESSION_INVALID");

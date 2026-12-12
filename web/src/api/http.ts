@@ -35,6 +35,12 @@ export class ApiError extends Error {
   }
 }
 
+/** ATTT 2.1b: the server closed the session after SECURITY.IDLE_TIMEOUT_MINUTES without a request — its message, else null. */
+export const idleEndNotice = (e: unknown): string | null =>
+  e instanceof ApiError && e.status === 401 && (e.data as { reason?: string } | null)?.reason === 'SESSION_IDLE_TIMEOUT'
+    ? e.message
+    : null;
+
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 interface RequestOptions {
@@ -124,7 +130,11 @@ export function refreshSession(): Promise<boolean> {
     } catch (e) {
       // Only a refusal of the token forgets the hint; a network / server failure or 429 (rate limit) keeps it, the
       // cookie may still be good next time (L170)
-      if (e instanceof ApiError && [400, 401, 403].includes(e.status)) useAuthStore.getState().clear();
+      if (e instanceof ApiError && [400, 401, 403].includes(e.status)) {
+        useAuthStore.getState().clear();
+        const ended = idleEndNotice(e);
+        if (ended) toast.error(ended);
+      }
       else useAuthStore.setState({ accessToken: null, user: null, status: 'anonymous' });
       return false;
     } finally {

@@ -413,7 +413,8 @@ internal static class LoginStamp
 
 // ---------- Refresh / logout ----------
 
-public record RefreshCommand(string RefreshToken, string? Device) : IRequest<AuthResult>;
+/// <param name="Reauthenticated">The phone app unlocked the session with biometrics just before (ATTT 2.1)</param>
+public record RefreshCommand(string RefreshToken, string? Device, bool Reauthenticated = false) : IRequest<AuthResult>;
 
 public sealed class RefreshValidator : AbstractValidator<RefreshCommand>
 {
@@ -424,7 +425,7 @@ public sealed class RefreshValidator : AbstractValidator<RefreshCommand>
 public sealed class RefreshHandler(SessionService sessions) : IRequestHandler<RefreshCommand, AuthResult>
 {
     public Task<AuthResult> Handle(RefreshCommand request, CancellationToken ct) =>
-        sessions.RotateAsync(request.RefreshToken, request.Device, ct);
+        sessions.RotateAsync(request.RefreshToken, request.Device, ct, request.Reauthenticated);
 }
 
 public record LogoutCommand(string? RefreshToken) : IRequest<Unit>;

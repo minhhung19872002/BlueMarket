@@ -25,7 +25,9 @@ interface AuthState {
   user: AuthUser | null
   status: AuthStatus
   setSession: (result: AuthResult) => void
-  clear: () => void
+  /** Why the session ended, shown on the sign-in screen (ATTT 2.1b: closed by the server after idling) */
+  endedNotice: string | null
+  clear: (endedNotice?: string | null) => void
 }
 
 // Non-sensitive hint that this browser holds a refresh cookie (its expiry only, never a token). Without it the page
@@ -55,12 +57,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   status: 'checking',
+  endedNotice: null,
   setSession: (result) => {
     writeHint(result.refreshTokenExpiresAt)
-    set({ accessToken: result.accessToken, user: result.user, status: 'authenticated' })
+    set({ accessToken: result.accessToken, user: result.user, status: 'authenticated', endedNotice: null })
   },
-  clear: () => {
+  clear: (endedNotice = null) => {
     writeHint(null)
-    set({ accessToken: null, user: null, status: 'anonymous' })
+    set({ accessToken: null, user: null, status: 'anonymous', endedNotice })
   },
 }))

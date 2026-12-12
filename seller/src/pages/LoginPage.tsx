@@ -26,6 +26,8 @@ interface LoginForm {
 
 const LoginPage = () => {
   const setSession = useAuthStore((s) => s.setSession)
+  // ATTT 2.1b: the server closed the last session after idling — say so on the way back in
+  const endedNotice = useAuthStore((s) => s.endedNotice)
   const queryClient = useQueryClient()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -80,6 +82,7 @@ const LoginPage = () => {
           <div className="login-card-brand"><BrandMark /></div>
           <Typography.Title level={1} className="login-title">Đăng nhập Kênh Người Bán</Typography.Title>
           <Typography.Paragraph type="secondary">Đăng nhập bằng tài khoản Chợ Tết Công đoàn của bạn.</Typography.Paragraph>
+          {endedNotice && !error && <Alert type="warning" message={endedNotice} showIcon style={{ marginBottom: 16 }} data-testid="session-ended" />}
           {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} data-testid="login-error" />}
           {ticket ? (
             <TwoFactorStep

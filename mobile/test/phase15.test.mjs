@@ -95,3 +95,16 @@ test('ATTT 1.3c (Phase 17 item 34): the app asks for a new password while it is 
     assert.match(readFileSync(new URL(`../src/app/(tabs)/${screen}`, import.meta.url), 'utf8'), /<PasswordExpiryBanner \/>/, screen);
   }
 });
+
+test('ATTT 2.1 (Phase 17 item 35): a biometric unlock tells the server the user re-authenticated', () => {
+  const auth = readFileSync(new URL('../src/lib/auth.tsx', import.meta.url), 'utf8');
+  const unlock = auth.slice(auth.indexOf('const unlock'), auth.indexOf('const expire'));
+  assert.match(unlock, /authenticateAsync[\s\S]*refreshSession\(true\)/);
+  assert.match(readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8'), /refreshToken: token, device: DEVICE, reauthenticated/);
+});
+
+test('ATTT 2.1b (Phase 17 item 35): a session the server closed for idling shows the "session ended" notice at sign-in', () => {
+  const api = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
+  assert.match(api, /onSignedOut\?\.\(\(e\.data as \{ reason\?: string \} \| null\)\?\.reason === 'SESSION_IDLE_TIMEOUT'\)/);
+  assert.match(readFileSync(new URL('../src/lib/auth.tsx', import.meta.url), 'utf8'), /setSignedOutHandler\(\(idle\) => \{\s*if \(idle\) setExpired\(true\)/);
+});

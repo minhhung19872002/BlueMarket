@@ -133,6 +133,10 @@ public static class SecurityAuditActions
     public const string StaffDeleted = "STAFF_DELETED";
     public const string ShopUpdated = "SHOP_UPDATED";
     public const string ShopDeleted = "SHOP_DELETED";
+    // ATTT 2.1: a session closed by the server after SECURITY.IDLE_TIMEOUT_MINUTES without a request
+    public const string SessionIdleTimeout = "SESSION_IDLE_TIMEOUT";
+    // A biometric unlock on the phone re-authenticated an idle session
+    public const string SessionReauthenticated = "SESSION_REAUTH";
 }
 
 /// <summary>UC03: work details of an operator / TLĐ staff account (one per user).</summary>

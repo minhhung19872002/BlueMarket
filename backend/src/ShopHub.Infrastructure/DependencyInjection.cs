@@ -129,6 +129,7 @@ public static class DependencyInjection
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         services.AddSingleton<ISessionValidator, CachedSessionValidator>();
+        services.AddSingleton<ISessionActivity, SessionActivityTracker>();
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<OutboxDispatcher>();
         services.AddScoped<OutboxContext>();
