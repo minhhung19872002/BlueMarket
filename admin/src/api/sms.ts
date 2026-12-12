@@ -30,6 +30,10 @@ export interface SmsMonitor {
   days: { day: string; total: number; delivered: number; failed: number }[]
   byPurpose: { purpose: string; label: string; total: number; delivered: number; failed: number }[]
   busyPhones: { phoneMasked: string; messages: number; lastAt: string }[]
+  /** Thresholds crossed (HSMT 3.2.5 d): FAILED_RATE, PACKAGE, OTP_ABUSE */
+  alerts: { code: string; message: string }[]
+  /** OTP requests refused as abuse in the last 24 hours (security log OTP_ABUSE) */
+  recentAbuse: { occurredAt: string; reason: string; reasonLabel: string; target: string; purpose: string | null; ip: string | null }[]
 }
 
 export interface SmsMessageRow {

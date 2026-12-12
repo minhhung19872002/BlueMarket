@@ -40,6 +40,7 @@ public sealed class TrackedSmsSender(
     ShopHubDbContext db,
     OutboxContext outbox,
     SmsSendContext context,
+    ISmsMonitorFeed feed,
     IClock clock) : ISmsSender
 {
     public async Task SendAsync(string to, string text, CancellationToken ct)
@@ -63,6 +64,7 @@ public sealed class TrackedSmsSender(
         {
             message.MarkAttemptFailed(ex.Message);
             await db.SaveChangesAsync(CancellationToken.None);
+            feed.Changed();
             throw;
         }
         finally
@@ -70,6 +72,7 @@ public sealed class TrackedSmsSender(
             context.Reset();
         }
         await db.SaveChangesAsync(ct);
+        feed.Changed();
     }
 
     /// <summary>A uuid fixed by (outbox message, phone): handlers of one message sending to two phones get two rows.</summary>
@@ -78,4 +81,10 @@ public sealed class TrackedSmsSender(
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{messageId:N}|{phone}"));
         return new Guid(hash.AsSpan(0, 16));
     }
+}
+
+/// <summary>Where no realtime hub runs (tools, tests without the API host).</summary>
+public sealed class NullSmsMonitorFeed : ISmsMonitorFeed
+{
+    public void Changed(bool abuse = false) { }
 }

@@ -149,6 +149,11 @@ không có mật khẩu; đoàn viên tự kích hoạt bằng OTP. Thời gian 
 2. Biểu đồ *Số tin theo ngày*, bảng *Theo mục đích* (OTP đăng ký / đăng nhập / phiếu quà tặng, mời kích hoạt, thông báo…),
    danh sách số điện thoại nhận nhiều tin bất thường trong 24 giờ.
 3. *Tra cứu tin nhắn* theo SĐT / trạng thái / mục đích; nội dung OTP luôn được che.
+4. Màn hình **tự cập nhật** khi có tin gửi đi, báo cáo tới máy hoặc yêu cầu OTP bất thường (không cần tải lại). Ô cảnh báo vàng
+   hiện khi vượt ngưỡng: tin thất bại trong 1 giờ (*Ngưỡng cảnh báo tin SMS thất bại (%)*), gói đã dùng (*Ngưỡng cảnh báo gói SMS
+   đã dùng (%)*), số lần từ chối OTP bất thường trong 1 giờ (*Ngưỡng cảnh báo OTP bất thường*) — chỉnh ở `/admin/tham-so`, nhóm `AUTH`.
+5. Bảng *Yêu cầu OTP bất thường bị từ chối* (24 giờ qua): thời gian, SĐT / email đã che, lý do (vượt hạn mức, IP / khu vực bị
+   chặn), địa chỉ IP. Mỗi dòng cũng nằm trong nhật ký an ninh với hành động `OTP_ABUSE`.
 
 Hạn mức OTP (mỗi SĐT / ngày, mỗi IP / giờ, toàn hệ thống / phút) chỉnh ở `/admin/tham-so`, nhóm `AUTH`. Captcha trước khi gửi
 OTP: tham số *Hỏi captcha trước khi gửi OTP, từ mã thứ* (nhóm `SECURITY`, mặc định 10 mã / IP / giờ, 0 = luôn hỏi; cần cấu hình

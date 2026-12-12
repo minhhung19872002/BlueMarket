@@ -10,6 +10,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from './api/admin'
 import { refreshSession } from './api/http'
+import { stopRealtime } from './lib/realtime'
 import { P, can } from './permissions'
 import { useAuthStore } from './stores/auth'
 import LoginPage from './pages/LoginPage'
@@ -148,6 +149,7 @@ const Shell = () => {
 
   const logout = async () => {
     await adminApi.logout().catch(() => undefined)
+    await stopRealtime()
     clear()
     queryClient.clear()
   }

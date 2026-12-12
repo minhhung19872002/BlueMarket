@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Features.Chat;
+using ShopHub.Application.Security;
 
 namespace ShopHub.Api.Hubs;
 
@@ -16,6 +17,8 @@ namespace ShopHub.Api.Hubs;
 public sealed class RealtimeHub(ChatTyping typing, HubConnections connections) : Hub
 {
     public static string UserGroup(Guid userId) => $"user:{userId:N}";
+    // Connections whose token may read the SMS monitor (HSMT 3.2.5 d)
+    public const string SmsMonitorGroup = "sms-monitor";
 
     public override async Task OnConnectedAsync()
     {
@@ -23,6 +26,8 @@ public sealed class RealtimeHub(ChatTyping typing, HubConnections connections) :
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(userId));
             if (Guid.TryParse(Context.User?.FindFirst("sid")?.Value, out var sessionId)) connections.Add(Context, userId, sessionId);
+            if (Context.User!.FindAll(Permissions.ClaimType).Any(c => c.Value is Permissions.SmsStats or Permissions.SmsMonitor or Permissions.All))
+                await Groups.AddToGroupAsync(Context.ConnectionId, SmsMonitorGroup);
         }
         await base.OnConnectedAsync();
     }
@@ -92,5 +97,36 @@ public sealed class SignalRRealtime(IHubContext<RealtimeHub> hub, ILogger<Signal
             // Live delivery is best effort: the data is stored and the clients re-read it
             logger.LogWarning(ex, "Realtime {Event} could not be sent", eventName);
         }
+    }
+}
+
+/// <summary>
+/// HSMT 3.2.5 d: "sms.changed" to the SMS monitor screens. Changes are coalesced over a short window (one push for a
+/// burst of 200 OTP a second); the screen re-reads its figures. Best effort — the screen also re-reads on its own.
+/// </summary>
+public sealed class SmsMonitorFeed(IHubContext<RealtimeHub> hub, ILogger<SmsMonitorFeed> logger) : ISmsMonitorFeed
+{
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
+    private int _pending;
+    private int _abuse;
+
+    public void Changed(bool abuse = false)
+    {
+        if (abuse) Interlocked.Exchange(ref _abuse, 1);
+        if (Interlocked.Exchange(ref _pending, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(Window);
+            Interlocked.Exchange(ref _pending, 0);
+            var wasAbuse = Interlocked.Exchange(ref _abuse, 0) == 1;
+            try
+            {
+                await hub.Clients.Group(RealtimeHub.SmsMonitorGroup).SendAsync(RealtimeEvents.SmsChanged, new { abuse = wasAbuse });
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Realtime {Event} could not be sent", RealtimeEvents.SmsChanged);
+            }
+        });
     }
 }

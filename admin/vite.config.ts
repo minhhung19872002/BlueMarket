@@ -12,6 +12,7 @@ export default defineConfig({
     proxy: {
       '/api': api,
       '/health': api,
+      '/hubs': { target: api, ws: true },
     },
   },
 })

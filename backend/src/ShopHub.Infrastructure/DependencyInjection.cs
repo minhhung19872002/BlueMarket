@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ShopHub.Application.Abstractions;
 using ShopHub.Application.Features.Finance;
 using ShopHub.Infrastructure.Configuration;
@@ -62,6 +63,7 @@ public static class DependencyInjection
         services.AddHttpClient(EsmsSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(65));
         services.AddHttpClient(SpeedSmsSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(65));
         services.AddScoped<SmsSendContext>();
+        services.TryAddSingleton<ISmsMonitorFeed, NullSmsMonitorFeed>();
         // SPEC 7.2: every provider sits behind TrackedSmsSender, which logs each message for the SMS monitor
         services.AddScoped<ISmsSender>(sp => ActivatorUtilities.CreateInstance<TrackedSmsSender>(sp, (ISmsSender)(settings.SmsProvider switch
         {

@@ -137,6 +137,8 @@ public static class SecurityAuditActions
     public const string SessionIdleTimeout = "SESSION_IDLE_TIMEOUT";
     // A biometric unlock on the phone re-authenticated an idle session
     public const string SessionReauthenticated = "SESSION_REAUTH";
+    // HSMT 3.2.5 d: an OTP request refused as abuse (limit, blocked network / region), once per number and reason per window
+    public const string OtpAbuse = "OTP_ABUSE";
 }
 
 /// <summary>UC03: work details of an operator / TLĐ staff account (one per user).</summary>

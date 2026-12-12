@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Alert, Card, Col, DatePicker, Progress, Row, Select, Space, Statistic, Table, Tag } from 'antd'
 import dayjs from 'dayjs'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRealtimeEvent } from '../lib/realtime'
 import { SMS_STATUS_LABEL, smsApi, type SmsMessageRow, type SmsStatus } from '../api/sms'
 import { addDaysIso, formatDateTime, formatIsoDay, vnTodayIso } from '../lib/datetime'
 import { formatNumber } from '../lib/money'
@@ -68,6 +69,12 @@ const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => 
   const [range, setRange] = useState({ from: addDaysIso(today, -29), to: today })
   const canStats = can(permissions, P.SmsStats)
   const monitor = useQuery({ queryKey: ['sms-monitor', range], queryFn: () => smsApi.monitor(range), enabled: canStats })
+  // HSMT 3.2.5 d: the figures re-read as soon as the server says they changed (SignalR "sms.changed")
+  const queryClient = useQueryClient()
+  useRealtimeEvent<{ abuse: boolean }>('sms.changed', () => {
+    void queryClient.invalidateQueries({ queryKey: ['sms-monitor'] })
+    void queryClient.invalidateQueries({ queryKey: ['sms-messages'] })
+  })
   const m = monitor.data
   const purposes = (m?.byPurpose ?? []).map((p) => ({ value: p.purpose, label: p.label }))
   const usedPercent = m ? percent(m.packageUsed, m.packageQuota) : 0
@@ -80,6 +87,11 @@ const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => 
         <small>Tối đa 92 ngày</small>
       </Space>
       {monitor.error && <Alert type="error" showIcon message="Không tải được số liệu SMS." />}
+      {m && m.alerts.length > 0 && (
+        <Space direction="vertical" style={{ width: '100%' }} data-testid="sms-alerts">
+          {m.alerts.map((a) => <Alert key={a.code} type="warning" showIcon message={a.message} />)}
+        </Space>
+      )}
       {m && (
         <>
           <Row gutter={[16, 16]}>
@@ -131,6 +143,16 @@ const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => 
               </Card>
             </Col>
           </Row>
+          <Card title="Yêu cầu OTP bất thường bị từ chối (24 giờ qua, ghi nhật ký an ninh)">
+            <Table rowKey={(r) => `${r.occurredAt}|${r.target}|${r.reason}`} size="small" dataSource={m.recentAbuse} pagination={false}
+              data-testid="otp-abuse" locale={{ emptyText: 'Không có yêu cầu bất thường' }}
+              columns={[
+                { title: 'Thời gian', dataIndex: 'occurredAt', render: (v: string) => formatDateTime(v) },
+                { title: 'Số điện thoại / email', dataIndex: 'target' },
+                { title: 'Lý do', dataIndex: 'reasonLabel' },
+                { title: 'Địa chỉ IP', dataIndex: 'ip', render: (v: string | null) => v ?? '—' },
+              ]} />
+          </Card>
         </>
       )}
       {can(permissions, P.SmsMonitor) && <MessagesCard purposes={purposes} />}

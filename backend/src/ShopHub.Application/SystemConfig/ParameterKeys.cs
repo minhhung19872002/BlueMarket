@@ -38,6 +38,10 @@ public static class ParameterKeys
     // SMS package bought for the contract (SPEC 7.2: ≥ 600.000 tin / 12 tháng) and the alert threshold
     public const string SmsPackageQuota = "SMS.PACKAGE_QUOTA";
     public const string SmsPackageStart = "SMS.PACKAGE_START";
+    // HSMT 3.2.5 d: thresholds of the alerts on the SMS monitor (Phase 17 item 37)
+    public const string SmsAlertFailedPercent = "SMS.ALERT_FAILED_PERCENT";
+    public const string SmsAlertPackagePercent = "SMS.ALERT_PACKAGE_PERCENT";
+    public const string SmsAlertOtpAbusePerHour = "SMS.ALERT_OTP_ABUSE_PER_HOUR";
     // UC09: the period the "giá ưu đãi Chợ Tết" of every SKU applies (Vietnam calendar days, inclusive)
     public const string ProgramTetStart = "PROGRAM.TET_START";
     public const string ProgramTetEnd = "PROGRAM.TET_END";
@@ -290,6 +294,12 @@ public static class ParameterCatalog
             "Gói SMS (số tin)", "Tổng số tin của gói SMS đã mua; màn hình Giám sát SMS hiển thị số còn lại."),
         new(ParameterKeys.SmsPackageStart, "2026-12-01", ParameterDataType.String, ParameterGroups.Auth,
             "Ngày bắt đầu gói SMS (yyyy-MM-dd)", "Tin gửi từ ngày này được tính vào gói."),
+        new(ParameterKeys.SmsAlertFailedPercent, "20", ParameterDataType.Int, ParameterGroups.Auth,
+            "Ngưỡng cảnh báo tin SMS thất bại (%)", "Giám sát SMS cảnh báo khi tỷ lệ tin thất bại trong 1 giờ qua đạt mức này (tính khi có từ 10 tin)."),
+        new(ParameterKeys.SmsAlertPackagePercent, "90", ParameterDataType.Int, ParameterGroups.Auth,
+            "Ngưỡng cảnh báo gói SMS đã dùng (%)", "Giám sát SMS cảnh báo khi số tin đã dùng đạt tỷ lệ này của gói."),
+        new(ParameterKeys.SmsAlertOtpAbusePerHour, "20", ParameterDataType.Int, ParameterGroups.Auth,
+            "Ngưỡng cảnh báo OTP bất thường (lần / giờ)", "Giám sát SMS cảnh báo khi số lần từ chối gửi OTP vì vượt hạn mức hoặc mạng / khu vực bị chặn (ghi nhật ký an ninh OTP_ABUSE) trong 1 giờ qua đạt mức này."),
         // TODO-CONFIRM (Q14): the dates of the Chợ Tết 2027 programme (Tết Đinh Mùi falls on 06/02/2027)
         new(ParameterKeys.ProgramTetStart, "2026-12-15", ParameterDataType.String, ParameterGroups.Product,
             "Ngày bắt đầu Chợ Tết (yyyy-MM-dd)", "Từ ngày này (giờ Việt Nam) giá ưu đãi Chợ Tết của sản phẩm được áp dụng."),

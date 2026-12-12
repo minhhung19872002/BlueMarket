@@ -6,6 +6,7 @@ using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.Identity;
 using ShopHub.Application.SystemConfig;
+using ShopHub.Domain.Iam;
 using ShopHub.Domain.SystemConfig;
 
 namespace ShopHub.Application.Features.Sms;
@@ -41,13 +42,18 @@ public static class SmsPurposeLabels
 public record SmsDayDto(DateOnly Day, int Total, int Delivered, int Failed);
 public record SmsPurposeDto(string Purpose, string Label, int Total, int Delivered, int Failed);
 public record SmsBusyPhoneDto(string PhoneMasked, int Messages, DateTimeOffset LastAt);
+/// <summary>A threshold crossed (HSMT 3.2.5 d): FAILED_RATE, PACKAGE or OTP_ABUSE.</summary>
+public record SmsAlertDto(string Code, string Message);
+/// <summary>An OTP request refused as abuse (security log OTP_ABUSE), the number / address masked.</summary>
+public record OtpAbuseDto(DateTimeOffset OccurredAt, string Reason, string ReasonLabel, string Target, string? Purpose, string? Ip);
 
 public record SmsMonitorDto(
     DateOnly From, DateOnly To,
     int Total, int Delivered, int Sent, int Failed, int Queued,
     double? AvgSendLatencyMs, double? AvgDeliveryLatencyMs, int WithinFiveSeconds,
     long PackageQuota, DateOnly PackageStart, int PackageUsed, long PackageRemaining,
-    IReadOnlyList<SmsDayDto> Days, IReadOnlyList<SmsPurposeDto> ByPurpose, IReadOnlyList<SmsBusyPhoneDto> BusyPhones);
+    IReadOnlyList<SmsDayDto> Days, IReadOnlyList<SmsPurposeDto> ByPurpose, IReadOnlyList<SmsBusyPhoneDto> BusyPhones,
+    IReadOnlyList<SmsAlertDto> Alerts, IReadOnlyList<OtpAbuseDto> RecentAbuse);
 
 public record SmsMonitorQuery(DateOnly? From, DateOnly? To) : IRequest<SmsMonitorDto>;
 
@@ -119,9 +125,61 @@ public sealed class SmsMonitorHandler(IApplicationDbContext db, ISystemParameter
                 .OrderByDescending(x => x.Messages).ThenBy(x => x.Phone).Take(20).ToListAsync(ct))
             .Select(x => new SmsBusyPhoneDto(Identifiers.MaskPhone(x.Phone) ?? "", x.Messages, x.LastAt)).ToList();
 
+        // --- Alerts (HSMT 3.2.5 d): thresholds on the last hour and on the package
+        var alerts = new List<SmsAlertDto>();
+        var hourAgo = now.AddHours(-1);
+        var lastHour = await db.SmsMessages.AsNoTracking().Where(s => s.QueuedAt >= hourAgo)
+            .GroupBy(_ => 1).Select(g => new { Total = g.Count(), Failed = g.Count(s => s.Status == SmsStatus.Failed) }).FirstOrDefaultAsync(ct);
+        var failedLimit = Math.Clamp(await parameters.GetIntAsync(ParameterKeys.SmsAlertFailedPercent, ct), 1, 100);
+        if (lastHour is { Total: >= 10 } && lastHour.Failed * 100L >= failedLimit * (long)lastHour.Total)
+            alerts.Add(new SmsAlertDto("FAILED_RATE",
+                $"{lastHour.Failed}/{lastHour.Total} tin trong 1 giờ qua thất bại (ngưỡng {failedLimit}%). Kiểm tra nhà cung cấp SMS."));
+        var packageLimit = Math.Clamp(await parameters.GetIntAsync(ParameterKeys.SmsAlertPackagePercent, ct), 1, 100);
+        if (quota > 0 && used * 100L >= packageLimit * quota)
+            alerts.Add(new SmsAlertDto("PACKAGE", $"Đã dùng {used:N0}/{quota:N0} tin của gói (ngưỡng {packageLimit}%). Cần mua thêm gói SMS."));
+        var abuseLimit = Math.Max(1, await parameters.GetIntAsync(ParameterKeys.SmsAlertOtpAbusePerHour, ct));
+        var abuseLastHour = await db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == SecurityAuditActions.OtpAbuse && a.OccurredAt >= hourAgo, ct);
+        if (abuseLastHour >= abuseLimit)
+            alerts.Add(new SmsAlertDto("OTP_ABUSE",
+                $"{abuseLastHour} lần từ chối gửi OTP bất thường trong 1 giờ qua (ngưỡng {abuseLimit}). Xem danh sách bên dưới và nhật ký an ninh."));
+
+        var recentAbuse = (await db.AuditLogs.AsNoTracking().Where(a => a.Action == SecurityAuditActions.OtpAbuse && a.OccurredAt >= since)
+                .OrderByDescending(a => a.OccurredAt).Take(20).Select(a => new { a.OccurredAt, a.NewValue, a.Ip }).ToListAsync(ct))
+            .Select(a => ReadAbuse(a.OccurredAt, a.NewValue, a.Ip)).ToList();
+
         return new SmsMonitorDto(from, to, byStatus.Sum(x => x.Count), Of(SmsStatus.Delivered), Of(SmsStatus.Sent), Of(SmsStatus.Failed),
             Of(SmsStatus.Queued), latency?.Send, latency?.Delivery, latency?.Fast ?? 0,
-            quota, packageStart, used, Math.Max(0, quota - used), days, byPurpose, busy);
+            quota, packageStart, used, Math.Max(0, quota - used), days, byPurpose, busy, alerts, recentAbuse);
+    }
+
+    public static string AbuseReasonLabel(string reason) => reason switch
+    {
+        "OTP_HOURLY_LIMIT" => "Vượt số mã / giờ của một số",
+        "OTP_DAILY_LIMIT" => "Vượt số mã / ngày của một số",
+        "OTP_IP_LIMIT" => "Vượt số mã / giờ của một địa chỉ IP",
+        "OTP_SYSTEM_LIMIT" => "Vượt trần toàn hệ thống",
+        "OTP_IP_BLOCKED" => "Địa chỉ IP bị chặn",
+        "OTP_REGION_BLOCKED" => "Khu vực không được phép",
+        _ => reason,
+    };
+
+    private static OtpAbuseDto ReadAbuse(DateTimeOffset at, string? json, string? ip)
+    {
+        string reason = "", target = "***";
+        string? purpose = null;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json ?? "{}");
+            var root = doc.RootElement;
+            if (root.TryGetProperty("reason", out var r)) reason = r.GetString() ?? "";
+            if (root.TryGetProperty("target", out var t)) target = t.GetString() ?? "***";
+            if (root.TryGetProperty("purpose", out var p)) purpose = p.GetString();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // An unreadable line is still listed, without details
+        }
+        return new OtpAbuseDto(at, reason, AbuseReasonLabel(reason), target, purpose, ip);
     }
 }
 
@@ -179,7 +237,8 @@ public sealed class SmsMessageListHandler(IApplicationDbContext db) : IRequestHa
 /// <summary>A delivery report: the provider's id of the message (request_id) or ours (client_id), and whether it reached the phone.</summary>
 public record SmsDeliveryReportCommand(string Provider, string? RequestId, Guid? ClientId, bool Delivered, string? Error) : IRequest<bool>;
 
-public sealed class SmsDeliveryReportHandler(IApplicationDbContext db, IClock clock) : IRequestHandler<SmsDeliveryReportCommand, bool>
+public sealed class SmsDeliveryReportHandler(IApplicationDbContext db, IClock clock, ISmsMonitorFeed? feed = null)
+    : IRequestHandler<SmsDeliveryReportCommand, bool>
 {
     public async Task<bool> Handle(SmsDeliveryReportCommand r, CancellationToken ct)
     {
@@ -191,6 +250,7 @@ public sealed class SmsDeliveryReportHandler(IApplicationDbContext db, IClock cl
         if (message is null) return false;
         message.ApplyReport(r.Delivered, r.Error, clock.UtcNow);
         await db.SaveChangesAsync(ct);
+        feed?.Changed();
         return true;
     }
 }

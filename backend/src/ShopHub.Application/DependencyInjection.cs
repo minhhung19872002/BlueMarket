@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<Identity.OtpService>();
         services.AddScoped<Identity.PasswordPolicy>();
         services.AddScoped<Identity.SecurityAudit>();
+        services.AddScoped<Identity.OtpAbuseLog>();
         services.AddScoped<Features.Auth.TwoFactorGate>();
         services.AddScoped<Identity.SessionService>();
         services.AddScoped<Features.Members.MemberEnrolment>();

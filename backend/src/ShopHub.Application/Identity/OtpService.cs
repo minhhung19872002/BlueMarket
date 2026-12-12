@@ -23,7 +23,8 @@ public sealed class OtpService(
     Features.Admin.MessageTemplates templates,
     IClock clock,
     Microsoft.Extensions.Logging.ILogger<OtpService>? logger = null,
-    ISecretStore? secretStore = null)
+    ISecretStore? secretStore = null,
+    OtpAbuseLog? abuseLog = null)
 {
     public async Task<OtpIssued> IssueAsync(string target, OtpPurpose purpose, bool deliver, CancellationToken ct)
     {
@@ -38,6 +39,7 @@ public sealed class OtpService(
         catch (ConflictException e)
         {
             Common.AppMetrics.OtpRefused(e.Code ?? "LIMIT");
+            if (abuseLog is not null && e.Code is not null) await abuseLog.RecordAsync(e.Code, target, purpose, ct);
             throw;
         }
         Common.AppMetrics.OtpIssuedFor(purpose.ToString());
