@@ -39,12 +39,6 @@ public class AdminLiveFeedTests(ApiFactory factory)
         return hub;
     }
 
-    private static async Task<bool> EventuallyAsync(Func<bool> condition, int seconds = 15)
-    {
-        for (var i = 0; i < seconds * 10 && !condition(); i++) await Task.Delay(100);
-        return condition();
-    }
-
     private async Task PlaceCodOrderAsync(TestStore store)
     {
         var buyer = await factory.CreateUserAsync();
@@ -85,7 +79,7 @@ public class AdminLiveFeedTests(ApiFactory factory)
         await PlaceCodOrderAsync(store);
         await PlaceCodOrderAsync(store);
         await factory.DispatchOutboxAsync();
-        (await EventuallyAsync(() => orderEvents.Any(e => e.Event == RealtimeEvents.AdminOrdersPlaced))).Should().BeTrue("đơn mới tới màn quản trị");
+        (await Eventually.TrueAsync(() => orderEvents.Any(e => e.Event == RealtimeEvents.AdminOrdersPlaced), TimeSpan.FromSeconds(15))).Should().BeTrue("đơn mới tới màn quản trị");
         orderEvents.Where(e => e.Event == RealtimeEvents.AdminOrdersPlaced).Sum(e => e.Data.GetProperty("count").GetInt32())
             .Should().BeGreaterThanOrEqualTo(2);
 
@@ -96,7 +90,7 @@ public class AdminLiveFeedTests(ApiFactory factory)
             await scope.ServiceProvider.GetRequiredService<ShopHubDbContext>().SaveChangesAsync();
         }
         await factory.DispatchOutboxAsync();
-        (await EventuallyAsync(() => reviewerEvents.Any(e => e.Event == RealtimeEvents.AdminShopSubmitted))).Should().BeTrue();
+        (await Eventually.TrueAsync(() => reviewerEvents.Any(e => e.Event == RealtimeEvents.AdminShopSubmitted), TimeSpan.FromSeconds(15))).Should().BeTrue();
         var shop = reviewerEvents.First(e => e.Event == RealtimeEvents.AdminShopSubmitted).Data;
         shop.GetProperty("shopId").GetGuid().Should().Be(store.ShopId);
         shop.GetProperty("name").GetString().Should().NotBeNullOrEmpty();
