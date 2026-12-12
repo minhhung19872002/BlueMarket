@@ -32,19 +32,26 @@ public class PerfMemberSeedTests(ApiFactory factory, ITestOutputHelper output)
     public async Task Seeded_members_have_no_duplicate_no_missing_field_and_right_relations()
     {
         var target = int.TryParse(Environment.GetEnvironmentVariable("SH_PERF_MEMBERS_IT"), out var n) && n > 0 ? n : 2_000;
-        // A few grassroots unions of its own (the seeder spreads members over every active one)
+        // A few grassroots unions of its own; the members go only there (other tests leave units without a parent behind)
+        var codes = new List<string>();
         await factory.WithDbAsync(async db =>
         {
+            // What another test may leave behind: a grassroots unit with no parent and no member
+            db.UnionOrganizations.Add(new UnionOrganization($"PX{Guid.NewGuid():N}"[..12], "CĐCS lẻ của phép thử khác", UnionLevel.Grassroots, null, "01"));
             var province = new UnionOrganization($"PP{Guid.NewGuid():N}"[..12], "LĐLĐ đo tải", UnionLevel.Provincial, null, "01");
             db.UnionOrganizations.Add(province);
             for (var i = 0; i < 20; i++)
-                db.UnionOrganizations.Add(new UnionOrganization($"PG{Guid.NewGuid():N}"[..12], $"CĐCS đo tải {i}", UnionLevel.Grassroots, province.Id, "01"));
+            {
+                var unit = new UnionOrganization($"PG{Guid.NewGuid():N}"[..12], $"CĐCS đo tải {i}", UnionLevel.Grassroots, province.Id, "01");
+                db.UnionOrganizations.Add(unit);
+                codes.Add(unit.Code);
+            }
             return await db.SaveChangesAsync();
         });
 
         var clock = Stopwatch.StartNew();
         using (var services = factory.Services.CreateScope())
-            await services.ServiceProvider.GetRequiredService<PerfMemberSeeder>().SeedAsync(target, CancellationToken.None);
+            await services.ServiceProvider.GetRequiredService<PerfMemberSeeder>().SeedAsync(target, CancellationToken.None, codes);
         clock.Stop();
 
         var seeded = await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email != null && u.Email.EndsWith("@perf.chotet.vn")));

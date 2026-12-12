@@ -21,7 +21,8 @@ public sealed class PerfMemberSeeder(ShopHubDbContext db, IMemberImporter import
         "Long", "Mai", "Nam", "Nga", "Phúc", "Quân", "Sơn", "Tâm", "Thảo", "Trang", "Tuấn", "Vy", "Yến"];
     private static readonly string[] Ethnicities = ["Kinh", "Kinh", "Kinh", "Kinh", "Tày", "Thái", "Mường", "Khmer", "Hoa", "Nùng", "H'Mông"];
 
-    public async Task SeedAsync(int target, CancellationToken ct)
+    /// <param name="unionCodes">Grassroots unions to spread the members over; null = every active grassroots union.</param>
+    public async Task SeedAsync(int target, CancellationToken ct, IReadOnlyList<string>? unionCodes = null)
     {
         var have = await db.Users.CountAsync(u => u.Phone != null && u.Phone.StartsWith("05") && u.Email != null && u.Email.EndsWith("@perf.chotet.vn"), ct);
         if (have >= target)
@@ -29,7 +30,7 @@ public sealed class PerfMemberSeeder(ShopHubDbContext db, IMemberImporter import
             logger.LogInformation("PERF members already seeded ({Count})", have);
             return;
         }
-        var unions = await db.UnionOrganizations.AsNoTracking().Where(u => u.IsActive && u.Level == UnionLevel.Grassroots).Select(u => u.Code).ToListAsync(ct);
+        var unions = unionCodes?.ToList() ?? await db.UnionOrganizations.AsNoTracking().Where(u => u.IsActive && u.Level == UnionLevel.Grassroots).Select(u => u.Code).ToListAsync(ct);
         if (unions.Count == 0) throw new InvalidOperationException("SH_PERF_MEMBERS cần cây tổ chức công đoàn (chạy cùng dữ liệu mẫu).");
         var rng = new Random(20270101);
         var sb = new StringBuilder("Họ tên*,Số điện thoại*,Email,CCCD,Ngày sinh,Giới tính,Mã đơn vị công đoàn*,Mã tỉnh,Mã xã,Mã đoàn viên,Dân tộc\n");
