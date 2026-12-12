@@ -43,14 +43,14 @@ test.describe('Phase 17 — quản trị', () => {
       await search.fill(name);
       await search.press('Enter');
       const row = page.locator('.ant-table-row').filter({ hasText: name });
-      await expect(row).toContainText(`${ddmmyyyy} 12:00`);
+      await expect(row).toContainText(`12:00 ${ddmmyyyy}`);
       await row.getByTestId('flash-move').click();
       const move = page.getByRole('dialog', { name: new RegExp(`^Đổi khung giờ`) });
       await move.getByLabel('Giờ bắt đầu').click();
       await page.getByRole('option', { name: '21:00', exact: true }).click();
       await move.getByRole('button', { name: 'Lưu' }).click();
       await expect(page.getByText('Đã đổi khung giờ Flash Sale.')).toBeVisible();
-      await expect(row).toContainText(`${ddmmyyyy} 21:00`);
+      await expect(row).toContainText(`21:00 ${ddmmyyyy}`);
     } finally {
       await apiAs(request, admin.accessToken, 'DELETE', `/admin/marketing/flash-programs/${id}`).catch(() => undefined);
     }
