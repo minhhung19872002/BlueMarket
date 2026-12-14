@@ -25,10 +25,10 @@ chụp lại trên môi trường demo chính thức khi nộp — xem `screensh
 | B. Quản lý cửa hàng (UC06–UC27, gồm bản tin UC17–UC19) | 109 | 0 | 0 |
 | C. Sàn thương mại (UC28–UC56) | 137 | 0 | 0 |
 | D. CRM (UC57–UC64) | 52 | 0 | 0 |
-| 3.1, 3.2.2 – 3.2.7, Mục 3 | 79 | 20 | 0 |
-| **Cộng** | **408** | **21** | **0** |
+| 3.1, 3.2.2 – 3.2.7, Mục 3 | 80 | 19 | 0 |
+| **Cộng** | **409** | **20** | **0** |
 
-Đếm lại 13/12/2026 (Phase 17 F) theo một quy tắc cố định: mỗi dòng bảng tính số hành động con trong cột "Yêu cầu"
+Đếm lại 13/12/2026 (Phase 17 F) theo một quy tắc cố định (14/12: dòng ảnh minh hoạ chuyển ✅): mỗi dòng bảng tính số hành động con trong cột "Yêu cầu"
 (các mục ngăn bởi " / "; "×N" = N hành động). Bảng ở Phase 15 đếm tay nên số theo nhóm khác. 🟡 chờ chủ đầu tư:
 mục "Chờ chủ đầu tư" cuối tệp; còn lại là nhóm E.
 
@@ -395,7 +395,7 @@ của họ trong HSDT.
 
 | Mục | Yêu cầu (theo SPEC 13) | Đáp ứng ở đâu | Bằng chứng | Trạng thái |
 |---|---|---|---|---|
-| Ảnh minh hoạ chức năng | Ảnh cho từng UC01–UC64 | `tools/screenshots/capture.cjs` → `screenshots/UCxx_*.png` + `screenshots/INDEX.md` (112 ảnh, 63/63 mã UC; mã UC chỉ ở tên tệp, không hiện trên màn hình); app di động `npm run screenshots:android\| Web: `screenshots/live-20261211/INDEX.md` — 127 ảnh chụp trên `https://bluemarket.bluestar.com.vn` sau triển khai 53d2b52 (11/12/2026), đủ mọi mã UC. App: `screenshots/mobile/INDEX.md` — 38/38 mã, Android + iOS (lượt `android-e2e` 48749374856, `ios-e2e` 48749374844, sau L256) | ✅ (ảnh không commit — `/screenshots/` trong .gitignore; lưu kèm hồ sơ thầu). Shop mẫu "ShopHub Official Store" trên trang demo đã đổi thành "Gian hàng Chợ Tết Công đoàn" (tên, mô tả, tên pháp lý, logo, logo chữ — 11/12/2026) và bộ ảnh web đã chụp lại; seed cục bộ giữ tên cũ (seed tìm shop theo slug, đổi tên trong seed sẽ sinh shop trùng) | 🟡 Bộ ảnh web trên trang demo (53d2b52) và ảnh app 38/38 mã đã có; còn chụp lại các màn Phase 17 đổi giao diện sau triển khai b4cce27 (danh sách cuối tệp) — cần tài khoản demo trên VM |
+| Ảnh minh hoạ chức năng | Ảnh cho từng UC01–UC64 | `tools/screenshots/capture.cjs` → `screenshots/UCxx_*.png` + `screenshots/INDEX.md` (112 ảnh, 63/63 mã UC; mã UC chỉ ở tên tệp, không hiện trên màn hình); app di động `npm run screenshots:android\| Web: `screenshots/live-20261211/INDEX.md` — 127 ảnh chụp trên `https://bluemarket.bluestar.com.vn` sau triển khai 53d2b52 (11/12/2026), đủ mọi mã UC. App: `screenshots/mobile/INDEX.md` — 38/38 mã, Android + iOS (lượt `android-e2e` 48749374856, `ios-e2e` 48749374844, sau L256) | ✅ (ảnh không commit — `/screenshots/` trong .gitignore; lưu kèm hồ sơ thầu). Shop mẫu "ShopHub Official Store" trên trang demo đã đổi thành "Gian hàng Chợ Tết Công đoàn" (tên, mô tả, tên pháp lý, logo, logo chữ — 11/12/2026) và bộ ảnh web đã chụp lại; seed cục bộ giữ tên cũ (seed tìm shop theo slug, đổi tên trong seed sẽ sinh shop trùng) | ✅ Bộ ảnh web trên trang demo (53d2b52), ảnh app 38/38 mã; các màn Phase 17 chụp lại trên trang demo sau triển khai b4cce27: `node tools/screenshots/phase17.cjs` → `screenshots/phase17-20261214/INDEX.md` (7 ảnh: mục 30, 33, 36, 37, 38, 42, L283 — 14/12/2026). Mục 34 (cảnh báo mật khẩu sắp hết hạn) và 35 (phiên hết vì không hoạt động) không chụp trên trang demo vì phải chờ hạn mật khẩu / 30 phút; có phép thử e2e và vitest |
 | Cam kết demo | Hệ thống chạy được để trình diễn | Môi trường demo `https://bluemarket.bluestar.com.vn` (`SITE.MODE = demo`) | Phase 15 F.3 smoke test | ✅ |
 | Kịch bản trình diễn | `docs/10-kich-ban-trinh-dien.md` | Kịch bản Chợ Tết 30 phút trên `bluemarket.bluestar.com.vn`: TLĐ phát hành đợt phiếu quà tặng → đoàn viên mua bằng phiếu quà tặng + OTP → cửa hàng xử lý đơn (phiếu xuất tự sinh) → cán bộ công đoàn mua hộ (UC53) → import + kích hoạt tài khoản đoàn viên → ATTT cấp độ 2 → CRM → app di động | Dữ liệu mẫu `UnionDemoSeeder` (cán bộ công đoàn, đoàn viên, đợt phiếu quà tặng) | ✅ |
 
@@ -425,13 +425,7 @@ của họ trong HSDT.
 (phiếu quà tặng + OTP, mua hộ, import, ATTT — 11/12/2026); bộ ảnh web chụp trên trang demo sau triển khai 53d2b52
 (`screenshots/live-20261211/INDEX.md`, 127 ảnh, đủ mã UC).
 
-**Phần mềm — còn mở:**
-
-1. Ảnh minh hoạ — chụp lại trên `https://bluemarket.bluestar.com.vn` các màn Phase 17 đổi giao diện (b4cce27, triển
-   khai 13/12/2026): đổi mật khẩu bắt buộc trên web người mua (mục 33), cảnh báo mật khẩu sắp hết hạn (34), báo phiên
-   hết vì không hoạt động (35), captcha / Google / cổng thanh toán trên "Khoá bí mật" (36, 38), Giám sát SMS tự cập
-   nhật (37), hộp mật khẩu bàn giao (42), hạng khách hàng trong kho voucher (30), đổi khung giờ Flash Sale (L283).
-   Cần tài khoản demo trong `seed-accounts.txt` trên VM.
+**Phần mềm — còn mở:** không còn. Ảnh các màn Phase 17 chụp trên trang demo ngày 14/12/2026 (`screenshots/phase17-20261214/`); mục 14, 17, 19 chạy lại trên trang demo bằng `e2e/live-p17.spec.cjs` (KB72); lỗi thấy khi chụp đã sửa (L284).
 
 **Nhóm E (phụ thuộc tài khoản / bên ngoài):** SMS brandname thật (3.2.5 a, c gửi số test + độ trễ thật, d whitelist
 IP sàn, e hỗ trợ); Fujitsu Enterprise PostgreSQL thật + tham số audit (3.2.2, Q9); tài liệu hạ tầng 2 TTDL / ISO
