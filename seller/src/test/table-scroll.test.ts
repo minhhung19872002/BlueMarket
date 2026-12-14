@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { rel, sourceFiles, stripComments } from './scan';
+import { rel, SRC_ROOT, sourceFiles, stripComments } from './scan';
 
 // L285: a hand-written antd <Table> without `scroll` grows wider than a 375 px phone and drags the whole page sideways
 // (live sweep 14/12/2026: 11 admin screens, the same pattern in this app). Every table scrolls inside its own box, like
@@ -36,4 +37,23 @@ describe('wide tables', () => {
     expect(offenders).toEqual([]);
   });
 
+});
+
+// L286: a fixed inline width of 300 px or more, plus the page and card padding, is wider than a 375 px phone; a row of
+// controls in a Space or a card header must wrap instead of pushing the page sideways
+describe('narrow screens', () => {
+  it('a fixed inline width of 300 px or more also caps at 100 %', () => {
+    const offenders = sourceFiles(['.tsx']).flatMap((file) =>
+      stripComments(readFileSync(file, 'utf8')).split('\n').flatMap((line, i) =>
+        [...line.matchAll(/style=\{\{([^}]*)\}\}/g)]
+          .filter((m) => Number(/(?<![\w-])width: ?(\d+)/i.exec(m[1])?.[1] ?? 0) >= 300 && !/maxWidth/.test(m[1]))
+          .map(() => `${rel(file)}:${i + 1}`)));
+    expect(offenders).toEqual([]);
+  });
+
+  it('rows of controls and card headers wrap', () => {
+    const css = readFileSync(join(SRC_ROOT, 'App.css'), 'utf8');
+    expect(css).toMatch(/\.ant-space-horizontal[^{]*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.ant-card-head-wrapper[^{]*\{[^}]*flex-wrap:\s*wrap/);
+  });
 });

@@ -42,3 +42,22 @@ describe('wide tables', () => {
     expect(css).toMatch(/\.page-header-actions\s+\.ant-space\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });
+
+// L286: a fixed inline width of 300 px or more, plus the page and card padding, is wider than a 375 px phone; a row of
+// controls in a Space or a card header must wrap instead of pushing the page sideways
+describe('narrow screens', () => {
+  it('a fixed inline width of 300 px or more also caps at 100 %', () => {
+    const offenders = sourceFiles(['.tsx']).flatMap((file) =>
+      stripComments(readFileSync(file, 'utf8')).split('\n').flatMap((line, i) =>
+        [...line.matchAll(/style=\{\{([^}]*)\}\}/g)]
+          .filter((m) => Number(/(?<![\w-])width: ?(\d+)/i.exec(m[1])?.[1] ?? 0) >= 300 && !/maxWidth/.test(m[1]))
+          .map(() => `${rel(file)}:${i + 1}`)));
+    expect(offenders).toEqual([]);
+  });
+
+  it('rows of controls and card headers wrap', () => {
+    const css = readFileSync(join(SRC_ROOT, 'App.css'), 'utf8');
+    expect(css).toMatch(/\.ant-space-horizontal[^{]*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.ant-card-head-wrapper[^{]*\{[^}]*flex-wrap:\s*wrap/);
+  });
+});

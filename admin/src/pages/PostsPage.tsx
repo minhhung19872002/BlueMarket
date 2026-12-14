@@ -68,7 +68,7 @@ const PostEditor = ({ id, onClose }: { id: string | null; onClose: () => void })
           <Space wrap style={{ width: '100%' }}>
             <Form.Item name="authorName" label="Tác giả"><Input style={{ width: 240 }} /></Form.Item>
             <Form.Item name="category" label="Danh mục"><Input style={{ width: 240 }} /></Form.Item>
-            <Form.Item name="tags" label="Thẻ"><Select mode="tags" style={{ width: 300 }} tokenSeparators={[',']} /></Form.Item>
+            <Form.Item name="tags" label="Thẻ"><Select mode="tags" style={{ width: 300, maxWidth: '100%' }} tokenSeparators={[',']} /></Form.Item>
           </Space>
           <Form.Item name="coverUrl" label="Ảnh đại diện (URL)"><Input placeholder="https://…" /></Form.Item>
           <Form.Item name="summary" label="Tóm tắt" rules={[{ max: 500 }]}><Input.TextArea rows={2} /></Form.Item>

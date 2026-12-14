@@ -252,7 +252,7 @@ const QuickReplies = ({ shopId }: { shopId: string }) => {
           <Input addonBefore="/" placeholder="camon" style={{ width: 160 }} />
         </Form.Item>
         <Form.Item name="content" rules={[{ required: true, message: 'Nhập nội dung' }]}>
-          <Input placeholder="Cảm ơn bạn đã ủng hộ shop!" style={{ width: 360 }} />
+          <Input placeholder="Cảm ơn bạn đã ủng hộ shop!" style={{ width: 360, maxWidth: '100%' }} />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={save.isPending}>Thêm</Button>
       </Form>

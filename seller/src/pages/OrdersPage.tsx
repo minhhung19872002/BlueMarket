@@ -225,7 +225,7 @@ const OrdersPage = ({ shopId }: { shopId: string }) => {
     <Card title="Quản lý đơn hàng" extra={<Button onClick={exportExcel} loading={exporting} data-testid="export-orders">Xuất Excel</Button>}>
       <Tabs activeKey={tab} onChange={(k) => { setParams({ tab: k }); setPage(1); setSelected([]) }} items={TABS.map((t) => ({ key: t.key, label: t.label }))} />
       <Space style={{ marginBottom: 12 }} wrap>
-        <Input.Search placeholder="Mã đơn, mã vận đơn, tên người mua, tên sản phẩm" allowClear style={{ width: 360 }} defaultValue={q}
+        <Input.Search placeholder="Mã đơn, mã vận đơn, tên người mua, tên sản phẩm" allowClear style={{ width: 360, maxWidth: '100%' }} defaultValue={q}
           onSearch={(v) => { setQ(v); setPage(1) }} data-testid="order-search" />
         <DatePicker.RangePicker format="DD/MM/YYYY" value={days} onChange={(v) => { setDays(v && v[0] && v[1] ? [v[0], v[1]] : null); setPage(1) }}
           placeholder={['Đặt từ ngày', 'đến ngày']} aria-label="Ngày đặt" />

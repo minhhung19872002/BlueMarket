@@ -64,7 +64,7 @@ const BulkPage = ({ shopId }: { shopId: string }) => {
         </Typography.Paragraph>
         <Space wrap>
           <Cascader options={toOptions(tree.data ?? [])} value={category} onChange={(v) => setCategory((v ?? []) as string[])} placeholder="Ngành hàng"
-            style={{ width: 360 }} showSearch changeOnSelect={false} data-testid="bulk-category" />
+            style={{ width: 360, maxWidth: '100%' }} showSearch changeOnSelect={false} data-testid="bulk-category" />
           <Button disabled={!leaf} data-testid="bulk-template"
             onClick={() => leaf && void bulkApi.template(shopId, leaf).then((b) => saveBlob(b, 'mau-dang-hang.xlsx')).catch(fail)}>
             Tải tệp mẫu

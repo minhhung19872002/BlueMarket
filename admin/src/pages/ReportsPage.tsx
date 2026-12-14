@@ -37,7 +37,7 @@ const ReportsPage = () => {
       <Card className="data-card" styles={{ body: { padding: 0 } }}>
         <div className="filter-bar">
           <div className="filter-bar-left">
-            <Select<ReportKind> value={kind} onChange={setKind} style={{ width: 300 }} options={REPORTS.map((r) => ({ value: r.kind, label: r.label }))}
+            <Select<ReportKind> value={kind} onChange={setKind} style={{ width: 300, maxWidth: '100%' }} options={REPORTS.map((r) => ({ value: r.kind, label: r.label }))}
               aria-label="Chọn báo cáo" data-testid="report-kind" />
             <RangePicker value={range} onChange={setRange} />
           </div>

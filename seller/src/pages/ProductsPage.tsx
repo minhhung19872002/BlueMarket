@@ -242,7 +242,7 @@ const ProductsPage = ({ shopId }: { shopId: string }) => {
       </Space>
       <Tabs activeKey={tab} onChange={(k) => { setTab(k as ProductTab); setPage(1) }} items={TABS.map((t) => ({ key: t.key, label: t.label }))} />
       <Space wrap>
-        <Input.Search placeholder="Tên sản phẩm hoặc mã SKU" allowClear style={{ width: 300 }} onSearch={(v) => { setQ(v); setPage(1) }} />
+        <Input.Search placeholder="Tên sản phẩm hoặc mã SKU" allowClear style={{ width: 300, maxWidth: '100%' }} onSearch={(v) => { setQ(v); setPage(1) }} />
         <Cascader<CategoryOption> options={toOptions(categories.data ?? [])} placeholder="Danh mục" style={{ width: 240 }} showSearch
           onChange={(v) => { setCategoryId(v && v.length > 0 ? String(v[v.length - 1]) : null); setPage(1) }} aria-label="Lọc theo danh mục"
           data-testid="product-category-filter" />

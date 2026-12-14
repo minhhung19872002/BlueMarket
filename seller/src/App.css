@@ -592,3 +592,12 @@ body {
 .rte-area img {
   max-width: 100%;
 }
+
+/* L286: on a narrow screen a row of controls wraps instead of pushing the page sideways */
+.ant-space-horizontal:not(.ant-space-compact) {
+  flex-wrap: wrap;
+}
+
+.ant-card-head-wrapper {
+  flex-wrap: wrap;
+}

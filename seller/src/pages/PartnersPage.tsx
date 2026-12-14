@@ -84,7 +84,7 @@ const PartnersPage = ({ shopId }: { shopId: string }) => {
       </Space>
     }>
       <Space wrap style={{ marginBottom: 12 }}>
-        <Input.Search allowClear placeholder="Tên, mã, SĐT, MST (không dấu)" defaultValue={filter.keyword} style={{ width: 300 }}
+        <Input.Search allowClear placeholder="Tên, mã, SĐT, MST (không dấu)" defaultValue={filter.keyword} style={{ width: 300, maxWidth: '100%' }}
           onSearch={(v) => setParam({ q: v.trim() || undefined })} data-testid="partner-search" />
         <Select allowClear placeholder="Loại" style={{ width: 160 }} value={filter.type} onChange={(v?: string) => setParam({ type: v })}
           options={Object.entries(PARTNER_TYPE_LABELS).map(([value, label]) => ({ value, label }))} />

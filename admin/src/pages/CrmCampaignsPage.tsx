@@ -83,7 +83,7 @@ const CampaignForm = ({ editing, onClose }: { editing: MarketingCampaign | 'new'
       <Form form={form} layout="vertical" initialValues={initial} onFinish={(v) => save.mutate(v)}>
         <Form.Item name="name" label="Tên chiến dịch" rules={[{ required: true, message: 'Nhập tên.' }]}><Input maxLength={200} /></Form.Item>
         <Space align="start" wrap>
-          <Form.Item name="goal" label="Mục tiêu"><Input style={{ width: 360 }} maxLength={1000} placeholder="VD: kích hoạt đoàn viên mới mua đơn đầu" /></Form.Item>
+          <Form.Item name="goal" label="Mục tiêu"><Input style={{ width: 360, maxWidth: '100%' }} maxLength={1000} placeholder="VD: kích hoạt đoàn viên mới mua đơn đầu" /></Form.Item>
           <Form.Item name="period" label="Thời gian" rules={[{ required: true, message: 'Chọn thời gian.' }]}>
             <DatePicker.RangePicker showTime format="DD/MM/YYYY HH:mm" />
           </Form.Item>

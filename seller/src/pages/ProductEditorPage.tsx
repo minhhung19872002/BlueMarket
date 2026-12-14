@@ -502,12 +502,12 @@ const ProductEditorPage = ({ shopId }: { shopId: string }) => {
         </div>
         <div style={{ marginTop: 12 }}>
           <InputNumber<number> min={1} max={999} value={maxPerBuyer} onChange={(v) => setMaxPerBuyer(v ?? null)} placeholder="Không giới hạn"
-            addonBefore="Giới hạn mua mỗi người" addonAfter="sản phẩm" style={{ width: 380 }} data-testid="max-per-buyer" />
+            addonBefore="Giới hạn mua mỗi người" addonAfter="sản phẩm" style={{ width: 380, maxWidth: '100%' }} data-testid="max-per-buyer" />
         </div>
         {logistics.data?.multiWarehouse && (
           <div style={{ marginTop: 12 }}>
             <Typography.Text>Kho gửi </Typography.Text>
-            <Select style={{ width: 320 }} value={warehouseId ?? ''} onChange={(v) => setWarehouseId(v || null)} aria-label="Kho gửi" data-testid="product-warehouse"
+            <Select style={{ width: 320, maxWidth: '100%' }} value={warehouseId ?? ''} onChange={(v) => setWarehouseId(v || null)} aria-label="Kho gửi" data-testid="product-warehouse"
               options={[
                 { value: '', label: 'Kho lấy hàng mặc định' },
                 ...logistics.data.warehouses.filter((w) => !w.isPickupDefault).map((w) => ({ value: w.id, label: w.name })),

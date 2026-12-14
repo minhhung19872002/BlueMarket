@@ -87,7 +87,7 @@ const ProgramDrawer = ({ id, onClose }: { id: string; onClose: () => void }) => 
             <StatusTag map={SCHEDULE_STATE} value={p.state} />
           </Space>
           <Space>
-            <Input style={{ width: 360 }} value={name ?? p.name ?? ''} maxLength={200} placeholder="Tên chương trình" onChange={(e) => setName(e.target.value)} />
+            <Input style={{ width: 360, maxWidth: '100%' }} value={name ?? p.name ?? ''} maxLength={200} placeholder="Tên chương trình" onChange={(e) => setName(e.target.value)} />
             <Button disabled={name === null} loading={run.isPending} onClick={() => run.mutate(() => flashApi.rename(id, name ?? ''))}>Lưu tên</Button>
           </Space>
           <Table scroll={{ x: 'max-content' }} rowKey="id" size="small" dataSource={p.items} pagination={{ pageSize: 20 }}

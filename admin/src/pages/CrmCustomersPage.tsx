@@ -93,7 +93,7 @@ const CustomerDrawer = ({ userId, canManage, onClose }: { userId: string; canMan
                   initialValues={{ statusId: d.statusId, note: d.note, tags: d.tags }} key={`${d.statusId}-${d.note}-${d.tags.join(',')}`}>
                   <Space wrap align="start">
                     <Form.Item name="statusId" label="Trạng thái CRM"><Select allowClear style={{ width: 220 }} options={statusOptions} placeholder="Chưa gán" /></Form.Item>
-                    <Form.Item name="tags" label="Thẻ"><Select mode="tags" style={{ width: 360 }} tokenSeparators={[',']} /></Form.Item>
+                    <Form.Item name="tags" label="Thẻ"><Select mode="tags" style={{ width: 360, maxWidth: '100%' }} tokenSeparators={[',']} /></Form.Item>
                   </Space>
                   <Form.Item name="note" label="Ghi chú"><Input.TextArea rows={3} maxLength={2000} /></Form.Item>
                   {canManage && <Button type="primary" htmlType="submit" loading={save.isPending}>Lưu</Button>}

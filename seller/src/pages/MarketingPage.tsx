@@ -131,7 +131,7 @@ const PromotionsTab = ({ shopId }: { shopId: string }) => {
                           {fields.map((f) => (
                             <Space key={f.key} align="baseline">
                               <Form.Item name={[f.name, 'skuId']} rules={[{ required: true, message: 'Chọn phân loại.' }]}>
-                                <Select style={{ width: 420 }} options={skuOptions} showSearch filterOption={false} onSearch={search} placeholder="Phân loại" />
+                                <Select style={{ width: 420, maxWidth: '100%' }} options={skuOptions} showSearch filterOption={false} onSearch={search} placeholder="Phân loại" />
                               </Form.Item>
                               <Form.Item name={[f.name, 'price']} rules={[{ required: true, message: 'Nhập giá.' }]}>
                                 <InputNumber min={1000} step={1000} placeholder={type === 'AddOn' ? 'Giá mua kèm' : 'Giá giảm'} style={{ width: 150 }} />
@@ -165,7 +165,7 @@ const PromotionsTab = ({ shopId }: { shopId: string }) => {
                     <Space wrap>
                       <Form.Item name="minSpend" label="Đơn tối thiểu (₫)" rules={[{ required: true, message: 'Nhập số tiền.' }]}><InputNumber min={1000} step={10000} /></Form.Item>
                       <Form.Item name="giftSkuId" label="Quà tặng" rules={[{ required: true, message: 'Chọn quà.' }]}>
-                        <Select style={{ width: 360 }} options={skuOptions} showSearch filterOption={false} onSearch={search} />
+                        <Select style={{ width: 360, maxWidth: '100%' }} options={skuOptions} showSearch filterOption={false} onSearch={search} />
                       </Form.Item>
                       <Form.Item name="giftQuantity" label="Số lượng"><InputNumber min={1} max={5} /></Form.Item>
                     </Space>
@@ -189,7 +189,7 @@ const ItemsEditor = ({ shopId, known = [] }: { shopId: string; known?: Option[] 
           {fields.map((f) => (
             <Space key={f.key} align="baseline" wrap>
               <Form.Item name={[f.name, 'skuId']} rules={[{ required: true, message: 'Chọn phân loại.' }]}>
-                <Select style={{ width: 360 }} options={withKnown(skus.map((s) => ({ value: s.skuId, label: skuLabel(s) })), known)} showSearch filterOption={false}
+                <Select style={{ width: 360, maxWidth: '100%' }} options={withKnown(skus.map((s) => ({ value: s.skuId, label: skuLabel(s) })), known)} showSearch filterOption={false}
                   onSearch={search} placeholder="Phân loại" />
               </Form.Item>
               <Form.Item name={[f.name, 'flashPrice']} rules={[{ required: true, message: 'Giá.' }]}><InputNumber min={1000} step={1000} placeholder="Giá Flash Sale" /></Form.Item>

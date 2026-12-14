@@ -24,7 +24,7 @@ const BrandsTab = () => {
   })
   return (
     <>
-      <Input.Search allowClear placeholder="Tìm thương hiệu" style={{ width: 300, marginBottom: 12 }} onSearch={(v) => { setQ(v); setPage(1) }} />
+      <Input.Search allowClear placeholder="Tìm thương hiệu" style={{ width: 300, marginBottom: 12, maxWidth: '100%' }} onSearch={(v) => { setQ(v); setPage(1) }} />
       <Table<Brand> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
         pagination={{ current: page, pageSize: 50, total: list.data?.totalCount ?? 0, onChange: setPage }}
         columns={[

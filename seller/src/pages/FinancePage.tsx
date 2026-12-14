@@ -127,10 +127,10 @@ const FinancePage = ({ shopId }: { shopId: string }) => {
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Row gutter={16}>
-        <Col xs={24} md={6}><Card><Statistic title="Chờ giải ngân" value={formatPrice(s?.pending ?? 0)} data-testid="finance-pending" /></Card></Col>
-        <Col xs={24} md={6}><Card><Statistic title="Số dư khả dụng" value={formatPrice(s?.available ?? 0)} data-testid="finance-available" /></Card></Col>
-        <Col xs={24} md={6}><Card><Statistic title="Đang rút" value={formatPrice(s?.withdrawing ?? 0)} /></Card></Col>
-        <Col xs={24} md={6}>
+        <Col xs={24} sm={12} xl={6}><Card><Statistic title="Chờ giải ngân" value={formatPrice(s?.pending ?? 0)} data-testid="finance-pending" /></Card></Col>
+        <Col xs={24} sm={12} xl={6}><Card><Statistic title="Số dư khả dụng" value={formatPrice(s?.available ?? 0)} data-testid="finance-available" /></Card></Col>
+        <Col xs={24} sm={12} xl={6}><Card><Statistic title="Đang rút" value={formatPrice(s?.withdrawing ?? 0)} /></Card></Col>
+        <Col xs={24} sm={12} xl={6}>
           <Card>
             <Space direction="vertical">
               <Button type="primary" disabled={!s || s.available < s.withdrawMin || s.bankAccounts.every((b) => !b.verified)}
