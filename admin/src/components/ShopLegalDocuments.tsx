@@ -33,7 +33,7 @@ const ShopLegalDocuments = ({ shopId, canReview }: { shopId: string; canReview: 
   return (
     <>
       <Typography.Title level={5} style={{ margin: 0 }}>Hồ sơ pháp lý</Typography.Title>
-      <Table<LegalDocument> rowKey="id" size="small" pagination={false} loading={docs.isPending} dataSource={docs.data ?? []}
+      <Table<LegalDocument> scroll={{ x: 'max-content' }} rowKey="id" size="small" pagination={false} loading={docs.isPending} dataSource={docs.data ?? []}
         locale={{ emptyText: 'Chưa có giấy tờ' }}
         columns={[
           { title: 'Loại', dataIndex: 'type', render: (v: string) => TYPE[v] ?? v },

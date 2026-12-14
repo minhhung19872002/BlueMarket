@@ -46,7 +46,7 @@ const AddItems = ({ programId, onDone }: { programId: string; onDone: () => void
         onChange={(id: string) => { const s = found.data?.find((x) => x.skuId === id); if (s) pick(s) }} />
       {lines.length > 0 && (
         <>
-          <Table rowKey="skuId" size="small" pagination={false} dataSource={lines}
+          <Table scroll={{ x: 'max-content' }} rowKey="skuId" size="small" pagination={false} dataSource={lines}
             columns={[
               { title: 'Sản phẩm', dataIndex: 'label' },
               { title: 'Giá bán', dataIndex: 'price', align: 'right', render: (v: number) => formatPrice(v) },
@@ -90,7 +90,7 @@ const ProgramDrawer = ({ id, onClose }: { id: string; onClose: () => void }) => 
             <Input style={{ width: 360 }} value={name ?? p.name ?? ''} maxLength={200} placeholder="Tên chương trình" onChange={(e) => setName(e.target.value)} />
             <Button disabled={name === null} loading={run.isPending} onClick={() => run.mutate(() => flashApi.rename(id, name ?? ''))}>Lưu tên</Button>
           </Space>
-          <Table rowKey="id" size="small" dataSource={p.items} pagination={{ pageSize: 20 }}
+          <Table scroll={{ x: 'max-content' }} rowKey="id" size="small" dataSource={p.items} pagination={{ pageSize: 20 }}
             columns={[
               { title: 'Sản phẩm', render: (_, i: FlashItem) => `${i.productName}${i.variant ? ` - ${i.variant}` : ''}` },
               { title: 'Giá bán', dataIndex: 'basePrice', align: 'right', render: (v: number) => formatPrice(v) },

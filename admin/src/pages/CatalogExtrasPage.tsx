@@ -25,7 +25,7 @@ const BrandsTab = () => {
   return (
     <>
       <Input.Search allowClear placeholder="Tìm thương hiệu" style={{ width: 300, marginBottom: 12 }} onSearch={(v) => { setQ(v); setPage(1) }} />
-      <Table<Brand> rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
+      <Table<Brand> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
         pagination={{ current: page, pageSize: 50, total: list.data?.totalCount ?? 0, onChange: setPage }}
         columns={[
           { title: 'Thương hiệu', dataIndex: 'name' },
@@ -64,7 +64,7 @@ const ReportsTab = () => {
     <>
       <Segmented value={status} onChange={(v) => { setStatus(String(v)); setPage(1) }} style={{ marginBottom: 12 }}
         options={[{ value: 'Open', label: 'Chờ xử lý' }, { value: 'Banned', label: 'Đã khoá' }, { value: 'Dismissed', label: 'Đã bỏ qua' }]} />
-      <Table<ProductReport> rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
+      <Table<ProductReport> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
         pagination={{ current: page, pageSize: 20, total: list.data?.totalCount ?? 0, onChange: setPage }}
         columns={[
           { title: 'Sản phẩm', render: (_, r) => <a href={`/san-pham/${r.productId}`} target="_blank" rel="noreferrer">{r.productName}</a> },

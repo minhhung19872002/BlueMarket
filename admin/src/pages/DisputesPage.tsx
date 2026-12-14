@@ -52,7 +52,7 @@ const DisputeDrawer = ({ item, onClose }: { item: DisputeInfo; onClose: () => vo
           <Descriptions.Item label="Kết quả">{item.disputeDecision === 'FavorBuyer' ? 'Người mua đúng' : 'Shop đúng'} — {item.disputeDecisionReason}</Descriptions.Item>
         )}
       </Descriptions>
-      <Table style={{ marginTop: 16 }} size="small" rowKey="orderItemId" pagination={false} dataSource={item.items}
+      <Table scroll={{ x: 'max-content' }} style={{ marginTop: 16 }} size="small" rowKey="orderItemId" pagination={false} dataSource={item.items}
         columns={[
           { title: 'Sản phẩm', render: (_, i) => `${i.name}${i.variant ? ` (${i.variant})` : ''}` },
           { title: 'SL', dataIndex: 'quantity' },

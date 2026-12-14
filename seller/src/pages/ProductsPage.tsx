@@ -83,7 +83,7 @@ const SkuEditor = ({ shopId, productId }: { shopId: string; productId: string })
 
   return (
     <>
-      <Table<Sku>
+      <Table<Sku> scroll={{ x: 'max-content' }}
         size="small"
         rowKey="id"
         loading={detail.isPending}
@@ -127,7 +127,7 @@ const SkuEditor = ({ shopId, productId }: { shopId: string; productId: string })
             <Input placeholder="Ghi chú" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
             <Button type="primary" disabled={!delta} loading={adjust.isPending} onClick={() => adjust.mutate()}>Ghi</Button>
           </Space.Compact>
-          <Table
+          <Table scroll={{ x: 'max-content' }}
             size="small"
             rowKey="id"
             loading={movements.isPending}
@@ -269,7 +269,7 @@ const ProductsPage = ({ shopId }: { shopId: string }) => {
           </Popconfirm>
         </Space>
       )}
-      <Table<ProductRow>
+      <Table<ProductRow> scroll={{ x: 'max-content' }}
         rowKey="id"
         rowSelection={{ selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]), preserveSelectedRowKeys: true }}
         loading={products.isPending}

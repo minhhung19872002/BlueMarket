@@ -158,7 +158,7 @@ const ProductReviewPage = ({ permissions }: { permissions: string[] }) => {
               <Descriptions.Item label="Danh mục">{detail.data.categoryPath.join(' › ')}</Descriptions.Item>
               <Descriptions.Item label="Phân loại">{detail.data.tiers.map((t) => `${t.name}: ${t.options.map((o) => o.value).join(', ')}`).join(' | ') || 'Không'}</Descriptions.Item>
             </Descriptions>
-            <Table size="small" rowKey="id" pagination={false} dataSource={detail.data.skus.filter((s) => s.isActive)}
+            <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={detail.data.skus.filter((s) => s.isActive)}
               columns={[
                 { title: 'Phân loại', render: (_, s) => [s.option1, s.option2].filter(Boolean).join(' / ') || 'Mặc định' },
                 { title: 'Giá', render: (_, s) => <span className="price">{formatPrice(s.price)}</span> },

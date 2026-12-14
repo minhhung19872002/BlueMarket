@@ -55,7 +55,7 @@ const UserDetailDrawer = ({ userId, onClose, permissions }: { userId: string | n
           </Descriptions>
           <div>
             <Typography.Title level={5}>Đơn gần đây</Typography.Title>
-            <Table size="small" rowKey="code" pagination={false} dataSource={u.recentOrders}
+            <Table scroll={{ x: 'max-content' }} size="small" rowKey="code" pagination={false} dataSource={u.recentOrders}
               columns={[
                 { title: 'Mã', dataIndex: 'code' },
                 { title: 'Shop', dataIndex: 'shopName' },
@@ -66,7 +66,7 @@ const UserDetailDrawer = ({ userId, onClose, permissions }: { userId: string | n
           </div>
           <div>
             <Typography.Title level={5}>Thiết bị đăng nhập</Typography.Title>
-            <Table size="small" rowKey={(_, i) => String(i)} pagination={false} dataSource={u.devices}
+            <Table scroll={{ x: 'max-content' }} size="small" rowKey={(_, i) => String(i)} pagination={false} dataSource={u.devices}
               columns={[
                 { title: 'Thiết bị', dataIndex: 'device', render: (v: string | null) => v ?? 'Không rõ' },
                 { title: 'IP', dataIndex: 'ip' },

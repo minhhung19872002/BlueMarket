@@ -112,7 +112,7 @@ const LogisticsPage = ({ shopId }: { shopId: string }) => {
             từng kiện). Tắt: mọi sản phẩm gửi từ kho lấy hàng mặc định.
           </Typography.Text>
         </Space>
-        <Table<Warehouse>
+        <Table<Warehouse> scroll={{ x: 'max-content' }}
           rowKey="id"
           dataSource={d?.warehouses ?? []}
           pagination={false}
@@ -156,7 +156,7 @@ const LogisticsPage = ({ shopId }: { shopId: string }) => {
           Đơn vị tắt sẽ không hiện cho người mua khi thanh toán đơn của shop. Tắt COD thì người mua chọn đơn vị ấy phải thanh toán trước. Từng sản phẩm còn có thể
           giới hạn đơn vị vận chuyển trong trang sửa sản phẩm.
         </Typography.Paragraph>
-        <Table<ShippingChannel>
+        <Table<ShippingChannel> scroll={{ x: 'max-content' }}
           rowKey="carrierCode"
           dataSource={d?.channels ?? []}
           pagination={false}

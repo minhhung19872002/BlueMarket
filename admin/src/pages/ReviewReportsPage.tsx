@@ -28,7 +28,7 @@ const ReviewReportsPage = () => {
     <Card title="Báo cáo đánh giá">
       <Tabs activeKey={status} onChange={(k) => { setStatus(k as ReviewReport['status']); setPage(1) }}
         items={[{ key: 'Pending', label: 'Chờ xử lý' }, { key: 'Upheld', label: 'Đã ẩn' }, { key: 'Dismissed', label: 'Đã bỏ qua' }]} />
-      <Table<ReviewReport>
+      <Table<ReviewReport> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={list.data?.items ?? []}

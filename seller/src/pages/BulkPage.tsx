@@ -87,7 +87,7 @@ const BulkPage = ({ shopId }: { shopId: string }) => {
       </Card>
 
       <Card title="Lịch sử xử lý">
-        <Table<BulkTask>
+        <Table<BulkTask> scroll={{ x: 'max-content' }}
           rowKey="id"
           loading={tasks.isLoading}
           dataSource={tasks.data ?? []}
@@ -96,7 +96,7 @@ const BulkPage = ({ shopId }: { shopId: string }) => {
           expandable={{
             rowExpandable: (t) => t.errors.length > 0,
             expandedRowRender: (t) => (
-              <Table<BulkError> rowKey={(e) => `${e.row}-${e.column ?? ''}-${e.message}`} size="small" pagination={{ pageSize: 20 }} dataSource={t.errors}
+              <Table<BulkError> scroll={{ x: 'max-content' }} rowKey={(e) => `${e.row}-${e.column ?? ''}-${e.message}`} size="small" pagination={{ pageSize: 20 }} dataSource={t.errors}
                 columns={[
                   { title: 'Dòng', dataIndex: 'row', width: 80 },
                   { title: 'Cột', dataIndex: 'column', width: 220, render: (c: string | null) => c ?? '—' },

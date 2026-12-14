@@ -87,7 +87,7 @@ const AuditLogsPage = ({ embedded = false }: { embedded?: boolean }) => {
         <Button onClick={exportExcel} loading={exporting} data-testid="audit-export">Xuất Excel</Button>
       </Space>
       {logs.isError && <Alert type="error" showIcon message={logs.error instanceof ApiError ? logs.error.message : 'Không tải được nhật ký.'} />}
-      <Table<AuditLog>
+      <Table<AuditLog> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={logs.isPending}
         dataSource={logs.data?.items}

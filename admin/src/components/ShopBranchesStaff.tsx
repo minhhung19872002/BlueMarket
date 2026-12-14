@@ -34,14 +34,14 @@ const ShopBranchesStaff = ({ shopId, canEdit }: { shopId: string; canEdit: boole
         <Typography.Title level={5} style={{ margin: 0 }}>Chi nhánh</Typography.Title>
         {canEdit && <Button size="small" icon={<PlusOutlined aria-hidden />} onClick={() => setAdding(true)}>Thêm chi nhánh</Button>}
       </Space>
-      <Table<ShopBranch> rowKey="id" size="small" pagination={false} loading={branches.isPending} dataSource={branches.data ?? []}
+      <Table<ShopBranch> scroll={{ x: 'max-content' }} rowKey="id" size="small" pagination={false} loading={branches.isPending} dataSource={branches.data ?? []}
         columns={[
           { title: 'Tên', render: (_, b) => <>{b.name} {b.isPickupDefault && <Tag>Mặc định</Tag>}</> },
           { title: 'Quản lý', render: (_, b) => <><span className="cell-main">{b.contactName}</span><span className="cell-sub">{b.phone}</span></> },
           { title: 'Địa chỉ', dataIndex: 'address' },
         ]} />
       <Typography.Title level={5} style={{ margin: 0 }}>Nhân viên của cửa hàng</Typography.Title>
-      <Table<ShopStaffMember> rowKey="userId" size="small" pagination={false} loading={staff.isPending} dataSource={staff.data ?? []}
+      <Table<ShopStaffMember> scroll={{ x: 'max-content' }} rowKey="userId" size="small" pagination={false} loading={staff.isPending} dataSource={staff.data ?? []}
         columns={[
           { title: 'Họ tên', render: (_, s) => <><span className="cell-main">{s.fullName}</span><span className="cell-sub">{s.phoneMasked ?? s.email}</span></> },
           { title: 'Vai trò', dataIndex: 'role', render: (v: string) => ROLE[v] ?? v },

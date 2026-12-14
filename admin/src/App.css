@@ -269,6 +269,17 @@ body {
   gap: 8px;
 }
 
+/* L285: a Segmented with many options scrolls sideways on a phone instead of widening the page */
+.segmented-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* L285: the buttons usually come in an antd Space, which never wraps by itself */
+.page-header-actions .ant-space {
+  flex-wrap: wrap;
+}
+
 /* Shared list card (DataTable.tsx) */
 .data-table + .data-table {
   margin-top: 16px;

@@ -82,7 +82,7 @@ const StaffRevenueView = ({ shopId }: { shopId: string }) => {
               </BarChart>
             </ResponsiveContainer>
           </Card>
-          <Table rowKey={(r) => r.staffId ?? 'none'} size="small" pagination={false} dataSource={d.rows}
+          <Table scroll={{ x: 'max-content' }} rowKey={(r) => r.staffId ?? 'none'} size="small" pagination={false} dataSource={d.rows}
             columns={[
               { title: 'Nhân viên', dataIndex: 'name' },
               { title: 'Số phiếu bán', dataIndex: 'invoices', align: 'right', render: formatNumber },
@@ -119,7 +119,7 @@ const WarningsView = ({ shopId }: { shopId: string }) => {
               </Col>
             ))}
           </Row>
-          <Table rowKey="orderId" size="small" dataSource={d.items}
+          <Table scroll={{ x: 'max-content' }} rowKey="orderId" size="small" dataSource={d.items}
             pagination={{ current: page, pageSize, total: d.total, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100],
               onChange: (p, s) => { setPage(s !== pageSize ? 1 : p); setPageSize(s) } }}
             columns={[
@@ -129,7 +129,7 @@ const WarningsView = ({ shopId }: { shopId: string }) => {
               { title: 'Từ lúc', dataIndex: 'since', render: (v: string) => formatDateTime(v) },
             ]} />
           <Card size="small" title="Sản phẩm bị huỷ nhiều (30 ngày)">
-            <Table rowKey="productId" size="small" pagination={false} dataSource={d.cancelHotspots} locale={{ emptyText: 'Không có' }}
+            <Table scroll={{ x: 'max-content' }} rowKey="productId" size="small" pagination={false} dataSource={d.cancelHotspots} locale={{ emptyText: 'Không có' }}
               columns={[
                 { title: 'Sản phẩm', dataIndex: 'name' },
                 { title: 'Đơn huỷ', dataIndex: 'cancelled', align: 'right', render: formatNumber },

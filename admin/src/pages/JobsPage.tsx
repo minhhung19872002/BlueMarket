@@ -38,7 +38,7 @@ const JobsPage = ({ permissions }: { permissions: string[] }) => {
       <Typography.Paragraph type="secondary">
         Lịch chạy sửa ở Tham số hệ thống (nhóm Việc nền); thời điểm hiển thị theo giờ Việt Nam.
       </Typography.Paragraph>
-      <Table<JobRow> rowKey="id" size="small" loading={jobs.isLoading} dataSource={jobs.data ?? []} pagination={false}
+      <Table<JobRow> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={jobs.isLoading} dataSource={jobs.data ?? []} pagination={false}
         locale={{ emptyText: jobs.isError ? 'Không tải được danh sách việc nền.' : 'Chưa có việc nền nào được đăng ký.' }}
         columns={[
           { title: 'Mã việc', dataIndex: 'id' },
@@ -57,7 +57,7 @@ const JobsPage = ({ permissions }: { permissions: string[] }) => {
         Bản sao lưu CSDL {backups.data && <Typography.Text type="secondary">(giữ {backups.data.keepCount} bản mới nhất)</Typography.Text>}
       </Typography.Title>
       {canRun && <Button onClick={() => run.mutate('sys.backup')} loading={run.isPending && run.variables === 'sys.backup'} data-testid="backup-now">Sao lưu ngay</Button>}
-      <Table<BackupRun> rowKey="id" size="small" loading={backups.isLoading} dataSource={backups.data?.runs ?? []} pagination={false} style={{ marginTop: 12 }}
+      <Table<BackupRun> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={backups.isLoading} dataSource={backups.data?.runs ?? []} pagination={false} style={{ marginTop: 12 }}
         locale={{ emptyText: backups.isError ? 'Không tải được danh sách sao lưu.' : 'Chưa có lần sao lưu nào.' }}
         columns={[
           { title: 'Tệp', dataIndex: 'fileName', render: (v: string) => (backups.data?.files.some((f) => f.name === v) ? v : <Typography.Text delete>{v}</Typography.Text>) },

@@ -108,7 +108,7 @@ const LegalDocumentsPage = ({ shopId }: { shopId: string }) => {
       <Typography.Paragraph type="secondary">
         Giấy chứng nhận đăng ký kinh doanh, giấy chứng nhận an toàn thực phẩm… Mỗi giấy tờ mới hoặc bản thay thế sẽ được Ban tổ chức duyệt lại.
       </Typography.Paragraph>
-      <Table<LegalDocument> rowKey="id" loading={list.isLoading} dataSource={list.data ?? []} pagination={false}
+      <Table<LegalDocument> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data ?? []} pagination={false}
         locale={{ emptyText: 'Chưa có giấy tờ nào' }}
         columns={[
           { title: 'Loại', dataIndex: 'type', render: (v: LegalDocumentType) => LEGAL_TYPE_LABELS[v] },

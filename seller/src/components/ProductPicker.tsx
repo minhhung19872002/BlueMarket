@@ -45,7 +45,7 @@ const ProductPicker = ({ shopId, open, title, value, max, onClose, onPick }: Pro
       <Input.Search placeholder="Tìm theo tên sản phẩm" allowClear onSearch={(v) => { setQ(v); setPage(1) }} style={{ marginBottom: 12 }}
         data-testid="picker-search" />
       <Typography.Paragraph type="secondary">Đã chọn {picked.length} / tối đa {max}. Thứ tự hiển thị theo thứ tự chọn.</Typography.Paragraph>
-      <Table<ProductRow>
+      <Table<ProductRow> scroll={{ x: 'max-content' }}
         rowKey="id"
         size="small"
         loading={list.isLoading}

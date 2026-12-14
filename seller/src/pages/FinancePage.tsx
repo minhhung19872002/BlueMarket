@@ -143,7 +143,7 @@ const FinancePage = ({ shopId }: { shopId: string }) => {
       </Row>
 
       <Card title="Tài khoản ngân hàng nhận tiền" size="small">
-        <Table<BankAccount> rowKey="id" size="small" pagination={false} dataSource={s?.bankAccounts ?? []} locale={{ emptyText: 'Chưa có tài khoản ngân hàng.' }}
+        <Table<BankAccount> scroll={{ x: 'max-content' }} rowKey="id" size="small" pagination={false} dataSource={s?.bankAccounts ?? []} locale={{ emptyText: 'Chưa có tài khoản ngân hàng.' }}
           data-testid="bank-accounts"
           columns={[
             { title: 'Ngân hàng', render: (_, b) => bankName(b.bankCode) },
@@ -182,7 +182,7 @@ const FinancePage = ({ shopId }: { shopId: string }) => {
             <Button onClick={() => report('Invoice')}>Hoá đơn phí sàn (PDF)</Button>
           </Space>
         ) : tab === 'withdrawals' ? (
-          <Table<Withdrawal> rowKey="id" loading={list.isLoading} dataSource={(list.data?.items ?? []) as Withdrawal[]}
+          <Table<Withdrawal> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={(list.data?.items ?? []) as Withdrawal[]}
             pagination={list.data && list.data.totalCount > list.data.pageSize ? { current: page, total: list.data.totalCount, pageSize: list.data.pageSize, onChange: setPage } : false}
             columns={[
               { title: 'Ngày', dataIndex: 'createdAt', render: formatDateTime },
@@ -192,7 +192,7 @@ const FinancePage = ({ shopId }: { shopId: string }) => {
               { title: 'Ghi chú', render: (_, w) => w.rejectReason ?? w.bankRef ?? '' },
             ]} />
         ) : tab === 'transactions' ? (
-          <Table<LedgerLine> rowKey="id" loading={list.isLoading} dataSource={(list.data?.items ?? []) as LedgerLine[]}
+          <Table<LedgerLine> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={(list.data?.items ?? []) as LedgerLine[]}
             pagination={list.data && list.data.totalCount > list.data.pageSize ? { current: page, total: list.data.totalCount, pageSize: list.data.pageSize, onChange: setPage } : false}
             columns={[
               { title: 'Thời gian', dataIndex: 'postedAt', render: formatDateTime },

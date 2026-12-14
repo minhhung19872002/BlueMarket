@@ -131,7 +131,7 @@ const MasterDataPage = ({ shopId, kind }: { shopId: string; kind: MasterKind }) 
           </>
         )}
       </Space>
-      <Table<MasterItem>
+      <Table<MasterItem> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={list.data?.items ?? []}
@@ -241,7 +241,7 @@ const SystemPickerModal = ({ shopId, kind, onClose, onAdded }: { shopId: string;
           options={(warehouses.data?.warehouses ?? []).map((w) => ({ value: w.id, label: w.name }))} />
       )}
       <Input.Search allowClear placeholder="Tìm" onSearch={(v) => setKeyword(v.trim())} style={{ marginBottom: 12 }} />
-      <Table<SystemMasterItem>
+      <Table<SystemMasterItem> scroll={{ x: 'max-content' }}
         rowKey="id" size="small" loading={system.isLoading} dataSource={system.data ?? []} pagination={{ pageSize: 10 }}
         rowSelection={{
           selectedRowKeys: picked, onChange: (keys) => setPicked(keys as string[]),

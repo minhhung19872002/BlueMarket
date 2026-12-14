@@ -93,7 +93,7 @@ const ShopCategoriesPage = ({ shopId }: { shopId: string }) => {
       </Typography.Paragraph>
       <Input.Search allowClear placeholder="Tìm loại hàng" defaultValue={q} style={{ maxWidth: 320, marginBottom: 12 }} data-testid="shop-category-search"
         onSearch={(v) => setParams(v.trim() ? { q: v.trim() } : {}, { replace: true })} />
-      <Table<Row>
+      <Table<Row> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={rows}

@@ -58,7 +58,7 @@ const RequestCard = () => {
         <Button type="primary" htmlType="submit" loading={ask.isPending}>Gửi yêu cầu</Button>
       </Form>
       <Typography.Title level={5} style={{ marginTop: 24 }}>Yêu cầu của tôi</Typography.Title>
-      <Table<BreakGlassRow> rowKey="id" size="small" loading={mine.isPending} dataSource={mine.data} pagination={false}
+      <Table<BreakGlassRow> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={mine.isPending} dataSource={mine.data} pagination={false}
         columns={[...baseColumns, { title: 'Ghi chú TLĐ', dataIndex: 'decisionNote', render: (v: string | null) => v ?? '—' }]} />
     </Card>
   )
@@ -95,7 +95,7 @@ const ApproveCard = () => {
         options={Object.entries(BREAK_GLASS_STATUS_LABEL).map(([value, label]) => ({ value, label }))} />
     )}>
       {list.isError && <Alert type="error" showIcon message={errorText(list.error, 'Không tải được danh sách.')} />}
-      <Table<BreakGlassRow>
+      <Table<BreakGlassRow> scroll={{ x: 'max-content' }}
         rowKey="id" size="small" loading={list.isPending} dataSource={list.data?.items}
         pagination={{ current: page, pageSize, total: list.data?.totalCount, showSizeChanger: true, onChange: (p, s) => { setPage(p); setPageSize(s) } }}
         columns={[

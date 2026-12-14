@@ -101,7 +101,7 @@ const PartnersPage = ({ shopId }: { shopId: string }) => {
           </Popconfirm>
         </Space>
       )}
-      <Table<PartnerRow> rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
+      <Table<PartnerRow> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data?.items ?? []}
         rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as string[]) }}
         onChange={(_, __, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter
@@ -141,7 +141,7 @@ const PartnersPage = ({ shopId }: { shopId: string }) => {
             <Alert type={importResult.errors.length ? 'warning' : 'success'} showIcon
               message={`${importResult.total} dòng: thêm ${importResult.created}, cập nhật ${importResult.updated}, lỗi ${new Set(importResult.errors.map((e) => e.row)).size}`} />
             {importResult.errors.length > 0 && (
-              <Table size="small" rowKey={(e) => `${e.row}-${e.column}-${e.message}`} dataSource={importResult.errors} pagination={{ pageSize: 10 }}
+              <Table scroll={{ x: 'max-content' }} size="small" rowKey={(e) => `${e.row}-${e.column}-${e.message}`} dataSource={importResult.errors} pagination={{ pageSize: 10 }}
                 columns={[{ title: 'Dòng', dataIndex: 'row', width: 70 }, { title: 'Cột', dataIndex: 'column', width: 160 }, { title: 'Lỗi', dataIndex: 'message' }]} />
             )}
           </Space>
@@ -262,7 +262,7 @@ const PartnerDrawer = ({ shopId, id, onClose, onChanged }: { shopId: string; id:
           </Descriptions>
           <Card size="small" title="Địa chỉ" extra={<Button size="small" icon={<PlusOutlined aria-hidden />} onClick={() => setAddress('new')}
             data-testid="partner-address-add">Thêm địa chỉ</Button>}>
-            <Table<PartnerAddress> rowKey="id" size="small" pagination={false} dataSource={p.addresses} locale={{ emptyText: 'Chưa có địa chỉ' }}
+            <Table<PartnerAddress> scroll={{ x: 'max-content' }} rowKey="id" size="small" pagination={false} dataSource={p.addresses} locale={{ emptyText: 'Chưa có địa chỉ' }}
               columns={[
                 { title: 'Tên', render: (_, a) => <>{a.label} {a.isDefault && <Tag color="blue">Mặc định</Tag>}</> },
                 { title: 'Địa chỉ', render: (_, a) => [a.street, a.wardName, a.provinceName].filter(Boolean).join(', ') },

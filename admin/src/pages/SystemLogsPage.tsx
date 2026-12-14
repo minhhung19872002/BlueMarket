@@ -60,7 +60,7 @@ const LogTab = ({ source, userHint }: { source: SystemLogSource; userHint: strin
         <Alert type="info" showIcon message={<>Câu truy vấn hệ thống đã dựng: <Typography.Text code copyable>{result.data.query}</Typography.Text></>}
           description={`${formatDateTime(result.data.from)} – ${formatDateTime(result.data.to)} · ${result.data.entries.length} dòng`} />
       )}
-      <Table<SystemLogEntry>
+      <Table<SystemLogEntry> scroll={{ x: 'max-content' }}
         rowKey={(e, i) => `${e.time}-${i}`}
         size="small"
         loading={result.isFetching}

@@ -59,7 +59,7 @@ const FlashTab = () => {
         emptyText="Chưa có khung Flash Sale nào"
         expandable={{
           expandedRowRender: (s) => (
-            <Table<FlashItem> size="small" rowKey="id" pagination={false} dataSource={s.items} columns={[
+            <Table<FlashItem> scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={s.items} columns={[
               { title: 'Phân loại', render: (_, i) => `${i.productName}${i.variant ? ` - ${i.variant}` : ''}` },
               { title: 'Giá', render: (_, i) => `${formatPrice(i.flashPrice)} (gốc ${formatPrice(i.basePrice)})` },
               { title: 'Suất', render: (_, i) => `${i.sold}/${i.quota} · ${i.perUserLimit}/người` },
@@ -265,7 +265,7 @@ const RegistrationsModal = ({ campaign, onClose }: { campaign: Campaign; onClose
         <Input placeholder="Lý do từ chối" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: 240 }} />
         <Button danger disabled={!selected.length || !reason.trim()} loading={decide.isPending} onClick={() => decide.mutate(false)}>Từ chối</Button>
       </Space>
-      <Table<CampaignRegistration> rowKey="id" size="small" loading={list.isLoading} dataSource={list.data?.items ?? []} pagination={false}
+      <Table<CampaignRegistration> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={list.isLoading} dataSource={list.data?.items ?? []} pagination={false}
         rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as string[]) }}
         columns={[
           { title: 'Sản phẩm', render: (_, r) => <Space>{r.imageUrl && <img src={r.imageUrl} alt="" width={40} height={40} style={{ objectFit: 'cover' }} />}{r.productName}</Space> },

@@ -52,7 +52,7 @@ const ChatReportsPage = () => {
     <Card title="Chat bị báo cáo">
       <Tabs activeKey={status} onChange={(k) => { setStatus(k as ChatReportStatus); setPage(1) }}
         items={(Object.keys(STATUS) as ChatReportStatus[]).map((k) => ({ key: k, label: STATUS[k].label }))} />
-      <Table<ChatReportRow>
+      <Table<ChatReportRow> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={list.data?.items ?? []}

@@ -24,7 +24,7 @@ const ProvidersPage = () => {
         <Typography.Paragraph type="secondary">
           Cổng chỉ có ở đây khi đã cấu hình khoá trong .env. Tắt cổng: không nhận thanh toán mới, giao dịch cũ vẫn tra cứu và hoàn tiền được.
         </Typography.Paragraph>
-        <Table<GatewayRow> rowKey="method" loading={data.isLoading} dataSource={data.data?.gateways ?? []} pagination={false}
+        <Table<GatewayRow> scroll={{ x: 'max-content' }} rowKey="method" loading={data.isLoading} dataSource={data.data?.gateways ?? []} pagination={false}
           columns={[
             { title: 'Cổng', dataIndex: 'name' },
             { title: 'Mã', dataIndex: 'provider' },
@@ -33,7 +33,7 @@ const ProvidersPage = () => {
           ]} />
       </Card>
       <Card title="Đơn vị vận chuyển">
-        <Table<CarrierRow> rowKey="id" loading={data.isLoading} dataSource={data.data?.carriers ?? []} pagination={false}
+        <Table<CarrierRow> scroll={{ x: 'max-content' }} rowKey="id" loading={data.isLoading} dataSource={data.data?.carriers ?? []} pagination={false}
           columns={[
             { title: 'Kênh', render: (_, c) => <span>{c.name} <Typography.Text type="secondary">({c.code})</Typography.Text></span> },
             { title: 'Hãng', render: (_, c) => <ToneTag tone={c.providerConfigured ? 'success' : 'default'}>{c.provider}{c.providerConfigured ? '' : ' — chưa cấu hình khoá'}</ToneTag> },

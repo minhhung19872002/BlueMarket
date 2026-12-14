@@ -331,7 +331,7 @@ const VouchersTab = ({ canManage, batchId }: { canManage: boolean; batchId?: str
         ]}
       />
       <Drawer open={!!historyOf} width={560} title={`Lịch sử phiếu ${historyOf?.code ?? ''}`} onClose={() => setHistoryOf(null)}>
-        <Table rowKey="id" size="small" loading={history.isFetching} dataSource={history.data} pagination={false} locale={{ emptyText: 'Chưa sử dụng' }}
+        <Table scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={history.isFetching} dataSource={history.data} pagination={false} locale={{ emptyText: 'Chưa sử dụng' }}
           columns={[
             { title: 'Thời gian', dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
             { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: (v: number, t) => `${t.kind === 'Spend' ? '−' : '+'}${formatPrice(v)}` },
@@ -398,7 +398,7 @@ const SettlementTab = ({ canManage }: { canManage: boolean }) => {
             <Col span={6}><Statistic title="Giá trị đối soát" value={formatPrice(report.data.net)} /></Col>
           </Row>
         )}
-        <Table<GiftShopRow> rowKey="shopId" size="small" loading={report.isFetching} dataSource={report.data?.rows} pagination={{ pageSize: 20 }}
+        <Table<GiftShopRow> scroll={{ x: 'max-content' }} rowKey="shopId" size="small" loading={report.isFetching} dataSource={report.data?.rows} pagination={{ pageSize: 20 }}
           columns={[
             { title: 'Cửa hàng', dataIndex: 'shopName' },
             { title: 'MST', dataIndex: 'taxCode', render: (v: string | null) => v ?? '—' },
@@ -417,7 +417,7 @@ const SettlementTab = ({ canManage }: { canManage: boolean }) => {
           options={[{ value: 'false', label: 'Chờ thanh toán' }, { value: 'true', label: 'Đã thanh toán' }, { value: 'all', label: 'Tất cả' }]}
           onChange={(v: string) => { setPaidFilter(v === 'all' ? undefined : v === 'true'); setPage(1) }} />
       )}>
-        <Table<GiftSettlement> rowKey="id" size="small" loading={settlements.isFetching} dataSource={settlements.data?.items}
+        <Table<GiftSettlement> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={settlements.isFetching} dataSource={settlements.data?.items}
           pagination={{ current: page, pageSize: 20, total: settlements.data?.totalCount, onChange: setPage }}
           columns={[
             { title: 'Cửa hàng', dataIndex: 'shopName' },
@@ -476,7 +476,7 @@ const StatsTab = () => {
         </Row>
       )}
       <Card title="Chi tiêu theo ngày">
-        <Table rowKey="day" size="small" loading={stats.isFetching} dataSource={s?.days.filter((d) => d.spent > 0 || d.refunded > 0)} pagination={{ pageSize: 10 }}
+        <Table scroll={{ x: 'max-content' }} rowKey="day" size="small" loading={stats.isFetching} dataSource={s?.days.filter((d) => d.spent > 0 || d.refunded > 0)} pagination={{ pageSize: 10 }}
           locale={{ emptyText: 'Chưa có giao dịch trong kỳ' }}
           columns={[
             { title: 'Ngày', dataIndex: 'day', render: (v: string) => formatIsoDay(v) },
@@ -486,13 +486,13 @@ const StatsTab = () => {
           ]} />
       </Card>
       <Card title="Theo tỉnh / thành">
-        <Table rowKey="key" size="small" dataSource={s?.byProvince} columns={breakdownColumns} pagination={{ pageSize: 10 }} />
+        <Table scroll={{ x: 'max-content' }} rowKey="key" size="small" dataSource={s?.byProvince} columns={breakdownColumns} pagination={{ pageSize: 10 }} />
       </Card>
       <Card title="Theo đơn vị công đoàn (30 đơn vị lớn nhất)">
-        <Table rowKey="key" size="small" dataSource={s?.byUnion} columns={breakdownColumns} pagination={{ pageSize: 10 }} />
+        <Table scroll={{ x: 'max-content' }} rowKey="key" size="small" dataSource={s?.byUnion} columns={breakdownColumns} pagination={{ pageSize: 10 }} />
       </Card>
       <Card title="Cửa hàng nhận nhiều phiếu nhất trong kỳ">
-        <Table rowKey="shopId" size="small" dataSource={s?.topShops} pagination={false}
+        <Table scroll={{ x: 'max-content' }} rowKey="shopId" size="small" dataSource={s?.topShops} pagination={false}
           columns={[
             { title: 'Cửa hàng', dataIndex: 'shopName' },
             { title: 'Số đơn', dataIndex: 'orders', align: 'right' },

@@ -81,7 +81,7 @@ const PromotionsTab = ({ shopId }: { shopId: string }) => {
   return (
     <>
       <Button type="primary" onClick={() => openForm(null)} style={{ marginBottom: 12 }} data-testid="promotion-new">Tạo chương trình</Button>
-      <Table<Promotion> rowKey="id" loading={list.isLoading} dataSource={list.data ?? []} pagination={{ pageSize: 20 }}
+      <Table<Promotion> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data ?? []} pagination={{ pageSize: 20 }}
         columns={[
           { title: 'Loại', dataIndex: 'typeLabel' },
           { title: 'Tên', dataIndex: 'name' },
@@ -244,17 +244,17 @@ const FlashTab = ({ shopId }: { shopId: string }) => {
         <Button type="primary" onClick={() => openOwn(null)} data-testid="flash-own-new">Tạo Flash Sale của shop</Button>
       </Space>
       <Typography.Title level={5}>Khung Flash Sale của sàn đang mở đăng ký</Typography.Title>
-      <Table<FlashSlot> rowKey="id" size="small" dataSource={open.data ?? []} pagination={false} locale={{ emptyText: 'Chưa có khung nào đang mở' }}
+      <Table<FlashSlot> scroll={{ x: 'max-content' }} rowKey="id" size="small" dataSource={open.data ?? []} pagination={false} locale={{ emptyText: 'Chưa có khung nào đang mở' }}
         columns={[
           { title: 'Khung giờ', render: (_, s) => `${formatDateTime(s.startAt)} – ${formatDateTime(s.endAt)}` },
           { title: 'Tiêu chí', render: (_, s) => <span data-testid="flash-criteria">{flashCriteriaText(s, names)}</span> },
           { title: '', render: (_, s) => <Button size="small" onClick={() => setRegisterSlot(s)}>Đăng ký sản phẩm</Button> },
         ]} />
       <Typography.Title level={5}>Flash Sale của tôi & đăng ký</Typography.Title>
-      <Table<FlashSlot> rowKey="id" loading={mine.isLoading} dataSource={mine.data ?? []} pagination={{ pageSize: 10 }}
+      <Table<FlashSlot> scroll={{ x: 'max-content' }} rowKey="id" loading={mine.isLoading} dataSource={mine.data ?? []} pagination={{ pageSize: 10 }}
         expandable={{
           expandedRowRender: (s) => (
-            <Table size="small" rowKey="id" pagination={false} dataSource={s.items} columns={[
+            <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={s.items} columns={[
               { title: 'Phân loại', render: (_, i) => `${i.productName}${i.variant ? ` - ${i.variant}` : ''}` },
               { title: 'Giá', render: (_, i) => `${formatPrice(i.flashPrice)} (gốc ${formatPrice(i.basePrice)})` },
               { title: 'Đã bán', render: (_, i) => `${i.sold}/${i.quota}` },
@@ -365,7 +365,7 @@ const CampaignsTab = ({ shopId }: { shopId: string }) => {
 
   return (
     <>
-      <Table<OpenCampaign> rowKey="id" loading={campaigns.isLoading} dataSource={campaigns.data ?? []} pagination={false}
+      <Table<OpenCampaign> scroll={{ x: 'max-content' }} rowKey="id" loading={campaigns.isLoading} dataSource={campaigns.data ?? []} pagination={false}
         locale={{ emptyText: 'Hiện chưa có chiến dịch nào nhận đăng ký.' }}
         columns={[
           { title: 'Chiến dịch', render: (_, c) => <a href={`/su-kien/${c.slug}`} target="_blank" rel="noreferrer">{c.name}</a> },
@@ -376,7 +376,7 @@ const CampaignsTab = ({ shopId }: { shopId: string }) => {
       {current && (
         <Card title={`Sản phẩm đăng ký — ${current.name}`} style={{ marginTop: 16 }}
           extra={<Button type="primary" onClick={() => setPicking(true)} data-testid="campaign-pick">Chọn sản phẩm</Button>}>
-          <Table<CampaignRegistration> rowKey="id" size="small" loading={regs.isLoading} dataSource={regs.data ?? []} pagination={false}
+          <Table<CampaignRegistration> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={regs.isLoading} dataSource={regs.data ?? []} pagination={false}
             locale={{ emptyText: 'Chưa đăng ký sản phẩm nào.' }}
             columns={[
               { title: 'Sản phẩm', dataIndex: 'productName' },

@@ -36,7 +36,7 @@ const GiftSettlementPanel = ({ shopId }: { shopId: string }) => {
         <Col xs={12} md={6}><Statistic title="Số đơn" value={s?.orders ?? '—'} loading={summary.isLoading} /></Col>
       </Row>
       <Typography.Title level={5} style={{ margin: 0 }}>Các kỳ đối soát với Ban tổ chức</Typography.Title>
-      <Table<GiftSettlement>
+      <Table<GiftSettlement> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={settlements.isLoading}
         dataSource={settlements.data?.items ?? []}

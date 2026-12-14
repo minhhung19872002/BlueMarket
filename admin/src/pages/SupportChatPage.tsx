@@ -65,7 +65,7 @@ const SupportChatPage = () => {
     <>
       <PageHeader title="Chat với CSKH" description="Trả lời câu hỏi của người mua gửi từ Trung tâm trợ giúp." />
       <Space style={{ marginBottom: 12 }} wrap>
-        <Segmented value={filter} onChange={(v) => setFilter(v as SupportFilter)} options={FILTERS} />
+        <div className="segmented-scroll"><Segmented value={filter} onChange={(v) => setFilter(v as SupportFilter)} options={FILTERS} /></div>
         <Input.Search allowClear placeholder="Tên / SĐT người mua" onSearch={setQ} style={{ width: 260 }} />
       </Space>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) 2fr', gap: 16 }}>

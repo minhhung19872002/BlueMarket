@@ -113,7 +113,7 @@ const AnalyticsPage = ({ shopId }: { shopId: string }) => {
             {
               key: 'top', label: 'Sản phẩm bán chạy',
               children: (
-                <Table rowKey="productId" size="small" pagination={false} dataSource={d.topProducts}
+                <Table scroll={{ x: 'max-content' }} rowKey="productId" size="small" pagination={false} dataSource={d.topProducts}
                   columns={[
                     { title: 'Sản phẩm', dataIndex: 'name' },
                     { title: 'Đã bán', dataIndex: 'sold', align: 'right' },

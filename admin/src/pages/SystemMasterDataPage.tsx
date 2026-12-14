@@ -46,11 +46,11 @@ const KindPanel = ({ kind }: { kind: MasterKind }) => {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Space>
-        <Input.Search allowClear placeholder="Tìm theo tên" onSearch={(v) => setKeyword(v.trim())} style={{ width: 260 }} />
+      <Space wrap>
+        <Input.Search allowClear placeholder="Tìm theo tên" onSearch={(v) => setKeyword(v.trim())} style={{ width: 260, maxWidth: '100%' }} />
         <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => { form.resetFields(); setEditing('new') }}>Thêm mới</Button>
       </Space>
-      <Table<SystemMasterItem> rowKey="id" loading={list.isPending} dataSource={list.data ?? []} pagination={{ pageSize: 20, showSizeChanger: true }}
+      <Table<SystemMasterItem> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isPending} dataSource={list.data ?? []} pagination={{ pageSize: 20, showSizeChanger: true }}
         columns={[
           {
             title: 'Tên',

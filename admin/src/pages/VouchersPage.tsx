@@ -123,7 +123,7 @@ const VoucherUsages = ({ voucher, onClose }: { voucher: PlatformVoucher; onClose
   return (
     <Drawer open width={760} title={`Người dùng đã sử dụng ${voucher.code}`} onClose={onClose}>
       <Input.Search allowClear placeholder="Họ tên hoặc số điện thoại" style={{ width: 280, marginBottom: 12 }} onSearch={(v) => { setQ(v); setPage(1) }} />
-      <Table rowKey="id" size="small" loading={list.isFetching} dataSource={list.data?.items}
+      <Table scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={list.isFetching} dataSource={list.data?.items}
         locale={{ emptyText: list.error ? 'Không tải được danh sách.' : 'Chưa có ai dùng mã này' }}
         pagination={{ current: page, pageSize: 10, total: list.data?.totalCount, onChange: setPage }}
         columns={[

@@ -81,7 +81,7 @@ const IpRulesPanel = () => {
         <Typography.Title level={5} style={{ margin: 0 }}>Danh sách địa chỉ được phép</Typography.Title>
         <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => open('new')} data-testid="add-ip-rule">Thêm địa chỉ</Button>
       </Space>
-      <Table<AdminIpRule> rowKey="id" loading={rules.isPending} dataSource={rules.data?.items ?? []} pagination={false}
+      <Table<AdminIpRule> scroll={{ x: 'max-content' }} rowKey="id" loading={rules.isPending} dataSource={rules.data?.items ?? []} pagination={false}
         locale={{ emptyText: 'Chưa có địa chỉ nào' }}
         columns={[
           { title: 'Địa chỉ / dải mạng (CIDR)', dataIndex: 'cidr', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
@@ -156,7 +156,7 @@ const SecretsPanel = () => {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Alert type="info" showIcon message="Khoá nghiệp vụ của nhà cung cấp dịch vụ (SMS, email, captcha, đăng nhập Google, cổng thanh toán VNPay / MoMo / ZaloPay) nhập tại đây được mã hoá AES-256 trước khi lưu và không bao giờ hiển thị lại; có hiệu lực trong vòng 1 phút, không cần triển khai lại. Khoá nhập ở đây được ưu tiên hơn biến môi trường; mỗi lần thay đổi được ghi nhật ký (không ghi giá trị). Khoá hạ tầng (CSDL, Redis, MinIO, khoá ký phiên) chỉ đặt bằng biến môi trường / Kubernetes Secret." />
-      <Table<SecretSetting> rowKey="key" loading={secrets.isPending} dataSource={secrets.data ?? []} pagination={false}
+      <Table<SecretSetting> scroll={{ x: 'max-content' }} rowKey="key" loading={secrets.isPending} dataSource={secrets.data ?? []} pagination={false}
         columns={[
           { title: 'Khoá', render: (_, s) => <><span className="cell-main">{s.label}</span><span className="cell-sub">{s.description}</span></> },
           { title: 'Trạng thái', render: (_, s) => s.source ? <>{SOURCE[s.source]}{s.hint && <Typography.Text code>{s.hint}</Typography.Text>}</> : <Tag>Chưa có</Tag> },

@@ -61,7 +61,7 @@ const RolesPage = ({ permissions }: { permissions: string[] }) => {
       </Space>
       <Input.Search allowClear placeholder="Tìm theo mã, tên, mô tả" style={{ maxWidth: 360 }} value={query}
         onChange={(e) => setQuery(e.target.value)} data-testid="role-search" />
-      <Table<Role>
+      <Table<Role> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={roles.isPending}
         dataSource={roles.data ?? []}

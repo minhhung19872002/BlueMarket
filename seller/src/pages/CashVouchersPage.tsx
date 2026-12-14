@@ -187,7 +187,7 @@ const CashStatsView = ({ shopId }: { shopId: string }) => {
               </BarChart>
             </ResponsiveContainer>
           </Card>
-          <Table rowKey="method" size="small" pagination={false} dataSource={s.byMethod}
+          <Table scroll={{ x: 'max-content' }} rowKey="method" size="small" pagination={false} dataSource={s.byMethod}
             columns={[
               { title: 'Hình thức', dataIndex: 'method', render: (v: CashMethod) => CASH_METHOD_LABELS[v] },
               { title: 'Thu', dataIndex: 'receipts', align: 'right', render: formatPrice },

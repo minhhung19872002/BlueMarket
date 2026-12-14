@@ -123,7 +123,7 @@ const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => 
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={14}>
               <Card title="Theo mục đích">
-                <Table rowKey="purpose" size="small" dataSource={m.byPurpose} pagination={false} locale={{ emptyText: 'Chưa có tin trong kỳ' }}
+                <Table scroll={{ x: 'max-content' }} rowKey="purpose" size="small" dataSource={m.byPurpose} pagination={false} locale={{ emptyText: 'Chưa có tin trong kỳ' }}
                   columns={[
                     { title: 'Mục đích', dataIndex: 'label' },
                     { title: 'Tổng', dataIndex: 'total', align: 'right', render: (v: number) => formatNumber(v) },
@@ -134,7 +134,7 @@ const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => 
             </Col>
             <Col xs={24} lg={10}>
               <Card title="Số điện thoại nhận nhiều tin bất thường (24 giờ qua)">
-                <Table rowKey="phoneMasked" size="small" dataSource={m.busyPhones} pagination={false} locale={{ emptyText: 'Không có số bất thường' }}
+                <Table scroll={{ x: 'max-content' }} rowKey="phoneMasked" size="small" dataSource={m.busyPhones} pagination={false} locale={{ emptyText: 'Không có số bất thường' }}
                   columns={[
                     { title: 'Số điện thoại', dataIndex: 'phoneMasked' },
                     { title: 'Số tin', dataIndex: 'messages', align: 'right' },
@@ -144,7 +144,7 @@ const SmsMonitorPage = ({ permissions }: { permissions: readonly string[] }) => 
             </Col>
           </Row>
           <Card title="Yêu cầu OTP bất thường bị từ chối (24 giờ qua, ghi nhật ký an ninh)">
-            <Table rowKey={(r) => `${r.occurredAt}|${r.target}|${r.reason}`} size="small" dataSource={m.recentAbuse} pagination={false}
+            <Table scroll={{ x: 'max-content' }} rowKey={(r) => `${r.occurredAt}|${r.target}|${r.reason}`} size="small" dataSource={m.recentAbuse} pagination={false}
               data-testid="otp-abuse" locale={{ emptyText: 'Không có yêu cầu bất thường' }}
               columns={[
                 { title: 'Thời gian', dataIndex: 'occurredAt', render: (v: string) => formatDateTime(v) },

@@ -256,7 +256,7 @@ const QuickReplies = ({ shopId }: { shopId: string }) => {
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={save.isPending}>Thêm</Button>
       </Form>
-      <Table<QuickReply> rowKey="id" size="small" loading={list.isLoading} dataSource={list.data ?? []} pagination={false}
+      <Table<QuickReply> scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={list.isLoading} dataSource={list.data ?? []} pagination={false}
         columns={[
           { title: 'Phím tắt', dataIndex: 'shortcut', render: (v: string) => <Typography.Text code>/{v}</Typography.Text> },
           { title: 'Nội dung', dataIndex: 'content' },

@@ -104,7 +104,7 @@ const CustomerDrawer = ({ userId, canManage, onClose }: { userId: string; canMan
           {
             key: 'orders', label: 'Lịch sử mua hàng',
             children: (
-              <Table rowKey="id" size="small" loading={orders.isFetching} dataSource={orders.data?.items}
+              <Table scroll={{ x: 'max-content' }} rowKey="id" size="small" loading={orders.isFetching} dataSource={orders.data?.items}
                 locale={{ emptyText: orders.error ? errorText(orders.error) : 'Chưa có đơn hàng' }}
                 pagination={{ current: ordersPage, pageSize: 10, total: orders.data?.totalCount, onChange: setOrdersPage }}
                 columns={[
@@ -119,7 +119,7 @@ const CustomerDrawer = ({ userId, canManage, onClose }: { userId: string; canMan
           {
             key: 'vouchers', label: 'Voucher đã dùng',
             children: (
-              <Table rowKey={(r) => `${r.voucherId}-${r.usedAt}`} size="small" loading={vouchers.isFetching} dataSource={vouchers.data?.items}
+              <Table scroll={{ x: 'max-content' }} rowKey={(r) => `${r.voucherId}-${r.usedAt}`} size="small" loading={vouchers.isFetching} dataSource={vouchers.data?.items}
                 locale={{ emptyText: vouchers.error ? errorText(vouchers.error) : 'Chưa dùng voucher nào' }}
                 pagination={{ current: vouchersPage, pageSize: 10, total: vouchers.data?.totalCount, onChange: setVouchersPage }}
                 columns={[
@@ -203,7 +203,7 @@ const ImportModal = ({ onClose }: { onClose: () => void }) => {
             <Alert type={result.errors.length ? 'warning' : 'success'} showIcon
               message={`${formatNumber(result.total)} dòng: thêm ${formatNumber(result.created)}, cập nhật ${formatNumber(result.updated)}, lỗi ${formatNumber(new Set(result.errors.map((e) => e.row)).size)}`} />
             {result.errors.length > 0 && (
-              <Table rowKey={(e) => `${e.row}-${e.column}`} size="small" dataSource={result.errors} pagination={{ pageSize: 10 }}
+              <Table scroll={{ x: 'max-content' }} rowKey={(e) => `${e.row}-${e.column}`} size="small" dataSource={result.errors} pagination={{ pageSize: 10 }}
                 columns={[{ title: 'Dòng', dataIndex: 'row' }, { title: 'Cột', dataIndex: 'column' }, { title: 'Lỗi', dataIndex: 'message' }]} />
             )}
           </>

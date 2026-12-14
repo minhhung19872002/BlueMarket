@@ -56,7 +56,7 @@ const FeaturedProductsTab = () => {
         <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setAdding(true)} data-testid="featured-add">Thêm sản phẩm</Button>
         <Typography.Text type="secondary">Thứ tự nhỏ hiển thị trước. Nếu ít hơn 12 sản phẩm đang hiển thị, trang chủ tự bổ sung sản phẩm bán chạy.</Typography.Text>
       </Space>
-      <Table<FeaturedRow> rowKey="id" loading={list.isLoading} dataSource={list.data ?? []} pagination={false} data-testid="featured-table"
+      <Table<FeaturedRow> scroll={{ x: 'max-content' }} rowKey="id" loading={list.isLoading} dataSource={list.data ?? []} pagination={false} data-testid="featured-table"
         columns={[
           { title: 'Thứ tự', dataIndex: 'sortOrder', width: 110, render: (_, r) => (
             <InputNumber size="small" defaultValue={r.sortOrder} aria-label={`Thứ tự ${r.productName}`}

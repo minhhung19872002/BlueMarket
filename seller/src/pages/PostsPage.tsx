@@ -142,7 +142,7 @@ const PostsPage = ({ shopId }: { shopId: string }) => {
           onChange={(v?: PostStatus) => { setStatus(v); setPage((p) => ({ ...p, page: 1 })) }}
           options={Object.entries(POST_STATUS_LABELS).map(([value, label]) => ({ value, label }))} />
       </Space>
-      <Table<PostRow> rowKey="id" data-testid="posts-table" dataSource={list.data?.items} loading={list.isFetching}
+      <Table<PostRow> scroll={{ x: 'max-content' }} rowKey="id" data-testid="posts-table" dataSource={list.data?.items} loading={list.isFetching}
         locale={{ emptyText: list.error ? 'Không tải được danh sách bài viết.' : 'Chưa có bài viết' }}
         pagination={{ current: page.page, pageSize: page.pageSize, total: list.data?.totalCount, showSizeChanger: true, pageSizeOptions: ['10', '20', '50', '100'],
           onChange: (p, s) => setPage({ page: s !== page.pageSize ? 1 : p, pageSize: s }) }}

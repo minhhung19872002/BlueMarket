@@ -97,7 +97,7 @@ const DebtStatsView = ({ shopId, onOpen }: { shopId: string; onOpen: (id: string
   const s = stats.data
   const top = (title: string, rows: DebtTop[]) => (
     <Card size="small" title={title}>
-      <Table<DebtTop> rowKey="partnerId" size="small" pagination={false} dataSource={rows} locale={{ emptyText: 'Không có' }}
+      <Table<DebtTop> scroll={{ x: 'max-content' }} rowKey="partnerId" size="small" pagination={false} dataSource={rows} locale={{ emptyText: 'Không có' }}
         columns={[
           { title: 'Đối tác', dataIndex: 'name', render: (v: string, r) => <Button type="link" onClick={() => onOpen(r.partnerId)}>{r.code} · {v}</Button> },
           { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatPrice },
@@ -133,7 +133,7 @@ const DebtDetailDrawer = ({ shopId, partnerId, from, to, onClose }: { shopId: st
       {d && (
         <Space direction="vertical" style={{ width: '100%' }}>
           <Typography.Text>Từ {formatDate(from)} đến {formatDate(to)} · Đầu kỳ: <b>{signed(d.opening)}</b> · Cuối kỳ: <b>{signed(d.closing)}</b></Typography.Text>
-          <Table rowKey="id" size="small" pagination={false} dataSource={d.entries}
+          <Table scroll={{ x: 'max-content' }} rowKey="id" size="small" pagination={false} dataSource={d.entries}
             columns={[
               { title: 'Ngày', dataIndex: 'entryDate', render: (v: string) => formatDate(v) },
               { title: 'Chứng từ', dataIndex: 'number' },

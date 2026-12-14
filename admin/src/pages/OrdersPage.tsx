@@ -144,7 +144,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
               <Descriptions.Item label="Tổng thanh toán"><b>{formatPrice(d.order.grandTotal)}</b></Descriptions.Item>
               {d.cancelReason && <Descriptions.Item label="Lý do huỷ" span={2}>{d.cancelReason}</Descriptions.Item>}
             </Descriptions>
-            <Table size="small" rowKey={(_, i) => String(i)} pagination={false} dataSource={d.lines}
+            <Table scroll={{ x: 'max-content' }} size="small" rowKey={(_, i) => String(i)} pagination={false} dataSource={d.lines}
               columns={[
                 { title: 'Sản phẩm', render: (_, l) => `${l.name}${l.variant ? ` (${l.variant})` : ''}` },
                 { title: 'Đơn giá', dataIndex: 'unitPrice', align: 'right', render: (v: number) => formatPrice(v) },
@@ -160,7 +160,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
             </div>
             <div>
               <Typography.Title level={5}>Thanh toán & hoàn tiền</Typography.Title>
-              <Table size="small" rowKey="id" pagination={false} dataSource={d.payments}
+              <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={d.payments}
                 columns={[
                   { title: 'Cổng', dataIndex: 'method', render: (v: string) => PAYMENT_METHOD[v] ?? v },
                   { title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <StatusTag map={PAYMENT_STATUS} value={v} /> },
@@ -168,7 +168,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
                   { title: 'Mã giao dịch', dataIndex: 'providerTxnId' },
                   { title: 'Lúc', dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
                 ]} />
-              <Table size="small" rowKey="id" pagination={false} dataSource={d.refunds} style={{ marginTop: 8 }} data-testid="admin-refunds"
+              <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={d.refunds} style={{ marginTop: 8 }} data-testid="admin-refunds"
                 columns={[
                   { title: 'Hoàn về', dataIndex: 'destination', render: (v: string) => (v === 'Wallet' ? 'Ví Chợ Tết' : 'Cổng thanh toán') },
                   { title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <StatusTag map={REFUND_STATUS} value={v} /> },
@@ -207,7 +207,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
         confirmLoading={manualRefund.isPending} onCancel={() => setManual(null)} onOk={() => manualRefund.mutate()}>
         {manual && d && (
           <Space direction="vertical" style={{ width: '100%' }}>
-            <Table size="small" rowKey="id" pagination={false} dataSource={d.lines.filter((l) => l.refundable > 0)}
+            <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={d.lines.filter((l) => l.refundable > 0)}
               columns={[
                 { title: 'Sản phẩm', render: (_, l) => `${l.name}${l.variant ? ` (${l.variant})` : ''}` },
                 { title: 'Đã trả', dataIndex: 'paid', align: 'right', render: (v: number) => formatPrice(v) },

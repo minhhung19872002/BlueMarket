@@ -50,7 +50,7 @@ const ShopPenalties = ({ shopId, canEdit }: { shopId: string; canEdit: boolean }
         <Alert type={LEVEL[s.level].type} showIcon message={`${s.points} điểm — ${LEVEL[s.level].text}`}
           description={`${s.consequence} Ngưỡng: hạn chế hiển thị ${s.restrictAt}, cấm chiến dịch ${s.campaignBanAt}, khoá ${s.lockAt} điểm.`} />
       )}
-      <Table<Penalty> size="small" rowKey="id" loading={data.isLoading} dataSource={data.data?.items ?? []} pagination={false}
+      <Table<Penalty> scroll={{ x: 'max-content' }} size="small" rowKey="id" loading={data.isLoading} dataSource={data.data?.items ?? []} pagination={false}
         columns={[
           { title: 'Điểm', dataIndex: 'points', align: 'right' },
           { title: 'Lý do', render: (_, p) => `${p.reason}${p.orderCode ? ` (đơn ${p.orderCode})` : ''}` },

@@ -52,7 +52,7 @@ const StaffPage = ({ shopId }: { shopId: string }) => {
         đồng ý lời mời. Gỡ nhân viên có hiệu lực ngay.
         {data && ` Tối đa ${data.maxStaff} tài khoản.`}
       </Typography.Paragraph>
-      <Table<ShopStaff>
+      <Table<ShopStaff> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={board.isLoading}
         dataSource={data?.staff ?? []}
@@ -85,7 +85,7 @@ const StaffPage = ({ shopId }: { shopId: string }) => {
       {(data?.invitations.length ?? 0) > 0 && (
         <>
           <Typography.Title level={5} style={{ marginTop: 24 }}>Lời mời đang chờ trả lời</Typography.Title>
-          <Table<StaffInvitation>
+          <Table<StaffInvitation> scroll={{ x: 'max-content' }}
             rowKey="id"
             size="small"
             dataSource={data?.invitations ?? []}

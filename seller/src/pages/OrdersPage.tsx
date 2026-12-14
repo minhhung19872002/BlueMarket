@@ -108,7 +108,7 @@ const OrderDrawer = ({ shopId, orderId, onClose }: { shopId: string; orderId: st
               </Descriptions.Item>
             )) : o.shipment && <Descriptions.Item label="Vận đơn">{o.shipment.trackingNo} · {o.shipment.carrierName} · {o.shipment.statusLabel}</Descriptions.Item>}
           </Descriptions>
-          <Table size="small" rowKey="id" pagination={false} dataSource={o.items} columns={[
+          <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={o.items} columns={[
             { title: 'Sản phẩm', render: (_, i) => <span>{i.name}{i.variant && <Typography.Text type="secondary"> · {i.variant}</Typography.Text>}</span> },
             { title: 'SL', dataIndex: 'quantity' },
             { title: 'Thành tiền', render: (_, i) => formatPrice(i.lineTotal) },
@@ -245,7 +245,7 @@ const OrdersPage = ({ shopId }: { shopId: string }) => {
         </Space.Compact>
         <Button disabled={selected.length === 0} onClick={() => print('picking', selected)} data-testid="bulk-picking">In phiếu soạn hàng</Button>
       </Space>
-      <Table<ShopOrderRow>
+      <Table<ShopOrderRow> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={rows}

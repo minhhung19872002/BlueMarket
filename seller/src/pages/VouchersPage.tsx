@@ -118,7 +118,7 @@ const VouchersPage = ({ shopId }: { shopId: string }) => {
       title="Mã giảm giá của shop"
       extra={<Button type="primary" onClick={() => openForm(null)} data-testid="voucher-new">Tạo mã giảm giá</Button>}
     >
-      <Table<Voucher>
+      <Table<Voucher> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={list.data?.items ?? []}

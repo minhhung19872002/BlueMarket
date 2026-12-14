@@ -44,7 +44,7 @@ const TetPriceCard = ({ shopId, productId }: { shopId: string; productId: string
           để trống nếu phân loại không có giá Chợ Tết. Nếu cùng lúc có chương trình giảm giá / Flash Sale rẻ hơn thì khách được giá rẻ hơn.
         </Typography.Paragraph>
       )}
-      <Table<TetPriceSku> rowKey="skuId" size="small" pagination={false} dataSource={query.data?.skus ?? []}
+      <Table<TetPriceSku> scroll={{ x: 'max-content' }} rowKey="skuId" size="small" pagination={false} dataSource={query.data?.skus ?? []}
         columns={[
           { title: 'Phân loại', render: (_, s) => <>{variant(s)}{s.sellerSku && <Typography.Text type="secondary"> · {s.sellerSku}</Typography.Text>}</> },
           { title: 'Giá niêm yết', dataIndex: 'originalPrice', render: formatPrice },

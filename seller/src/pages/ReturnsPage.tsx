@@ -56,7 +56,7 @@ const ReturnDrawer = ({ shopId, item, onClose }: { shopId: string; item: ReturnI
         {item.returnTrackingNo && <Descriptions.Item label="Vận đơn trả">{item.returnTrackingNo}</Descriptions.Item>}
         {item.disputeReason && <Descriptions.Item label="Khiếu nại">{item.disputeReason}</Descriptions.Item>}
       </Descriptions>
-      <Table
+      <Table scroll={{ x: 'max-content' }}
         style={{ marginTop: 16 }}
         size="small"
         rowKey="orderItemId"
@@ -134,7 +134,7 @@ const ReturnsPage = ({ shopId }: { shopId: string }) => {
   return (
     <Card title="Trả hàng / Hoàn tiền">
       <Tabs activeKey={tab} onChange={(k) => { setTab(k as ReturnStatus | 'All'); setPage(1) }} items={TABS.map((t) => ({ key: t.key, label: t.label }))} />
-      <Table<ReturnInfo>
+      <Table<ReturnInfo> scroll={{ x: 'max-content' }}
         rowKey="id"
         loading={list.isLoading}
         dataSource={list.data?.items ?? []}
