@@ -424,14 +424,15 @@ public class ProviderTests(ApiFactory factory)
             (await pdf.Content.ReadAsByteArrayAsync()).Take(4).Should().Equal("%PDF"u8.ToArray());
 
             var client = factory.CreateClient();
-            // Each status a second later than the one before (action_time has second resolution) — no waiting for the clock (L254)
+            // Each status a second later than the one before (action_time has second resolution) — no waiting for the clock (L254).
+            // GHTK writes Vietnam time with its offset ("2016-11-02T12:18:39+07:00"), which Npgsql refused to store (L287)
             var at = DateTimeOffset.UtcNow.AddSeconds(-10);
             HttpRequestMessage Hook(string token, int status) =>
                 new(HttpMethod.Post, $"/api/logistics/webhooks/GHTK?token={token}")
                 {
                     Content = new FormUrlEncodedContent(new Dictionary<string, string>
                     {
-                        ["label_id"] = label, ["partner_id"] = p.Code, ["status_id"] = status.ToString(), ["action_time"] = (at = at.AddSeconds(2)).ToString("O"),
+                        ["label_id"] = label, ["partner_id"] = p.Code, ["status_id"] = status.ToString(), ["action_time"] = (at = at.AddSeconds(2)).ToOffset(TimeSpan.FromHours(7)).ToString("yyyy-MM-dd'T'HH:mm:sszzz"),
                         ["reason_code"] = "", ["reason"] = "", ["weight"] = "0.3", ["fee"] = "26000",
                     }),
                 };

@@ -52,6 +52,8 @@ public static class ApiServiceExtensions
         services.AddControllers(o =>
             {
                 ModelStateResponse.UseVietnameseMessages(o.ModelBindingMessageProvider);
+                // L287: query / route / form times become UTC instants (Npgsql writes offset 0 only)
+                o.ModelBinderProviders.Insert(0, new UtcInstantModelBinderProvider());
                 // Required-ness is FluentValidation's job (Vietnamese messages), not MVC's implicit [Required]
                 o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
                 // Before the automatic 400 of invalid model state (order -2000): another shop's routes are "not found" first
@@ -59,7 +61,12 @@ public static class ApiServiceExtensions
                 // HSMT 3.1: [PersonalData] / [LogSearch] endpoints write their audit row
                 o.Filters.Add(typeof(Security.AccessAuditFilter));
             })
-            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+            .AddJsonOptions(o =>
+            {
+                o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                // L287: so do the times of a JSON body
+                o.JsonSerializerOptions.Converters.Add(new UtcInstantJsonConverter());
+            })
             .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ModelStateResponse.Create);
 
         services.AddExceptionHandler<GlobalExceptionHandler>();

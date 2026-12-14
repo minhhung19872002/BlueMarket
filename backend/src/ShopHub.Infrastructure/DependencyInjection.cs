@@ -23,6 +23,9 @@ namespace ShopHub.Infrastructure;
 
 public static class DependencyInjection
 {
+    // Stateless: one instance for every context
+    private static readonly UtcTimesInterceptor UtcTimes = new();
+
     public const string ReadyTag = "ready";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, ShopHubSettings settings)
@@ -37,7 +40,8 @@ public static class DependencyInjection
             .UseNpgsql(settings.DbConnectionString, npgsql =>
                 npgsql.MigrationsHistoryTable("__ef_migrations_history", "sys"))
             .UseSnakeCaseNamingConvention()
-            .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>(), sp.GetRequiredService<SearchSyncInterceptor>(),
+            // UtcTimesInterceptor first: the audit row and the search sync see the stored (UTC) values (L287)
+            .AddInterceptors(UtcTimes, sp.GetRequiredService<AuditSaveChangesInterceptor>(), sp.GetRequiredService<SearchSyncInterceptor>(),
                 sp.GetRequiredService<OutboxInterceptor>()));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ShopHubDbContext>());
 

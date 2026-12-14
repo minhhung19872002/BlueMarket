@@ -244,6 +244,36 @@ public class FoundationTests(ApiFactory factory)
         body.Errors.Should().OnlyContain(e => e.Message.Any(c => c > 127));
     }
 
+    // L287: a time with a non-zero offset ("+07:00") or a bare date reached Npgsql as is and answered 500 ("only offset 0
+    // (UTC) is supported") — in a query string (audit-log search, its export) and in a JSON body (voucher dates)
+    [Fact]
+    public async Task Times_with_a_vietnam_offset_or_a_bare_date_are_taken_as_utc_instants_not_a_500()
+    {
+        var client = await factory.ClientWithPermissionsAsync(Permissions.AuditLogView, Permissions.VoucherManage);
+
+        var offset = await client.GetAsync("/api/admin/audit-logs?from=2026-10-01T00:00:00%2B07:00&to=2026-10-06T23:59:59%2B07:00");
+        var bare = await client.GetAsync("/api/admin/audit-logs?from=2026-10-01&to=2026-10-06");
+        var junk = await client.GetAsync("/api/admin/audit-logs?from=khong-phai-ngay");
+
+        offset.StatusCode.Should().Be(HttpStatusCode.OK, await offset.Content.ReadAsStringAsync());
+        bare.StatusCode.Should().Be(HttpStatusCode.OK, await bare.Content.ReadAsStringAsync());
+        junk.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await junk.ReadEnvelopeAsync()).Errors.Should().Contain(e => e.Field == "from");
+
+        var code = $"TZ{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+        var voucher = await client.PostAsJsonAsync("/api/admin/vouchers", new
+        {
+            code, name = "Mã giờ Việt Nam", type = "Amount", discountValue = 10_000, discountPercentBp = 0, maxDiscount = (long?)null,
+            minOrder = 50_000, audience = "Everyone", startAt = "2026-12-20T00:00:00+07:00", endAt = "2026-12-21",
+            totalQuota = 10, perUserLimit = 1, isPublic = false, channel = "All",
+        });
+        voucher.StatusCode.Should().Be(HttpStatusCode.OK, await voucher.Content.ReadAsStringAsync());
+        var saved = (await voucher.ReadEnvelopeAsync()).Data;
+        // 00:00 in Vietnam is 17:00 UTC the day before; a bare date is that day's midnight in Vietnam
+        saved.GetProperty("startAt").GetDateTimeOffset().Should().Be(new DateTimeOffset(2026, 12, 19, 17, 0, 0, TimeSpan.Zero));
+        saved.GetProperty("endAt").GetDateTimeOffset().Should().Be(new DateTimeOffset(2026, 12, 20, 17, 0, 0, TimeSpan.Zero));
+    }
+
     [Fact]
     public async Task Audit_log_search_rejects_inverted_range_and_pages_stably()
     {
