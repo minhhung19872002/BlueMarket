@@ -244,6 +244,38 @@ public class FoundationTests(ApiFactory factory)
         body.Errors.Should().OnlyContain(e => e.Message.Any(c => c > 127));
     }
 
+    // L288: ASP.NET Core's exception middleware logged every exception at Error ("An unhandled exception has occurred…")
+    // before GlobalExceptionHandler turned it into a 4xx — an OTP cooldown or a missing product filled sys.logs (the
+    // system log TLĐ reads, HSMT 3.1) and Loki with errors. Only real 5xx are errors.
+    [Fact]
+    public async Task A_handled_4xx_leaves_no_error_in_the_system_log()
+    {
+        var missing = $"/api/products/{Guid.NewGuid()}";
+        (await factory.CreateClient().GetAsync(missing)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // The PostgreSQL sink writes in batches, in order: once a later marker is stored, the request's events are too
+        var marker = Guid.NewGuid().ToString("N");
+        factory.Services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>().CreateLogger("L288")
+            .Log(Microsoft.Extensions.Logging.LogLevel.Warning, default, $"L288 marker {marker}", null, (s, _) => s);
+        async Task<long> CountAsync(string sql) => await factory.WithDbAsync(async db =>
+        {
+            var conn = db.Database.GetDbConnection();
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            return (long)(await cmd.ExecuteScalarAsync())!;
+        });
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (await CountAsync($"SELECT count(*) FROM sys.logs WHERE message LIKE '%{marker}%'") == 0)
+        {
+            DateTime.UtcNow.Should().BeBefore(deadline, "the marker reaches sys.logs");
+            await Task.Delay(250);
+        }
+
+        (await CountAsync($"SELECT count(*) FROM sys.logs WHERE level IN ('Error', 'Fatal') AND properties->>'RequestPath' = '{missing}'"))
+            .Should().Be(0);
+    }
+
     // L287: a time with a non-zero offset ("+07:00") or a bare date reached Npgsql as is and answered 500 ("only offset 0
     // (UTC) is supported") — in a query string (audit-log search, its export) and in a JSON body (voucher dates)
     [Fact]

@@ -42,6 +42,9 @@ builder.Host.UseSerilog((ctx, cfg) =>
     cfg
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    // L288: this middleware logs every exception at Error, the 4xx that GlobalExceptionHandler maps too (an OTP cooldown,
+    // a missing product); GlobalExceptionHandler logs the real 5xx itself, with the request
+    .MinimumLevel.Override("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogEventLevel.Fatal)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
     .MinimumLevel.Override("Hangfire", LogEventLevel.Warning)
     .Enrich.FromLogContext()
