@@ -19,10 +19,11 @@ public enum VoucherType
 public enum VoucherAudience
 {
     Everyone,
-    NewBuyer,       // chưa có đơn nào thành công
+    NewBuyer,       // chưa có đơn nào (ở shop, với voucher shop)
     ShopFollowers,  // người theo dõi shop (voucher shop)
     MemberGold,     // hạng Vàng trở lên
     MemberDiamond,  // hạng Kim cương
+    RepeatBuyer,    // đã có đơn hoàn thành (ở shop, với voucher shop) — "khách hàng mua lại" như Shopee (Q57)
 }
 
 public enum VoucherChannel

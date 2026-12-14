@@ -1,7 +1,7 @@
 import { apiCommand, apiRequest } from './http'
 
 export type VoucherType = 'Amount' | 'Percent' | 'FreeShipping' | 'CoinCashback'
-export type VoucherAudience = 'Everyone' | 'NewBuyer' | 'MemberGold' | 'MemberDiamond'
+export type VoucherAudience = 'Everyone' | 'NewBuyer' | 'MemberGold' | 'MemberDiamond' | 'RepeatBuyer'
 export type VoucherChannel = 'All' | 'Web' | 'App'
 
 export interface PlatformVoucherInput {

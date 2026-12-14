@@ -17,7 +17,7 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
     // once per request instead of once per voucher (L123). Taking a use is still the conditional UPDATE at order time.
     private Guid? _for;
     private Dictionary<Guid, int>? _uses;
-    private bool? _hasOrdered;
+    private Dictionary<(Guid? Shop, bool Completed), bool>? _hasOrdered;
     private Target? _target;
 
     // UC58 đối tượng: the buyer's union (with every ancestor — targeting a provincial federation covers its unions), province, CRM tier
@@ -43,11 +43,20 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
         return _uses.GetValueOrDefault(voucherId);
     }
 
-    private async Task<bool> HasOrderedAsync(Guid userId, CancellationToken ct)
+    /// <summary>
+    /// Has the buyer ordered before — at <paramref name="shopId"/> for a shop voucher, anywhere for a platform one (Q57, like
+    /// Shopee's "khách hàng mới" / "khách hàng mua lại" vouchers). <paramref name="completed"/>: only orders that were completed count.
+    /// </summary>
+    private async Task<bool> HasOrderedAsync(Guid userId, Guid? shopId, bool completed, CancellationToken ct)
     {
         if (_for != userId) (_for, _uses, _hasOrdered, _target) = (userId, null, null, null);
+        _hasOrdered ??= [];
+        if (_hasOrdered.TryGetValue((shopId, completed), out var known)) return known;
         // An order bought for a member is the member's (UC53, L259)
-        return _hasOrdered ??= await db.Orders.AnyAsync(o => (o.ProxyForUserId ?? o.BuyerId) == userId && o.Status != OrderStatus.Cancelled, ct);
+        var q = db.Orders.Where(o => (o.ProxyForUserId ?? o.BuyerId) == userId);
+        if (shopId is { } shop) q = q.Where(o => o.ShopId == shop);
+        q = completed ? q.Where(o => o.Status == OrderStatus.Completed) : q.Where(o => o.Status != OrderStatus.Cancelled);
+        return _hasOrdered[(shopId, completed)] = await q.AnyAsync(ct);
     }
 
     /// <summary>Why this user cannot use the voucher now, or null when they can.</summary>
@@ -64,8 +73,10 @@ public sealed class VoucherEvaluator(IApplicationDbContext db, Marketing.Members
         if (used >= v.PerUserLimit) return "Bạn đã dùng hết lượt của mã này.";
         switch (v.Audience)
         {
-            case VoucherAudience.NewBuyer when await HasOrderedAsync(userId, ct):
-                return "Mã chỉ dành cho khách hàng lần đầu mua sắm.";
+            case VoucherAudience.NewBuyer when await HasOrderedAsync(userId, v.ShopId, false, ct):
+                return v.ShopId is null ? "Mã chỉ dành cho khách hàng lần đầu mua sắm." : "Mã chỉ dành cho khách hàng lần đầu mua ở shop.";
+            case VoucherAudience.RepeatBuyer when !await HasOrderedAsync(userId, v.ShopId, true, ct):
+                return v.ShopId is null ? "Mã chỉ dành cho khách hàng đã có đơn hoàn thành." : "Mã chỉ dành cho khách hàng đã mua ở shop (có đơn hoàn thành).";
             case VoucherAudience.ShopFollowers when !await db.ShopFollowers.AnyAsync(f => f.ShopId == v.ShopId && f.UserId == userId, ct):
                 return "Mã chỉ dành cho người theo dõi shop.";
             case VoucherAudience.MemberGold when (await membership.OfAsync(userId, ct)).Tier < Marketing.MemberTier.Gold:

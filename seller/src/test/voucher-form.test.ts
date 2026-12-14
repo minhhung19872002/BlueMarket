@@ -20,4 +20,11 @@ describe('voucher form', () => {
       totalQuota: 50, perUserLimit: 2, isPublic: false, channel: 'All',
     });
   });
+
+  // Q57: Shopee-style audiences survive the round trip; one the shop form cannot show falls back to everyone
+  it('keeps the shop audiences and drops platform-only ones', () => {
+    for (const audience of ['Everyone', 'ShopFollowers', 'NewBuyer', 'RepeatBuyer'] as const)
+      expect(toVoucherInput(toFormValues({ ...voucher, audience })).audience).toBe(audience);
+    expect(toFormValues({ ...voucher, audience: 'MemberGold' }).audience).toBe('Everyone');
+  });
 });

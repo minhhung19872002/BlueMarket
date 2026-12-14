@@ -7,7 +7,7 @@ import { sellerApi, type CategoryNode } from '../api/seller'
 import { ApiError } from '../api/http'
 import { formatPrice } from '../lib/money'
 import { addDaysIso, formatDateTime, vnTodayIso, vnWallTime } from '../lib/datetime'
-import { toFormValues, toVoucherInput, type VoucherFormValues as FormValues } from './voucherForm'
+import { SHOP_AUDIENCES, toFormValues, toVoucherInput, type VoucherFormValues as FormValues } from './voucherForm'
 
 const PAGE_SIZE = 20
 
@@ -81,7 +81,7 @@ const VouchersPage = ({ shopId }: { shopId: string }) => {
     setEditing(v)
     form.setFieldsValue(v ? toFormValues(v) : {
       code: '', name: '', type: 'Amount', discountValue: undefined, percent: undefined, maxDiscount: undefined, minOrder: 0, totalQuota: undefined,
-      perUserLimit: 1, isPublic: true, followersOnly: false, productIds: [], categoryIds: [],
+      perUserLimit: 1, isPublic: true, audience: 'Everyone', productIds: [], categoryIds: [],
       period: [dayjs(vnWallTime(new Date().toISOString())), dayjs(`${addDaysIso(vnTodayIso(), 30)}T23:59`)],
     })
     setOpen(true)
@@ -205,7 +205,7 @@ const VouchersPage = ({ shopId }: { shopId: string }) => {
           </Space>
           <Space size="large">
             <Form.Item name="isPublic" label="Hiển thị công khai" valuePropName="checked"><Switch /></Form.Item>
-            <Form.Item name="followersOnly" label="Chỉ người theo dõi shop" valuePropName="checked"><Switch /></Form.Item>
+            <Form.Item name="audience" label="Đối tượng"><Select options={SHOP_AUDIENCES} style={{ minWidth: 220 }} /></Form.Item>
           </Space>
         </Form>
       </Modal>

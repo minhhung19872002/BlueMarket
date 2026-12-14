@@ -1,5 +1,5 @@
 import dayjs, { type Dayjs } from 'dayjs'
-import type { Voucher, VoucherInput } from '../api/vouchers'
+import type { ShopVoucherAudience, Voucher, VoucherInput } from '../api/vouchers'
 import { vnWallTime, vnWallTimeIso } from '../lib/datetime'
 
 export interface VoucherFormValues {
@@ -15,11 +15,18 @@ export interface VoucherFormValues {
   totalQuota?: number
   perUserLimit: number
   isPublic: boolean
-  followersOnly: boolean
+  audience: ShopVoucherAudience
   // Empty = the whole shop
   productIds: string[]
   categoryIds: string[]
 }
+
+export const SHOP_AUDIENCES: { value: ShopVoucherAudience; label: string }[] = [
+  { value: 'Everyone', label: 'Mọi người mua' },
+  { value: 'ShopFollowers', label: 'Người theo dõi shop' },
+  { value: 'NewBuyer', label: 'Khách hàng mới của shop' },
+  { value: 'RepeatBuyer', label: 'Khách hàng mua lại (đã có đơn hoàn thành ở shop)' },
+]
 
 const WALL = 'YYYY-MM-DDTHH:mm'
 
@@ -32,7 +39,7 @@ export const toVoucherInput = (v: VoucherFormValues): VoucherInput => ({
   discountPercentBp: v.type === 'Percent' ? Math.round((v.percent ?? 0) * 100) : 0,
   maxDiscount: v.type === 'Percent' ? v.maxDiscount ?? null : null,
   minOrder: v.minOrder ?? 0,
-  audience: v.followersOnly ? 'ShopFollowers' : 'Everyone',
+  audience: v.audience ?? 'Everyone',
   categoryIds: v.categoryIds ?? [],
   productIds: v.productIds ?? [],
   startAt: vnWallTimeIso(v.period[0].format(WALL)),
@@ -56,7 +63,7 @@ export const toFormValues = (v: Voucher): VoucherFormValues => ({
   totalQuota: v.totalQuota ?? undefined,
   perUserLimit: v.perUserLimit,
   isPublic: v.isPublic,
-  followersOnly: v.audience === 'ShopFollowers',
+  audience: SHOP_AUDIENCES.some(a => a.value === v.audience) ? v.audience as ShopVoucherAudience : 'Everyone',
   productIds: v.productIds,
   categoryIds: v.categoryIds,
 })

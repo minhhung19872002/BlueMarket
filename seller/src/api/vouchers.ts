@@ -1,5 +1,8 @@
 import { apiCommand, apiRequest } from './http'
 
+// Who a shop voucher is for, like Shopee's shop vouchers (Q57): new = never ordered here, repeat = a completed order here
+export type ShopVoucherAudience = 'Everyone' | 'ShopFollowers' | 'NewBuyer' | 'RepeatBuyer'
+
 export interface VoucherInput {
   code: string
   name: string
@@ -8,7 +11,7 @@ export interface VoucherInput {
   discountPercentBp: number
   maxDiscount: number | null
   minOrder: number
-  audience: 'Everyone' | 'ShopFollowers'
+  audience: ShopVoucherAudience
   categoryIds: string[]
   productIds: string[]
   startAt: string

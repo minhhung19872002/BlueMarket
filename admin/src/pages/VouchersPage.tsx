@@ -31,6 +31,7 @@ const TYPES: { value: VoucherType; label: string }[] = [
 const AUDIENCES: { value: VoucherAudience; label: string }[] = [
   { value: 'Everyone', label: 'Mọi người dùng' },
   { value: 'NewBuyer', label: 'Chỉ khách mới' },
+  { value: 'RepeatBuyer', label: 'Khách mua lại (đã có đơn hoàn thành)' },
   { value: 'MemberGold', label: 'Thành viên Vàng trở lên' },
   { value: 'MemberDiamond', label: 'Thành viên Kim cương' },
 ]
