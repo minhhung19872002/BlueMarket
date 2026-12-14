@@ -234,3 +234,12 @@ img {
   color: var(--sh-text-strong);
 }
 
+/* Read by screen readers, not shown — here because the header (every page) uses it, not only the UI kit */
+.sh-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
