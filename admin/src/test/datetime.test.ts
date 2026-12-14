@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, secondsToNextSlot, vnDayHour, vnWallTimeIso } from '../lib/datetime';
+import { asOfUntil, formatDate, formatDateTime, secondsToNextSlot, vnDayHour, vnWallTimeIso } from '../lib/datetime';
 import { findLines, sourceFiles } from './scan';
 
 const ALLOWED = ['lib/datetime.ts', 'lib/money.ts'];
@@ -32,5 +32,15 @@ describe('datetime', () => {
   });
   it('reads a picked wall-clock time as Vietnam time', () => {
     expect(vnWallTimeIso('2026-10-08T00:00')).toBe('2026-10-07T17:00:00.000Z');
+  });
+});
+
+// L289: every search of the audit log writes a row of its own, so its pages are read "as of" one moment
+describe('asOfUntil', () => {
+  it('keeps an earlier "to" and otherwise stops at the snapshot', () => {
+    const asOf = '2026-12-14T10:00:00.000Z';
+    expect(asOfUntil(undefined, asOf)).toBe(asOf);
+    expect(asOfUntil('2026-12-13T16:59:59.999Z', asOf)).toBe('2026-12-13T16:59:59.999Z');
+    expect(asOfUntil('2026-12-14T16:59:59.999Z', asOf)).toBe(asOf);
   });
 });

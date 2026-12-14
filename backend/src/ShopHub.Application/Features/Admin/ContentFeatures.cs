@@ -347,6 +347,9 @@ public sealed class StartAuditExportHandler(IApplicationDbContext db, ICurrentUs
         var userId = Storefront.UserGuard.Require(currentUser);
         var q = request.Filters;
         if (q.From is { } f && q.To is { } t && f > t) throw new BusinessRuleException("Khoảng ngày không hợp lệ: ngày bắt đầu sau ngày kết thúc.");
+        // L289: the log as it is at the click — rows written later (this export's own, a search) stay out of the file
+        var now = clock.UtcNow;
+        q = q with { To = q.To is { } until && until < now ? until : now };
         var task = new Domain.SystemConfig.BackgroundTask(Domain.SystemConfig.BackgroundTaskKind.AuditExport, userId, null,
             $"nhat-ky-{VietnamTime.ToLocal(clock.UtcNow):yyyyMMdd-HHmm}.xlsx",
             System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(q, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)), clock.UtcNow);
@@ -385,13 +388,21 @@ public sealed class AuditLogsExportHandler(ISender sender, IReportDocuments docu
     {
         if (q.From is { } f && q.To is { } t && f > t) throw new BusinessRuleException("Khoảng ngày không hợp lệ: ngày bắt đầu sau ngày kết thúc.");
         var rows = new List<AuditLogDto>();
+        var total = 0;
         for (var page = 1; rows.Count < MaxRows; page++)
         {
             var batch = await sender.Send(new ListAuditLogsQuery(page, PagingLimits.MaxPageSize, q.UserId, q.Action, q.Entity, q.EntityId, q.From, q.To), ct);
+            if (page == 1) total = batch.TotalCount;
             rows.AddRange(batch.Items);
             if (batch.Items.Count < PagingLimits.MaxPageSize) break;
         }
-        var table = new ReportTable("Nhật ký thao tác", $"{Math.Min(rows.Count, MaxRows)} dòng mới nhất theo bộ lọc",
+        var kept = Math.Min(rows.Count, MaxRows);
+        // L289: a file cut at the ceiling says so, with the total, instead of passing for the whole log
+        var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+        var subtitle = total > kept
+            ? string.Format(vi, "{0:N0} dòng mới nhất trong {1:N0} dòng theo bộ lọc — đã chạm giới hạn {2:N0} dòng, thu hẹp khoảng ngày để lấy phần còn lại", kept, total, MaxRows)
+            : string.Format(vi, "{0:N0} dòng theo bộ lọc", kept);
+        var table = new ReportTable("Nhật ký thao tác", subtitle,
             [new("Thời điểm", ReportCellKind.Text), new("Người làm", ReportCellKind.Text), new("IP", ReportCellKind.Text), new("Hành động", ReportCellKind.Text),
                 new("Đối tượng", ReportCellKind.Text), new("Mã", ReportCellKind.Text), new("Giá trị cũ", ReportCellKind.Text), new("Giá trị mới", ReportCellKind.Text)],
             rows.Take(MaxRows).Select(r => (IReadOnlyList<object>)[VietnamTime.Format(r.OccurredAt), r.UserName ?? "Hệ thống", r.Ip ?? "", r.Action, r.Entity,

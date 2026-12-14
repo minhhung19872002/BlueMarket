@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, App, Button, DatePicker, Input, Select, Space, Table, Tag, Typography } from 'antd'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -6,7 +6,7 @@ import type { Dayjs } from 'dayjs'
 import { adminApi, type AuditLog } from '../api/admin'
 import { ApiError } from '../api/http'
 import { platformApi, saveBlob } from '../api/platform'
-import { formatDateTime, vnDayBoundsIso } from '../lib/datetime'
+import { asOfUntil, formatDateTime, vnDayBoundsIso } from '../lib/datetime'
 import { ToneTag } from '../components/StatusTag'
 import type { Tone } from '../lib/status'
 
@@ -45,7 +45,12 @@ const AuditLogsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null)
 
   // The picker yields calendar days; bounds are computed in Vietnam time
-  const { from, to } = vnDayBoundsIso(range?.[0]?.format('YYYY-MM-DD'), range?.[1]?.format('YYYY-MM-DD'))
+  const { from, to: picked } = vnDayBoundsIso(range?.[0]?.format('YYYY-MM-DD'), range?.[1]?.format('YYYY-MM-DD'))
+  // L289: every search here writes an audit row itself, so the log grows while it is paged — page 2 repeated the last
+  // row of page 1. Pages are read as of the moment the filter was set (or "Làm mới" pressed)
+  const [refreshed, setRefreshed] = useState(0)
+  const asOf = useMemo(() => new Date().toISOString(), [action, entity, entityId, userId, from, picked, pageSize, refreshed])
+  const to = asOfUntil(picked, asOf)
   const logs = useQuery({
     queryKey: ['audit', page, pageSize, action, entity, entityId, userId, from, to],
     queryFn: () => adminApi.auditLogs({ page, pageSize, action, entity, entityId, userId, from, to }),
@@ -84,6 +89,7 @@ const AuditLogsPage = ({ embedded = false }: { embedded?: boolean }) => {
         {(userId || entityId) && (
           <Tag closable onClose={() => { setParams({}); setPage(1) }}>{userId ? 'Lọc theo người dùng' : 'Lọc theo đối tượng'}</Tag>
         )}
+        <Button onClick={() => { setPage(1); setRefreshed((n) => n + 1) }} data-testid="audit-refresh">Làm mới</Button>
         <Button onClick={exportExcel} loading={exporting} data-testid="audit-export">Xuất Excel</Button>
       </Space>
       {logs.isError && <Alert type="error" showIcon message={logs.error instanceof ApiError ? logs.error.message : 'Không tải được nhật ký.'} />}

@@ -51,6 +51,12 @@ export const vnDayBoundsIso = (fromDay?: string, toDay?: string): { from?: strin
   to: toDay ? new Date(`${toDay}T23:59:59.999+07:00`).toISOString() : undefined,
 });
 
+/**
+ * L289: the upper bound of a list read "as of" a snapshot — an earlier "to" chosen by the user, else the snapshot itself.
+ * ISO strings in UTC ("…Z", as toISOString writes them) compare in time order.
+ */
+export const asOfUntil = (to: string | undefined, asOf: string): string => (to && to < asOf ? to : asOf);
+
 /** Today's Vietnam calendar day as "YYYY-MM-DD" (report filters), whatever the browser's time zone. */
 export const vnTodayIso = (nowMs: number = Date.now()): string => new Date(nowMs + VN_OFFSET_MS).toISOString().slice(0, 10);
 

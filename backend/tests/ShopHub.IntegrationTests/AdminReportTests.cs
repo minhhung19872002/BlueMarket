@@ -391,6 +391,35 @@ public class AdminReportTests(ApiFactory factory)
         book.Worksheet(1).LastRowUsed()!.RowNumber().Should().BeGreaterThan(4, "có dòng đổi tham số PAYMENT.DISABLED_METHODS");
     }
 
+    // L289: the audit log grows while it is read (every search here writes a row itself). The export paged up to "now"
+    // of each page, so rows written after the click slipped in and shifted the pages; it now stops at the click
+    [Fact]
+    public async Task The_audit_export_holds_the_log_as_it_was_when_asked_for()
+    {
+        var entity = "L289-" + Guid.NewGuid().ToString("N")[..8];
+        async Task AddAsync(int n) => await factory.WithDbAsync(async db =>
+        {
+            for (var i = 0; i < n; i++) db.AuditLogs.Add(new ShopHub.Domain.Iam.AuditLog(null, null, null, "UPDATE", entity, i.ToString(), null, null, DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        });
+        await AddAsync(3);
+        var audit = await factory.ClientWithPermissionsAsync(Permissions.AuditLogView);
+        var started = await audit.PostAsJsonAsync("/api/admin/audit-logs/export-tasks", new { entity });
+        started.StatusCode.Should().Be(HttpStatusCode.OK);
+        var taskId = Guid.Parse((await started.ReadEnvelopeAsync()).Data.Str("id"));
+        await Task.Delay(20);
+        await AddAsync(2);
+
+        using (var scope = factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<Application.Features.Seller.BulkTaskRunner>().RunAsync(taskId, CancellationToken.None);
+        var file = await audit.GetAsync($"/api/admin/my-tasks/{taskId}/file");
+        file.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var book = new XLWorkbook(await file.Content.ReadAsStreamAsync());
+        var cells = book.Worksheet(1).CellsUsed().Select(c => c.GetString()).ToList();
+        cells.Count(c => c == entity).Should().Be(3, "chỉ các dòng có trước lúc bấm xuất");
+        cells.Should().Contain(c => c.StartsWith("3 dòng"));
+    }
+
     [Fact]
     public async Task A_category_moves_with_its_subtree_but_never_deeper_than_three_levels()
     {
