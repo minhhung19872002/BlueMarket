@@ -1,12 +1,16 @@
 # Deploy the demo site https://bluemarket.bluestar.com.vn (shared VM 14.225.83.93).
-# Run by hand only (Actions → Deploy → Run workflow, or `gh workflow run deploy.yml --ref chotet-congdoan-2027`):
-# every deploy is approved by the repo owner first.
+# Runs by itself once CI is green on a push to chotet-congdoan-2027 (no approval step, owner's decision 14/12/2026),
+# or by hand (Actions → Deploy → Run workflow, or `gh workflow run deploy.yml --ref chotet-congdoan-2027`).
 # The images are built here and pushed to GHCR; the VM never builds (shared host, RAM). The VM side is
 # deploy/vm/bluemarket-deploy.sh, installed there as ~/apps/bluemarket-deploy.sh and pinned to the deploy key.
 name: Deploy
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [chotet-congdoan-2027]
 
 concurrency:
   group: deploy-bluemarket
@@ -14,10 +18,15 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io/minhhung19872002   # same value as `registry` in deploy/vm/bluemarket-deploy.sh
+  # The commit CI tested (after CI), or the branch head (by hand). github.sha of a workflow_run is the branch head
+  # at the time this starts, which may be newer than the commit that went green.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   images:
     name: Build and push images
+    # After CI: only a green run of a push (not a pull request, not cancelled) deploys
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -34,6 +43,8 @@ jobs:
           - { svc: admin, context: ., file: deploy/frontend.Dockerfile, app_dir: admin }
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -46,7 +57,7 @@ jobs:
           file: ${{ matrix.file }}
           build-args: ${{ matrix.app_dir && format('APP_DIR={0}', matrix.app_dir) || '' }}
           push: true
-          tags: ${{ env.REGISTRY }}/bluemarket-${{ matrix.svc }}:${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/bluemarket-${{ matrix.svc }}:${{ env.DEPLOY_SHA }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           provenance: false
           cache-from: type=gha,scope=${{ matrix.svc }}
@@ -96,7 +107,7 @@ jobs:
         # throwaway docker config on the VM, and dies with this job.
         run: |
           printf '%s\n%s\n' "$GHCR_USER" "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" "$GITHUB_SHA pull"
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" "$DEPLOY_SHA pull"
       - name: Smoke test
         run: |
           for i in $(seq 1 24); do

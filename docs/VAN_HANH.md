@@ -50,8 +50,9 @@ dịch vụ tìm kiếm theo ảnh.
 
 ## 1b. Môi trường demo `bluemarket.bluestar.com.vn` (VM dùng chung)
 
-- Triển khai **chỉ bằng tay, sau khi chủ repo duyệt**: Actions → **Deploy** → Run workflow trên nhánh `chotet-congdoan-2027`
-  (`gh workflow run deploy.yml --ref chotet-congdoan-2027`).
+- Triển khai **tự động khi CI xanh** trên một lần push vào `chotet-congdoan-2027` (không bước duyệt — chủ repo quyết định 14/12/2026);
+  deploy đúng commit CI vừa thử. CI đỏ, bị huỷ hoặc là pull request thì không deploy. Vẫn chạy tay được: Actions → **Deploy** →
+  Run workflow (`gh workflow run deploy.yml --ref chotet-congdoan-2027`).
 - Image `api`, `web`, `seller`, `admin` **build trên GitHub Actions**, đẩy lên `ghcr.io/minhhung19872002/bluemarket-<svc>:<sha>`.
   VM **không build** (máy dùng chung, thiếu RAM): chỉ kéo image, gắn lại tên `bluemarket/<svc>:latest`, rồi `up -d --no-build`.
 - Phía VM là `deploy/vm/bluemarket-deploy.sh`, cài **bản sao** ở `~/apps/bluemarket-deploy.sh`; khoá deploy trong
