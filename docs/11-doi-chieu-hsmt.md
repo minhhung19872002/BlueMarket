@@ -395,7 +395,7 @@ của họ trong HSDT.
 
 | Mục | Yêu cầu (theo SPEC 13) | Đáp ứng ở đâu | Bằng chứng | Trạng thái |
 |---|---|---|---|---|
-| Ảnh minh hoạ chức năng | Ảnh cho từng UC01–UC64 | `tools/screenshots/capture.cjs` → `screenshots/UCxx_*.png` + `screenshots/INDEX.md` (112 ảnh, 63/63 mã UC; mã UC chỉ ở tên tệp, không hiện trên màn hình); app di động `npm run screenshots:android\| Web: `screenshots/live-20261211/INDEX.md` — 127 ảnh chụp trên `https://bluemarket.bluestar.com.vn` sau triển khai 53d2b52 (11/12/2026), đủ mọi mã UC. App: `screenshots/mobile/INDEX.md` — 38/38 mã, Android + iOS (lượt `android-e2e` 48749374856, `ios-e2e` 48749374844, sau L256) | ✅ (ảnh không commit — `/screenshots/` trong .gitignore; lưu kèm hồ sơ thầu). Shop mẫu "ShopHub Official Store" trên trang demo đã đổi thành "Gian hàng Chợ Tết Công đoàn" (tên, mô tả, tên pháp lý, logo, logo chữ — 11/12/2026) và bộ ảnh web đã chụp lại; seed cục bộ giữ tên cũ (seed tìm shop theo slug, đổi tên trong seed sẽ sinh shop trùng) | 🟡 Ảnh chụp trên stack local, không commit; cần chụp lại trên `https://bluemarket.bluestar.com.vn` sau khi triển khai bản mới (các màn L226–L230 đổi giao diện). Ảnh app di động: `screenshots/mobile/INDEX.md` đang 0/38 mã — flow chụp gãy và CI vẫn xanh (L256, đã sửa); lấy bộ ảnh từ artifact `screenshots-mobile-*` của lượt `android-e2e` / `ios-e2e` sau bản sửa |
+| Ảnh minh hoạ chức năng | Ảnh cho từng UC01–UC64 | `tools/screenshots/capture.cjs` → `screenshots/UCxx_*.png` + `screenshots/INDEX.md` (112 ảnh, 63/63 mã UC; mã UC chỉ ở tên tệp, không hiện trên màn hình); app di động `npm run screenshots:android\| Web: `screenshots/live-20261211/INDEX.md` — 127 ảnh chụp trên `https://bluemarket.bluestar.com.vn` sau triển khai 53d2b52 (11/12/2026), đủ mọi mã UC. App: `screenshots/mobile/INDEX.md` — 38/38 mã, Android + iOS (lượt `android-e2e` 48749374856, `ios-e2e` 48749374844, sau L256) | ✅ (ảnh không commit — `/screenshots/` trong .gitignore; lưu kèm hồ sơ thầu). Shop mẫu "ShopHub Official Store" trên trang demo đã đổi thành "Gian hàng Chợ Tết Công đoàn" (tên, mô tả, tên pháp lý, logo, logo chữ — 11/12/2026) và bộ ảnh web đã chụp lại; seed cục bộ giữ tên cũ (seed tìm shop theo slug, đổi tên trong seed sẽ sinh shop trùng) | 🟡 Bộ ảnh web trên trang demo (53d2b52) và ảnh app 38/38 mã đã có; còn chụp lại các màn Phase 17 đổi giao diện sau triển khai b4cce27 (danh sách cuối tệp) — cần tài khoản demo trên VM |
 | Cam kết demo | Hệ thống chạy được để trình diễn | Môi trường demo `https://bluemarket.bluestar.com.vn` (`SITE.MODE = demo`) | Phase 15 F.3 smoke test | ✅ |
 | Kịch bản trình diễn | `docs/10-kich-ban-trinh-dien.md` | Kịch bản Chợ Tết 30 phút trên `bluemarket.bluestar.com.vn`: TLĐ phát hành đợt phiếu quà tặng → đoàn viên mua bằng phiếu quà tặng + OTP → cửa hàng xử lý đơn (phiếu xuất tự sinh) → cán bộ công đoàn mua hộ (UC53) → import + kích hoạt tài khoản đoàn viên → ATTT cấp độ 2 → CRM → app di động | Dữ liệu mẫu `UnionDemoSeeder` (cán bộ công đoàn, đoàn viên, đợt phiếu quà tặng) | ✅ |
 
@@ -421,16 +421,23 @@ của họ trong HSDT.
 6. 3.1 Log / 3.2.7 a — đã có sẵn trong compose (`log_statement=ddl`, `log_connections`…); thêm UT giữ cấu hình.
 7. Mục 3 — dữ liệu demo cán bộ công đoàn / đoàn viên / đợt phiếu quà tặng (`UnionDemoSeeder`).
 
+**Phần mềm — đã đóng sau Phase 15:** kịch bản trình diễn `docs/10-kich-ban-trinh-dien.md` viết lại cho Chợ Tết
+(phiếu quà tặng + OTP, mua hộ, import, ATTT — 11/12/2026); bộ ảnh web chụp trên trang demo sau triển khai 53d2b52
+(`screenshots/live-20261211/INDEX.md`, 127 ảnh, đủ mã UC).
+
 **Phần mềm — còn mở:**
 
-1. Mục 3 — chụp lại ảnh trên môi trường demo (các màn đổi giao diện ở Phase 15); cập nhật
-   `docs/10-kich-ban-trinh-dien.md` cho Chợ Tết (phiếu quà tặng + OTP, mua hộ, import, ATTT).
+1. Ảnh minh hoạ — chụp lại trên `https://bluemarket.bluestar.com.vn` các màn Phase 17 đổi giao diện (b4cce27, triển
+   khai 13/12/2026): đổi mật khẩu bắt buộc trên web người mua (mục 33), cảnh báo mật khẩu sắp hết hạn (34), báo phiên
+   hết vì không hoạt động (35), captcha / Google / cổng thanh toán trên "Khoá bí mật" (36, 38), Giám sát SMS tự cập
+   nhật (37), hộp mật khẩu bàn giao (42), hạng khách hàng trong kho voucher (30), đổi khung giờ Flash Sale (L283).
+   Cần tài khoản demo trong `seed-accounts.txt` trên VM.
 
 **Nhóm E (phụ thuộc tài khoản / bên ngoài):** SMS brandname thật (3.2.5 a, c gửi số test + độ trễ thật, d whitelist
 IP sàn, e hỗ trợ); Fujitsu Enterprise PostgreSQL thật + tham số audit (3.2.2, Q9); tài liệu hạ tầng 2 TTDL / ISO
 27001 / tính năng portal K8s và báo giá cấu hình (3.2.4); giấy chứng nhận quyền tác giả (3.1); cam kết nhân sự vận
 hành (3.2.7); giải trình React ↔ Angular trong HSDT (3.2.2, Q36).
 
-**Khoảng trống phép thử (không thiếu chức năng):** chưa có Playwright cho các trang sổ sách seller (UC20–UC27), màn
-CRM (trừ voucher), tin tức (UC36–UC38), trung tâm voucher (UC35), mua hộ (UC53), tìm theo ảnh; chưa có test API
-riêng cho sửa / xoá phiếu thu chi, PUT trạng thái / hạng CRM, `GET customers/{id}/vouchers`.
+**Khoảng trống phép thử — đã đóng:** Playwright `d2-coverage.spec.cjs` (sổ sách UC20–UC27, màn CRM UC58–UC64, tin tức
+UC36–UC38, trung tâm voucher UC35, tìm theo ảnh UC29), `f2-2-union-proxy.spec.cjs` (mua hộ UC53); IT
+`BooksCrmEndpointTests` (sửa / xoá phiếu thu chi, PUT trạng thái / hạng CRM, `GET customers/{id}/vouchers`).
