@@ -51,6 +51,26 @@ public record ShopOrderRowDto(
 
 public record ShopOrderDetailDto(Orders.OrderDetailDto Order, string BuyerName, string? SellerNote, DateOnly? ShipDeadline);
 
+/// <summary>
+/// Like Shopee (Q59): once an order is over, the shop keeps the buyer's name but no longer sees how to reach them —
+/// phone 0912***678, address down to ward and province. Returns still ship, the carrier reads the order's own snapshot.
+/// </summary>
+public static class ShopBuyerPrivacy
+{
+    public static bool Hides(OrderStatus status) => status is OrderStatus.Completed or OrderStatus.Cancelled or OrderStatus.Returned;
+
+    public static string Phone(string? phone) => Identity.Identifiers.MaskPhone(phone);
+
+    /// <summary>"12 Lý Thường Kiệt, Phường Hoàn Kiếm, Thành phố Hà Nội" → "***, Phường Hoàn Kiếm, Thành phố Hà Nội".</summary>
+    public static string Address(string? fullAddress)
+    {
+        var parts = (fullAddress ?? "").Split(", ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length <= 2 ? "***" : "***, " + string.Join(", ", parts[^2..]);
+    }
+
+    public static OrderAddressDto Mask(OrderAddressDto a) => a with { Phone = Phone(a.Phone), FullAddress = Address(a.FullAddress) };
+}
+
 internal static class ShopOrderQueries
 {
     /// <summary>The order list's filters, in one place for the list and the Excel export.</summary>
@@ -155,6 +175,7 @@ public sealed class GetShopOrderHandler(IApplicationDbContext db, SellerAccess a
             ? await calendar.AddWorkingDaysAsync(VietnamTime.Today(order.PaidAt ?? order.CreatedAt),
                 (int)await parameters.GetIntAsync(ParameterKeys.OrderShipDeadlineDays, ct), ct)
             : null;
+        if (ShopBuyerPrivacy.Hides(order.Status)) detail = detail with { Address = ShopBuyerPrivacy.Mask(detail.Address) };
         return new ShopOrderDetailDto(detail, buyer, order.SellerNote, deadline);
     }
 }
@@ -446,9 +467,11 @@ public sealed class ExportShopOrdersHandler(IApplicationDbContext db, SellerAcce
         return documents.ExportOrders(rows.Select(r =>
         {
             var a = r.Address is null ? default : JsonDocument.Parse(r.Address).RootElement;
-            return new OrderExportRow(r.Code, r.CreatedAt, OrderStateMachine.Label(r.Status), r.Buyer ?? "",
-                a.ValueKind == JsonValueKind.Object ? a.GetProperty("phone").GetString() ?? "" : "",
-                a.ValueKind == JsonValueKind.Object ? a.GetProperty("fullAddress").GetString() ?? "" : "",
+            var phone = a.ValueKind == JsonValueKind.Object ? a.GetProperty("phone").GetString() ?? "" : "";
+            var address = a.ValueKind == JsonValueKind.Object ? a.GetProperty("fullAddress").GetString() ?? "" : "";
+            // Q59: the file shows what the screen shows
+            if (ShopBuyerPrivacy.Hides(r.Status)) (phone, address) = (ShopBuyerPrivacy.Phone(phone), ShopBuyerPrivacy.Address(address));
+            return new OrderExportRow(r.Code, r.CreatedAt, OrderStateMachine.Label(r.Status), r.Buyer ?? "", phone, address,
                 string.Join("; ", r.Items), r.Subtotal, r.ShopDiscount, r.ShippingFee, r.GrandTotal,
                 r.PaymentMethod == PaymentMethod.Cod ? "COD" : "Online", r.Tracking?.TrackingNo, r.Tracking?.CarrierCode);
         }).ToList());

@@ -409,6 +409,65 @@ public class FulfilmentTests(ApiFactory factory)
         });
     }
 
+    // ---------- Shopee-style buyers (Q57) and buyer privacy for the shop (Q59) ----------
+
+    [Fact]
+    public async Task Shop_vouchers_for_new_and_repeat_buyers_count_orders_at_that_shop_only()
+    {
+        var p = await PlaceAsync();
+        var vouchers = new Dictionary<VoucherAudience, Guid>();
+        foreach (var audience in new[] { VoucherAudience.NewBuyer, VoucherAudience.RepeatBuyer })
+        {
+            var v = await factory.CreateVoucherAsync(VoucherOwner.Shop, p.Store.ShopId, VoucherType.Amount, value: 10_000);
+            await factory.WithDbAsync(db => db.Vouchers.Where(x => x.Id == v.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Audience, audience)));
+            vouchers[audience] = v.Id;
+        }
+        async Task<string?> ProblemAsync(VoucherAudience audience, Guid userId)
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            var v = await db.Vouchers.AsNoTracking().SingleAsync(x => x.Id == vouchers[audience]);
+            return await scope.ServiceProvider.GetRequiredService<Application.Features.Checkout.VoucherEvaluator>().ProblemAsync(v, userId, default);
+        }
+
+        // An order still on its way: no longer new here, not yet a repeat buyer
+        (await ProblemAsync(VoucherAudience.NewBuyer, p.Buyer.Id)).Should().Be("Mã chỉ dành cho khách hàng lần đầu mua ở shop.");
+        (await ProblemAsync(VoucherAudience.RepeatBuyer, p.Buyer.Id)).Should().Be("Mã chỉ dành cho khách hàng đã mua ở shop (có đơn hoàn thành).");
+        await factory.WithDbAsync(db => db.Orders.Where(o => o.Id == p.OrderId).ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, OrderStatus.Completed)));
+        (await ProblemAsync(VoucherAudience.RepeatBuyer, p.Buyer.Id)).Should().BeNull();
+
+        // A completed order at another shop makes nobody a repeat buyer here
+        var elsewhere = await PlaceAsync();
+        await factory.WithDbAsync(db => db.Orders.Where(o => o.Id == elsewhere.OrderId).ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, OrderStatus.Completed)));
+        (await ProblemAsync(VoucherAudience.NewBuyer, elsewhere.Buyer.Id)).Should().BeNull();
+        (await ProblemAsync(VoucherAudience.RepeatBuyer, elsewhere.Buyer.Id)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task The_shop_sees_the_buyers_phone_and_street_while_the_order_runs_and_masked_once_it_is_over()
+    {
+        var p = await PlaceAsync();
+        async Task<JsonElement> AddressAsync() =>
+            (await (await p.Seller.GetAsync($"/api/seller/shops/{p.Store.ShopId}/orders/{p.OrderId}")).ReadEnvelopeAsync()).Data
+                .GetProperty("order").GetProperty("address");
+
+        var open = await AddressAsync();
+        open.Str("phone").Should().Be("0901234567");
+        open.Str("fullAddress").Should().StartWith("12 Đường Nhận, ");
+        open.Str("receiverName").Should().Be("Người Nhận Thử");
+
+        await factory.WithDbAsync(db => db.Orders.Where(o => o.Id == p.OrderId).ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, OrderStatus.Completed)));
+        var over = await AddressAsync();
+        over.Str("phone").Should().Be("0901***567");
+        over.Str("fullAddress").Should().StartWith("***, ").And.NotContain("Đường Nhận")
+            .And.EndWith(open.Str("fullAddress").Split(", ")[^1], "phường / xã và tỉnh vẫn còn");
+        over.Str("receiverName").Should().Be("Người Nhận Thử");
+
+        // The buyer still sees their own address in full
+        var mine = (await (await p.Buyer.Client.GetAsync($"/api/orders/{p.Code}")).ReadEnvelopeAsync()).Data.GetProperty("address");
+        mine.Str("phone").Should().Be("0901234567");
+    }
+
     // ---------- carrier webhook & ownership ----------
 
     [Fact]

@@ -21,14 +21,14 @@ chụp lại trên môi trường demo chính thức khi nộp — xem `screensh
 
 | Nhóm | ✅ | 🟡 | ❌ |
 |---|---|---|---|
-| A. Quản trị hệ thống (UC01–UC05) | 31 | 1 | 0 |
+| A. Quản trị hệ thống (UC01–UC05) | 32 | 0 | 0 |
 | B. Quản lý cửa hàng (UC06–UC27, gồm bản tin UC17–UC19) | 109 | 0 | 0 |
 | C. Sàn thương mại (UC28–UC56) | 137 | 0 | 0 |
 | D. CRM (UC57–UC64) | 52 | 0 | 0 |
 | 3.1, 3.2.2 – 3.2.7, Mục 3 | 80 | 19 | 0 |
-| **Cộng** | **409** | **20** | **0** |
+| **Cộng** | **410** | **19** | **0** |
 
-Đếm lại 13/12/2026 (Phase 17 F) theo một quy tắc cố định (14/12: dòng ảnh minh hoạ chuyển ✅): mỗi dòng bảng tính số hành động con trong cột "Yêu cầu"
+Đếm lại 13/12/2026 (Phase 17 F) theo một quy tắc cố định (14/12: dòng ảnh minh hoạ chuyển ✅; Q56, Q57, Q59 chốt theo Shopee — UC04 chi nhánh chuyển ✅): mỗi dòng bảng tính số hành động con trong cột "Yêu cầu"
 (các mục ngăn bởi " / "; "×N" = N hành động). Bảng ở Phase 15 đếm tay nên số theo nhóm khác. 🟡 chờ chủ đầu tư:
 mục "Chờ chủ đầu tư" cuối tệp; còn lại là nhóm E.
 
@@ -66,7 +66,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC04 | Xoá | "Xoá" chỉ khi chưa có đơn / phiếu kho / thu chi; `DELETE /api/admin/shops/{id}` | IT như trên + `A_shop_with_books_cannot_be_deleted_and_the_permission_is_checked` | ✅ |
 | UC04 | Tìm kiếm | Ô tìm (tên / MST / chủ shop / SĐT) + lọc trạng thái, tỉnh | IT `ShopAdminTests` (tìm theo MST) | ✅ |
 | UC04 | Chọn số bản ghi / trang | `sizeChanger` 10/20/50/100 (`admin/src/components/DataTable.tsx`) | Ảnh `UC04_admin-shop_desktop.png` | ✅ |
-| UC04 | Thêm shop chi nhánh | `admin/src/components/ShopBranchesStaff.tsx` "Thêm chi nhánh"; `POST /api/admin/shops/{id}/branches`. Cách hiểu: chi nhánh là địa điểm / kho phụ của cùng shop (tồn kho, kệ, phiếu kho theo chi nhánh); shop con có trang riêng đi theo UC05 "Shop liên kết" — chờ chủ đầu tư xác nhận (**Q56**) | IT `ShopAdminTests.Created_shop_is_approved…` | 🟡 chờ Q56 |
+| UC04 | Thêm shop chi nhánh | `admin/src/components/ShopBranchesStaff.tsx` "Thêm chi nhánh"; `POST /api/admin/shops/{id}/branches`. Chi nhánh là địa điểm / kho của cùng shop như Shopee (một shop nhiều kho lấy hàng: tồn kho, kệ, phiếu kho theo chi nhánh; đơn tách kiện theo kho, trang sản phẩm ghi "Gửi từ" tỉnh của kho); shop con có trang riêng đi theo UC05 "Shop liên kết" — chốt 14/12/2026 (**Q56**) | IT `ShopAdminTests.Created_shop_is_approved…` | ✅ |
 | UC04 | Xem danh sách nhân viên của cửa hàng | Cùng component, bảng nhân viên; `GET /api/admin/shops/{id}/staff` | IT như trên | ✅ |
 | UC05 | Xem danh sách | `/shop-lien-ket` `a/ShopLinksPage.tsx`; `GET /api/admin/shop-links` | IT `ShopLinkTests.Linked_shops_list_each_other_in_order_until_the_group_is_turned_off`; ảnh `UC05_admin-shop-lien-ket_desktop.png` | ✅ |
 | UC05 | Tìm kiếm | Ô tìm; `GET /api/admin/shop-links?q=` | Ảnh như trên | ✅ |
@@ -265,7 +265,7 @@ Danh sách 🟡 và việc chuyển nhóm E: cuối tệp.
 | UC60 | Xem người dùng sử dụng voucher | Tab "Voucher đã dùng"; `GET …/customers/{id}/vouchers` | Mã `CrmCustomersPage.tsx`; phía voucher: IT `CrmVoucherTests` (`/usages`) | ✅ |
 | UC60 | Tìm kiếm | Ô tìm không dấu + lọc hạng / trạng thái / chi tiêu | IT `Customers_are_created…` (`?q=`) | ✅ |
 | UC61 | Xem danh sách / Thêm mới / Xem chi tiết / Sửa / Xoá / Tìm kiếm | `/crm/trang-thai` `a/CrmCatalogPages.tsx` ("Xem / sửa" form đủ trường; không xoá trạng thái đang dùng) | IT `CrmCustomerTests.Statuses_are_managed_and_a_used_status_cannot_be_deleted`; ảnh `UC61_*` | ✅ ×6 |
-| UC61 | Tác dụng của trạng thái (Phase 17 mục 29) | **Chọn: thuộc tính phân loại** — lọc danh sách khách hàng, xuất Excel, chọn tập nhận chiến dịch; không tự chặn / cấp quyền. Ghi rõ trên `/crm/trang-thai` và HDSD; tác dụng khai báo được chờ Q57 | IT `CrmCustomerTests.Statuses_are_managed_and_a_used_status_cannot_be_deleted` (lọc theo trạng thái) | ✅ |
+| UC61 | Tác dụng của trạng thái (Phase 17 mục 29) | **Chọn: thuộc tính phân loại** — lọc danh sách khách hàng, xuất Excel, chọn tập nhận chiến dịch; không tự chặn / cấp quyền. Ghi rõ trên `/crm/trang-thai` và HDSD. Chốt 14/12/2026 theo Shopee (**Q57**): trạng thái không chặn mua; ưu đãi theo nhóm khách đi bằng voucher — thêm đối tượng "Khách hàng mua lại" (đã có đơn hoàn thành; voucher shop tính đơn ở chính shop đó, "Khách hàng mới" cũng vậy) cho voucher shop và voucher sàn | IT `CrmCustomerTests.Statuses_are_managed_and_a_used_status_cannot_be_deleted` (lọc theo trạng thái), `FulfilmentTests.Shop_vouchers_for_new_and_repeat_buyers_count_orders_at_that_shop_only`; vitest seller `voucher-form.test.ts` | ✅ |
 | UC62 | Xem danh sách / Thêm mới / Xem chi tiết / Sửa / Xoá / Tìm kiếm | `/crm/hang` (điều kiện, quyền lợi, biểu tượng; job đêm `crm.customer-ranking`) | IT `Customers_are_created_imported_and_ranked_into_tiers`; ảnh `UC62_*` | ✅ ×6 |
 | UC62 | Quyền lợi theo hạng → giới hạn voucher, hiện cho người mua (Phase 17 mục 30) | Voucher nhắm hạng ghi "Dành cho hạng …" (web `/ma-giam-gia`, `/tai-khoan/voucher`; app trung tâm + kho voucher); người khác hạng thấy lý do nêu tên hạng; thẻ "Hạng … — quyền lợi" (quyền lợi + voucher của hạng, lưu ngay) ở kho voucher web + app; quản trị `/crm/hang` cột "Voucher theo hạng" | IT `CrmVoucherTests.A_tier_voucher_names_its_tier_to_other_buyers_and_the_tier_card_lists_it_with_the_benefits`; vitest `tier-note.test.ts` | ✅ |
 | UC63 | Xem danh sách / Thêm mới / Xem chi tiết / Sửa / Xoá / Tìm kiếm | `/crm/chien-dich` `a/CrmCampaignsPage.tsx` (tập khách theo bộ lọc, kênh in-app / push / SMS / email, thống kê nhận / mở / click / đơn) | IT `CrmCampaignTests.A_campaign_reaches_its_target_set_and_counts_opens_and_clicks`, `A_scheduled_campaign_waits_for_its_time_and_can_be_cancelled_and_deleted`; ảnh `UC63_*` | ✅ ×6 |
@@ -372,7 +372,7 @@ của họ trong HSDT.
 | 3.2.6 | Tạo lập ≥ 300.000 tài khoản trên sàn và app | Admin `/doan-vien/import` `a/MemberImportPage.tsx`: CSV / XLSX ≤ 400.000 dòng, Hangfire, lô 5.000 dòng COPY nhị phân → bảng tạm → merge; tiến độ realtime, tải file lỗi | IT `MemberImportTests.Import_of_300k_members_finishes_within_ten_minutes` (75,6 giây, `SH_PERF_IMPORT=1`); ảnh `Muc8_admin-doan-vien-import_desktop.png` | ✅ |
 | 3.2.6 | Đồng bộ tự động, thời gian thực giữa web, app, quản trị | Một CSDL + một API dùng chung cho web, app, admin; cache Redis invalidate khi sửa; giỏ hàng / lịch sử tìm kiếm đồng bộ theo tài khoản; **admin có máy khách SignalR** (Phase 17 mục 40): đơn mới (`admin.orders.placed`, gộp 2 giây kèm số đơn), shop chờ duyệt (`admin.shop.submitted`), OTP bất thường (`sms.changed`) — tự làm mới danh sách và hiện thông báo dẫn tới màn xử lý, chỉ tới người có quyền xem | IT `MobileSupportTests`, `MobileGapsTests` (app dùng cùng API), `AdminLiveFeedTests`, `OtpAbuseMonitorTests`; vitest admin `live-alerts.test.ts` | ✅ |
 | 3.2.6 | Không trùng lặp, đủ trường, đúng định dạng và quan hệ | Chuẩn hoá SĐT, kiểm email / CCCD / ngày sinh, trùng trong tệp và với DB (CCCD qua blind index), đơn vị công đoàn phải tồn tại | IT `MemberImportTests.Members_are_imported_in_batches_with_errors_per_row_and_duplicates_rejected`, `A_second_import_waits_for_the_running_one_and_non_csv_content_is_refused`; đo 300.000 tài khoản trên CSDL riêng + kiểm SQL `deploy/db/check-member-import.sql` (trùng, đủ trường, định dạng, quan hệ — 18 mục đều 0): IT `PerfMemberSeedTests` (KB70, 100,4 s) | ✅ |
-| 3.2.6 | Bảo mật, mã hoá khi lưu trữ và truyền tải | CCCD, ngày sinh mã hoá AES-GCM; TLS toàn bộ; tài khoản import "Chờ kích hoạt", không mật khẩu, kích hoạt bằng OTP + đồng ý DLCN | IT `PersonalDataTests.A_birth_date_is_stored_encrypted_and_read_back_as_a_date`; Maestro `activate.yaml` (xanh trên Android + iOS, lượt `android-e2e` 48715698548 / `ios-e2e` 48715698672, 11/12/2026) | 🟡 CCCD / ngày sinh / số tài khoản mã hoá cột; SĐT / email / họ tên / địa chỉ chờ chủ đầu tư chọn phương án (**Q59**, mặc định đề xuất TDE của FEP) |
+| 3.2.6 | Bảo mật, mã hoá khi lưu trữ và truyền tải | CCCD, ngày sinh mã hoá AES-GCM; TLS toàn bộ; tài khoản import "Chờ kích hoạt", không mật khẩu, kích hoạt bằng OTP + đồng ý DLCN | IT `PersonalDataTests.A_birth_date_is_stored_encrypted_and_read_back_as_a_date`; Maestro `activate.yaml` (xanh trên Android + iOS, lượt `android-e2e` 48715698548 / `ios-e2e` 48715698672, 11/12/2026) ; như Shopee, đơn đã kết thúc (hoàn thành / huỷ / đã hoàn về) thì shop chỉ thấy SĐT che `0901***567` và địa chỉ tới phường / tỉnh, cả trên màn và tệp Excel (`ShopBuyerPrivacy`); IT `FulfilmentTests.The_shop_sees_the_buyers_phone_and_street_while_the_order_runs_and_masked_once_it_is_over` | 🟡 CCCD / ngày sinh / số tài khoản mã hoá cột; SĐT / email / họ tên / địa chỉ: chốt 14/12/2026 (**Q59**) phương án B — TDE của FEP, bật khi có môi trường FEP (Q9, nhóm E) |
 
 ## 3.2.7 Quản trị, vận hành (công cụ cho đội quản trị / CSKH)
 
@@ -403,11 +403,13 @@ của họ trong HSDT.
 
 ## Chờ chủ đầu tư
 
+Không còn: ba mục dưới đây chốt ngày 14/12/2026 — "làm giống Shopee" (cột cuối là việc đã làm).
+
 | Mục Phase 17 | HSMT | Câu hỏi | Cách đang làm (mặc định) | Việc khi có quyết định |
 |---|---|---|---|---|
-| 3 | UC04 Thêm shop chi nhánh | **Q56** | Chi nhánh = địa điểm / kho phụ của cùng shop; shop con có trang riêng đi theo UC05 "Shop liên kết" | Nếu là shop con: thêm "Tạo shop con" gắn vào nhóm liên kết |
-| 29 | UC61 Trạng thái khách hàng | **Q57** | Thuộc tính phân loại (lọc, xuất Excel, chọn tập chiến dịch); không tự chặn / cấp quyền | Nếu cần tác dụng: khai báo tác dụng cho từng trạng thái + phép thử |
-| 39 | 3.2.6 Mã hoá dữ liệu cá nhân | **Q59** | CCCD, ngày sinh, số tài khoản mã hoá cột AES-256-GCM; SĐT / email / họ tên / địa chỉ dựa vào mã hoá lưu trữ của CSDL (đề xuất B — TDE của FEP, ~1 ngày cấu hình) | A: mã hoá cột + băm tra cứu (~4–5 ngày); A+: thêm họ tên / địa chỉ (+6–8 ngày, mất tìm không dấu); C = B + A |
+| 3 | UC04 Thêm shop chi nhánh | **Q56** | Chi nhánh = địa điểm / kho phụ của cùng shop; shop con có trang riêng đi theo UC05 "Shop liên kết" | **Chốt như Shopee:** một shop, nhiều kho / địa điểm lấy hàng — giữ nguyên, không cần code |
+| 29 | UC61 Trạng thái khách hàng | **Q57** | Thuộc tính phân loại (lọc, xuất Excel, chọn tập chiến dịch); không tự chặn / cấp quyền | **Chốt như Shopee:** không chặn mua; thêm voucher "Khách hàng mua lại", voucher shop tính khách mới / mua lại theo chính shop |
+| 39 | 3.2.6 Mã hoá dữ liệu cá nhân | **Q59** | CCCD, ngày sinh, số tài khoản mã hoá cột AES-256-GCM; SĐT / email / họ tên / địa chỉ dựa vào mã hoá lưu trữ của CSDL (đề xuất B — TDE của FEP, ~1 ngày cấu hình) | **Chốt (B) + che như Shopee:** TDE bật khi có FEP; đơn đã kết thúc thì shop thấy SĐT / địa chỉ đã che |
 
 ## Danh sách 🟡 (lý do) và việc chuyển nhóm E
 
