@@ -181,7 +181,8 @@ public class User : AuditableEntity
     public void Unlock()
     {
         if (Status != UserStatus.Locked) throw new BusinessRuleException("Tài khoản không ở trạng thái bị khoá.");
-        Status = UserStatus.Active;
+        // L290: an imported member locked before activating (no password yet) goes back to waiting for activation
+        Status = string.IsNullOrEmpty(PasswordHash) ? UserStatus.PendingActivation : UserStatus.Active;
         LockReason = null;
         FailedLoginCount = 0;
         FirstFailedLoginAt = null;

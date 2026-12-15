@@ -128,6 +128,11 @@ public class Shop : AuditableEntity
 
     public void Lock(string reason)
     {
+        // L290: unlocking makes a shop Active, so only a shop that is already selling can be locked; an applicant is rejected
+        if (Status is not (ShopStatus.Active or ShopStatus.Vacation))
+            throw new BusinessRuleException(Status == ShopStatus.Locked
+                ? "Shop đã bị khoá."
+                : "Shop chưa được duyệt nên không khoá được — hãy từ chối hồ sơ.");
         if (string.IsNullOrWhiteSpace(reason)) throw new BusinessRuleException("Cần ghi lý do khoá.");
         Status = ShopStatus.Locked;
         LockReason = reason.Trim();
@@ -145,7 +150,8 @@ public class Shop : AuditableEntity
     public void Unlock()
     {
         if (Status != ShopStatus.Locked) throw new BusinessRuleException("Shop không bị khoá.");
-        Status = ShopStatus.Active;
+        // L290: a shop locked before it was ever approved goes back to the review queue, never straight to selling
+        Status = ApprovedAt is null ? ShopStatus.PendingReview : ShopStatus.Active;
         LockReason = null;
     }
 

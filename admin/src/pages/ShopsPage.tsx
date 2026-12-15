@@ -146,7 +146,8 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                   { key: 'reject', icon: <CloseOutlined aria-hidden />, label: 'Từ chối hồ sơ', danger: true, hidden: !(s.status === 'PendingReview' && canReview),
                     onClick: () => setPending({ action: 'reject', id: s.id }) },
                   { key: 'lock', icon: <LockOutlined aria-hidden />, label: 'Khoá shop', danger: true,
-                    hidden: !(s.status !== 'Locked' && s.status !== 'PendingReview' && s.status !== 'Rejected' && canLock),
+                    // L290: only a shop that is selling can be locked (the server refuses the rest)
+                    hidden: !((s.status === 'Active' || s.status === 'Vacation') && canLock),
                     onClick: () => setPending({ action: 'lock', id: s.id }) },
                   { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Xoá', danger: true, testId: 'delete-shop', hidden: !canLock,
                     confirm: { title: `Xoá cửa hàng ${s.name}?`, content: 'Chỉ xoá được cửa hàng chưa có đơn hàng / chứng từ; cửa hàng đã giao dịch hãy dùng "Khoá shop".', okText: 'Xoá' },
@@ -208,7 +209,7 @@ const ShopsPage = ({ permissions }: { permissions: string[] }) => {
                   <Button onClick={() => setPending({ action: 'reject', id: d.id })}>Từ chối</Button>
                 </>
               )}
-              {d.status !== 'Locked' && d.status !== 'PendingReview' && can(permissions, P.ShopLock) && (
+              {(d.status === 'Active' || d.status === 'Vacation') && can(permissions, P.ShopLock) && (
                 <Button danger onClick={() => setPending({ action: 'lock', id: d.id })}>Khoá shop</Button>
               )}
               {d.status === 'Locked' && can(permissions, P.ShopLock) && <Button onClick={() => act.mutate({ id: d.id, action: 'unlock' })}>Mở khoá</Button>}

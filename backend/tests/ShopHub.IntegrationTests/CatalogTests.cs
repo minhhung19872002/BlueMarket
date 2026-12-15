@@ -234,6 +234,31 @@ public class CatalogTests(ApiFactory factory)
 
     // ---------- shop registration & review ----------
 
+    // L290: "Khoá" took any shop and "Mở khoá" always made it Active — a shop waiting for review (or rejected) that was
+    // locked and unlocked came out selling, its KYC never approved
+    [Fact]
+    public async Task Locking_and_unlocking_never_turns_an_unreviewed_shop_into_an_active_one()
+    {
+        var admin = await factory.CreateUserAsync(Permissions.ShopView, Permissions.ShopReview, Permissions.ShopLock);
+        var pending = await RegisterShopAsync(await factory.CreateUserAsync(), $"Shop Chờ {Random.Shared.Next(100000)}");
+        var rejected = await RegisterShopAsync(await factory.CreateUserAsync(), $"Shop Loại {Random.Shared.Next(100000)}");
+        (await admin.Client.PostAsJsonAsync($"/api/admin/shops/{rejected}/reject", new { reason = "Giấy tờ mờ" })).EnsureSuccessStatusCode();
+
+        foreach (var (shopId, status) in new[] { (pending, ShopStatus.PendingReview), (rejected, ShopStatus.Rejected) })
+        {
+            var locked = await admin.Client.PostAsJsonAsync($"/api/admin/shops/{shopId}/lock", new { reason = "Thử" });
+            await admin.Client.PostAsync($"/api/admin/shops/{shopId}/unlock", null);
+            locked.StatusCode.Should().Be(HttpStatusCode.Conflict, "shop chưa duyệt thì từ chối hồ sơ, không khoá");
+            (await locked.ReadEnvelopeAsync()).Message.Should().Contain("chưa");
+            (await factory.WithDbAsync(db => db.Shops.Where(s => s.Id == shopId).Select(s => s.Status).SingleAsync())).Should().Be(status);
+        }
+
+        // A shop already locked that way before the fix goes back to the review queue when unlocked
+        await factory.WithDbAsync(db => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE shop.shops SET status = 'Locked', lock_reason = 'cũ' WHERE id = {pending}"));
+        (await admin.Client.PostAsync($"/api/admin/shops/{pending}/unlock", null)).EnsureSuccessStatusCode();
+        (await factory.WithDbAsync(db => db.Shops.Where(s => s.Id == pending).Select(s => s.Status).SingleAsync())).Should().Be(ShopStatus.PendingReview);
+    }
+
     [Fact]
     public async Task Shop_application_kyc_review_and_owner_notification()
     {

@@ -348,6 +348,23 @@ public class IdentityTests(ApiFactory factory)
         (await user.Client.GetAsync("/api/account/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    // L290 (same class as the shop): "Mở khoá" made every account Active — an imported member who never activated came
+    // back Active with no password, the activation code was then refused and the TLĐ report counted them as activated
+    [Fact]
+    public async Task Unlocking_an_imported_member_who_never_activated_keeps_them_waiting_for_activation()
+    {
+        var phone = "037" + Random.Shared.Next(1_000_000, 9_999_999);
+        var member = User.Import(phone, null, "Đoàn Viên Khoá", null, null);
+        await factory.WithDbAsync(async db => { db.Users.Add(member); await db.SaveChangesAsync(); });
+        var admin = await factory.CreateUserAsync(Permissions.UserLock);
+
+        (await admin.Client.PostAsJsonAsync($"/api/admin/users/{member.Id}/lock", new { reason = "Nghi trùng người" })).EnsureSuccessStatusCode();
+        (await admin.Client.PostAsync($"/api/admin/users/{member.Id}/unlock", null)).EnsureSuccessStatusCode();
+
+        (await factory.WithDbAsync(db => db.Users.Where(u => u.Id == member.Id).Select(u => u.Status).SingleAsync()))
+            .Should().Be(UserStatus.PendingActivation);
+    }
+
     [Fact]
     public async Task Locking_a_signed_in_user_rejects_their_very_next_request()
     {
