@@ -275,6 +275,13 @@ body {
   overflow-x: auto;
 }
 
+/* Wave 9: inside an antd Space the item grows to the Segmented's width, so the scroller never kicked in (/cskh at 375 px) */
+.ant-space:has(> .ant-space-item > .segmented-scroll),
+.ant-space-item:has(> .segmented-scroll) {
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* L285: the buttons usually come in an antd Space, which never wraps by itself */
 .page-header-actions .ant-space {
   flex-wrap: wrap;

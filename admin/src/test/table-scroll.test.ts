@@ -60,4 +60,10 @@ describe('narrow screens', () => {
     expect(css).toMatch(/\.ant-space-horizontal[^{]*\{[^}]*flex-wrap:\s*wrap/);
     expect(css).toMatch(/\.ant-card-head-wrapper[^{]*\{[^}]*flex-wrap:\s*wrap/);
   });
+
+  // Wave 9 (/cskh at 375 px): a scrolling Segmented inside a Space only scrolls if its Space item may shrink
+  it('a scrolling Segmented inside a Space is held to the screen width', () => {
+    const css = readFileSync(join(SRC_ROOT, 'App.css'), 'utf8');
+    expect(css).toMatch(/\.ant-space-item:has\(> \.segmented-scroll\)\s*\{[^}]*max-width:\s*100%[^}]*min-width:\s*0/);
+  });
 });
