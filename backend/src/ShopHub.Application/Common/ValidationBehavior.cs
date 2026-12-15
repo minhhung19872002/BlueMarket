@@ -10,6 +10,7 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         var failures = request is IPagedRequest paged ? PagingRules.Check(paged).ToList() : [];
+        failures.AddRange(CalendarRules.Check(request));
         if (validators.Any())
         {
             var context = new ValidationContext<TRequest>(request);

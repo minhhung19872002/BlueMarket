@@ -19,7 +19,7 @@ public static class UtcInstant
     /// the calendar and answered 500 (reports, gift statistics, SMS monitor, flash slots). Nothing in the programme lies
     /// outside these years, birthdays included.
     /// </summary>
-    public const int FirstYear = 1900, LastYear = 2199;
+    public const int FirstYear = Application.Common.CalendarRules.FirstYear, LastYear = Application.Common.CalendarRules.LastYear;
 
     public static bool TryParse(string? text, out DateTimeOffset value)
     {
