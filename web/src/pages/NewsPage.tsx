@@ -6,7 +6,7 @@ import PostTile from '../components/PostTile';
 import QueryState from '../components/QueryState';
 import Carousel from '../components/ui/Carousel';
 import { Pager } from '../components/ui';
-import { handleImgError, imageOrPlaceholder } from '../lib/image';
+import { handleImgError, imageOrPlaceholder, imageSrcSet } from '../lib/image';
 import { usePageTitle } from '../lib/pageTitle';
 import './NewsPage.css';
 
@@ -42,7 +42,7 @@ const NewsPage = () => {
           <Carousel label="Bài viết banner">
             {slides.map((p) => (
               <Link key={p.id} to={`/tin-tuc/${p.slug}`} className="news-banner" data-testid="news-banner">
-                <img src={imageOrPlaceholder(p.coverUrl)} alt="" width={1200} height={400} onError={handleImgError} />
+                <img src={imageOrPlaceholder(p.coverUrl)} srcSet={imageSrcSet(p.coverUrl)} sizes="(max-width: 1200px) 100vw, 1200px" alt="" width={1200} height={400} onError={handleImgError} />
                 <span className="news-banner-title">{p.title}</span>
               </Link>
             ))}

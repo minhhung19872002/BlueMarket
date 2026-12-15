@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { realtime, useRealtimeEvent } from '../../lib/realtime';
 import { formatPrice } from '../../lib/money';
 import { formatDateTime } from '../../lib/datetime';
-import { handleImgError, imageOrPlaceholder } from '../../lib/image';
+import { handleImgError, imageOrPlaceholder, imageSrcSet } from '../../lib/image';
 import './Chat.css';
 import { TriangleAlert, ImagePlus, MessageCircle } from 'lucide-react';
 
@@ -62,7 +62,7 @@ const Card = ({ m }: { m: ChatMessage }) => {
     case 'Product':
       return (
         <Link to={`/san-pham/${p?.productId}`} className="chat-card" data-testid="chat-product-card">
-          <img src={imageOrPlaceholder(p?.imageUrl as string | null)} alt="" onError={handleImgError} />
+          <img src={imageOrPlaceholder(p?.imageUrl as string | null)} srcSet={imageSrcSet(p?.imageUrl as string | null)} sizes="64px" alt="" onError={handleImgError} />
           <span><b>{String(p?.name ?? m.body)}</b><small>{formatPrice(Number(p?.price ?? 0))}</small></span>
         </Link>
       );
@@ -266,7 +266,7 @@ export const ChatPanel = () => {
         {items.length === 0 && <p className="chat-empty">Chưa có cuộc trò chuyện nào.</p>}
         {items.map((c) => (
           <button key={c.id} className={`chat-item ${c.id === chat.conversationId ? 'active' : ''}`} onClick={() => chat.show(c.id)} data-testid="chat-conversation">
-            <img src={imageOrPlaceholder(c.shopLogoUrl)} alt="" onError={handleImgError} />
+            <img src={imageOrPlaceholder(c.shopLogoUrl)} srcSet={imageSrcSet(c.shopLogoUrl)} sizes="48px" alt="" onError={handleImgError} />
             <span>
               <b>{c.shopName}</b>
               <small>{c.lastMessagePreview ?? 'Bắt đầu trò chuyện'}</small>

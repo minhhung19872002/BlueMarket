@@ -16,7 +16,7 @@ import { ApiError } from '../../api/http';
 import { formatCount, formatPrice } from '../../lib/money';
 import { formatDateTime } from '../../lib/datetime';
 import { ContactShopButton } from '../../components/chat/Chat';
-import { handleImgError, imageOrPlaceholder } from '../../lib/image';
+import { handleImgError, imageOrPlaceholder, imageSrcSet } from '../../lib/image';
 import { ConfirmButton } from '../../components/ConfirmDialog';
 import QueryState from '../../components/QueryState';
 import { Star, Play } from 'lucide-react';
@@ -140,7 +140,7 @@ export const OrderReviewPage = () => {
       {data.map((item) => (
         <div key={item.orderItemId} className="review-item" data-testid="review-item">
           <div className="order-card-item">
-            <img src={imageOrPlaceholder(item.imageUrl)} alt="" onError={handleImgError} />
+            <img src={imageOrPlaceholder(item.imageUrl)} srcSet={imageSrcSet(item.imageUrl)} sizes="64px" alt="" onError={handleImgError} />
             <span>
               <span className="order-card-name">{item.name}</span>
               {item.variant && <span className="order-card-variant">Phân loại: {item.variant}</span>}
@@ -199,7 +199,7 @@ export const ReturnFormPage = () => {
       <h3 className="account-subtitle">Chọn sản phẩm và số lượng</h3>
       {data.lines.map((l) => (
         <div key={l.orderItemId} className="order-card-item" data-testid="return-line">
-          <img src={imageOrPlaceholder(l.imageUrl)} alt="" onError={handleImgError} />
+          <img src={imageOrPlaceholder(l.imageUrl)} srcSet={imageSrcSet(l.imageUrl)} sizes="64px" alt="" onError={handleImgError} />
           <span>
             <span className="order-card-name">{l.name}</span>
             {l.variant && <span className="order-card-variant">Phân loại: {l.variant}</span>}
@@ -327,7 +327,7 @@ export const ReturnDetailPage = () => {
       <h3 className="account-subtitle">Sản phẩm</h3>
       {data.items.map((i) => (
         <div key={i.orderItemId} className="order-card-item">
-          <img src={imageOrPlaceholder(i.imageUrl)} alt="" onError={handleImgError} />
+          <img src={imageOrPlaceholder(i.imageUrl)} srcSet={imageSrcSet(i.imageUrl)} sizes="64px" alt="" onError={handleImgError} />
           <span><span className="order-card-name">{i.name}</span><span>×{i.quantity}</span></span>
           <span className="order-item-price">{formatPrice(i.refundAmount)}</span>
         </div>
