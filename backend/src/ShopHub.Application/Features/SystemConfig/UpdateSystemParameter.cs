@@ -41,6 +41,7 @@ public sealed class UpdateSystemParameterHandler(
 
         // Type check needs the stored data type, so it lives here rather than in the validator
         var error = SystemParameter.Validate(parameter.DataType, request.Value)
+                    ?? (parameter.DataType == ParameterDataType.Int ? ParameterRanges.Validate(key, request.Value) : null)
                     ?? (key == ParameterKeys.SiteMode && !SiteMode.IsValid(request.Value) ? "Chế độ chạy chỉ nhận \"demo\" hoặc \"live\"." : null);
         if (error is not null) throw new ValidationException([new ValidationFailure("value", error)]);
 
