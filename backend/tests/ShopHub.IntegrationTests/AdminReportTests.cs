@@ -397,18 +397,18 @@ public class AdminReportTests(ApiFactory factory)
     public async Task The_audit_export_holds_the_log_as_it_was_when_asked_for()
     {
         var entity = "L289-" + Guid.NewGuid().ToString("N")[..8];
-        async Task AddAsync(int n) => await factory.WithDbAsync(async db =>
+        async Task AddAsync(int n, TimeSpan later) => await factory.WithDbAsync(async db =>
         {
-            for (var i = 0; i < n; i++) db.AuditLogs.Add(new ShopHub.Domain.Iam.AuditLog(null, null, null, "UPDATE", entity, i.ToString(), null, null, DateTimeOffset.UtcNow));
+            for (var i = 0; i < n; i++) db.AuditLogs.Add(new ShopHub.Domain.Iam.AuditLog(null, null, null, "UPDATE", entity, i.ToString(), null, null, DateTimeOffset.UtcNow + later));
             await db.SaveChangesAsync();
         });
-        await AddAsync(3);
+        await AddAsync(3, TimeSpan.Zero);
         var audit = await factory.ClientWithPermissionsAsync(Permissions.AuditLogView);
         var started = await audit.PostAsJsonAsync("/api/admin/audit-logs/export-tasks", new { entity });
         started.StatusCode.Should().Be(HttpStatusCode.OK);
         var taskId = Guid.Parse((await started.ReadEnvelopeAsync()).Data.Str("id"));
-        await Task.Delay(20);
-        await AddAsync(2);
+        // Written after the click (stamped a second later: the clock does not tick between two statements here)
+        await AddAsync(2, TimeSpan.FromSeconds(1));
 
         using (var scope = factory.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<Application.Features.Seller.BulkTaskRunner>().RunAsync(taskId, CancellationToken.None);

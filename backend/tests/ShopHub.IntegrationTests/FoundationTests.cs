@@ -265,12 +265,8 @@ public class FoundationTests(ApiFactory factory)
             cmd.CommandText = sql;
             return (long)(await cmd.ExecuteScalarAsync())!;
         });
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (await CountAsync($"SELECT count(*) FROM sys.logs WHERE message LIKE '%{marker}%'") == 0)
-        {
-            DateTime.UtcNow.Should().BeBefore(deadline, "the marker reaches sys.logs");
-            await Task.Delay(250);
-        }
+        (await Eventually.TrueAsync(async () => await CountAsync($"SELECT count(*) FROM sys.logs WHERE message LIKE '%{marker}%'") > 0,
+            TimeSpan.FromSeconds(30))).Should().BeTrue("the marker reaches sys.logs");
 
         (await CountAsync($"SELECT count(*) FROM sys.logs WHERE level IN ('Error', 'Fatal') AND properties->>'RequestPath' = '{missing}'"))
             .Should().Be(0);
