@@ -204,7 +204,8 @@ public sealed class ResubmitShopHandler(IApplicationDbContext db, SellerAccess a
         await db.RetryOnStaleAsync(async () =>
         {
             var shop = await db.Shops.FirstAsync(s => s.Id == request.ShopId, ct);
-            var kyc = await db.ShopKycs.FirstAsync(k => k.ShopId == shop.Id, ct);
+            var kyc = await db.ShopKycs.FirstOrDefaultAsync(k => k.ShopId == shop.Id, ct)
+                ?? throw new Domain.Common.BusinessRuleException("Shop không có hồ sơ đăng ký để nộp lại.");
             await ShopRules.ApplyKycAsync(db, encryptor, kyc, access.UserId, shop.Type, request.Personal, request.Business, ct);
             shop.Resubmit();
             outbox.Enqueue(OutboxTypes.ShopEvent, new ShopEventPayload(shop.Id, "SUBMITTED", null));
@@ -241,7 +242,8 @@ public sealed class UpdateShopProfileValidator : AbstractValidator<UpdateShopPro
 {
     public UpdateShopProfileValidator()
     {
-        RuleFor(x => x.Description).MaximumLength(2000).WithMessage("Mô tả ngắn tối đa 2.000 ký tự.");
+        RuleFor(x => x.Description).NotNull().WithMessage("Thiếu mô tả ngắn của shop.")
+            .MaximumLength(2000).WithMessage("Mô tả ngắn tối đa 2.000 ký tự.");
         RuleFor(x => x.IntroHtml).MaximumLength(20000).WithMessage("Bài giới thiệu tối đa 20.000 ký tự.");
     }
 }

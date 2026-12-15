@@ -356,7 +356,7 @@ public record OrderWarningsDto(IReadOnlyDictionary<OrderWarningKind, int> Counts
 /// under its most urgent warning (Phase 17 item 24): khiếu nại / trả hàng → yêu cầu huỷ → quá hạn giao → quá hạn gửi → quá hạn xác nhận;
 /// counts are over every order (no silent cap) and the list is paged.
 /// </summary>
-public record OrderWarningsQuery(Guid ShopId, OrderWarningKind? Kind = null, int Page = 1, int PageSize = 20) : IRequest<OrderWarningsDto>;
+public record OrderWarningsQuery(Guid ShopId, OrderWarningKind? Kind = null, int Page = 1, int PageSize = 20) : IRequest<OrderWarningsDto>, IPagedRequest;
 
 public sealed class OrderWarningsHandler(IApplicationDbContext db, SellerAccess access, ISystemParameters parameters, IWorkingCalendar calendar, IClock clock)
     : IRequestHandler<OrderWarningsQuery, OrderWarningsDto>

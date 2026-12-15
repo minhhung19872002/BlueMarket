@@ -66,6 +66,7 @@ public static class ApiServiceExtensions
                 o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
                 // L287: so do the times of a JSON body
                 o.JsonSerializerOptions.Converters.Add(new UtcInstantJsonConverter());
+                o.JsonSerializerOptions.Converters.Add(new SaneDayJsonConverter());
             })
             .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ModelStateResponse.Create);
 

@@ -14,12 +14,20 @@ public static class UtcInstant
 {
     private static readonly TimeSpan Vietnam = TimeSpan.FromHours(7);
 
+    /// <summary>
+    /// L293: the years a client may name. Year 1 or 9999 used to reach the handlers, whose "+7 hours" or "+1 day" then left
+    /// the calendar and answered 500 (reports, gift statistics, SMS monitor, flash slots). Nothing in the programme lies
+    /// outside these years, birthdays included.
+    /// </summary>
+    public const int FirstYear = 1900, LastYear = 2199;
+
     public static bool TryParse(string? text, out DateTimeOffset value)
     {
         value = default;
         if (string.IsNullOrWhiteSpace(text)) return false;
         text = text.Trim();
         if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)) return false;
+        if (parsed.Year is < FirstYear or > LastYear) return false;
         if (parsed.Kind == DateTimeKind.Unspecified)
         {
             value = new DateTimeOffset(parsed, Vietnam).ToUniversalTime();
@@ -29,6 +37,29 @@ public static class UtcInstant
         value = withOffset.ToUniversalTime();
         return true;
     }
+
+    public static bool TryParseDay(string? text, out DateOnly value)
+    {
+        value = default;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        text = text.Trim();
+        if (!DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out value)
+            && !DateOnly.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out value)) return false;
+        return value.Year is >= FirstYear and <= LastYear;
+    }
+}
+
+/// <summary>JSON DateOnly within the years of <see cref="UtcInstant"/> (L293).</summary>
+public sealed class SaneDayJsonConverter : JsonConverter<DateOnly>
+{
+    public override DateOnly Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String && UtcInstant.TryParseDay(reader.GetString(), out var value)) return value;
+        throw new JsonException("Ngày không hợp lệ.");
+    }
+
+    public override void Write(Utf8JsonWriter writer, DateOnly value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 }
 
 /// <summary>JSON bodies (and DateTimeOffset? through System.Text.Json's nullable handling).</summary>
@@ -59,21 +90,26 @@ public sealed class UtcInstantModelBinder : IModelBinder
             if (Nullable.GetUnderlyingType(context.ModelType) is not null) context.Result = ModelBindingResult.Success(null);
             return Task.CompletedTask;
         }
-        if (UtcInstant.TryParse(text, out var value))
-        {
-            context.Result = ModelBindingResult.Success(value);
+        var day = (Nullable.GetUnderlyingType(context.ModelType) ?? context.ModelType) == typeof(DateOnly);
+        if (day ? UtcInstant.TryParseDay(text, out var date) && Bind(context, date) : UtcInstant.TryParse(text, out var value) && Bind(context, value))
             return Task.CompletedTask;
-        }
         context.ModelState.TryAddModelError(context.ModelName,
             context.ModelMetadata.ModelBindingMessageProvider.AttemptedValueIsInvalidAccessor(text, context.ModelMetadata.GetDisplayName()));
         return Task.CompletedTask;
+    }
+
+    private static bool Bind(ModelBindingContext context, object value)
+    {
+        context.Result = ModelBindingResult.Success(value);
+        return true;
     }
 }
 
 public sealed class UtcInstantModelBinderProvider : IModelBinderProvider
 {
     public IModelBinder? GetBinder(ModelBinderProviderContext context) =>
-        (context.Metadata.ModelType == typeof(DateTimeOffset) || context.Metadata.ModelType == typeof(DateTimeOffset?))
+        (context.Metadata.ModelType == typeof(DateTimeOffset) || context.Metadata.ModelType == typeof(DateTimeOffset?)
+            || context.Metadata.ModelType == typeof(DateOnly) || context.Metadata.ModelType == typeof(DateOnly?))
         && context.BindingInfo.BindingSource != BindingSource.Body
             ? new UtcInstantModelBinder()
             : null;
