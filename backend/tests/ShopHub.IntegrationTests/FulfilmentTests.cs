@@ -261,6 +261,58 @@ public class FulfilmentTests(ApiFactory factory)
 
     // ---------- cancellations ----------
 
+    // Wave 3: every action called straight at the API, out of turn, is refused with a Vietnamese 4xx (never a 200 or 500)
+    // and leaves the order where it was
+    [Fact]
+    public async Task Order_actions_out_of_turn_are_refused_and_change_nothing()
+    {
+        var p = await PlaceAsync();
+        var buyer = p.Buyer.Client;
+        var itemId = await factory.WithDbAsync(db => db.OrderItems.Where(i => i.OrderId == p.OrderId).Select(i => i.Id).SingleAsync());
+        var orderUrl = $"/api/seller/shops/{p.Store.ShopId}/orders/{p.OrderId}";
+        var review = new { rating = 5, content = "Hàng tốt lắm, giao nhanh.", tags = Array.Empty<string>(), anonymous = false, mediaAssetIds = Array.Empty<Guid>() };
+        var returnBody = new { type = "RefundOnly", reason = "MissingItem", description = "Thiếu một món trong hộp.", lines = new[] { new { orderItemId = itemId, quantity = 1 } },
+            evidenceAssetIds = Array.Empty<Guid>() };
+
+        async Task RefusedAsync(string what, Task<HttpResponseMessage> call)
+        {
+            var res = await call;
+            ((int)res.StatusCode).Should().BeOneOf([400, 404, 409], $"{what}: {await res.Content.ReadAsStringAsync()}");
+            (await res.ReadEnvelopeAsync()).Message.Should().NotBeNullOrWhiteSpace(what);
+        }
+
+        // Waiting for the shop: not received, not reviewed, no return, no "please cancel" (a direct cancel is open)
+        await RefusedAsync("nhận hàng khi chưa giao", buyer.PostAsync($"/api/orders/{p.Code}/received", null));
+        await RefusedAsync("đánh giá khi chưa giao", buyer.PostAsJsonAsync($"/api/orders/{p.Code}/items/{itemId}/review", review));
+        await RefusedAsync("trả hàng khi chưa giao", buyer.PostAsJsonAsync($"/api/orders/{p.Code}/returns", returnBody));
+        await RefusedAsync("shop trả lời yêu cầu huỷ không có", p.Seller.PostAsJsonAsync($"{orderUrl}/cancel-request", new { approve = true, rejectReason = (string?)null }));
+        (await OrderAsync(p.OrderId)).Status.Should().Be(OrderStatus.PendingConfirmation);
+
+        (await buyer.PostAsJsonAsync($"/api/orders/{p.Code}/cancel", new { reason = "Đổi ý" })).EnsureSuccessStatusCode();
+        var stock = await factory.WithDbAsync(db => db.Skus.Where(s => s.Id == p.SkuId).Select(s => s.Stock).SingleAsync());
+
+        // Cancelled: nothing moves it any more
+        await RefusedAsync("huỷ lại", buyer.PostAsJsonAsync($"/api/orders/{p.Code}/cancel", new { reason = "Đổi ý" }));
+        await RefusedAsync("xin huỷ đơn đã huỷ", buyer.PostAsJsonAsync($"/api/orders/{p.Code}/cancel-request", new { reason = "Đổi ý" }));
+        await RefusedAsync("nhận đơn đã huỷ", buyer.PostAsync($"/api/orders/{p.Code}/received", null));
+        await RefusedAsync("đánh giá đơn đã huỷ", buyer.PostAsJsonAsync($"/api/orders/{p.Code}/items/{itemId}/review", review));
+        await RefusedAsync("trả hàng đơn đã huỷ", buyer.PostAsJsonAsync($"/api/orders/{p.Code}/returns", returnBody));
+        await RefusedAsync("shop huỷ đơn đã huỷ", p.Seller.PostAsJsonAsync($"{orderUrl}/cancel", new { reason = "Hết hàng" }));
+        var prepared = await p.Seller.PostAsJsonAsync($"/api/seller/shops/{p.Store.ShopId}/orders/prepare",
+            new { orderIds = new[] { p.OrderId }, pickupMethod = "Pickup", pickupSlot = "08:00 - 12:00" });
+        if (prepared.IsSuccessStatusCode)
+        {
+            var row = (await prepared.ReadEnvelopeAsync()).Data[0];
+            row.GetProperty("ok").GetBoolean().Should().BeFalse("chuẩn bị hàng cho đơn đã huỷ");
+            row.Str("error").Should().NotBeNullOrWhiteSpace();
+        }
+        else ((int)prepared.StatusCode).Should().BeOneOf([400, 409]);
+
+        (await OrderAsync(p.OrderId)).Status.Should().Be(OrderStatus.Cancelled);
+        (await factory.WithDbAsync(db => db.Skus.Where(s => s.Id == p.SkuId).Select(s => s.Stock).SingleAsync())).Should().Be(stock, "tồn kho không đổi");
+        (await factory.WithDbAsync(db => db.Shipments.CountAsync(s => s.OrderId == p.OrderId))).Should().Be(0);
+    }
+
     [Fact]
     public async Task Buyer_cancels_before_confirmation_and_gets_stock_voucher_and_coins_back()
     {
