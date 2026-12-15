@@ -125,6 +125,40 @@ public class StablePagingOrderTests
 
         problems.Should().BeEmpty();
     }
+
+    // L291: pages cut by hand (.Skip(page…).Take(…) on a database query) follow the same rule. The admin ledger was sorted by
+    // (posted at, transaction, debit/credit); a transaction has several credits, so a row sat on two pages and another on none.
+    private static readonly Regex HandPagedCall = new(@"\.Skip\(\s*\(\s*(Math\.Max\()?\s*(request\.|q\.)?[Pp]age\b[^;]*?Async\s*\(", RegexOptions.Singleline);
+    private static readonly Regex AnyOrdering = new(
+        @"\.(OrderBy|OrderByDescending|ThenBy|ThenByDescending)\s*\(\s*(\w+)\s*=>\s*\2\.(\w+)\s*\)|\borderby\s+([^\n]+?)\s*(\n|select\b)",
+        RegexOptions.Singleline);
+
+    /// <summary>Hand-paged queries whose ordering is built elsewhere (why the key is unique).</summary>
+    private static readonly Dictionary<string, string> HandPagedElsewhere = new()
+    {
+        ["BreakGlassFeatures.cs"] = "BreakGlassRows.Query orders by RequestedAt, then Id",
+    };
+
+    [Fact]
+    public void Every_hand_paged_database_query_ends_its_ordering_with_a_unique_key()
+    {
+        var problems = new List<string>();
+        foreach (var file in RepoFiles.AllSourceFiles().Where(f => !HandPagedElsewhere.ContainsKey(Path.GetFileName(f)) && !f.EndsWith("Paging.cs", StringComparison.Ordinal)))
+        {
+            var src = RepoFiles.WithoutComments(File.ReadAllText(file));
+            foreach (Match call in HandPagedCall.Matches(src))
+            {
+                var before = src[Math.Max(0, call.Index - 1500)..call.Index];
+                var last = AnyOrdering.Matches(before).LastOrDefault();
+                var key = last is null ? "" : last.Groups[3].Success && last.Groups[3].Value.Length > 0 ? last.Groups[3].Value
+                    : last.Groups[4].Value.Split(',').Last().Trim().Split(' ')[0].Split('.').Last();
+                if (key != "Id")
+                    problems.Add($"{RepoFiles.Relative(file)}: trang cắt tay (.Skip) sắp xếp không kết thúc bằng khoá duy nhất (Id) — khoá cuối: '{key}'");
+            }
+        }
+
+        problems.Should().BeEmpty(string.Join("\n", problems));
+    }
 }
 
 public class SystemParameterReadersTests

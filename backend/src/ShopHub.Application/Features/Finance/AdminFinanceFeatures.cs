@@ -145,7 +145,7 @@ public sealed class LedgerEntriesHandler(IApplicationDbContext db) : IRequestHan
                     join t in db.LedgerTransactions.AsNoTracking() on e.TransactionId equals t.Id
                     where (request.AccountType == null || a.Type == request.AccountType) && (request.OwnerId == null || a.OwnerId == request.OwnerId)
                           && (request.RefType == null || e.RefType == request.RefType) && (request.RefId == null || e.RefId == request.RefId)
-                    orderby e.PostedAt descending, e.TransactionId, e.Direction
+                    orderby e.PostedAt descending, e.TransactionId, e.Direction, e.Id
                     select new LedgerEntryDto(e.Id, e.TransactionId, t.Kind, a.OwnerType, a.OwnerId, a.Type, e.Direction, e.Amount, e.RefType, e.RefId,
                         e.Description, e.PostedAt);
         return new PagedResult<LedgerEntryDto>(await query.Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(ct),

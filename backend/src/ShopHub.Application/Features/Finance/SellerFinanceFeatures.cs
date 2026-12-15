@@ -94,7 +94,7 @@ public sealed class ShopReleasedEarningsHandler(IApplicationDbContext db, Seller
         var query = from i in db.SettlementItems.AsNoTracking()
                     join o in db.Orders.AsNoTracking() on i.OrderId equals o.Id
                     where i.ShopId == request.ShopId && (fromAt == null || i.ReleasedAt >= fromAt) && (toAt == null || i.ReleasedAt < toAt)
-                    orderby i.ReleasedAt descending, o.Code
+                    orderby i.ReleasedAt descending, o.Code, i.Id
                     select new EarningDto(o.Id, o.Code, o.CompletedAt, null, false, i.Goods, i.ShopDiscount, i.RefundsBorne, i.FixedFee, i.PaymentFee,
                         i.ServiceFee, i.Net, i.ReleasedAt);
         return new PagedResult<EarningDto>(await query.Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(ct),
