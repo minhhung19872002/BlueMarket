@@ -256,6 +256,7 @@ internal static class OrderDetails
         var lineIds = order.Items.Select(i => i.Id).ToList();
         var reviewed = await db.Reviews.CountAsync(r => lineIds.Contains(r.OrderItemId), ct);
         var openReturns = await db.ReturnItems.AnyAsync(i => lineIds.Contains(i.OrderItemId) && i.IsOpen, ct);
+        var returnInProgress = await OpenReturns.AnyAsync(db, order.Id, ct);
         var shop = await db.Shops.AsNoTracking().SingleAsync(s => s.Id == order.ShopId, ct);
         var checkout = await db.CheckoutSessions.AsNoTracking().SingleAsync(c => c.Id == order.CheckoutId, ct);
         var carrier = await db.Carriers.AsNoTracking().Where(c => c.Code == order.CarrierCode).Select(c => c.Name).FirstOrDefaultAsync(ct);
@@ -294,7 +295,7 @@ internal static class OrderDetails
             Pay: order.Status == OrderStatus.PendingPayment,
             Cancel: order.Status is OrderStatus.PendingPayment or OrderStatus.PendingConfirmation,
             RequestCancel: order.Status == OrderStatus.ReadyToShip && !pendingRequest && cancel?.Status != CancelRequestStatus.Rejected,
-            ConfirmReceived: order.Status == OrderStatus.Delivered,
+            ConfirmReceived: order.Status == OrderStatus.Delivered && !returnInProgress,
             BuyAgain: order.Status is OrderStatus.Completed or OrderStatus.Cancelled or OrderStatus.Delivered or OrderStatus.Returned,
             Review: order.Status == OrderStatus.Completed && reviewDeadline > now && reviewed < order.Items.Count,
             Return: order.Status is OrderStatus.Delivered or OrderStatus.Completed && returnDeadline > now && !openReturns);

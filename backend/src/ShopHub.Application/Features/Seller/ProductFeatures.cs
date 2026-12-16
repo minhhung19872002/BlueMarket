@@ -133,6 +133,9 @@ public sealed class ProductInputValidator : AbstractValidator<ProductInput>
         RuleFor(x => x.WeightG).InclusiveBetween(1, 1_000_000).WithMessage("Cân nặng phải từ 1 g đến 1.000 kg.");
         RuleFor(x => x.Media).NotNull().Must(m => m.Count >= 1).WithMessage("Sản phẩm cần ít nhất 1 ảnh.");
         RuleFor(x => x.Tiers).NotNull().Must(t => t.Count <= Product.MaxTiers).WithMessage("Sản phẩm có tối đa 2 tầng phân loại.");
+        // L301: each attribute once — a repeated id reached ToDictionary in ProductWriter (500)
+        RuleFor(x => x.Attributes).Must(a => a is null || a.Select(x => x.AttributeId).Distinct().Count() == a.Count)
+            .WithMessage("Mỗi thuộc tính chỉ được khai báo một lần.");
         RuleFor(x => x.Skus).NotNull().Must(s => s.Count >= 1).WithMessage("Sản phẩm cần ít nhất một SKU.")
             .Must(s => s.Count <= 400).WithMessage("Tối đa 400 SKU cho một sản phẩm.");
         RuleForEach(x => x.Skus).ChildRules(sku =>

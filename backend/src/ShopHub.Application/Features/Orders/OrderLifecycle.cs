@@ -339,15 +339,18 @@ public sealed class OrderAutomationService(
         var now = clock.UtcNow;
         await penalties.RecomputeExpiredAsync(ct);
         var completed = 0;
-        foreach (var id in await db.Orders.AsNoTracking().Where(o => o.Status == OrderStatus.Delivered && o.AutoCompleteAt <= now)
+        // L302: paused while a return / refund request is being handled; completes on the next run once it has ended
+        foreach (var id in await db.Orders.AsNoTracking().Where(o => o.Status == OrderStatus.Delivered && o.AutoCompleteAt <= now
+                                                                     && !db.ReturnRequests.Any(r => r.OrderId == o.Id && r.Status != ReturnStatus.Refunded
+                                                                                                    && r.Status != ReturnStatus.Closed && r.Status != ReturnStatus.Cancelled))
                      .OrderBy(o => o.AutoCompleteAt).ThenBy(o => o.Id).Select(o => o.Id).Take(500).ToListAsync(ct))
         {
-            if (await OneAsync(id, order =>
+            if (await OneAsync(id, async order =>
                 {
-                    if (order.Status != OrderStatus.Delivered) return Task.FromResult(false);
+                    if (order.Status != OrderStatus.Delivered || await OpenReturns.AnyAsync(db, order.Id, ct)) return false;
                     OrderStateMachine.Transition(order, OrderStatus.Completed, OrderActor.System, null, "Tự động hoàn thành", now);
                     outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Completed, null));
-                    return Task.FromResult(true);
+                    return true;
                 }, ct)) completed++;
         }
 

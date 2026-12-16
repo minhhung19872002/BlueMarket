@@ -112,6 +112,35 @@ public class AftercareTests(ApiFactory factory)
             lines = new[] { new { orderItemId = b.ItemId, quantity } }, evidenceAssetIds = new[] { evidence },
         });
 
+    // L302 (deep test, round C): "Đã nhận hàng" went through while a return request was still waiting for the shop, and the
+    // auto-complete job did the same. Both wait until the request has ended (as Shopee).
+    [Fact]
+    public async Task An_order_with_a_return_in_progress_is_neither_confirmed_received_nor_auto_completed()
+    {
+        var b = await BuyAsync(2, complete: false);
+        var created = (await (await ReturnAsync(b, 1, await UploadAsync(b.Buyer.Client, "evidence"))).ReadEnvelopeAsync()).Data;
+
+        var received = await b.Buyer.Client.PostAsync($"/api/orders/{b.Code}/received", null);
+        received.StatusCode.Should().Be(HttpStatusCode.Conflict, await received.Content.ReadAsStringAsync());
+        var detail = (await (await b.Buyer.Client.GetAsync($"/api/orders/{b.Code}")).ReadEnvelopeAsync()).Data;
+        detail.GetProperty("actions").GetProperty("confirmReceived").GetBoolean().Should().BeFalse("nút \"Đã nhận hàng\" tắt khi đang trả hàng");
+
+        async Task<string> AutoCompleteAsync()
+        {
+            await factory.WithDbAsync(db => db.Orders.Where(o => o.Id == b.OrderId)
+                .ExecuteUpdateAsync(u => u.SetProperty(o => o.AutoCompleteAt, DateTimeOffset.UtcNow.AddMinutes(-1))));
+            using (var scope = factory.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<Application.Features.Orders.OrderAutomationService>().RunAsync(CancellationToken.None);
+            return await factory.WithDbAsync(db => db.Orders.Where(o => o.Id == b.OrderId).Select(o => o.Status.ToString()).SingleAsync());
+        }
+        (await AutoCompleteAsync()).Should().Be("Delivered", "tự hoàn thành tạm dừng khi đang trả hàng");
+
+        // The buyer withdraws the request: the order completes on the next run
+        (await b.Buyer.Client.PostAsJsonAsync($"/api/returns/{created.Str("code")}/cancel", new { reason = "Đã liên hệ shop, không trả nữa" }))
+            .EnsureSuccessStatusCode();
+        (await AutoCompleteAsync()).Should().Be("Completed");
+    }
+
     // ---------- reviews ----------
 
     [Fact]

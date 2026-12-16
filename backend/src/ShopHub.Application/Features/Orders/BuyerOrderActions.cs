@@ -131,12 +131,23 @@ public sealed class ConfirmReceivedHandler(IApplicationDbContext db, OrderLocks 
         var orderId = await BuyerOrders.OwnIdAsync(db, currentUser, request.Code, ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         var order = await locks.LockAsync(orderId, ct);
+        // L302: not while a return / refund request is still being handled (as Shopee: the button is off until it ends)
+        if (await OpenReturns.AnyAsync(db, order.Id, ct))
+            throw new ConflictException("Đơn đang có yêu cầu trả hàng / hoàn tiền chưa xử lý xong, chưa thể xác nhận đã nhận hàng.", "RETURN_OPEN");
         OrderStateMachine.Transition(order, OrderStatus.Completed, OrderActor.Buyer, currentUser.UserId, "Người mua đã nhận được hàng", clock.UtcNow);
         outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Completed, null));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return Unit.Value;
     }
+}
+
+/// <summary>A return / refund request of the order still being handled (not refunded, closed or cancelled).</summary>
+public static class OpenReturns
+{
+    public static Task<bool> AnyAsync(IApplicationDbContext db, Guid orderId, CancellationToken ct) =>
+        db.ReturnRequests.AnyAsync(r => r.OrderId == orderId && r.Status != ReturnStatus.Refunded && r.Status != ReturnStatus.Closed
+                                        && r.Status != ReturnStatus.Cancelled, ct);
 }
 
 public record BuyAgainResultDto(int Added, IReadOnlyList<string> Skipped);

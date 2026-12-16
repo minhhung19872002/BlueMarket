@@ -122,6 +122,29 @@ public class MalformedInputTests(ApiFactory factory)
         failures.Should().BeEmpty(string.Join(" | ", failures));
     }
 
+    // L301: the same attribute twice (fuzz sent 50,000 copies) reached a ToDictionary in the product writer — a 500
+    [Fact]
+    public async Task A_product_naming_the_same_attribute_twice_is_a_400()
+    {
+        var store = await factory.CreateStoreAsync(products: [new("Bút Lông", "Đèn Bàn", 10_000, 5, "Việt Nam")]);
+        var user = await factory.CreateUserAsync(Permissions.All);
+        await factory.WithDbAsync(async db =>
+        {
+            db.ShopStaff.Add(new Domain.Shops.ShopStaff(store.ShopId, user.Id, Domain.Shops.ShopStaffRole.Manager, ShopPermissions.All));
+            await db.SaveChangesAsync();
+        });
+        var attribute = Guid.NewGuid();
+        var res = await user.Client.PostAsJsonAsync($"/api/seller/shops/{store.ShopId}/products", new
+        {
+            categoryId = Guid.NewGuid(), name = "Bút thử", description = "x", condition = "New", weightG = 100,
+            media = new[] { new { assetId = Guid.NewGuid(), optionValue = (string?)null } }, tiers = Array.Empty<object>(),
+            attributes = new[] { new { attributeId = attribute, values = new[] { "A" } }, new { attributeId = attribute, values = new[] { "B" } } },
+            skus = new[] { new { price = 10_000, originalPrice = 10_000, stock = 1, isActive = true } },
+        });
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await res.Content.ReadAsStringAsync()).Should().Contain("\"field\":\"attributes\"");
+    }
+
     // L301: removing from the wishlist a product the shop has since deleted (hidden by the query filter) was a 500
     [Fact]
     public async Task Removing_a_deleted_product_from_the_wishlist_is_not_an_error()
