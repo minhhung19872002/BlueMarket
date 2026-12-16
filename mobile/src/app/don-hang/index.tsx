@@ -12,6 +12,7 @@ import { ordersApi, proxyLabel, returnsApi, type FullOrderSummary, type ReturnIn
 import { COUNTED, ORDER_TABS as TABS, tabFromParam } from '@/features/orders/tabs';
 import type { OrderTab } from '@/lib/types';
 import { useTranslation } from '@/i18n';
+import { listActions, type ListAction } from '@/features/orders/listActions';
 
 // M50 – Đơn mua (UC44–UC49) as tabs with counts; "Chờ xác nhận" and "Chờ lấy hàng" are separate tabs (features/orders/tabs.ts).
 
@@ -73,21 +74,18 @@ export default function Orders() {
   });
 
   const actions = (o: FullOrderSummary) => {
-    const buttons: { title: string; onPress: () => void; primary?: boolean; id: string }[] = [];
-    // Q44: an order placed for me by a union officer is read-only for me (the officer acts on it)
-    if (o.proxy?.placedForMe) return buttons;
-    if (o.status === 'PendingConfirmation' || o.status === 'ReadyToShip' || o.status === 'PendingPayment') {
-      buttons.push({ id: 'cancel', title: t('orders.actions.cancel'), onPress: () => void startCancel(o.code) });
-      buttons.push({ id: 'chat', title: t('orders.actions.contactShop'), onPress: () => router.push(`/chat/shop/${o.shopId}` as never) });
-    }
-    if (o.status === 'Shipping') buttons.push({ id: 'received', title: t('orders.actions.received'), primary: true, onPress: () => received(o.code) });
-    if (o.status === 'Delivered' || o.status === 'Completed') {
-      buttons.push({ id: 'review', title: t('orders.actions.review'), primary: true, onPress: () => router.push(`/don-hang/danh-gia/${o.code}`) });
-      buttons.push({ id: 'again', title: t('orders.actions.buyAgain'), onPress: () => buyAgain(o.code) });
-      buttons.push({ id: 'return', title: t('orders.actions.return'), onPress: () => router.push(`/don-hang/tra-hang/${o.code}`) });
-    }
-    if (o.status === 'Cancelled') buttons.push({ id: 'again', title: t('orders.actions.buyAgain'), primary: true, onPress: () => buyAgain(o.code) });
-    return buttons;
+    // L303: which buttons follows the server's rules for the status (listActions); the first one is the primary
+    const make: Record<ListAction, { title: string; onPress: () => void }> = {
+      cancel: { title: t('orders.actions.cancel'), onPress: () => void startCancel(o.code) },
+      chat: { title: t('orders.actions.contactShop'), onPress: () => router.push(`/chat/shop/${o.shopId}` as never) },
+      received: { title: t('orders.actions.received'), onPress: () => received(o.code) },
+      review: { title: t('orders.actions.review'), onPress: () => router.push(`/don-hang/danh-gia/${o.code}`) },
+      again: { title: t('orders.actions.buyAgain'), onPress: () => buyAgain(o.code) },
+      return: { title: t('orders.actions.return'), onPress: () => router.push(`/don-hang/tra-hang/${o.code}`) },
+    };
+    return listActions(o.status, !!o.proxy?.placedForMe).map((id, i) => ({
+      id, ...make[id], primary: i === 0 && id !== 'cancel' && id !== 'chat' ? true : undefined,
+    }));
   };
 
   const orderCard = (o: FullOrderSummary) => {

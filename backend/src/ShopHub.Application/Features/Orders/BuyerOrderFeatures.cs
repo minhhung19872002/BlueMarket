@@ -313,7 +313,8 @@ internal static class OrderDetails
                 .Select(h => new OrderHistoryDto(h.FromStatus, h.ToStatus, OrderStateMachine.Label(h.ToStatus), h.ActorType, h.Reason, h.OccurredAt)).ToList(),
             shipment is null ? null : ShipmentDto.From(shipment, carrier),
             cancel is null ? null : new CancelRequestDto(cancel.Id, cancel.Reason, cancel.Status, cancel.CreatedAt, cancel.DueAt, cancel.RejectReason),
-            actions, order.AutoCompleteAt, parcels, cancelsWith, proxy,
+            // L302: no auto-complete date while a return is handled
+            actions, returnInProgress ? null : order.AutoCompleteAt, parcels, cancelsWith, proxy,
             gift.GetValueOrDefault(Domain.Gift.GiftTransactionKind.Spend), gift.GetValueOrDefault(Domain.Gift.GiftTransactionKind.Refund));
     }
 }

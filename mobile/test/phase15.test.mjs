@@ -108,3 +108,17 @@ test('ATTT 2.1b (Phase 17 item 35): a session the server closed for idling shows
   assert.match(api, /onSignedOut\?\.\(\(e\.data as \{ reason\?: string \} \| null\)\?\.reason === 'SESSION_IDLE_TIMEOUT'\)/);
   assert.match(readFileSync(new URL('../src/lib/auth.tsx', import.meta.url), 'utf8'), /setSignedOutHandler\(\(idle\) => \{\s*if \(idle\) setExpired\(true\)/);
 });
+
+test('L303: an order card offers only what the server allows for its status', async () => {
+  const { listActions } = await import('../src/features/orders/listActions.ts');
+  // Shipping cannot become Completed directly (OrderStateMachine): no "Đã nhận hàng" until delivered
+  assert.deepEqual(listActions('Shipping'), []);
+  assert.ok(listActions('Delivered').includes('received'));
+  // A review is accepted only once the order is completed
+  assert.ok(!listActions('Delivered').includes('review'));
+  assert.equal(listActions('Completed')[0], 'review');
+  assert.ok(!listActions('Completed').includes('received'));
+  assert.deepEqual(listActions('Cancelled'), ['again']);
+  assert.deepEqual(listActions('Delivered', true), []);
+  for (const s of ['PendingPayment', 'PendingConfirmation', 'ReadyToShip']) assert.deepEqual(listActions(s), ['cancel', 'chat']);
+});
