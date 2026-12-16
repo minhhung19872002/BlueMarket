@@ -105,6 +105,26 @@ public sealed class CatalogSeeder(
         var now = clock.UtcNow;
         var created = 0;
         var logos = new Dictionary<string, string>();
+        // L305: the sample tax code came from the count of shops made in this run — a later run that added one sample shop gave
+        // it the code of the first shop of an earlier run (two shops, one tax code, against UC07). Codes now follow the shop's
+        // place in the sample list and skip any code already held; sample shops that already share one get a free code.
+        var taxCodes = (await db.ShopKycs.IgnoreQueryFilters().Where(k => k.TaxCode != null).Select(k => k.TaxCode!).ToListAsync(ct)).ToHashSet();
+        string FreeTaxCode(long from)
+        {
+            var code = from;
+            while (!taxCodes.Add($"{code}")) code++;
+            return $"{code}";
+        }
+        var shared = await db.ShopKycs.IgnoreQueryFilters()
+            .Where(k => k.TaxCode != null && db.ShopKycs.IgnoreQueryFilters().Count(o => o.TaxCode == k.TaxCode) > 1)
+            .OrderBy(k => k.TaxCode).ThenBy(k => k.CreatedAt).ThenBy(k => k.Id).ToListAsync(ct);
+        foreach (var group in shared.GroupBy(k => k.TaxCode))
+            foreach (var kyc in group.Skip(1).Where(k => k.LegalName.EndsWith("(dữ liệu mẫu)", StringComparison.Ordinal)))
+            {
+                kyc.CorrectIdentity(kyc.LegalName, FreeTaxCode(3_700_000_000L + seed.Shops.Count));
+                logger.LogWarning("Sample shop {ShopId} shared a tax code with another shop; given a free one", kyc.ShopId);
+            }
+        if (shared.Count > 0) await db.SaveChangesAsync(ct);
         for (var index = 0; index < seed.Shops.Count; index++)
         {
             var s = seed.Shops[index];
@@ -135,7 +155,7 @@ public sealed class CatalogSeeder(
             db.ShopWarehouses.Add(warehouse);
 
             var kyc = new ShopKyc(shop.Id);
-            kyc.SetBusiness($"Công ty TNHH {s.Name} (dữ liệu mẫu)", $"{3700000000 + created}", "seed/no-file.pdf");
+            kyc.SetBusiness($"Công ty TNHH {s.Name} (dữ liệu mẫu)", FreeTaxCode(3_700_000_000L + index), "seed/no-file.pdf");
             kyc.Review(true, ownerId, null, now);
             db.ShopKycs.Add(kyc);
 

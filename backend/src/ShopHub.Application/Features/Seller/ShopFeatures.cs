@@ -61,6 +61,23 @@ public record MyShopDto(
 
 internal static class ShopRules
 {
+    /// <summary>
+    /// L304: "one tax code, one shop" and "one shop name" are checked before the insert; requests sent at the same moment all
+    /// passed the check. Every check-then-write of a shop's name or tax code takes these locks first, inside its transaction
+    /// (same keys as the identity-change approval; always name before tax code, so two holders never wait on each other).
+    /// </summary>
+    public static async Task LockIdentityAsync(IApplicationDbContext db, string? slug, string? taxCode, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(slug)) await db.LockAsync($"shop-name:{slug}", ct);
+        if (!string.IsNullOrWhiteSpace(taxCode)) await db.LockAsync($"tax-code:{taxCode.Trim()}", ct);
+    }
+
+    public static Task<bool> NameTakenAsync(IApplicationDbContext db, Guid? exceptShopId, string name, string slug, CancellationToken ct)
+    {
+        var lower = name.ToLower();
+        return db.Shops.AnyAsync(s => s.Id != exceptShopId && (s.Slug == slug || s.Name.ToLower() == lower), ct);
+    }
+
     public static async Task EnsureWarehouseAsync(IApplicationDbContext db, WarehouseInput w, CancellationToken ct)
     {
         var codes = new[] { w.ProvinceCode, w.WardCode };
@@ -156,6 +173,14 @@ public sealed class RegisterShopHandler(IApplicationDbContext db, SellerAccess a
     public async Task<Guid> Handle(RegisterShopCommand request, CancellationToken ct)
     {
         var userId = access.UserId;
+        var name = request.Name.Trim();
+        var slug = Slug.From(name);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        // L304: one application at a time per person, per name and per tax code — then the checks
+        await db.LockAsync($"shop-apply:{userId}", ct);
+        await ShopRules.LockIdentityAsync(db, slug, request.Type == ShopType.Business ? request.Business?.TaxCode : null, ct);
+        if (await ShopRules.NameTakenAsync(db, null, name, slug, ct))
+            throw new ConflictException("Đã có cửa hàng cùng tên. Vui lòng chọn tên khác.", "SHOP_NAME_TAKEN");
         if (await db.Shops.AnyAsync(s => s.OwnerId == userId && s.Status == ShopStatus.PendingReview, ct))
             throw new ConflictException("Bạn đang có một hồ sơ shop chờ duyệt.", "SHOP_PENDING_EXISTS");
         await ShopRules.EnsureWarehouseAsync(db, request.Warehouse, ct);
@@ -164,7 +189,7 @@ public sealed class RegisterShopHandler(IApplicationDbContext db, SellerAccess a
         if (chosen.Any(c => !active.Contains(c)))
             throw new ValidationException([new ValidationFailure("carrierCodes", "Đơn vị vận chuyển không hợp lệ hoặc đang tạm ngưng.")]);
 
-        var shop = new Shop(userId, request.Name, Slug.From(request.Name), request.Type);
+        var shop = new Shop(userId, name, slug, request.Type);
         shop.UpdateProfile(request.Description ?? string.Empty, null, null);
         db.Shops.Add(shop);
         db.ShopStaff.Add(new ShopStaff(shop.Id, userId, ShopStaffRole.Owner, ShopPermissions.All));
@@ -187,8 +212,8 @@ public sealed class RegisterShopHandler(IApplicationDbContext db, SellerAccess a
             request.Bank.AccountName, isDefault: true));
 
         outbox.Enqueue(OutboxTypes.ShopEvent, new ShopEventPayload(shop.Id, "SUBMITTED", null));
-        // Unique index on the shop name is the real guard against two parallel registrations
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return shop.Id;
     }
 }
@@ -203,13 +228,17 @@ public sealed class ResubmitShopHandler(IApplicationDbContext db, SellerAccess a
         await access.RequireAsync(request.ShopId, ShopPermissions.SettingsManage, ct);
         await db.RetryOnStaleAsync(async () =>
         {
+            await using var tx = await db.BeginTransactionAsync(ct);
             var shop = await db.Shops.FirstAsync(s => s.Id == request.ShopId, ct);
+            // L304: a rejected shop takes its tax code back — under the same lock as a new registration
+            await ShopRules.LockIdentityAsync(db, null, shop.Type == ShopType.Business ? request.Business?.TaxCode : null, ct);
             var kyc = await db.ShopKycs.FirstOrDefaultAsync(k => k.ShopId == shop.Id, ct)
                 ?? throw new Domain.Common.BusinessRuleException("Shop không có hồ sơ đăng ký để nộp lại.");
             await ShopRules.ApplyKycAsync(db, encryptor, kyc, access.UserId, shop.Type, request.Personal, request.Business, ct);
             shop.Resubmit();
             outbox.Enqueue(OutboxTypes.ShopEvent, new ShopEventPayload(shop.Id, "SUBMITTED", null));
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         });
         return Unit.Value;
     }

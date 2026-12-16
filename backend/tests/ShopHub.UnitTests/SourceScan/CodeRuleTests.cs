@@ -687,3 +687,52 @@ public class DiacriticFreeSearchTests
         offenders.Should().BeEmpty("tìm kiếm không dấu (SPEC mục 4): bọc cả hai vế bằng DbText.Unaccent");
     }
 }
+
+public class OnlyOneRuleTests
+{
+    // L304 (deep test, round D): "one tax code, one shop" was an AnyAsync check before the insert with nothing holding it — six
+    // registrations sent at once made six shops. A handler that checks an "only one" rule (conflict code *_TAKEN, *_EXISTS,
+    // *_RUNNING, ALREADY_*) with AnyAsync either holds an advisory lock for it or names the unique index that backs it here.
+    private static readonly Regex Handler = new(@"(?=public async Task<[^\n]*> Handle\()");
+    private static readonly Regex Check = new(@"AnyAsync\(");
+    private static readonly Regex OnlyOne = new(@"ConflictException\([^;]*""(\w*_TAKEN|\w*_EXISTS|\w*_RUNNING|ALREADY_\w*)""");
+    private static readonly Regex Locked = new(@"\bLockAsync\(|InLockedTransactionAsync\(|LockIdentityAsync\(|locks\.LockAsync\(");
+    private static readonly Dictionary<string, string> IndexBacked = new()
+    {
+        ["AccountFeatures.cs"] = "iam.users (email), (phone) unique — the check only stops an OTP being sent for a taken contact",
+        ["AuthCommands.cs"] = "iam.users (phone), (email), (username) unique",
+        ["DivisionAdminFeatures.cs"] = "pk_admin_divisions (code)",
+        ["IamAdminFeatures.cs"] = "iam.roles (code) unique",
+        ["PlatformAdminFeatures.cs"] = "catalog.brands (slug), catalog.product_reports (product_id, reporter_id) open — unique",
+        ["SecurityAdminFeatures.cs"] = "iam.admin_ip_rules (cidr) unique",
+        ["SystemMasterDataFeatures.cs"] = "catalog.system_master_items (kind, name) unique",
+        ["CrmCatalogFeatures.cs"] = "crm.customer_statuses / customer_tiers (code) unique",
+        ["MemberAdminFeatures.cs"] = "iam.union_organizations (code) unique",
+        ["MemberFeatures.cs"] = "iam.member_profiles (member_code) unique",
+        ["ReviewFeatures.cs"] = "engage.reviews (order_item_id) unique",
+        ["PartnerFeatures.cs"] = "shop.partners (shop_id, code) unique",
+        ["StaffFeatures.cs"] = "shop.shop_staff (shop_id, user_id); operator staff: iam.users (phone), (email), (username) — unique",
+        ["CrmCustomerFeatures.cs"] = "iam.users (phone), (email) unique",
+        ["MasterDataFeatures.cs"] = "catalog.shop_master_items (shop_id, kind, name), (shop_id, kind, code) unique",
+        ["LegalDocumentFeatures.cs"] = "only files a request; the approval re-checks the tax code under the tax-code lock",
+        ["EngageFeatures.cs"] = "shop.shop_followers (shop_id, user_id) unique",
+        ["ContentFeatures.cs"] = "sys.cms_pages (slug) unique",
+        ["PostFeatures.cs"] = "content.posts (slug) unique",
+        ["SellerOrderFeatures.cs"] = "sales.order_cancel_requests (order_id) pending — unique",
+        ["BuyerOrderActions.cs"] = "sales.order_cancel_requests (order_id) pending — unique",
+    };
+
+    [Fact]
+    public void Every_only_one_rule_checked_in_code_is_locked_or_backed_by_a_unique_index()
+    {
+        var problems = new List<string>();
+        foreach (var file in RepoFiles.SourceFiles("ShopHub.Application").Where(f => !IndexBacked.ContainsKey(Path.GetFileName(f))))
+        {
+            var src = RepoFiles.WithoutComments(File.ReadAllText(file));
+            foreach (var handler in Handler.Split(src).Skip(1))
+                if (Check.IsMatch(handler) && OnlyOne.Match(handler) is { Success: true } m && !Locked.IsMatch(handler))
+                    problems.Add($"{RepoFiles.Relative(file)}: {m.Groups[1].Value}");
+        }
+        problems.Should().BeEmpty("luật \"chỉ một\" kiểm bằng AnyAsync phải chạy dưới khoá (LockAsync) hoặc có chỉ mục duy nhất — không thì hai yêu cầu cùng lúc đều qua");
+    }
+}

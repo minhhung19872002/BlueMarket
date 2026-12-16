@@ -245,11 +245,15 @@ public sealed class StartMemberImportHandler(IApplicationDbContext db, ICurrentU
 {
     public async Task<Guid> Handle(StartMemberImportCommand r, CancellationToken ct)
     {
+        // L304: one import at a time — a double click sent two that both passed the check
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await db.LockAsync("import:members", ct);
         if (await db.ImportJobs.AnyAsync(j => j.Kind == ImportJobKinds.Members && (j.Status == ImportJobStatus.Queued || j.Status == ImportJobStatus.Running), ct))
             throw new ConflictException("Đang có một lượt import chạy, vui lòng chờ xong.", "IMPORT_RUNNING");
         var job = new ImportJob(ImportJobKinds.Members, r.FileName, r.File, r.SendInvites, user.UserId, clock.UtcNow);
         db.ImportJobs.Add(job);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         queue.Enqueue(job.Id);
         return job.Id;
     }

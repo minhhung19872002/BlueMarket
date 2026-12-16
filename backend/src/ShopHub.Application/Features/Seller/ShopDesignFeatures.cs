@@ -54,6 +54,9 @@ public sealed class SaveShopCategoryHandler(IApplicationDbContext db, SellerAcce
     {
         await access.RequireAsync(request.ShopId, ShopPermissions.ProductManage, ct);
         var name = request.Name.Trim();
+        // L304: name unique per shop and the per-shop limit are checked under one lock per shop
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await db.LockAsync($"shop:categories:{request.ShopId}", ct);
         if (await db.ShopCategories.AnyAsync(c => c.ShopId == request.ShopId && c.Id != request.Id && c.Name.ToLower() == name.ToLower(), ct))
             throw new ConflictException("Shop đã có danh mục cùng tên.", "SHOP_CATEGORY_EXISTS");
         ShopCategory category;
@@ -73,6 +76,7 @@ public sealed class SaveShopCategoryHandler(IApplicationDbContext db, SellerAcce
         }
         await PlaceAsync(category, request, ct);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return category.Id;
     }
 

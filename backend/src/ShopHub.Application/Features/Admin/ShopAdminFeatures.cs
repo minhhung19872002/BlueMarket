@@ -60,9 +60,11 @@ public sealed class CreateShopByAdminHandler(
     {
         var name = request.Name.Trim();
         var slug = Slug.From(name);
-        if (await db.Shops.AnyAsync(s => s.Slug == slug || s.Name.ToLower() == name.ToLower(), ct))
-            throw new ConflictException("Đã có cửa hàng cùng tên.", "SHOP_NAME_TAKEN");
         var taxCode = string.IsNullOrWhiteSpace(request.TaxCode) ? null : request.TaxCode.Trim();
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await ShopRules.LockIdentityAsync(db, slug, taxCode, ct); // L304
+        if (await ShopRules.NameTakenAsync(db, null, name, slug, ct))
+            throw new ConflictException("Đã có cửa hàng cùng tên.", "SHOP_NAME_TAKEN");
         if (taxCode is not null && await db.ShopKycs.AnyAsync(k => k.TaxCode == taxCode, ct))
             throw new ConflictException("Mã số thuế đã được đăng ký cho cửa hàng khác.", "TAX_CODE_TAKEN");
         await ShopRules.EnsureWarehouseAsync(db, request.Warehouse, ct);
@@ -108,6 +110,7 @@ public sealed class CreateShopByAdminHandler(
                 "Tài khoản người bán", ct);
         outbox.Enqueue(OutboxTypes.ShopEvent, new ShopEventPayload(shop.Id, "APPROVE", null));
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         outboxSignal.Kick();
         await audit.RecordAsync(SecurityAuditActions.ShopCreated, owner.Id,
             new { by = currentUser.UserId, shopId = shop.Id, newAccount = temporary is not null }, ct);
@@ -141,13 +144,15 @@ public sealed class UpdateShopByAdminHandler(IApplicationDbContext db, ICurrentU
 {
     public async Task<Unit> Handle(UpdateShopByAdminCommand request, CancellationToken ct)
     {
-        var shop = await db.Shops.FirstOrDefaultAsync(s => s.Id == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy cửa hàng.");
         var name = request.Name.Trim();
         var slug = Slug.From(name);
-        var renamed = shop.Name != name;
-        if (renamed && await db.Shops.AnyAsync(s => s.Id != shop.Id && (s.Slug == slug || s.Name.ToLower() == name.ToLower()), ct))
-            throw new ConflictException("Đã có cửa hàng cùng tên.", "SHOP_NAME_TAKEN");
         var taxCode = string.IsNullOrWhiteSpace(request.TaxCode) ? null : request.TaxCode.Trim();
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await ShopRules.LockIdentityAsync(db, slug, taxCode, ct); // L304
+        var shop = await db.Shops.FirstOrDefaultAsync(s => s.Id == request.ShopId, ct) ?? throw new NotFoundException("Không tìm thấy cửa hàng.");
+        var renamed = shop.Name != name;
+        if (renamed && await ShopRules.NameTakenAsync(db, shop.Id, name, slug, ct))
+            throw new ConflictException("Đã có cửa hàng cùng tên.", "SHOP_NAME_TAKEN");
         if (taxCode is not null && await db.ShopKycs.AnyAsync(k => k.ShopId != shop.Id && k.TaxCode == taxCode, ct))
             throw new ConflictException("Mã số thuế đã được đăng ký cho cửa hàng khác.", "TAX_CODE_TAKEN");
 
@@ -165,6 +170,7 @@ public sealed class UpdateShopByAdminHandler(IApplicationDbContext db, ICurrentU
         try
         {
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
         {

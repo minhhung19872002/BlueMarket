@@ -189,6 +189,9 @@ public sealed class CopyFlashProgramHandler(IApplicationDbContext db, ISystemPar
         var now = clock.UtcNow;
         var end = start + (source.EndAt - source.StartAt);
         if (end <= now) throw new BusinessRuleException("Khung giờ này đã qua.");
+        // L304: same lock as create / move
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await db.LockAsync("flash-platform-slots", ct);
         if (await db.FlashSaleSlots.AnyAsync(s => s.Owner == FlashSaleOwner.Platform && s.Status == FlashSlotStatus.Open && s.StartAt == start, ct))
             throw new ConflictException("Đã có khung Flash Sale của sàn ở giờ này.", "SLOT_EXISTS");
         var copy = new FlashSaleSlot(FlashSaleOwner.Platform, null, start, end, source.MinDiscountBp, source.MinRating, source.CategoryIds, now);
@@ -198,6 +201,7 @@ public sealed class CopyFlashProgramHandler(IApplicationDbContext db, ISystemPar
         foreach (var i in items)
             db.FlashSaleItems.Add(new FlashSaleItem(copy.Id, i.SkuId, i.ProductId, i.ShopId, i.FlashPrice, i.Quota, i.PerUserLimit, now));
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return copy.Id;
     }
 }

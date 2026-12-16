@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Security;
 using ShopHub.Domain.Shops;
 using ShopHub.IntegrationTests.Infrastructure;
@@ -42,6 +43,41 @@ public class LegalDocumentTests(ApiFactory factory)
             business = new { legalName = "Công ty TNHH Thử", taxCode, licenseAssetId = await UploadKycAsync(owner.Client) },
             bank = new { bankCode = "VCB", accountNo = "0011002233445", accountName = "Cong ty Thu" },
         });
+
+    // Deep test round D (concurrency): "one tax code, one shop" and "one shop name" were checked before the insert with nothing
+    // holding the check: registrations sent at the same moment all passed it.
+    [Fact]
+    public async Task Registrations_sent_at_the_same_moment_with_one_tax_code_or_one_name_make_one_shop()
+    {
+        async Task<HttpStatusCode[]> RaceAsync(Func<int, (string Name, string TaxCode)> pick)
+        {
+            var owners = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => factory.CreateUserAsync()));
+            var licences = await Task.WhenAll(owners.Select(o => UploadKycAsync(o.Client)));
+            var sends = owners.Select((o, i) =>
+            {
+                var (name, taxCode) = pick(i);
+                return o.Client.PostAsJsonAsync("/api/seller/shops", new
+                {
+                    name, type = "Business",
+                    warehouse = new { contactName = "Kho", phone = "0912345678", provinceCode = "01", wardCode = "00004", street = "1 Phố Thử" },
+                    business = new { legalName = "Công ty TNHH Thử", taxCode, licenseAssetId = licences[i] },
+                    bank = new { bankCode = "VCB", accountNo = "0011002233445", accountName = "Cong ty Thu" },
+                });
+            });
+            return (await Task.WhenAll(sends)).Select(r => r.StatusCode).ToArray();
+        }
+
+        var taxCode = $"04{Random.Shared.Next(10_000_000, 99_999_999)}";
+        var sameTax = await RaceAsync(_ => ($"Công ty {Guid.NewGuid():N}"[..20], taxCode));
+        sameTax.Count(s => s == HttpStatusCode.OK).Should().Be(1, string.Join(",", sameTax));
+        sameTax.Where(s => s != HttpStatusCode.OK).Should().AllBeEquivalentTo(HttpStatusCode.Conflict);
+        (await factory.WithDbAsync(db => db.ShopKycs.CountAsync(k => k.TaxCode == taxCode))).Should().Be(1);
+
+        var name = $"Cửa hàng {Guid.NewGuid():N}"[..22];
+        var sameName = await RaceAsync(_ => (name, $"05{Random.Shared.Next(10_000_000, 99_999_999)}"));
+        sameName.Count(s => s == HttpStatusCode.OK).Should().Be(1, string.Join(",", sameName));
+        sameName.Where(s => s != HttpStatusCode.OK).Should().AllBeEquivalentTo(HttpStatusCode.Conflict);
+    }
 
     [Fact]
     public async Task A_tax_code_registers_one_shop_and_legal_papers_are_reviewed_one_by_one()

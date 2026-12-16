@@ -44,6 +44,9 @@ public sealed class CreateFlashSlotHandler(IApplicationDbContext db, ISystemPara
         var start = new DateTimeOffset(request.Date.ToDateTime(new TimeOnly(request.Hour, 0)), TimeSpan.FromHours(7)).ToUniversalTime();
         var now = clock.UtcNow;
         if (start.AddHours(length) <= now) throw new BusinessRuleException("Khung giờ này đã qua.");
+        // L304: "one platform slot per hour" under the lock the move already takes (two creates at once both passed the check)
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await db.LockAsync("flash-platform-slots", ct);
         if (await db.FlashSaleSlots.AnyAsync(s => s.Owner == FlashSaleOwner.Platform && s.Status == FlashSlotStatus.Open && s.StartAt == start, ct))
             throw new ConflictException("Đã có khung Flash Sale của sàn ở giờ này.", "SLOT_EXISTS");
         var slot = new FlashSaleSlot(FlashSaleOwner.Platform, null, start, start.AddHours(length), request.MinDiscountBp, request.MinRating,
@@ -51,6 +54,7 @@ public sealed class CreateFlashSlotHandler(IApplicationDbContext db, ISystemPara
         slot.Rename(request.Name);
         db.FlashSaleSlots.Add(slot);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return slot.Id;
     }
 }
