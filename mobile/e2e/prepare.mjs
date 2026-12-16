@@ -163,7 +163,9 @@ async function prepare() {
     body: {
       code: voucherCode, name: 'Voucher kho E2E', type: 'Amount', discountValue: 1_000, discountPercentBp: 0, maxDiscount: null, minOrder: 0,
       audience: 'Everyone', categoryIds: [], productIds: [single.id], startAt: new Date(now - 60_000).toISOString(),
-      endAt: new Date(now + 7 * 86_400_000).toISOString(), totalQuota: 50, perUserLimit: 1, isPublic: false, channel: 'All',
+      // "Lấy mã" saves only a public voucher (a hidden one is typed at checkout): since d2d4bbf this one was hidden, the claim
+      // was a 404 and every Android run stopped here
+      endAt: new Date(now + 7 * 86_400_000).toISOString(), totalQuota: 50, perUserLimit: 1, isPublic: true, channel: 'All',
     },
   });
   const buyer = await login('0970000000', LOAD_PASSWORD);
