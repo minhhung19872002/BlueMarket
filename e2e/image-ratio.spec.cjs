@@ -23,7 +23,7 @@ test.describe('Ảnh không bị kéo méo', () => {
             await new Promise((r) => setTimeout(r, 100));
           }
         });
-        await page.waitForTimeout(500);
+        await page.waitForLoadState('networkidle');
         const found = await page.evaluate(() => [...document.images]
           .filter((i) => i.complete && i.naturalWidth > 0 && i.width > 4 && i.height > 4 && getComputedStyle(i).objectFit === 'fill')
           .filter((i) => Math.abs((i.width / i.height) / (i.naturalWidth / i.naturalHeight) - 1) > 0.015)
