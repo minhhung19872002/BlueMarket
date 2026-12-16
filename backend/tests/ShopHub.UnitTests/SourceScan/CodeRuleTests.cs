@@ -736,3 +736,23 @@ public class OnlyOneRuleTests
         problems.Should().BeEmpty("luật \"chỉ một\" kiểm bằng AnyAsync phải chạy dưới khoá (LockAsync) hoặc có chỉ mục duy nhất — không thì hai yêu cầu cùng lúc đều qua");
     }
 }
+
+public class JobQueueTests
+{
+    // Deep test round I: image-index calls (slow when the image service hangs) shared the default queue with payment expiry and
+    // the outbox. They run on their own queue — and a queue named by [Queue] that no server listens on would never run.
+    [Fact]
+    public void Slow_image_jobs_have_their_own_queue_and_every_named_queue_has_a_server()
+    {
+        var jobs = typeof(ShopHub.Infrastructure.ImageSearch.ImageIndexJob);
+        jobs.GetMethods().Where(m => m.DeclaringType == jobs)
+            .Should().OnlyContain(m => m.GetCustomAttribute<Hangfire.QueueAttribute>()!.Queue == ShopHub.Infrastructure.ImageSearch.ImageIndexJob.QueueName);
+        var named = typeof(ShopHub.Infrastructure.ImageSearch.ImageIndexJob).Assembly.GetTypes()
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Select(m => m.GetCustomAttribute<Hangfire.QueueAttribute>()?.Queue).OfType<string>().Distinct().ToList();
+        var di = File.ReadAllText(RepoFiles.AllSourceFiles().Single(f => f.EndsWith(Path.Combine("ShopHub.Infrastructure", "DependencyInjection.cs"))));
+        foreach (var queue in named)
+            di.Should().Contain(queue == ShopHub.Infrastructure.ImageSearch.ImageIndexJob.QueueName ? "o.Queues = [ImageSearch.ImageIndexJob.QueueName]" : $"\"{queue}\"",
+                $"hàng đợi \"{queue}\" phải có máy chủ Hangfire lắng nghe");
+    }
+}

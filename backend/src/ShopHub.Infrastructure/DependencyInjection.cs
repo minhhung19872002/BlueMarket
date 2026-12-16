@@ -221,7 +221,21 @@ public static class DependencyInjection
                 // A worker that dies mid-job releases it after this timeout (no stuck "processing" jobs)
                 InvisibilityTimeout = TimeSpan.FromMinutes(30),
             }));
-        if (settings.JobsEnabled) services.AddHangfireServer(o => o.ServerName = $"shophub-{Environment.MachineName}");
+        if (settings.JobsEnabled)
+        {
+            services.AddHangfireServer(o =>
+            {
+                o.ServerName = $"shophub-{Environment.MachineName}";
+                o.Queues = ["default"];
+            });
+            // Image-search index calls: slow when the service hangs, so they never take the workers of time-critical jobs
+            services.AddHangfireServer(o =>
+            {
+                o.ServerName = $"shophub-images-{Environment.MachineName}";
+                o.Queues = [ImageSearch.ImageIndexJob.QueueName];
+                o.WorkerCount = 2;
+            });
+        }
         services.AddScoped<IJobScheduler, HangfireJobScheduler>();
         services.AddScoped<IBackgroundTasks, HangfireBackgroundTasks>();
         services.AddScoped<Application.Features.Members.IImportJobQueue, Members.HangfireImportJobQueue>();

@@ -64,12 +64,20 @@ public sealed class ImageSearchClient(HttpClient http, ShopHubSettings settings)
     private sealed record SearchResult(string ProductId, double Score);
 }
 
-/// <summary>Hangfire runs the index calls: retries on its own if the service is down, never blocks the outbox.</summary>
+/// <summary>
+/// Hangfire runs the index calls: retries on its own if the service is down, never blocks the outbox. Its own queue with
+/// few workers: each call may wait out the HTTP timeout when the image service hangs, and a backlog of them on the default
+/// queue held every worker while payment expiry and the outbox waited (deep test, round I).
+/// </summary>
 public sealed class ImageIndexJob(ImageIndexSync sync)
 {
+    public const string QueueName = "images";
+
+    [Queue(QueueName)]
     [AutomaticRetry(Attempts = 5)]
     public Task SyncAsync(Guid[] productIds) => sync.SyncAsync(productIds, CancellationToken.None);
 
+    [Queue(QueueName)]
     [AutomaticRetry(Attempts = 2)]
     [DisableConcurrentExecution(600)]
     public Task ReindexAsync() => sync.ReindexAllAsync(CancellationToken.None);
