@@ -471,6 +471,34 @@ public class GiftRefundRecordTests
     }
 }
 
+public class UnorderedTakeTests
+{
+    // L300: a capped database read (Take) without an ordering returns any rows — a batch job then read the same 5,000 every run
+    // and never reached the rest; a search re-sync kept an arbitrary 10,000. Every statement that reads the database with Take
+    // orders it (the integration tests also turn EF's RowLimitingOperationWithoutOrderBy warning into an error).
+    private static readonly Regex Take = new(@"\.Take\(");
+    private static readonly Regex Reads = new(@"\b(ToListAsync|ToArrayAsync|ToDictionaryAsync|ToHashSetAsync)\(");
+    private static readonly Regex DbRoot = new(@"\bdb\.\w+|\bcontext\.\w+");
+    private static readonly Regex Ordered = new(@"\bOrderBy|\bThenBy|\borderby\b");
+    // Statement whose ordering lives in a helper it calls
+    private static readonly Dictionary<string, string> OrderedElsewhere = new() { ["BreakGlassFeatures.cs"] = "BreakGlassRows.Query orders by RequestedAt, Id" };
+
+    [Fact]
+    public void Every_capped_database_read_is_ordered()
+    {
+        var problems = new List<string>();
+        foreach (var file in RepoFiles.AllSourceFiles().Where(f => !f.Contains("Migrations", StringComparison.Ordinal)
+                     && !OrderedElsewhere.ContainsKey(Path.GetFileName(f))))
+        {
+            var src = RepoFiles.WithoutComments(File.ReadAllText(file));
+            foreach (var statement in src.Split(';'))
+                if (Take.IsMatch(statement) && Reads.IsMatch(statement) && DbRoot.IsMatch(statement) && !Ordered.IsMatch(statement))
+                    problems.Add($"{RepoFiles.Relative(file)}: {statement.Trim()[..Math.Min(120, statement.Trim().Length)]}");
+        }
+        problems.Should().BeEmpty("Take trên truy vấn CSDL phải có OrderBy — không thì mỗi lần lấy ra một tập dòng bất kỳ");
+    }
+}
+
 public class SeedDateTests
 {
     // C4 / L082: sample data is dated from the day it is loaded — a date written in a seeder ages and breaks (fees "not yet valid", orders in the future)

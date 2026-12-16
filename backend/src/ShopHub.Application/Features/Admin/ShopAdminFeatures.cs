@@ -136,7 +136,7 @@ public sealed class UpdateShopByAdminValidator : AbstractValidator<UpdateShopByA
 /// UC04 "Sửa": the operator corrects the shop's name, description and business identity (tên pháp lý, MST). Name and tax
 /// code stay unique; renaming moves the shop URL and refreshes the search documents of its products.
 /// </summary>
-public sealed class UpdateShopByAdminHandler(IApplicationDbContext db, IOutbox outbox, ICurrentUser currentUser, SecurityAudit audit)
+public sealed class UpdateShopByAdminHandler(IApplicationDbContext db, ICurrentUser currentUser, SecurityAudit audit)
     : IRequestHandler<UpdateShopByAdminCommand, Unit>
 {
     public async Task<Unit> Handle(UpdateShopByAdminCommand request, CancellationToken ct)
@@ -160,12 +160,8 @@ public sealed class UpdateShopByAdminHandler(IApplicationDbContext db, IOutbox o
             db.ShopKycs.Add(kyc);
         }
         kyc.CorrectIdentity(request.LegalName, taxCode);
-        if (renamed)
-        {
-            // Search documents carry the shop name
-            var products = await db.Products.Where(p => p.ShopId == shop.Id).Select(p => p.Id).Take(10_000).ToListAsync(ct);
-            if (products.Count > 0) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(products));
-        }
+        // Search documents carry the shop name: the shop row changes, so the save re-syncs all its products (SearchSyncInterceptor
+        // → SyncShopAsync). L300: a second, capped list of the first 10,000 products was sent on top.
         try
         {
             await db.SaveChangesAsync(ct);

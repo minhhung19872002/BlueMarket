@@ -119,6 +119,36 @@ public class NotificationEventsTests(ApiFactory factory)
         after["Order"].Should().BeTrue("đơn hàng luôn hiện trong ứng dụng");
     }
 
+    // L300: the job reads a capped batch per run. Unordered and without skipping who was told, it read the same rows every
+    // run — a voucher saved by more members than one batch was never reminded to the rest.
+    [Fact]
+    public async Task A_voucher_saved_by_more_members_than_one_run_reads_is_reminded_to_every_one_of_them()
+    {
+        var voucher = await factory.CreateVoucherAsync(Domain.Promo.VoucherOwner.Platform, null, Domain.Promo.VoucherType.Amount, value: 5_000);
+        await factory.WithDbAsync(db => db.Vouchers.Where(v => v.Id == voucher.Id).ExecuteUpdateAsync(u => u.SetProperty(v => v.EndAt, DateTimeOffset.UtcNow.AddHours(5))));
+        var members = new List<Guid>();
+        for (var i = 0; i < 5; i++)
+        {
+            var member = await factory.CreateUserAsync();
+            (await member.Client.PostAsync($"/api/account/vouchers/{voucher.Id}/claim", null)).EnsureSuccessStatusCode();
+            members.Add(member.Id);
+        }
+        var key = $"voucher-expiring:{voucher.Id}";
+        var told = 0;
+        // Two a run; other tests' expiring vouchers share the queue, so allow a generous number of runs
+        for (var run = 0; run < 40 && told < members.Count; run++)
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var reminders = scope.ServiceProvider.GetRequiredService<ReminderService>();
+                reminders.BatchSize = 2;
+                await reminders.RunAsync(CancellationToken.None);
+            }
+            told = await factory.WithDbAsync(db => db.Notifications.CountAsync(n => members.Contains(n.UserId) && n.DedupeKey == key));
+        }
+        told.Should().Be(members.Count, "mỗi lượt chạy phải chuyển sang những người chưa được nhắc");
+    }
+
     [Fact]
     public async Task A_wishlisted_product_back_in_stock_is_told_once_and_promotions_are_capped_at_one_a_day()
     {

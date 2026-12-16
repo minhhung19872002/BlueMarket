@@ -40,6 +40,11 @@ public static class DependencyInjection
             .UseNpgsql(settings.DbConnectionString, npgsql =>
                 npgsql.MigrationsHistoryTable("__ef_migrations_history", "sys"))
             .UseSnakeCaseNamingConvention()
+            // L300: an unordered Skip / Take picks arbitrary rows — a capped batch job can then pick the same ones every run
+            .ConfigureWarnings(w =>
+            {
+                if (settings.StrictQueries) w.Throw(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.RowLimitingOperationWithoutOrderByWarning);
+            })
             // UtcTimesInterceptor first: the audit row and the search sync see the stored (UTC) values (L287)
             .AddInterceptors(UtcTimes, sp.GetRequiredService<AuditSaveChangesInterceptor>(), sp.GetRequiredService<SearchSyncInterceptor>(),
                 sp.GetRequiredService<OutboxInterceptor>()));

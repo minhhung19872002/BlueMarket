@@ -86,7 +86,7 @@ public sealed class XntReport(IApplicationDbContext db)
                 AfterUncosted = g.Sum(x => x.OccurredAt >= end && x.UnitCost == null ? (long)x.DeltaStock : 0),
             }).ToDictionaryAsync(x => x.SkuId, ct);
         var ids = sums.Keys.ToList();
-        var moves = (await skus.Where(s => s.Stock != 0 || ids.Contains(s.Id)).Take(MaxRows).ToListAsync(ct)).Select(s =>
+        var moves = (await skus.Where(s => s.Stock != 0 || ids.Contains(s.Id)).OrderBy(s => s.Id).Take(MaxRows).ToListAsync(ct)).Select(s =>
         {
             var m = sums.GetValueOrDefault(s.Id);
             var closing = s.Stock - (m?.After ?? 0);

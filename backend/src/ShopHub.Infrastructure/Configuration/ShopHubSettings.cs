@@ -21,6 +21,8 @@ public sealed class ShopHubSettings
     public string? MeiliMasterKey { get; init; }
     public bool MigrateOnStartup { get; init; }
     public bool JobsEnabled { get; init; }
+    // SH_DB_STRICT_QUERIES=true (integration tests): a Skip / Take without OrderBy is an error, not a log line (L300)
+    public bool StrictQueries { get; init; }
     // Where the database backups are written (SH_BACKUP_DIR; a volume in Docker)
     public string BackupDirectory { get; init; } = "/backups";
     // First-run admin password chosen by the operator (CI secret); null = generated and printed once
@@ -100,6 +102,7 @@ public sealed class ShopHubSettings
             MeiliMasterKey = config["SH_MEILI_MASTER_KEY"],
             MigrateOnStartup = !string.Equals(config["SH_DB_MIGRATE"], "false", StringComparison.OrdinalIgnoreCase),
             JobsEnabled = !string.Equals(config["SH_JOBS_ENABLED"], "false", StringComparison.OrdinalIgnoreCase),
+            StrictQueries = string.Equals(config["SH_DB_STRICT_QUERIES"], "true", StringComparison.OrdinalIgnoreCase),
             BackupDirectory = config["SH_BACKUP_DIR"] ?? Path.Combine(Path.GetTempPath(), "shophub-backups"),
             SeedAdminPassword = config["SH_SEED_ADMIN_PASSWORD"] is { Length: >= 8 } adminPassword ? adminPassword : null,
             JwtSecret = config["SH_JWT_SECRET"] is { Length: >= 32 } secret

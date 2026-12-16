@@ -382,8 +382,9 @@ public sealed class UpdateBrandHandler(IApplicationDbContext db, IOutbox outbox)
         if (await db.Brands.AnyAsync(b => b.Id != brand.Id && b.Slug == slug, ct)) throw new ConflictException("Đã có thương hiệu cùng tên.", "BRAND_EXISTS");
         brand.Update(request.Name.Trim(), slug, request.LogoUrl, request.IsVerified);
         // Search documents carry the brand name
-        var products = await db.Products.Where(p => p.BrandId == brand.Id).Select(p => p.Id).Take(5_000).ToListAsync(ct);
-        if (products.Count > 0) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(products));
+        // Every product (L300: was the first 5,000, any of them — the rest kept the old name in search)
+        var products = await db.Products.Where(p => p.BrandId == brand.Id).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(ct);
+        foreach (var chunk in products.Chunk(1_000)) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(chunk));
         await db.SaveChangesAsync(ct);
         return Unit.Value;
     }
@@ -412,8 +413,8 @@ public sealed class MoveCategoryHandler(IApplicationDbContext db, IOutbox outbox
         foreach (var c in subtree) c.MoveTo(c.Id == node.Id ? parent?.Id : c.ParentId, newLevel + depth[c.Id]);
         node.SetSortOrder(request.SortOrder);
         var ids = subtree.Select(c => c.Id).ToList();
-        var products = await db.Products.Where(p => ids.Contains(p.CategoryId)).Select(p => p.Id).Take(10_000).ToListAsync(ct);
-        if (products.Count > 0) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(products));
+        var products = await db.Products.Where(p => ids.Contains(p.CategoryId)).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(ct);
+        foreach (var chunk in products.Chunk(1_000)) outbox.Enqueue(OutboxTypes.SearchSyncProducts, new SearchSyncProductsPayload(chunk));
         await db.SaveChangesAsync(ct);
         return Unit.Value;
     }

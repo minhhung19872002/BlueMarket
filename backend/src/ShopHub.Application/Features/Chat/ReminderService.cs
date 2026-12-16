@@ -17,14 +17,20 @@ namespace ShopHub.Application.Features.Chat;
 /// </summary>
 public sealed class ReminderService(IApplicationDbContext db, Admin.MessageTemplates templates, IClock clock, ILogger<ReminderService> logger)
 {
+    // Rows read per kind and run. L300: each query skips who was already told and is ordered, so a run always moves on to
+    // the next ones — a voucher saved by 300,000 members was the same 5,000 rows every run, the rest never reminded.
+    public int BatchSize { get; set; } = 5_000;
+
     public async Task<int> RunAsync(CancellationToken ct)
     {
         var now = clock.UtcNow;
         var created = 0;
 
         var completing = await db.Orders.AsNoTracking()
-            .Where(o => o.Status == OrderStatus.Delivered && o.AutoCompleteAt != null && o.AutoCompleteAt > now && o.AutoCompleteAt <= now.AddDays(1))
-            .Select(o => new { o.Id, o.BuyerId, o.Code }).Take(2_000).ToListAsync(ct);
+            .Where(o => o.Status == OrderStatus.Delivered && o.AutoCompleteAt != null && o.AutoCompleteAt > now && o.AutoCompleteAt <= now.AddDays(1)
+                        && !db.Notifications.Any(n => n.UserId == o.BuyerId && n.DedupeKey == "auto-complete:" + o.Id.ToString()))
+            .OrderBy(o => o.AutoCompleteAt).ThenBy(o => o.Id)
+            .Select(o => new { o.Id, o.BuyerId, o.Code }).Take(BatchSize).ToListAsync(ct);
         foreach (var o in completing)
             created += await AddAsync(o.BuyerId, NotificationCategory.Order, Admin.TemplateCatalog.ReminderAutoComplete, new() { ["code"] = o.Code },
                 $"/tai-khoan/don-mua/{o.Code}", "order", o.Id, $"auto-complete:{o.Id}", now, ct);
@@ -33,7 +39,9 @@ public sealed class ReminderService(IApplicationDbContext db, Admin.MessageTempl
                               join v in db.Vouchers.AsNoTracking() on c.VoucherId equals v.Id
                               where v.IsActive && v.EndAt > now && v.EndAt <= now.AddDays(1)
                                     && !db.VoucherUserCounters.Any(u => u.VoucherId == v.Id && u.UserId == c.UserId && u.UsedCount > 0)
-                              select new { c.UserId, v.Id, v.Code }).Take(5_000).ToListAsync(ct);
+                                    && !db.Notifications.Any(n => n.UserId == c.UserId && n.DedupeKey == "voucher-expiring:" + v.Id.ToString())
+                              orderby v.EndAt, c.Id
+                              select new { c.UserId, v.Id, v.Code }).Take(BatchSize).ToListAsync(ct);
         foreach (var v in expiring)
             created += await AddAsync(v.UserId, NotificationCategory.Wallet, Admin.TemplateCatalog.ReminderVoucherExpiring, new() { ["code"] = v.Code },
                 "/tai-khoan/voucher", "voucher", v.Id, $"voucher-expiring:{v.Id}", now, ct);
@@ -43,7 +51,11 @@ public sealed class ReminderService(IApplicationDbContext db, Admin.MessageTempl
                             join p in db.PricePrograms.AsNoTracking() on s.Id equals p.SkuId
                             join pr in db.Products.AsNoTracking() on w.ProductId equals pr.Id
                             where p.IsActive && p.StartAt <= now && p.StartAt > now.AddDays(-1) && p.EndAt > now
-                            select new { w.UserId, w.ProductId, pr.Name, ProgramId = p.Id }).Take(5_000).ToListAsync(ct);
+                                  // Told about this product since the sale began (any of its SKUs' programmes): not again
+                                  && !db.Notifications.Any(n => n.UserId == w.UserId && n.CreatedAt >= p.StartAt
+                                                                && n.DedupeKey!.StartsWith("wishlist-sale:" + w.ProductId.ToString() + ":"))
+                            orderby p.StartAt, w.Id, p.Id
+                            select new { w.UserId, w.ProductId, pr.Name, ProgramId = p.Id }).Take(BatchSize).ToListAsync(ct);
         var promos = new List<PromoNotice>();
         foreach (var w in onSale.DistinctBy(x => (x.UserId, x.ProductId)))
         {
@@ -56,7 +68,9 @@ public sealed class ReminderService(IApplicationDbContext db, Admin.MessageTempl
                              join pr in db.Products on w.ProductId equals pr.Id
                              where pr.Status == Domain.Catalog.ProductStatus.Active
                              select new { Wish = w, pr.Name, InStock = pr.Skus.Any(s => s.IsActive && s.Stock - s.Reserved > 0) })
-            .Where(x => !x.InStock || x.Wish.SoldOutSeenAt != null).Take(10_000).ToListAsync(ct);
+            // Only what changes: sold out and not yet marked, or marked and buyable again (still sold out and marked: nothing to do)
+            .Where(x => (!x.InStock && x.Wish.SoldOutSeenAt == null) || (x.InStock && x.Wish.SoldOutSeenAt != null))
+            .OrderBy(x => x.Wish.Id).Take(BatchSize).ToListAsync(ct);
         var restocked = new List<(Wishlist Wish, string Dedupe)>();
         foreach (var x in watched)
         {

@@ -115,6 +115,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("SH_REDIS_URL", RedisEndpoint);
         Environment.SetEnvironmentVariable("SH_JWT_SECRET", JwtSecret);
         Environment.SetEnvironmentVariable("SH_JOBS_ENABLED", "false");
+        Environment.SetEnvironmentVariable("SH_DB_STRICT_QUERIES", "true");
         Environment.SetEnvironmentVariable("SH_GOOGLE_CLIENT_ID", FakeGoogle.ClientId);
         Environment.SetEnvironmentVariable("SH_GOOGLE_CERTS_URL", FakeGoogle.CertsUrl);
         Environment.SetEnvironmentVariable("SH_SEED_SAMPLE", "false");
