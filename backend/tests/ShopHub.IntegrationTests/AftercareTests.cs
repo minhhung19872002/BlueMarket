@@ -141,6 +141,22 @@ public class AftercareTests(ApiFactory factory)
         (await AutoCompleteAsync()).Should().Be("Completed");
     }
 
+    // Deep test round D: the shop presses "Đồng ý hoàn tiền" three times at once (two staff, a double click) — one refund
+    [Fact]
+    public async Task A_return_approved_three_times_at_once_is_refunded_once()
+    {
+        var b = await BuyAsync(2, "Simulated");
+        var created = (await (await ReturnAsync(b, 1, await UploadAsync(b.Buyer.Client, "evidence"))).ReadEnvelopeAsync()).Data;
+        var id = created.Str("id");
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(() =>
+            b.Seller.PostAsJsonAsync($"/api/seller/shops/{b.Store.ShopId}/returns/{id}/actions", new { action = "Approve" }))));
+
+        results.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1, string.Join(",", results.Select(r => (int)r.StatusCode)));
+        results.Where(r => r.StatusCode != HttpStatusCode.OK).Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Conflict);
+        (await factory.WithDbAsync(db => db.Refunds.CountAsync(r => r.OrderId == b.OrderId))).Should().Be(1);
+    }
+
     // ---------- reviews ----------
 
     [Fact]

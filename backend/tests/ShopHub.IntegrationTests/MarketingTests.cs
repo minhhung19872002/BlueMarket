@@ -359,6 +359,29 @@ public class MarketingTests(ApiFactory factory)
         quote.GetProperty("problems").ToString().Should().Contain("tối đa 2 suất");
     }
 
+    // Deep test round D: flash quota and per-buyer limit when the buyers press "Đặt hàng" at the same moment
+    [Fact]
+    public async Task Six_buyers_at_once_for_three_flash_units_get_three_at_the_flash_price()
+    {
+        var store = await StoreAsync();
+        var itemId = await FlashItemAsync(store, Cup, 25_000, 3, 1);
+        var buyers = new List<Buyer>();
+        for (var i = 0; i < 6; i++)
+        {
+            var b = await BuyerAsync();
+            await AddAsync(b, store.Shop.Skus[Cup], 1);
+            buyers.Add(b);
+        }
+        var quotes = await Task.WhenAll(buyers.Select(b => QuoteAsync(b, store.Shop.ShopId)));
+        quotes.Should().OnlyContain(q => q.GetProperty("subtotal").GetInt64() == 25_000, "trước khi đặt, cả 6 đều thấy giá Flash Sale");
+        var placed = await Task.WhenAll(buyers.Select((b, i) => Task.Run(() => PlaceAsync(b, store.Shop.ShopId, quotes[i].GetProperty("grandTotal").GetInt64()))));
+
+        placed.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(3, "chỉ có 3 suất");
+        placed.Where(r => r.StatusCode != HttpStatusCode.OK).Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Conflict);
+        (await factory.WithDbAsync(db => db.FlashSaleItems.Where(i => i.Id == itemId).Select(i => i.Sold).SingleAsync())).Should().Be(3);
+        (await factory.WithDbAsync(db => db.FlashSaleBuyers.CountAsync(x => x.ItemId == itemId))).Should().Be(3);
+    }
+
     // ---------- combo, add-on, gift ----------
 
     [Fact]
