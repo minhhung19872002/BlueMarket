@@ -54,7 +54,9 @@ async function waitOtpCooldown(request, phone, seconds = 61) {
   const res = await request.get(`${BASE}/api/dev/sms?to=${phone}`, { headers: OTP_HEADERS });
   const last = res.ok() ? (await res.json()).data?.[0] : null;
   if (!last) return;
-  const wait = Date.parse(last.createdAt) + seconds * 1000 - Date.now();
+  // Counted on the server's clock: a runner whose clock runs a few seconds ahead waited too little and got OTP_COOLDOWN
+  const serverNow = Date.parse(res.headers()['date'] ?? '') || Date.now();
+  const wait = Date.parse(last.createdAt) + seconds * 1000 - serverNow + 1000;
   if (wait > 0) await sleep(wait);
 }
 
