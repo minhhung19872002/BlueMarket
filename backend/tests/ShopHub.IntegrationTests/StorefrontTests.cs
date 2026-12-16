@@ -175,6 +175,20 @@ public class StorefrontTests(ApiFactory factory)
         (await res.ReadEnvelopeAsync()).Errors.Should().Contain(e => e.Message.Contains("Khoảng giá không hợp lệ"));
     }
 
+    [Theory]
+    [InlineData("nope:nope")]
+    [InlineData("=Xanh")]
+    [InlineData("Màu")]
+    public async Task A_malformed_attribute_filter_is_a_clear_400_not_every_product(string attr)
+    {
+        // L298 (wave 4): a value without "name=" was dropped, so the filter silently returned the whole catalogue
+        var res = await factory.CreateClient().GetAsync($"/api/search/products?attrs={Uri.EscapeDataString(attr)}");
+
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await res.ReadEnvelopeAsync()).Errors.Should().Contain(e => e.Field == "attrs" && e.Message.Contains("tên=giá trị"));
+        (await factory.CreateClient().GetAsync($"/api/search/products?attrs={Uri.EscapeDataString("Màu=Xanh")}")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     // ---------- product page ----------
 
     [Fact]

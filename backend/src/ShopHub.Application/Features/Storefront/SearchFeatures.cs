@@ -45,6 +45,9 @@ public sealed class SearchProductsValidator : AbstractValidator<SearchProductsQu
             .WithName("minPrice").WithMessage("Khoảng giá không hợp lệ: giá từ phải nhỏ hơn hoặc bằng giá đến.");
         RuleFor(x => x.MinRating).InclusiveBetween(1, 5).When(x => x.MinRating is not null).WithMessage("Số sao từ 1 đến 5.");
         RuleFor(x => x.Page).LessThanOrEqualTo(100).WithMessage("Chỉ xem được tối đa 100 trang kết quả.");
+        // L298: a value without "name=" was dropped by the search engine, so the filter silently returned every product
+        RuleFor(x => x.Attrs).Must(attrs => attrs is null || attrs.All(a => a is not null && a.IndexOf('=') > 0))
+            .WithMessage("Bộ lọc thuộc tính phải có dạng tên=giá trị.");
     }
 }
 
