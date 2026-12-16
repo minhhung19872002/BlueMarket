@@ -146,7 +146,8 @@ public sealed class ToggleWishlistHandler(IApplicationDbContext db, ICurrentUser
         }
 
         await counters.RecomputeProductLikesAsync(request.ProductId, ct);
-        return await db.Products.Where(p => p.Id == request.ProductId).Select(p => p.LikeCount).SingleAsync(ct);
+        // L301: removing a product the shop has since deleted (hidden by the query filter) or that never existed was a 500
+        return await db.Products.IgnoreQueryFilters().Where(p => p.Id == request.ProductId).Select(p => (int?)p.LikeCount).SingleOrDefaultAsync(ct) ?? 0;
     }
 }
 

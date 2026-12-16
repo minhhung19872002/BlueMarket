@@ -60,6 +60,8 @@ public static class ApiServiceExtensions
                 o.Filters.Add(typeof(Security.ShopMemberFilter), -3000);
                 // HSMT 3.1: [PersonalData] / [LogSearch] endpoints write their audit row
                 o.Filters.Add(typeof(Security.AccessAuditFilter));
+                // L301: a null inside a list of the body is a 400 naming the list, before any validator or handler reads it
+                o.Filters.Add(typeof(ErrorHandling.NullElementFilter));
             })
             .AddJsonOptions(o =>
             {

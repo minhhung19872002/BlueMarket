@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using ShopHub.Application.Security;
 using ShopHub.IntegrationTests.Infrastructure;
 
@@ -83,5 +84,63 @@ public class MalformedInputTests(ApiFactory factory)
             if (res.StatusCode != System.Net.HttpStatusCode.BadRequest) failures.Add($"{method} {path} → {(int)res.StatusCode}");
         }
         failures.Should().BeEmpty(string.Join(" | ", failures));
+    }
+    // L301 (round F of the deep test): a null inside a list of the body reached code that read every element — a 500 on
+    // seven endpoints. One filter answers every endpoint with a 400 naming the list.
+    [Fact]
+    public async Task A_null_inside_a_list_is_a_400_naming_the_list_on_every_endpoint()
+    {
+        var store = await factory.CreateStoreAsync(products: [new("Bút Bi", "Đèn Bàn", 10_000, 5, "Việt Nam")]);
+        var user = await factory.CreateUserAsync(Permissions.All);
+        var shop = store.ShopId;
+        await factory.WithDbAsync(async db =>
+        {
+            db.ShopStaff.Add(new Domain.Shops.ShopStaff(shop, user.Id, Domain.Shops.ShopStaffRole.Manager, ShopPermissions.All));
+            await db.SaveChangesAsync();
+        });
+        var someId = Guid.NewGuid();
+        (HttpMethod Method, string Path, string Body, string Field)[] cases =
+        [
+            (HttpMethod.Put, $"/api/admin/crm/customers/{someId}", """{"statusId":null,"note":"x","tags":[null]}""", "tags"),
+            (HttpMethod.Put, "/api/notifications/prefs", """{"prefs":[null]}""", "prefs"),
+            (HttpMethod.Post, "/api/admin/orders/SH000000000000/manual-refund", """{"lines":[null],"amount":1,"platformBorne":false,"reason":"x"}""", "lines"),
+            (HttpMethod.Put, $"/api/seller/shops/{shop}/decoration", """{"blocks":[null]}""", "blocks"),
+            (HttpMethod.Post, $"/api/seller/shops/{shop}/products", """{"name":"x","skus":[null],"media":[],"attributes":[],"tiers":[]}""", "skus"),
+            (HttpMethod.Post, $"/api/seller/shops/{shop}/marketing/promotions",
+                """{"type":"Discount","name":"x","startAt":"2027-01-01T00:00:00Z","endAt":"2027-01-02T00:00:00Z","productIds":[],"skus":[null]}""", "skus"),
+            (HttpMethod.Post, "/api/cart/items/remove", """{"skuIds":[null]}""", "skuIds"),
+        ];
+        var failures = new List<string>();
+        foreach (var (method, path, body, field) in cases)
+        {
+            var msg = new HttpRequestMessage(method, path) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
+            var res = await user.Client.SendAsync(msg);
+            var text = await res.Content.ReadAsStringAsync();
+            if (res.StatusCode != HttpStatusCode.BadRequest || !text.Contains($"\"field\":\"{field}", StringComparison.Ordinal))
+                failures.Add($"{method} {path} → {(int)res.StatusCode} {text[..Math.Min(160, text.Length)]}");
+        }
+        failures.Should().BeEmpty(string.Join(" | ", failures));
+    }
+
+    // L301: removing from the wishlist a product the shop has since deleted (hidden by the query filter) was a 500
+    [Fact]
+    public async Task Removing_a_deleted_product_from_the_wishlist_is_not_an_error()
+    {
+        var store = await factory.CreateStoreAsync(products: [new("Ấm Trà Gốm", "Đèn Bàn", 90_000, 5, "Việt Nam")]);
+        var product = store.Products["Ấm Trà Gốm"];
+        var buyer = await factory.CreateUserAsync();
+        (await buyer.Client.PostAsync($"/api/account/wishlist/{product}", null)).EnsureSuccessStatusCode();
+        await factory.WithDbAsync(async db =>
+        {
+            var p = await db.Products.SingleAsync(x => x.Id == product);
+            p.MarkDeleted(DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+        });
+
+        var removed = await buyer.Client.DeleteAsync($"/api/account/wishlist/{product}");
+        removed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var never = await buyer.Client.DeleteAsync($"/api/account/wishlist/{Guid.NewGuid()}");
+        never.StatusCode.Should().Be(HttpStatusCode.OK, "bỏ một sản phẩm không có trong danh sách yêu thích là việc vô hại");
+        (await factory.WithDbAsync(db => db.Wishlists.CountAsync(w => w.UserId == buyer.Id))).Should().Be(0);
     }
 }
