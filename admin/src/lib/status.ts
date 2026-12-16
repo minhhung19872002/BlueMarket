@@ -51,6 +51,17 @@ export const REFUND_STATUS: StatusMap = {
   Failed: { label: 'Thất bại', tone: 'error' },
 }
 
+/** Where a refund went (backend RefundDestination). Q60: money paid by a revoked e-gift voucher stays with the TLĐ fund. */
+export const REFUND_DESTINATION: Record<string, string> = {
+  Gateway: 'Cổng thanh toán',
+  Wallet: 'Ví Chợ Tết',
+  Uncollected: 'COD chưa thu — không phải hoàn',
+  GiftVoucher: 'Phiếu quà tặng',
+  GiftFundRetained: 'Không hoàn — phiếu quà tặng đã thu hồi (quỹ TLĐ giữ lại)',
+}
+
+export const refundDestinationLabel = (v: string) => REFUND_DESTINATION[v] ?? v
+
 export const PAYMENT_METHOD: Record<string, string> = {
   Cod: 'COD',
   Simulated: 'Cổng giả lập',

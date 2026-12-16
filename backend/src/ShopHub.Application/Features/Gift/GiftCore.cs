@@ -4,6 +4,7 @@ using ShopHub.Application.Abstractions;
 using ShopHub.Application.Common;
 using ShopHub.Application.SystemConfig;
 using ShopHub.Domain.Common;
+using ShopHub.Domain.Engage;
 using ShopHub.Domain.Gift;
 using ShopHub.Domain.Iam;
 using ShopHub.Domain.Sales;
@@ -160,6 +161,42 @@ public sealed class GiftWallet(IApplicationDbContext db, ISystemParameters param
             given += back;
         }
         return given;
+    }
+
+    /// <summary>
+    /// Refunds <paramref name="amount"/> of a voucher-paid order and records where it went (Q60, the Shopee rule: money goes back to
+    /// what paid it, and a voucher that is no longer valid takes nothing back). What the vouchers took is a GiftVoucher refund;
+    /// what a revoked voucher could not take stays with the TLĐ fund as a GiftFundRetained refund, and the buyer is told so.
+    /// </summary>
+    public async Task<IReadOnlyList<Refund>> RefundOrderAsync(Order order, long amount, Guid actorUserId, string note, string reason,
+        Guid? returnId, DateTimeOffset now, CancellationToken ct)
+    {
+        var given = await RefundAsync(order, amount, actorUserId, note, now, ct);
+        var rows = new List<Refund>();
+        if (given > 0)
+        {
+            var back = new Refund(order.Id, null, given, RefundDestination.GiftVoucher, reason, now);
+            back.Complete(true, "PHIEU-QUA-TANG", now);
+            rows.Add(back);
+        }
+        var kept = amount - given;
+        if (kept > 0)
+        {
+            var why = $"{reason} — phiếu quà tặng đã thu hồi, không hoàn";
+            var retained = new Refund(order.Id, null, kept, RefundDestination.GiftFundRetained, why.Length > 300 ? why[..300] : why, now);
+            retained.Complete(true, "PHIEU-DA-THU-HOI", now);
+            rows.Add(retained);
+            db.Notifications.Add(new Notification(order.BuyerId, NotificationCategory.Wallet, "Phiếu quà tặng đã thu hồi — không hoàn tiền",
+                $"Đơn {order.Code}: {Money.Vnd(kept)} trả bằng phiếu quà tặng Công đoàn không được hoàn vì phiếu đã bị thu hồi"
+                + (given > 0 ? $"; {Money.Vnd(given)} đã hoàn về phiếu còn hiệu lực." : "."),
+                $"/tai-khoan/don-mua/{order.Code}", "order", order.Id, now, $"gift-retained:{order.Id}:{returnId?.ToString() ?? "cancel"}"));
+        }
+        foreach (var row in rows)
+        {
+            if (returnId is { } id) row.LinkReturn(id);
+            db.Refunds.Add(row);
+        }
+        return rows;
     }
 }
 

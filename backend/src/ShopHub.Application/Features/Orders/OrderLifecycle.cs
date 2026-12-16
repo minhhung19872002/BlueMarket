@@ -90,11 +90,8 @@ public sealed class OrderCanceller(
         if (order.PaymentStatus != OrderPaymentStatus.Paid || order.PaymentMethod == PaymentMethod.Cod || order.GrandTotal == 0) return;
         if (order.PaymentMethod == PaymentMethod.GiftVoucher)
         {
-            // SPEC 7.1: back onto the e-gift vouchers that paid it, at once
-            var giftRefund = new Refund(order.Id, null, order.GrandTotal, RefundDestination.GiftVoucher, reason, clock.UtcNow);
-            await giftWallet.RefundAsync(order, order.GrandTotal, order.BuyerId, $"Hoàn do huỷ đơn {order.Code}", clock.UtcNow, ct);
-            giftRefund.Complete(true, "PHIEU-QUA-TANG", clock.UtcNow);
-            db.Refunds.Add(giftRefund);
+            // SPEC 7.1: back onto the e-gift vouchers that paid it, at once; a revoked voucher takes nothing back (Q60)
+            await giftWallet.RefundOrderAsync(order, order.GrandTotal, order.BuyerId, $"Hoàn do huỷ đơn {order.Code}", reason, null, clock.UtcNow, ct);
             order.MarkRefunded();
             outbox.Enqueue(OutboxTypes.OrderEvent, new OrderEventPayload(order.Id, OrderEvents.Refunded, null));
             return;

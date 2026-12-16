@@ -59,7 +59,7 @@ public sealed class OrderLedger(IApplicationDbContext db, Ledger ledger, FeeSche
             if (refund.Status != RefundStatus.Succeeded) continue;
             Add(escrow, -refund.Amount);
             // Wallet credit grows the wallet; a gateway refund is cash leaving the platform (credit cash)
-            Add(refund.Destination switch { RefundDestination.Wallet => wallet, RefundDestination.GiftVoucher => giftFund, _ => cash }, refund.Amount);
+            Add(refund.Destination switch { RefundDestination.Wallet => wallet, RefundDestination.GiftVoucher or RefundDestination.GiftFundRetained => giftFund, _ => cash }, refund.Amount);
         }
 
         SettlementBreakdown? breakdown = null;

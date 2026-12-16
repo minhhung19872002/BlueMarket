@@ -218,6 +218,100 @@ public class GiftVoucherTests(ApiFactory factory)
         after.GetProperty("canPlace").GetBoolean().Should().BeFalse();
     }
 
+    /// <summary>
+    /// Q60 (the Shopee rule): money goes back to what paid it, and a voucher that is no longer valid takes nothing back. A refund of
+    /// an order paid partly by a voucher since revoked gives the live voucher its share, keeps the revoked share with the TLĐ fund,
+    /// records both, and tells the buyer.
+    /// </summary>
+    [Fact]
+    public async Task A_refund_never_goes_back_onto_a_revoked_gift_voucher_and_the_buyer_is_told()
+    {
+        var store = await factory.CreateStoreAsync("79", products: [new(Product, "Bình Giữ Nhiệt", Price, 50, "Việt Nam")]);
+        var member = await MemberAsync(await OrgAsync());
+        var admin = await factory.ClientWithPermissionsAsync(Permissions.GiftManage, Permissions.GiftView);
+        var addressId = await factory.AddAddressAsync(member.Id, "01");
+
+        async Task<Guid> VoucherAsync()
+        {
+            var batch = await BatchAsync(admin, 100_000);
+            (await admin.PostAsJsonAsync($"/api/admin/gift/batches/{batch}/issue", new { target = "List", identifiers = new[] { member.Phone } })).EnsureSuccessStatusCode();
+            return await factory.WithDbAsync(db => db.GiftVouchers.Where(v => v.BatchId == batch).Select(v => v.Id).SingleAsync());
+        }
+        async Task<Order> PayAsync(Guid[] gifts)
+        {
+            (await member.Client.PostAsJsonAsync("/api/cart/items", new { skuId = store.Skus[Product], quantity = 1 })).EnsureSuccessStatusCode();
+            var request = Request(addressId, store.ShopId, "GiftVoucher", gifts: gifts);
+            var quote = (await (await member.Client.PostAsJsonAsync("/api/checkout/quote", request)).ReadEnvelopeAsync()).Data;
+            quote.GetProperty("canPlace").GetBoolean().Should().BeTrue(quote.GetProperty("problems").ToString());
+            // A second payment in the same minute: the earlier code is aged past the resend wait
+            await factory.WithDbAsync(db => db.OtpCodes.Where(o => o.Target == member.Phone)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAt, o => o.CreatedAt.AddMinutes(-2))));
+            var placed = await member.Client.SendAsync(Place(request, quote.GetProperty("grandTotal").GetInt64(), await TicketAsync(member, member.Phone)));
+            placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync());
+            var code = (await placed.ReadEnvelopeAsync()).Data.GetProperty("orders")[0].Str("code");
+            return await factory.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Code == code));
+        }
+        Task<Dictionary<Guid, long>> PaidByAsync(Guid orderId) => factory.WithDbAsync(db => db.GiftVoucherTransactions.AsNoTracking()
+            .Where(t => t.OrderId == orderId && t.Kind == GiftTransactionKind.Spend).GroupBy(t => t.VoucherId)
+            .ToDictionaryAsync(g => g.Key, g => g.Sum(t => t.Amount)));
+        Task<long> BalanceAsync(Guid id) => factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().Where(v => v.Id == id).Select(v => v.Balance).SingleAsync());
+        Task<List<Refund>> RefundsAsync(Guid orderId) => factory.WithDbAsync(db => db.Refunds.AsNoTracking().Where(r => r.OrderId == orderId).ToListAsync());
+
+        // 1) Two vouchers pay one order; one is revoked; the order is cancelled
+        var live = await VoucherAsync();
+        var revoked = await VoucherAsync();
+        var order = await PayAsync([live, revoked]);
+        var paid = await PaidByAsync(order.Id);
+        paid.Keys.Should().BeEquivalentTo([live, revoked], "the order needs both vouchers (one is too small)");
+        var revokedLeft = await BalanceAsync(revoked);
+        (await admin.PostAsync($"/api/admin/gift/vouchers/{revoked}/revoke", null)).EnsureSuccessStatusCode();
+        await DrainOutboxAsync();
+        var fundBefore = await FundBalanceAsync();
+
+        (await member.Client.PostAsJsonAsync($"/api/orders/{order.Code}/cancel", new { reason = "Đổi ý" })).EnsureSuccessStatusCode();
+        await DrainOutboxAsync();
+
+        (await BalanceAsync(live)).Should().Be(100_000, "the live voucher gets back all it paid");
+        (await BalanceAsync(revoked)).Should().Be(revokedLeft, "a revoked voucher takes nothing back");
+        var refunds = await RefundsAsync(order.Id);
+        refunds.Should().OnlyContain(r => r.Status == RefundStatus.Succeeded);
+        refunds.Should().ContainSingle(r => r.Destination == RefundDestination.GiftVoucher).Which.Amount.Should().Be(paid[live]);
+        refunds.Should().ContainSingle(r => r.Destination == RefundDestination.GiftFundRetained).Which.Amount.Should().Be(paid[revoked]);
+        refunds.Sum(r => r.Amount).Should().Be(order.GrandTotal);
+        (await FundBalanceAsync()).Should().Be(fundBefore - order.GrandTotal, "what is not given back stays with the TLĐ fund");
+        (await factory.WithDbAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == order.Id))).PaymentStatus.Should().Be(OrderPaymentStatus.Refunded);
+        var told = await factory.WithDbAsync(db => db.Notifications.AsNoTracking().SingleAsync(n => n.UserId == member.Id && n.DedupeKey == $"gift-retained:{order.Id}:cancel"));
+        told.Body.Should().Contain(order.Code).And.Contain("thu hồi");
+        told.Link.Should().Be($"/tai-khoan/don-mua/{order.Code}");
+
+        // 2) A whole batch revoked, then part of the order refunded for a return: nothing goes back, all of it is recorded as kept
+        var gone = await VoucherAsync();
+        var other = await VoucherAsync();
+        var second = await PayAsync([gone, other]);
+        var goneBatch = await factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().Where(v => v.Id == gone).Select(v => v.BatchId).SingleAsync());
+        var otherBatch = await factory.WithDbAsync(db => db.GiftVouchers.AsNoTracking().Where(v => v.Id == other).Select(v => v.BatchId).SingleAsync());
+        foreach (var b in new[] { goneBatch, otherBatch })
+            (await admin.PostAsJsonAsync($"/api/admin/gift/batches/{b}/revoke", new { reason = "Phát nhầm" })).EnsureSuccessStatusCode();
+        var before = (await BalanceAsync(gone), await BalanceAsync(other));
+        var returnId = Guid.NewGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<Application.Abstractions.IApplicationDbContext>();
+            var tracked = await db.Orders.SingleAsync(o => o.Id == second.Id);
+            await using var tx = await db.BeginTransactionAsync(CancellationToken.None);
+            var rows = await scope.ServiceProvider.GetRequiredService<Application.Features.Gift.GiftWallet>()
+                .RefundOrderAsync(tracked, 30_000, member.Id, "Hoàn trả hàng thử", "Hoàn tiền trả hàng thử", returnId, DateTimeOffset.UtcNow, CancellationToken.None);
+            await db.SaveChangesAsync(CancellationToken.None);
+            await tx.CommitAsync(CancellationToken.None);
+            rows.Should().ContainSingle().Which.Destination.Should().Be(RefundDestination.GiftFundRetained);
+        }
+        (await BalanceAsync(gone), await BalanceAsync(other)).Should().Be(before);
+        var kept = (await RefundsAsync(second.Id)).Should().ContainSingle().Subject;
+        (kept.Amount, kept.ReturnId, kept.Destination).Should().Be((30_000L, (Guid?)returnId, RefundDestination.GiftFundRetained));
+        (await factory.WithDbAsync(db => db.Notifications.CountAsync(n => n.UserId == member.Id && n.DedupeKey == $"gift-retained:{second.Id}:{returnId}")))
+            .Should().Be(1);
+    }
+
     [Fact]
     public async Task Officer_buys_for_a_member_of_their_union_with_the_members_otp_and_vouchers()
     {

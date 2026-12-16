@@ -7,7 +7,7 @@ import { platformApi, type AdminOrderRow } from '../api/platform'
 import { P, can } from '../permissions'
 import { formatDateTime } from '../lib/datetime'
 import { formatPrice } from '../lib/money'
-import { ORDER_PAYMENT_STATUS, ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, REFUND_STATUS } from '../lib/status'
+import { ORDER_PAYMENT_STATUS, ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, REFUND_STATUS, refundDestinationLabel } from '../lib/status'
 import DataTable from '../components/DataTable'
 import RowActions from '../components/RowActions'
 import StatusTag from '../components/StatusTag'
@@ -170,7 +170,7 @@ const OrdersPage = ({ permissions }: { permissions: string[] }) => {
                 ]} />
               <Table scroll={{ x: 'max-content' }} size="small" rowKey="id" pagination={false} dataSource={d.refunds} style={{ marginTop: 8 }} data-testid="admin-refunds"
                 columns={[
-                  { title: 'Hoàn về', dataIndex: 'destination', render: (v: string) => (v === 'Wallet' ? 'Ví Chợ Tết' : 'Cổng thanh toán') },
+                  { title: 'Hoàn về', dataIndex: 'destination', render: (v: string) => refundDestinationLabel(v) },
                   { title: 'Trạng thái', dataIndex: 'status', render: (v: string) => <StatusTag map={REFUND_STATUS} value={v} /> },
                   { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: (v: number) => formatPrice(v) },
                   { title: 'Lý do', dataIndex: 'reason' },

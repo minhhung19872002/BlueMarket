@@ -449,6 +449,28 @@ public class InventoryWriteTests
     }
 }
 
+public class GiftRefundRecordTests
+{
+    // Q60: an order paid with e-gift vouchers was recorded as refunded in full onto the vouchers even when a voucher had been
+    // revoked and took nothing back. Only GiftWallet.RefundOrderAsync may give a voucher-paid order money back: it writes what
+    // the vouchers took and what stayed with the TLĐ fund as separate refunds and tells the buyer.
+    private static readonly Regex DirectGiftRefund = new(
+        @"RefundDestination\.(GiftVoucher|GiftFundRetained)\b|\b[gG]iftWallet\.RefundAsync\(");
+
+    [Fact]
+    public void A_voucher_paid_order_is_refunded_only_through_the_recording_helper()
+    {
+        var offenders = RepoFiles.AllSourceFiles()
+            .Where(f => !f.EndsWith("GiftCore.cs", StringComparison.Ordinal) && !f.EndsWith("OrderLedger.cs", StringComparison.Ordinal)
+                && !f.Contains("Migrations", StringComparison.Ordinal))
+            .Where(f => DirectGiftRefund.IsMatch(RepoFiles.WithoutComments(File.ReadAllText(f))))
+            .Select(RepoFiles.Relative)
+            .ToList();
+
+        offenders.Should().BeEmpty("hoàn tiền đơn trả bằng phiếu quà tặng phải qua GiftWallet.RefundOrderAsync: phiếu đã thu hồi không nhận lại, phần quỹ giữ lại được ghi riêng và báo người mua");
+    }
+}
+
 public class SeedDateTests
 {
     // C4 / L082: sample data is dated from the day it is loaded — a date written in a seeder ages and breaks (fees "not yet valid", orders in the future)
