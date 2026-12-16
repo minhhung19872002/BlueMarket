@@ -89,6 +89,13 @@
   color: var(--sh-text-muted);
 }
 
+/* L299: the 92 px box leaves 82 px inside; the global max-width squeezed the 84 px code to 82 × 84 */
+.footer-qr img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
 .footer-stores {
   display: flex;
   flex-direction: column;
