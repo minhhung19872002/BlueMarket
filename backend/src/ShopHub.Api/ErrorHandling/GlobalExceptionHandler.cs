@@ -21,6 +21,13 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             exception = mapped;
         }
         var traceId = Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
+        // Deep test round L: with Redis (or the database connection) down, a request that needs it was a 500 "lỗi hệ thống"
+        // after the client's own timeout. A dependency outage is a 503 the client may retry, not a fault of the request.
+        if (exception is not ServiceUnavailableException && DependencyDown(exception))
+        {
+            exception = new ServiceUnavailableException("Hệ thống đang tạm gián đoạn, vui lòng thử lại sau ít phút.");
+            context.Response.Headers.RetryAfter = "30";
+        }
         var (status, body) = exception switch
         {
             ValidationException ve => (StatusCodes.Status400BadRequest, ApiResponse.Fail(
@@ -51,6 +58,16 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         context.Response.StatusCode = status;
         await context.Response.WriteAsJsonAsync(body with { TraceId = traceId }, ct);
         return true;
+    }
+
+    /// <summary>Redis unreachable / timing out, or no connection to PostgreSQL (not an error the database returned).</summary>
+    public static bool DependencyDown(Exception exception)
+    {
+        for (var e = exception; e is not null; e = e.InnerException)
+            if (e is StackExchange.Redis.RedisConnectionException or StackExchange.Redis.RedisTimeoutException
+                || (e is Npgsql.NpgsqlException { IsTransient: true } and not Npgsql.PostgresException))
+                return true;
+        return false;
     }
 
     // "Input.ReceiverName" → "receiverName": camelCase every segment and drop the command's wrapper ("Input")
